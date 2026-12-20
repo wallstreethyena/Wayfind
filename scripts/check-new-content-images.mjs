@@ -73,6 +73,54 @@ function fm(text) {
   return out;
 }
 
+// A multi-row `insert into t (cols) values (...), (...)` that writes an image
+// column beside its own credit columns (wf_place_photo: license,
+// attribution_text, attribution_url) is read ROW BY ROW, so each image is judged
+// with the credit stored next to it. Before this (2026-12-16), every URL literal
+// in the statement was checked alone, so a fully credited Commons row failed
+// IMG_CREDIT_MISSING and its credit page link was misread as a second image.
+// Returns null for any statement that is not that shape; the caller then falls
+// back to the literal-by-literal scan, so nothing is checked less strictly.
+const SQL_IMAGE_COLS = new Set(["hero_image", "photo_url", "image_url"]);
+const SQL_CREDIT_LINK_COLS = new Set(["attribution_url", "source_url", "credit_url"]);
+export function sqlInsertImageRows(stmt) {
+  const head = /\binsert\s+into\s+[\w."]+\s*\(([^)]*)\)\s*values\s*/i.exec(stmt);
+  if (!head) return null;
+  const cols = head[1].split(",").map((c) => c.trim().replace(/"/g, "").toLowerCase());
+  if (!cols.some((c) => SQL_IMAGE_COLS.has(c))) return null;
+  if (!cols.includes("license") || !cols.includes("attribution_text")) return null;
+  const rows = [];
+  let i = head.index + head[0].length, depth = 0, field = "", quoted = null, fields = [];
+  for (; i < stmt.length; i++) {
+    const ch = stmt[i];
+    if (depth === 0) {
+      if (ch === "(") { depth = 1; fields = []; field = ""; quoted = null; continue; }
+      if (ch === "," || /\s/.test(ch)) continue;
+      break; // on conflict / returning / end of the values list
+    }
+    if (ch === "'") {
+      let j = i + 1, lit = "";
+      while (j < stmt.length) {
+        if (stmt[j] === "'" && stmt[j + 1] === "'") { lit += "'"; j += 2; continue; }
+        if (stmt[j] === "'") break;
+        lit += stmt[j++];
+      }
+      quoted = lit; i = j; continue;
+    }
+    if (ch === "(") { depth++; field += ch; continue; }
+    if (ch === ")" && depth > 1) { depth--; field += ch; continue; }
+    if (ch === "," || ch === ")") {
+      fields.push(quoted !== null ? { lit: quoted } : { raw: field.trim() });
+      field = ""; quoted = null;
+      if (ch === ")") { depth = 0; rows.push(fields); }
+      continue;
+    }
+    field += ch;
+  }
+  if (!rows.length || rows.some((r) => r.length !== cols.length)) return null;
+  return rows.map((r) => Object.fromEntries(cols.map((c, k) => [c, r[k].lit !== undefined ? r[k].lit : null])));
+}
+
 /** Extract { rec, ctxType } records from one file. Returns { records, skipped }. */
 export async function extractRecords(rel, text) {
   const kind = classifyFile(rel);
@@ -107,6 +155,20 @@ export async function extractRecords(rel, text) {
     const type = /wf_events/.test(text) ? "event" : /guide/i.test(rel) ? "guide" : "place";
     for (const stmt of text.split(";")) {
       if (!/\b(hero_image|photo_url|image_url)\b/i.test(stmt)) continue;
+      const rowRecs = sqlInsertImageRows(stmt);
+      if (rowRecs) {
+        rowRecs.forEach((row, n) => {
+          for (const [col, val] of Object.entries(row)) {
+            if (typeof val !== "string" || !val) continue;
+            if (SQL_IMAGE_COLS.has(col)) {
+              push({ id: `${path.basename(rel)}:${row.place_id || row.event_id || n + 1}`, place_id: row.place_id || undefined, image: val, license: row.license || "", credit: row.attribution_text || "", sourceUrl: row.attribution_url || row.source_url || row.credit_url || "" }, type);
+            } else if (!SQL_CREDIT_LINK_COLS.has(col) && /^(?:https?:|\/\/)/i.test(val) && /\.(?:jpe?g|png|webp|avif|gif|svg)\b/i.test(val)) {
+              push({ id: `${path.basename(rel)}`, image: val }, type);
+            }
+          }
+        });
+        continue;
+      }
       for (const m of stmt.matchAll(/'((?:[^']|'')*)'/g)) {
         const lit = m[1].replace(/''/g, "'");
         // A bare 'null'/'undefined' literal is an image placeholder only when it is

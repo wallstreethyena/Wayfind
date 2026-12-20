@@ -66,6 +66,9 @@ const FOLLOW_UP_LINE = "Want more like these, or should I switch it up?";
 import { resolveSearchArea } from "../../lib/santaArea.js";
 import { parsePlannerCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
+import { isTrackedGoHref } from "../../lib/trackedGoHref.js";
+import PlanTripBook from "./PlanTripBook.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 // Reserve lives inside this one Santa thread (owner 2026-11-14). The existing, proven concierge and picks are
 // loaded on demand and drawn as bubbles and tool cards here; none of it ships until a table is asked for.
@@ -288,6 +291,8 @@ const PLANNER_CSS = `
 .wfp-li{display:flex;gap:6px}
 .wfp-li-e{flex:none;width:20px;text-align:center}
 .wfp-li small{display:block;color:#AEAEB2;font-size:12.5px;line-height:1.3}
+.wfp-li>span:nth-child(2){flex:1;min-width:0}
+.wfp-book{flex:none;align-self:center;display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:999px;background:#FBBF24;color:#111827;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
 .wfp-day{display:flex;flex-direction:column;gap:6px}
 .wfp-day-hdr{font-weight:700;padding-top:4px}
 .wfp-save-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px}
@@ -707,6 +712,8 @@ export default function WayfindPlannerSheet() {
     if (!text || loading) return;
     if (submittingRef.current) return;
     if (reserveSnapRef.current.busy) return; // one request chain at a time
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "planner" }))) return;
     const sessionGeneration = sessionGenerationRef.current;
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
@@ -1625,10 +1632,22 @@ export default function WayfindPlannerSheet() {
                             {stop.detailHref ? <a href={stop.detailHref}>{stop.name}</a> : stop.name}
                             {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}</small> : null}
                           </span>
+                          {stop.book && isTrackedGoHref(stop.book.href) ? (
+                            <a
+                              className="wfp-book"
+                              href={stop.book.href}
+                              target="_blank"
+                              rel="sponsored nofollow noopener"
+                              data-wf-planner-book={stop.book.kind || "book"}
+                            >
+                              {stop.book.label || "Book it"}
+                            </a>
+                          ) : null}
                         </div>
                       ))}
                     </div>
                   ))}
+                  <PlanTripBook tripBook={proposedPlan.tripBook} compact />
                   <div className="wfp-save-bar">
                     {!savedTripKey ? (
                       <button
