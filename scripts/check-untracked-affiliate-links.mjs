@@ -141,6 +141,9 @@ ok(!/return dest;/.test(vrbo),
 for (const [name, envName, lit] of [
   ["TP_MARKER_ACCOUNT", "NEXT_PUBLIC_TP_MARKER_ACCOUNT", "750791"],
   ["TM_IMPACT_SID", "NEXT_PUBLIC_IMPACT_SID", "7475855"],
+  // Fever through Impact (2026-12-18): ad and program from Impact's own link generator.
+  ["FEVER_IMPACT_AD", "NEXT_PUBLIC_FEVER_IMPACT_AD", "1943759"],
+  ["FEVER_IMPACT_PROGRAM", "NEXT_PUBLIC_FEVER_IMPACT_PROGRAM", "16345"],
 ]) {
   const f = name === "TP_MARKER_ACCOUNT"
     ? stripComments(readFileSync(new URL("../lib/travelpayouts.js", import.meta.url), "utf8"))
@@ -153,7 +156,7 @@ for (const [name, envName, lit] of [
 }
 // The row names must be the vars the code actually reads. This is what b845f8a
 // got wrong and 5c541b4 hid, so it is asserted rather than left to review.
-for (const envName of ["NEXT_PUBLIC_TP_MARKER_ACCOUNT", "NEXT_PUBLIC_IMPACT_SID"]) {
+for (const envName of ["NEXT_PUBLIC_TP_MARKER_ACCOUNT", "NEXT_PUBLIC_IMPACT_SID", "NEXT_PUBLIC_FEVER_IMPACT_AD", "NEXT_PUBLIC_FEVER_IMPACT_PROGRAM"]) {
   const both = src + stripComments(readFileSync(new URL("../lib/travelpayouts.js", import.meta.url), "utf8"));
   ok(both.includes(`process.env.${envName}`),
     `this guard names ${envName} but no affiliate module reads it — the row is validating a variable the app ignores, which is how a deleted literal passes review`);

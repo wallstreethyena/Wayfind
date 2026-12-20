@@ -213,12 +213,12 @@ const base = (L, extra = {}) => ({ env: ON, now: NOV, take: L.take, refund: L.re
   ok(christmasBackfillVenuePhotoSrc(XMAS, ON, NOV).startsWith("/api/photo?place=" + XMAS + "&"), "E: on means the venue cover request");
   const mapped = Object.values(CHRISTMAS_EVENT_VENUE_PLACE_IDS);
   eq(mapped.filter(isChristmasBackfillVenue).length >= 20, true, "E: the name matched venues are in the code map");
-  // A held event that still has no stored photo. Boyd Hill and the Sarasota
-  // Art Museum now have gallery entries, so they are no longer this empty card.
-  const heldId = "enchant-stpete-2026";
+  // A held event that still has no stored photo. Enchant, Boyd Hill and the
+  // Sarasota Art Museum now have gallery entries, so they are no longer this empty card.
+  const heldId = "jacksonville-light-boat-parade-2026";
   const pid = CHRISTMAS_EVENT_VENUE_PLACE_IDS[heldId];
-  ok(isChristmasBackfillVenue(pid), "E: Enchant St. Pete is a backfill venue");
-  const ev = { event_id: heldId, slug: heldId, event_name: "Enchant", short_title: "Enchant", city: "St. Petersburg", place_id: pid, tags: ["christmas"], start_date: "2026-12-12", end_date: "2026-12-12" };
+  ok(isChristmasBackfillVenue(pid), "E: the Jacksonville light boat parade is a backfill venue");
+  const ev = { event_id: heldId, slug: heldId, event_name: "Jacksonville Light Boat Parade", short_title: "Light Boat Parade", city: "Jacksonville", place_id: pid, tags: ["christmas"], start_date: "2026-12-12", end_date: "2026-12-12" };
   const saved = { ...process.env };
   try {
     for (const k of Object.keys(ON)) delete process.env[k];
