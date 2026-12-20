@@ -29,6 +29,7 @@ export const maxDuration = 30;
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { cget, cset } from "../../../lib/serverCache.js";
 import { openAiCopy } from "../../../lib/openAiCopy.js";
+import { planDayBudgetCheck } from "../../../lib/planDayBudget.js";
 import {
   parsePlanRequest, plannerParsedFor, planCacheKey, PLAN_DAY_CACHE_TTL_MS,
   cleanNotes, notesForOpenAi, selectedPlanDestination, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
@@ -63,6 +64,10 @@ function limited(ip, now = Date.now()) {
 }
 
 const json = (body, status = 200) => Response.json(body, { status, headers: NO_STORE });
+
+// Apply to both cached and fresh answers. This route has no server-owned
+// itemized meal, parking and ticket quotes, so it cannot certify a total.
+const withBudgetCheck = (out, budgetCheck) => budgetCheck ? { ...out, budgetCheck } : out;
 
 /** Store a gap row after the response. Never delays or breaks the visitor. */
 function recordGap(row) {
@@ -168,13 +173,14 @@ export async function POST(req) {
     const notes = cleanNotes(body.notes);
 
     if (notes) {
+      const budgetCheck = planDayBudgetCheck(notes);
       const selectedDestination = selectedPlanDestination(body.notesArea);
       if (body.notesArea != null && !selectedDestination) {
         return json({ ok: false, code: "NEED_CITY", message: "Choose a supported Florida city." }, 400);
       }
       const key = notesCacheKey(notes, today, selectedDestination);
       const hit = await cget(key).catch(() => null);
-      if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
+      if (hit && hit.v && hit.v.ok) return json(withBudgetCheck(fromCache(hit.v, clientIp(req)), budgetCheck));
       if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
       const aiNotes = notesForOpenAi(notes);
       const read = aiNotes
@@ -204,7 +210,7 @@ export async function POST(req) {
       const gap = gapRow({ mode: "notes", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean });
       recordGap(gap);
       await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});
-      return json(withPlanRef(out));
+      return json(withBudgetCheck(withPlanRef(out), budgetCheck));
     }
 
     const picks = parsePlanRequest(body, today);
