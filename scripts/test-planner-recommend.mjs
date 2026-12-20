@@ -244,8 +244,8 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
   const norm = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: [{ id: "ChIJscoreTestPlace0003", name: "Governed Grill", lat: 27.1, lng: -82.45, rating: 4.6, reviews: 900, governed_score: 91, creator_video: true }] }], { destination: { lat: 27.1, lng: -82.45 }, maxRadiusKm: 40 })[0];
   ok(norm && norm.governedScore === 91 && norm.creatorVideo === true, "the grounded pool keeps what the score chip reads");
   const recsSrc = readFileSync(new URL("../app/components/PlannerRecs.js", import.meta.url), "utf8");
-  ok(/<RecPhoto pick=\{p\} \/>/.test(recsSrc) && /<RecScore score=\{p\.score\} compact=\{!front\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
-  ok(/<RecPhoto pick=\{p\} \/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
+  ok(/<RecPhoto pick=\{p\}[^/]*\/>/.test(recsSrc) && /<RecScore score=\{p\.score\} compact=\{!front\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
+  ok(/<RecPhoto pick=\{p\}[^>]*\/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
   ok(/"&nospend=1"/.test(recsSrc), "a place without a search photo only asks for a photo Wayfind already holds, so the chat never buys one");
   // ---- 8c. the picks are ONE deck of same-size cards you swipe (owner 2026-12-09) ----
   ok(/gridArea: "1 \/ 1"/.test(recsSrc), "every card of a deck shares one grid cell, so they are all stretched to exactly the same size");
