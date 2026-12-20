@@ -84,6 +84,15 @@ const excluded = excludes.map(({ c }) => c["/"]);
 ok(excluded.includes("/api/*"),
    `/api/* is excluded (got ${JSON.stringify(excluded)}) — /api/commerce/go and /api/eats/go are 302s to partner domains, and a partner checkout belongs in Safari with its own cookie jar, not in our WebView`);
 ok(excluded.includes("/.well-known/*"), "/.well-known/* is excluded — the app should not be asked to open the document that decides what the app opens");
+// App Store readiness 2026-12-16: the Bell Estates resident portal (one condo
+// association's private page with a dues payment link) is not part of the app.
+ok(excluded.includes("/bell-estates") && excluded.includes("/bell-estates/*"), `the Bell Estates portal is excluded in both forms (got ${JSON.stringify(excluded)})`);
+{
+  const bePage = readFileSync(new URL("../app/bell-estates/page.js", import.meta.url), "utf8");
+  const beGate = readFileSync(new URL("../app/bell-estates/BellEstatesAppGate.js", import.meta.url), "utf8");
+  ok(/<BellEstatesAppGate>\s*<BellEstatesClient \/>\s*<\/BellEstatesAppGate>/.test(bePage), "the portal renders only through the in-app gate");
+  ok(/setInApp\(isNative\(\)\)/.test(beGate) && /if \(!inApp\) return children;/.test(beGate), "the gate shows the portal on the website and holds it back inside the app");
+}
 
 // ── 4. IT IS A REWRITE, NOT A REDIRECT, ON THE EXACT PATH ────────────────
 // Apple does not follow redirects for this document.
