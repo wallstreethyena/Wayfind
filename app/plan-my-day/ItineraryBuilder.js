@@ -11,6 +11,8 @@ import { travelEstimate, legDirectionsUrl } from "../../lib/travelEstimate.js";
 import { dayPlanStopTiming } from "../../lib/dayPlanTiming.js";
 import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
+import PlanTripBook from "../components/PlanTripBook.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 const STORE_KEY = "wf_itinerary_v1";
 const PREFS_KEY = "wf_planner_prefs_v1"; // the visitor's last request in this browser only, so the next visit starts where they left off
@@ -233,6 +235,9 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   useEffect(() => { writeStore(state); }, [state]);
 
   const build = useCallback(async () => {
+    // Typed notes go to OpenAI to read the trip (App Store 5.1.2): ask once
+    // first. Quick picks send only the chosen city, day and vibe, so they skip it.
+    if (mode === "notes" && !(await ensureAiConsent({ surface: "plan_my_day" }))) return;
     setBusy(true); setError("");
     try {
       const payload = mode === "notes" ? { notes, notesArea: notesArea || undefined } : { area, when, vibe };
@@ -369,6 +374,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
           {state.excluded?.length > 0 && (
             <p style={{ color: T.muted, fontSize: 13, margin: "10px 0 0" }}>Left out to match your preferences: {state.excluded.join(", ")}.</p>
           )}
+          <PlanTripBook tripBook={it.tripBook} />
           {it.days.map((d, i) => (
             <Day key={(d.date || "") + i} day={d} dayIdx={i} pool={state.pool}
               onChange={(nd, removed, takenId) => changeDay(i, nd, removed, takenId)} onAdd={addStop} />
@@ -378,7 +384,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
               style={{ ...btn(false), minHeight: 44, marginTop: 18, width: "100%" }}>Email me this itinerary</button>
           ) : null}
           {emailOpen && EmailDrawer ? <EmailDrawer planRef={state.planRef} areaName={state.areaName || ""} surface="itinerary" onClose={() => setEmailOpen(false)} /> : null}
-          <p style={{ color: T.muted, fontSize: 12, marginTop: 18 }}>Travel times are estimates from distance; tap Route for live directions. Times and hours can change, so check each stop before you go. Ticket links may earn Wayfind a commission at no cost to you.</p>
+          <p style={{ color: T.muted, fontSize: 12, marginTop: 18 }}>Travel times are estimates from distance; tap Route for live directions. Times and hours can change, so check each stop before you go. Ticket, hotel and car links may earn Wayfind a commission at no cost to you.</p>
         </div>
       ) : null}
     </div>

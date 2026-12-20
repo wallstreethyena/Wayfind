@@ -13,6 +13,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { GUIDES } from "../lib/guides.js";
 import { guideRegions } from "../lib/guideIndex.js";
 import { guideEndsOn, isGuidePast, isGuideWithheld, currentGuides, pastGuides, endedLabel } from "../lib/guideLifecycle.js";
+import { footerGuides } from "../lib/footerGuides.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 
 let checks = 0;
@@ -115,7 +116,14 @@ ok(/>see upcoming Florida events</.test(notice) && />More past guides</.test(not
 ok(article.indexOf("data-guide-past") > -1 && article.indexOf("data-guide-past") < article.indexOf("<EditorialStandard"), "the already-happened notice renders ABOVE the hero, so a phone reader sees it before scrolling");
 ok(!/isSummerEdition/.test(article), "the hard-coded summer banner is replaced by the endsOn notice");
 
-ok(/currentGuides\(GUIDES\)/.test(strip(read("app/layout.js"))) && !/Object\.keys\(GUIDES\)\.slice/.test(strip(read("app/layout.js"))), "footer guide links are current guides");
+// 2026-12-16: the footer list moved to lib/footerGuides.js (dated leads first). The
+// rule is the same and now runs the real function: on every boundary day the
+// footer holds current guides only, so a past guide can never be linked sitewide.
+ok(/footerGuides\(GUIDES\)\.map\(/.test(strip(read("app/layout.js"))) && !/Object\.(?:keys|entries)\(GUIDES\)/.test(strip(read("app/layout.js"))), "footer guide links come from footerGuides()");
+for (const day of probeDays) {
+  const live = currentGuides(GUIDES, day), links = footerGuides(GUIDES, day);
+  ok(links.length > 0 && links.every((g) => Object.hasOwn(live, g.slug)), "footer guide links are current guides on " + day);
+}
 ok(/localEditIndex\(currentGuides\(GUIDES\)\)/.test(strip(read("app/page.js"))), "homepage local edit is current guides");
 ok((strip(read("lib/railsData.js")).match(/guideDiscoveryIndex\(currentGuides\(GUIDES\)\)/g) || []).length === 2 && !/guideDiscoveryIndex\(GUIDES\)/.test(strip(read("lib/railsData.js"))), "both in-app guide rails are current guides");
 ok(/!isGuidePast\(GUIDES\[g\.slug\]\)/.test(strip(read("lib/paidFloridaLanding.js"))), "paid landing guide cards skip past guides");

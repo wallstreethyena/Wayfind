@@ -1,0 +1,25 @@
+/* /stay/[area] guest stay guide. Builds on cityLanding.css (wf-cl-*). */
+.wf-stay{padding:0 0 72px}
+.wf-stay-hero{position:relative;min-height:clamp(360px,62vh,520px);display:flex;align-items:flex-end;overflow:hidden;border-radius:0 0 26px 26px;background:#0D1117}
+.wf-stay-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wf-stay-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,16,.55) 0%,rgba(4,8,16,.05) 32%,rgba(4,8,16,.35) 58%,rgba(4,8,16,.94) 100%)}
+.wf-stay-hero-copy{position:relative;padding:22px 20px 44px;max-width:760px}
+.wf-stay-logo{display:block;width:118px;height:auto;margin:0 0 18px}
+.wf-stay-kicker{margin:0 0 6px;font-size:12.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#FDBA74}
+.wf-stay-title{font-family:Georgia,serif;font-weight:500;font-size:clamp(32px,7vw,52px);line-height:1.08;color:#fff;margin:0 0 10px;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.wf-stay-line{margin:0;font-size:16px;line-height:1.5;color:#E2E8F0;max-width:560px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.wf-stay-credit{position:absolute;right:10px;bottom:8px;margin:0;font-size:10.5px;color:rgba(241,245,249,.82);background:rgba(4,8,16,.55);padding:2px 7px;border-radius:6px}
+.wf-stay-credit a{color:inherit;text-decoration:underline}
+.wf-stay-wrap{padding:0 18px;margin-top:18px}
+.wf-stay-jumps{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.wf-stay-jumps::-webkit-scrollbar{display:none}
+.wf-stay-jump{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;background:#161B22;border:1px solid #2D3748;color:#F1F5F9;font-weight:700;font-size:14px;text-decoration:none}
+.wf-stay-intro{margin:14px 0 4px;font-size:14.5px;color:#CBD5E1}
+.wf-stay-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.wf-stay-actions .wf-cl-cta{margin-top:0}
+.wf-stay-share{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #F97316;background:transparent;color:#F97316;font-weight:800;font-size:15px;cursor:pointer}
+.wf-stay-more{margin:22px 0 0;font-size:14px;color:#94A3B8}
+.wf-stay-more a{color:#F97316;font-weight:700;text-decoration:none}
+.wf-stay-note{margin:16px 0 0;font-size:12px;color:#94A3B8;padding:10px 14px;background:#161B22;border-radius:10px}
+.wf-stay-near{display:inline}
+@media (min-width:768px){.wf-stay-hero{border-radius:26px;margin:18px 18px 0}.wf-stay-hero-copy{padding:32px 34px 52px}}
