@@ -11,6 +11,7 @@ import {
 } from "../lib/newYearsEve.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
+import { eventTicketDeal } from "../lib/eventTicketDeals.js";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import eventPhotoBindings from "../data/new-years-eve-photos-2026.json" with { type: "json" };
 
@@ -85,7 +86,14 @@ for (const e of NYE_RESEARCHED_2026) {
   ok(e.time === null || /^\d{2}:\d{2}$/.test(e.time), e.id + " time is the page's own or null");
   ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
 }
-ok(org.every((c) => !c.ticket || (c.ticket.rel === "noopener nofollow" && !c.ticket.href.startsWith("/api/"))), "organizer ticket links are plain nofollow links, never sponsored");
+// Owner 2026-12-16 (maximize New Year's partner sales): a listing with no
+// organizer ticket link that is included with park admission sells the park's
+// admission through its reviewed partner deal (lib/eventTicketDeals.js), marked
+// sponsored and routed through /api/commerce/go. An organizer's own link stays plain.
+ok(org.every((c) => !c.ticket
+  || (c.ticket.rel === "noopener nofollow" && !c.ticket.href.startsWith("/api/"))
+  || (c.ticket.rel === "sponsored nofollow noopener" && c.ticket.href.startsWith("/api/commerce/go?") && !!eventTicketDeal(c.id))), "organizer ticket links are plain nofollow links, and only a reviewed partner deal is sponsored");
+ok(org.some((c) => c.id === "seaworld-orlando-nye-2026" && c.ticket?.href.includes("provider=undercover_tourist")), "the reviewed park admission deal reaches its listing");
 const dup = nyeModel([row({ event_id: "sw", slug: "sw", event_name: "New Year's Eve at SeaWorld Orlando", city: "Orlando" })], TODAY, { now: NOW });
 ok(dup.all.filter((c) => /SeaWorld/.test(c.name)).length === 1, "a curated row replaces the same organizer listing, never shown twice");
 ok(nyeRegionPageIds(nyeModel([], TODAY, { now: NOW })).includes("sarasota-bradenton"), "Sarasota and Bradenton has a page from confirmed listings");
@@ -93,9 +101,10 @@ ok(nyeRegionPageIds(nyeModel([], TODAY, { now: NOW })).includes("sarasota-braden
 // The holiday cards keep the same exact tracked destinations and source rules.
 const holidayRows = nyeHolidayTicketRows(m);
 const holidayAffiliate = holidayRows.filter((card) => card.cta?.kind === "affiliate");
-ok(holidayRows.length === m.all.length && holidayAffiliate.length === tm.length,
+const partnerAdmission = m.all.filter((c) => c.source === "organizer" && c.ticket?.href?.startsWith("/api/commerce/go?"));
+ok(partnerAdmission.length >= 1 && holidayRows.length === m.all.length && holidayAffiliate.length === tm.length + partnerAdmission.length,
   "browse preserves every listing and every exact affiliate option");
-ok(holidayAffiliate.every((card) => tm.some((listing) => listing.id === card.id && listing.ticket.href === card.cta.href)),
+ok(holidayAffiliate.every((card) => [...tm, ...partnerAdmission].some((listing) => listing.id === card.id && listing.ticket.href === card.cta.href)),
   "holiday ticket cards preserve the model's exact tracked route");
 ok(holidayRows.some((card) => card.isFree && !card.cta && card.eventHref),
   "free events keep a details link and no misleading ticket button");
