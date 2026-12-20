@@ -121,6 +121,19 @@ ok(classifyFile("scripts/foo.mjs") === null, "scripts are not content");
   ok(await sqlRecs("insert into wf_events(event_id, hero_image) values ('a', 'null');") === 1, "sql: an insert into an image column with 'null' is still flagged");
   ok(await sqlRecs("select coalesce(hero_image, 'https://x.example/a.jpg') from t;") === 1, "sql: an image URL literal is still caught anywhere in the statement");
   ok(await sqlRecs("select coalesce(city, 'null'), hero_image is null from t;") === 0, "sql: a 'null' display string beside an image column is not an image write");
+  // A credited multi-row insert (wf_place_photo) is judged row by row with its own
+  // credit columns (2026-12-16); the credit page link is not a second image.
+  const IMG = "https://upload.wikimedia.org/wikipedia/commons/9/94/A_b.JPG";
+  const PAGE = "https://commons.wikimedia.org/wiki/File:A_b.JPG";
+  const ins = (credit) => `insert into public.wf_place_photo (place_id, source, image_url, license, attribution_text, attribution_url) values ('${PID_A}', 'wikimedia', '${IMG}', 'cc-by-sa-4.0', '${credit}', '${PAGE}'), ('${PID_A}x', 'wikimedia', '${IMG}', 'cc-by-sa-4.0', '${credit}', '${PAGE}') on conflict (place_id) do nothing;`;
+  const credited = (await extractRecords("supabase/migrations/20990101_fx.sql", ins("Jane Doe, CC BY-SA 4.0, via Wikimedia Commons"))).records;
+  ok(credited.length === 2 && credited.every((r) => r.rec.image === IMG && r.rec.credit && r.rec.license === "cc-by-sa-4.0" && r.rec.sourceUrl === PAGE), "sql: a credited multi-row insert yields one record per row with its own credit");
+  ok(credited.every((r) => checkImageRecord(r.rec, { type: r.type }).ok), "sql: credited Commons rows pass the gate");
+  const uncredited = (await extractRecords("supabase/migrations/20990101_fx.sql", ins(""))).records;
+  ok(uncredited.length === 2 && uncredited.every((r) => checkImageRecord(r.rec, { type: r.type }).problems.some((p) => p.code === "IMG_CREDIT_MISSING")), "sql: an empty credit on an insert row still fails IMG_CREDIT_MISSING");
+  const noCols = `insert into t (place_id, image_url) values ('${PID_A}', '${IMG}');`;
+  const bare = (await extractRecords("supabase/migrations/20990101_fx.sql", noCols)).records;
+  ok(bare.length === 1 && !checkImageRecord(bare[0].rec, { type: bare[0].type }).ok, "sql: an insert with no credit columns falls back to the literal scan and fails");
 }
 
 // the runner, SPAWNED: non-zero on a bad fixture, zero on good / imageless
