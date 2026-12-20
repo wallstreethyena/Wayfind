@@ -25,6 +25,7 @@ import { placeKinds } from "../../../lib/placeKinds";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { captureOrQueue } from "../../../lib/browserAnalytics.js";
 import dynamic from "next/dynamic";
+import { ensureAiConsent } from "../../../lib/aiConsent.js";
 const PublishGuideButton = dynamic(() => import("../PublishGuideButton"), { ssr: false, loading: () => null });
 const Trips = { ...TripCore, ...TripDays };
 
@@ -913,6 +914,8 @@ export default function ItineraryScreen({ ctx }) {
               setAskInput("");
               return;
             }
+            // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+            if (!(await ensureAiConsent({ surface: "itinerary" }))) return;
             setAskBusy(true);
             setAskFeedback(null);
             trackPlannerEvent(
