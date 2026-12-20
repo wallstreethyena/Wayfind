@@ -57,12 +57,16 @@ for (const name of dedicated) {
 ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides are the blog articles in this repo");
 
 for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
-  const variants = route === "new-years-in-florida" ? ["[region]/page.js"] : ["page.js", "[region]/page.js"];
+  // The New Year's and spring break hubs wear the Christmas page frame (holiday page standard,
+  // owner 2026-12-04 and 2026-12-16); their area pages keep the editorial frame.
+  const variants = route === "new-years-in-florida" || route === "spring-break-in-florida" ? ["[region]/page.js"] : ["page.js", "[region]/page.js"];
   for (const variant of variants) {
     const rel = `app/${route}/${variant}`;
     ok(/<SeasonalEditorialPage[\s>]/.test(strip(read(rel))), `${rel} uses the shared editorial frame`);
   }
 }
+const sbHub = strip(read("app/spring-break-in-florida/page.js"));
+ok(/<main[^>]*data-sb-hub=""[^>]*data-wf-own-theme=""/.test(sbHub) && /<StatewideHolidayHeader\s*\/>/.test(sbHub) && /<ShareButton[\s>]/.test(sbHub), "the spring break hub wears the holiday frame: own theme, shared header, Share");
 const nyeHub = strip(read("app/new-years-in-florida/page.js"));
 const holidayHeader = strip(read("app/components/StatewideHolidayHeader.js"));
 const nyeBrowse = nyeHub.indexOf("<NewYearsHolidayBrowse ");
