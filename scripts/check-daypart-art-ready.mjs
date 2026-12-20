@@ -57,7 +57,7 @@ function mockImg({ complete = false, naturalWidth = 0, decode } = {}) {
 
 /* ── 1. EXECUTED: firstPaintRailOrigin ─────────────────────────────────── */
 const TAMPA = { lat: 27.9506, lng: -82.4572 };
-const PARRISH_STORED = { lat: 27.5859, lng: -82.4254, loc: "Parrish, FL" };
+const PARRISH_STORED = { lat: 27.5859, lng: -82.4254, loc: "Parrish, FL", ts: Date.now() - 60 * 1000 };
 const CORRUPT = { lat: 35.2619678, lng: -81.126481, loc: "Parrish, FL" };
 ok(centerAgreesWithLabel(CORRUPT, CORRUPT.loc) === false, "PROBE: the Gastonia/Parrish pair is still corrupt — an empty origin test below is not a broken pairing law");
 
@@ -72,6 +72,19 @@ ok(Math.abs(fromPrime.lat - 27.59) < 1e-6 && Math.abs(fromPrime.lng + 82.43) < 1
 const fromStored = firstPaintRailOrigin({ locResolved: false, stored: PARRISH_STORED });
 ok(Math.abs(fromStored.lat - PARRISH_STORED.lat) < 1e-6,
   "a pairing-valid wf_center starts the rails fetch");
+
+// Owner report 2026-12-19: one Greenville, SC search days earlier kept the
+// Date Night and Family Day posters on Greenville under a Florida page. A pin
+// the page itself would not restore (older than the stored-pin age limit, or
+// with no timestamp) is not a rails origin either.
+const GREENVILLE_OLD = { lat: 34.8526, lng: -82.394, loc: "Greenville, SC", manual: true, ts: Date.now() - 3 * 24 * 3600 * 1000 };
+const fromOld = firstPaintRailOrigin({ locResolved: false, stored: GREENVILLE_OLD });
+ok(Math.abs(fromOld.lat - DEFAULT_CENTER.lat) < 1e-6 && Math.abs(fromOld.lng - DEFAULT_CENTER.lng) < 1e-6,
+  "a 3-day-old Greenville wf_center does NOT become the rails origin — the posters follow what the page shows");
+const fromUndated = firstPaintRailOrigin({ locResolved: false, stored: { lat: PARRISH_STORED.lat, lng: PARRISH_STORED.lng, loc: PARRISH_STORED.loc } });
+ok(Math.abs(fromUndated.lat - DEFAULT_CENTER.lat) < 1e-6, "an undated wf_center is not a rails origin (storedPinFresh needs ts)");
+const fromFreshGreenville = firstPaintRailOrigin({ locResolved: false, stored: { ...GREENVILLE_OLD, ts: Date.now() - 60 * 1000 } });
+ok(Math.abs(fromFreshGreenville.lat - 34.8526) < 1e-6, "a fresh Greenville pick still starts the rails fetch there");
 
 const fromCorrupt = firstPaintRailOrigin({ locResolved: false, stored: CORRUPT });
 ok(Math.abs(fromCorrupt.lat - DEFAULT_CENTER.lat) < 1e-6 && Math.abs(fromCorrupt.lng - DEFAULT_CENTER.lng) < 1e-6,
