@@ -279,7 +279,9 @@ mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-30T17:00:00Z") });
       && named.every(name => days.some(day => day.stops.some(stop => stop.name === name)))
       && !dayEvents.flat().some(stop => [tooLate.id, adultsOnly.id].includes(stop.id)),
       "family eligibility, the named stop and the maximum day size survive the Christmas selection");
-    ok(dayEvents.flat().every(stop => stop.ticket?.href === (stop.id === ticketed.id ? eventTicket(stop.id) : undefined)),
+    // The planner re-tags the tap with its own analytics surface (lib/plannerBookActions.js); the offer must be the same.
+    const offerOf = href => href ? href.replace(/([?&])surface=[^&]*&?/, "$1").replace(/[?&]$/, "") : undefined;
+    ok(dayEvents.flat().every(stop => offerOf(stop.ticket?.href) === (stop.id === ticketed.id ? eventTicket(stop.id) : undefined)),
       "Christmas picks show only the approved ticket attached to that same event");
   }
 }
