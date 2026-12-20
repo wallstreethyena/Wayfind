@@ -259,6 +259,7 @@ const SURFACE_FILES = [
   "lib/partnerDeals.js",
   "lib/affiliateLibrary.js",
   "lib/eventTicketDeals.js",
+  "lib/airports.js",
 ];
 const surfaceText = SURFACE_FILES.map((f) => read(f)).join("\n");
 const placedIds = new Set(MENU_PARTNER_OFFERS.map((r) => r.offerId));
