@@ -2,7 +2,7 @@ import { SITE_URL } from "../../lib/site";
 import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
 import ShareButton from "../components/ShareButton";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
-import ValentinesListings, { ValentinesFaq } from "../components/ValentinesListings";
+import ValentinesListings, { ValentinesFaq, ValentinesTopPicks } from "../components/ValentinesListings";
 import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { seasonalSearchHub } from "../../lib/seasonalSearch";
@@ -13,6 +13,8 @@ import {
 } from "../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../lib/newYearsEve";
 import styles from "../guides/guides.module.css";
+import { styleHtml } from "../../lib/styleHtml";
+import { WF_PLACE_CARD_CSS } from "../components/css";
 
 // 2026-11-27 (owner: "a Valentine's in Florida page ... so that we can sell
 // the events"; "I want him to rank in the top"). Built months early so it has
@@ -74,7 +76,9 @@ export default async function Page() {
       jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
       actions={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}
     >
+      <style data-vday-card-css="" dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
       <div data-valentines-hub="">
+        <ValentinesTopPicks cards={model.topPicks} surface={VALENTINES_SURFACE} />
         {tableRows.length ? (
           <section className={styles.section} aria-labelledby="vday-quick-table">
             <div className={styles.sectionHead}>

@@ -65,4 +65,13 @@ const sitemap = readFileSync("app/sitemap.js", "utf8");
 assert.match(sitemap, /SEASONAL_SEARCH_HUBS\.map/);
 assert.match(sitemap, /return \[\.\.\.core, \.\.\.seasonal,/);
 for (const file of ["app/layout.js", "app/guides/page.js", "app/guides/[slug]/page.js"]) assert.match(readFileSync(file, "utf8"), /<SeasonalSearchNav[\s/>]/);
+// 2026-12-16: dated guides people search now lead the sitewide footer, and only while current.
+const { footerGuides, FOOTER_GUIDE_LEADS, FOOTER_GUIDE_COUNT } = await import("../lib/footerGuides.js");
+for (const lead of FOOTER_GUIDE_LEADS) assert.ok(GUIDES[lead.slug] && GUIDES[lead.slug].endsOn, "footer lead is a real guide with a last day: " + lead.slug);
+const decFooter = footerGuides(GUIDES, "2026-12-16");
+assert.deepEqual(decFooter.slice(0, 2).map((g) => g.slug), FOOTER_GUIDE_LEADS.map((g) => g.slug));
+assert.equal(decFooter.length, FOOTER_GUIDE_LEADS.length + FOOTER_GUIDE_COUNT);
+assert.equal(new Set(decFooter.map((g) => g.slug)).size, decFooter.length, "no guide twice in the footer");
+assert.ok(!footerGuides(GUIDES, "2027-01-31").some((g) => FOOTER_GUIDE_LEADS.some((l) => l.slug === g.slug)), "an ended lead leaves the footer");
+assert.match(readFileSync("app/layout.js", "utf8"), /footerGuides\(GUIDES\)\.map\(/);
 console.log("PASS: five rendered seasonal hubs, real guide destinations, canonical/schema parity, expiration boundaries and discovery links");
