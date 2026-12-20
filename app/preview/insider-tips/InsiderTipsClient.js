@@ -11,6 +11,7 @@ import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
+import { startAreaHandoff } from "../../../lib/startAreaHandoff.js";
 import { optimizeStartPhotoSrc, responsiveStartPhotoSrcSet } from "../../../lib/startImageUrl.js";
 import "./insiderTips.css";
 
@@ -298,7 +299,20 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   }, [nudge]);
 
   const dismiss = () => { setNudge(false); safe(() => store() && store().setItem(NUDGE_KEY, "1")); };
-  const submit = (e) => { e.preventDefault(); ask(q.trim()); };
+  // An area the app covers outside the Florida tips (Greenville, SC) opens the
+  // full app already switched there, with its own place cards (lib/startAreaHandoff.js).
+  const goToArea = (text) => {
+    const hand = startAreaHandoff(text);
+    if (!hand) return false;
+    seq.current++;
+    setAsked(text);
+    setPhase("plain");
+    safe(() => { document.cookie = hand.cookie; });
+    safe(() => store() && store().setItem("wf_center", JSON.stringify(hand.center)));
+    window.location.assign(hand.href);
+    return true;
+  };
+  const submit = (e) => { e.preventDefault(); const text = q.trim(); if (!goToArea(text)) ask(text); };
   const cards = (Array.isArray(answer && answer.cards) ? answer.cards : []).filter((c) => c && c.photo && !broken.has(c.id));
   const switching = phase === "plain";
   const polishing = phase === "ai";
@@ -337,7 +351,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
         ) : null}
 
         <div className="it-trustbar">
-          <span>{Icon.check}Tickets from official sellers</span>
+          <span>{Icon.check}Official sellers and ticket partners</span>
           <span>{Icon.check}Real photos of the actual place</span>
           <span>{Icon.check}Ranked on merit, never paid placement</span>
         </div>
