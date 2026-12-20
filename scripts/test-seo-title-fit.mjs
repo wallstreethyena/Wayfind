@@ -104,5 +104,15 @@ eq(placePageTitle({ name: "The Grove at Wesley Chapel", inventoryCounty: "Pasco"
 eq(placePageTitle({ name: "La Quinta Inn & Suites by Wyndham Tampa Fairgrounds Casino Resort", locality: "East Lake-Orient Park" }), "La Quinta Inn & Suites by Wyndham Tampa Fairgrounds Casino Resort", "a long name drops the location and the brand, never a word");
 eq(placePageTitle({ name: "Scream-A-Geddon Horror Park", postal_city: "Dade City" }), "Scream-A-Geddon Horror Park in Dade City | Wayfind", "a short title is unchanged");
 
+// 2026-12-16 (owner, free Google clicks): a place page that shows opening hours
+// says so in its title ("hobby lobby hours" sat at spot 3.9 with no click).
+// Only when the caller says the page lists hours; never a claim it does not show.
+eq(placePageTitle({ name: "Hobby Lobby", city: "Sarasota" }, { hours: true }), "Hobby Lobby in Sarasota: Hours & Directions | Wayfind", "hours shown: the title says Hours & Directions");
+eq(placePageTitle({ name: "Hobby Lobby", city: "Sarasota" }), "Hobby Lobby in Sarasota | Wayfind", "no hours shown: the title is unchanged");
+eq(placePageTitle({ name: "Hobby Lobby", city: "Sarasota" }, { hours: false }), "Hobby Lobby in Sarasota | Wayfind", "hours false: the title is unchanged");
+eq(placePageTitle({ name: "Target", address: "101 N Cattlemen Rd", county: "Sarasota" }, { hours: true }), "Target on Cattlemen Rd, Sarasota County, FL: Hours | Wayfind", "a chain keeps its street and county before Hours");
+eq(placePageTitle({ name: "Publix Super Market at Beachway Plaza", city: "Bradenton" }, { hours: true }), "Publix Super Market at Beachway Plaza in Bradenton: Hours | Wayfind", "a long name keeps its city and the short Hours");
+eq(placePageTitle({ name: "La Quinta Inn & Suites by Wyndham Tampa Fairgrounds Casino Resort", locality: "East Lake-Orient Park" }, { hours: true }), "La Quinta Inn & Suites by Wyndham Tampa Fairgrounds Casino Resort", "a name too long for Hours still never cuts a word");
+
 if (fail.length) { console.error("test-seo-title-fit: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
 console.log(`test-seo-title-fit: OK - ${pass} assertions (titles fit a phone, name first, Free and Sold Out kept, no word cut, street for chains)`);

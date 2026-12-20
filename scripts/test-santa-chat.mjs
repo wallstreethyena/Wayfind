@@ -76,6 +76,14 @@ ok(priced({ price_label: "Free", is_free: true }).priceLabel === "Free", "Free o
 ok(priced({ price_label: undefined }).priceLabel === "Price not announced", "no price label reads Price not announced");
 ok(priced({ price_label: "$10-$20" }).priceLabel === "$10 to $20" && !DASH.test(priced({ price_label: "$10-$20" }).priceLabel), "a price range loses its dash");
 ok(santaModelFromListings([{ ...base, url: "", official_ticket_url: "", detailHref: null }], "2026-10-30").events.length === 0, "an item with no booking or official link is dropped");
+{
+  const enchant = santaModelFromListings([{ ...base, id: "enchant-st-petersburg-2026", name: "Enchant Christmas St. Petersburg", city: "St. Petersburg", image: "/api/photo?place=ChIJkXdv95vhwogR3e84WZCqrJ4" }], "2026-12-14").events[0];
+  ok(enchant && enchant.photo && enchant.photo.includes("/enchant-stpete-2026/hs_ad05bb3e93ffd7f8.jpg") && !enchant.photo.startsWith("/api/photo"), "Enchant St. Petersburg carries the hosted maze photo, not the proxy");
+  const hall = santaModelFromListings([{ ...base, id: "florida-orchestra-classical-christmas-2026", name: "Classical Christmas at the Mahaffey Theater", city: "St. Petersburg" }], "2026-12-14").events[0];
+  ok(hall && hall.photo && hall.photo.includes("cc_f58dc98aa5028890.jpg"), "the Mahaffey concert carries the hosted hall photo");
+  const passed = santaCards([enchant.id], { events: [enchant] })[0];
+  ok(passed && passed.photo === enchant.photo, "Santa's reply cards keep the hosted photo");
+}
 ok(santaModelFromListings([{ ...base, season_undated: true }], "2026-10-30").events.length === 0, "undated listings are not recommended");
 ok(priced({ start_date: "2026-10-01", end_date: "2026-12-30" }).timing === "Now through Dec 30" && priced({}).timing === "Opens Dec 1, runs to Dec 30", "timing text is built from the data");
 ok(!DASH.test(prompt0()), "system prompt states dash rule without using dashes");

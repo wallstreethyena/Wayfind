@@ -3,11 +3,16 @@
 // the incident brief demanded: normal open, before/after, exact boundaries,
 // overnight-across-midnight, week-wrap, differing timezones, missing/malformed/
 // stale hours, cached-status-crossing-a-boundary, and the First Watch regression.
-import { businessStatus, isOpenNow, statusLabel } from "../lib/businessStatus.js";
+import { isOperational, businessStatus, isOpenNow, statusLabel } from "../lib/businessStatus.js";
 
 let pass = 0;
 const fail = (m) => { console.error("test-business-status: FAIL — " + m); process.exit(1); };
 const eq = (got, want, m) => { if (got !== want) fail(`${m}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); pass++; };
+
+const flooded = {place_id:"ChIJT47SmzwF54gRt6G-JGml1qQ",status:"OPERATIONAL",openNow:true,hoursAsOf:Date.UTC(2026,11,11,18)};
+eq(isOperational(flooded),false,"park alert overrides stale operational status");
+eq(isOpenNow({id:flooded.place_id,openNow:true,hoursAsOf:flooded.hoursAsOf},flooded.hoursAsOf),false,"park alert overrides regular hours");
+eq(isOperational({...flooded,place_id:"unrelated"}),true,"neighbor is unaffected");
 
 // A fixed reference instant: Wed 2026-07-15 17:00:00 UTC.
 const WED_1700_UTC = Date.UTC(2026, 6, 15, 17, 0, 0); // getUTCDay() === 3 (Wed)
