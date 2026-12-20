@@ -439,7 +439,9 @@ ok(goldHtml.includes("wf-place-card-take") && /Cuban Sandwich Festival/.test(gol
   for (const shaping of [
     { variant: "guide", guideId: "near-the-pier" },
     { actionItem: { id: "tour-4", type: "experience", title: "Harbor tour" } },
-    { visitFacts: { name: "Harbor lights festival", start_date: "2026-12-15" } },
+    // A date that stays ahead of the clock: a fixed date turned this case into
+    // an ended event on 2026-12-16 and failed every pull request.
+    { visitFacts: { name: "Harbor lights festival", start_date: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10) } },
   ]) {
     const priorReads = globalThis.__wfCardReadIds.length;
     const card = draw(rail.default, { place, title: "Harbor feature", take: "Caller-owned harbor description.", ...shaping });

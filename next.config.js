@@ -192,11 +192,19 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
+    // Holiday shelf cards fall back to the venue's vault original. The
+    // optimizer resizes that file and keeps the rendition for minimumCacheTTL.
+    // Live Google photo URLs are not listed here. Partner hosts stay too.
     remotePatterns: [
       { protocol: "https", hostname: "dynamic-media-cdn.tripadvisor.com" },
       { protocol: "https", hostname: "media-cdn.tripadvisor.com" },
       { protocol: "https", hostname: "media.tacdn.com" },
       { protocol: "https", hostname: "*.supabase.co" },
+      {
+        protocol: "https",
+        hostname: "gbhtoehdxkzjsmmkisgu.supabase.co",
+        pathname: "/storage/v1/object/public/place-photos/**",
+      },
     ],
   },
   // v6.08 (PR-C): opt into Next's scroll-position restoration across real route

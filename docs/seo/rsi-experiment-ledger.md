@@ -156,3 +156,18 @@ _Empty until the first read._
 ### Next iteration candidates
 
 Dec 14 scout list of live December pages with at least 200 impressions at positions 4 to 15: `leesburg-light-up-venetian-gardens-2026` (7 / 2,004 / 7.26), `marianna-christmas-in-wonder-land-2026` (5 / 904 / 6.28), `lakeland-snowfest-2026` (10 / 699), `winter-springs-winter-wonderland-drive-thru-2026` (17 / 686), `bradenton-holiday-lights-festival-2026` (9 / 519 / 7.66), `light-up-ocala-2026` (6 / 519), `camellia-christmas-maclay-gardens-2026` (5 / 507 / 5.81), `fantasy-lights-festival-palm-coast-2026` (8 / 318 / 6.74), `orlando-whiskey-festival-2027` (6 / 462 / 8.14). Check dates before use: several are ended parades. Do not change a page while it serves as a control.
+
+## SEO-ENGINE-2026-12-16
+
+Separate from ITER1. No ITER1 treatment or control entry was edited. Two site-wide changes do reach those pages: the footer gains two links on every page, and the FAQ wording changes on event pages with no start time (Fellsmere and King Fisher among them). Treated and control pages get the footer links alike.
+
+| Field | Value |
+|---|---|
+| Branch | `seo/engine-1216` |
+| Baseline (Search Console, Nov 18 to Dec 15) | `gasparilla-pirate-fest-2027`: 0 clicks, every query at position 29 to 83. `tampa-gasparilla-parades-2027`: URL is unknown to Google. `river-of-lights-tampa-2026`: URL is unknown to Google. |
+| Last Google crawl | Pirate Fest Nov 14, Children's Gasparilla Oct 22 |
+| Change 1 | Both guides lead the sitewide footer while current (`lib/footerGuides.js`). |
+| Change 2 | Pirate Fest and Children's Gasparilla pages answer start time, route, length and cost from gasparillapiratefest.com. |
+| Change 3 | The event FAQ asks "what time" only when the answer has a time, and uses the page's schedule note for the hours. |
+| Read | Dec 23 and Jan 6: URL Inspection on the four URLs, then position for `gasparilla` queries. |
+| Pass | Both guides indexed by Dec 30, and the Pirate Fest page at 20 or better for at least three `gasparilla` queries by Jan 13. |

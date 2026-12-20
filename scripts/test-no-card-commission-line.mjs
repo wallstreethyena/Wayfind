@@ -38,7 +38,7 @@ const components = join(repo, "app/components");
 const cardFiles = readdirSync(components)
   .filter((f) => /Card/.test(f) && f.endsWith(".js"))
   .map((f) => join("app/components", f));
-cardFiles.push("app/latest/page.js");
+cardFiles.push("app/latest/page.js", "app/preview/insider-tips/InsiderTipsClient.js");
 ok(cardFiles.includes("app/components/RailCard.js") && cardFiles.includes("app/components/IconicPlaceCard.js") && cardFiles.includes("app/components/PlaceCardDefaultAction.js"),
   "the scan covers RailCard, IconicPlaceCard and PlaceCardDefaultAction");
 for (const rel of cardFiles) {
