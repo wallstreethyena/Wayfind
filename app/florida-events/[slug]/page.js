@@ -56,6 +56,7 @@ import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { loadPartnerRates } from "../../../lib/partnerRatesServer.js";
+import { readEventPageCatalog, eventPageCatalogRows, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
@@ -301,7 +302,7 @@ async function endedEventPage(slug) {
   let rows = null;
   const today = siteTodayStr();
   try {
-    rows = await fetchCuratedEvents();
+    rows = await readEventPageCatalog();
     const city = String(ended.city || "").toLowerCase();
     upcoming = city ? rows.filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
@@ -312,7 +313,7 @@ async function endedEventPage(slug) {
   const stillOn = await loadEndedEventStillOn({
     city: ended.city, state: ended.state,
     id: ended.event_id, event_id: ended.event_id, slug: ended.slug || slug, christmas_research_id: ended.christmas_research_id,
-  }, endedEventPoint(ended), today, { rows });
+  }, endedEventPoint(ended), today, { rows, ...EVENT_PAGE_NEARBY_DEPS });
   // 2026-12-11 (owner, free traffic plan): a finished event's page keeps
   // drawing searches for days after the night itself. Its reader missed it,
   // so the page offers next weekend's picks, preset to the event's area.
@@ -473,7 +474,7 @@ export default async function CuratedEventPage({ params }) {
   if (soldOut) {
     const today = siteTodayStr();
     let alts = [];
-    try { alts = availableAlternatives(e, await fetchCuratedEvents(), today); } catch { alts = []; }
+    try { alts = availableAlternatives(e, await readEventPageCatalog(), today); } catch { alts = []; }
     availability = {
       note: unavailableNote(e, alts.length > 0),
       alternatives: alts.map((a) => ({ href: "/florida-events/" + encodeURIComponent(a.slug), label: alternativeLabel(a, today) })),
@@ -564,14 +565,14 @@ export default async function CuratedEventPage({ params }) {
   const nearbyPicks = mapPoint && soldOut
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr())
+    }, mapPoint, siteTodayStr(), { rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : mapPoint
     ? await loadEventNearbyPicks({
       city: e.city,
       id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
       start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
       occurrence_dates: e.occurrence_dates,
-    }, mapPoint, siteTodayStr())
+    }, mapPoint, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
     : [];
   // More to do near here (owner 2026-12-18, drop-off study): a live page whose
   // partner shelf is empty shows the ended page's options instead (Christmas
@@ -581,7 +582,7 @@ export default async function CuratedEventPage({ params }) {
   const morePicks = mapPoint && !soldOut && !nearbyPicks.length
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : [];
   const showMore = !nearbyPicks.length && morePicks.length > 0;
   const shelfPicks = showMore ? morePicks : nearbyPicks;

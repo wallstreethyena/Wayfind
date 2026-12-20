@@ -3140,6 +3140,8 @@ node scripts/test-event-nearby-picks.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# Event pages read the event catalog from the shared hourly entry, never the database per render (incident 2026-12-19, function duration 66x).
+node scripts/test-event-page-catalog.mjs
 node scripts/test-ended-event-still-on.mjs
 node scripts/test-site-quick-nav.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.

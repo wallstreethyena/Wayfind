@@ -56,6 +56,7 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
 import { loadEventNearbyPicks } from "../../../../lib/eventNearbyPicks.js";
+import { EVENT_PAGE_NEARBY_DEPS } from "../../../../lib/eventPageCatalog.js";
 import PlanWithFriends from "../../../components/PlanWithFriends.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
@@ -481,7 +482,7 @@ export default async function EventPage({ params }) {
   // a failed read, a cancelled event or no point, and then no section.
   const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
   const nearbyPicks = !cancelled && Number.isFinite(lat) && Number.isFinite(lng)
-    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
+    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
     : [];
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
