@@ -98,6 +98,67 @@ const ALLOWED_THIRD_PARTY = [
 // card citing its on-site restaurant for the factual "Sharky's sits at the foot"
 // detail. Link targets (`officialWebsite`) are validated separately below.
 const EXPLICIT_CROSS_CARD_SOURCES = new Map([
+  // Best of 2026 food winners (2026-12-16), reviewed per card. Each pairing
+  // backs a fact the card states; pure aggregator links were removed instead.
+  // Bubba Gump Orlando: Universal Orlando's CityWalk dining page (host venue).
+  ["ChIJwZ_GK-d-54gRLBNUdr8UIDo", new Set(["universalorlando.com"])],
+  // Coyote Taqueria: OpenTable (parking, service charge notes) and its own
+  // Toast ordering page (live menu and ordering hours).
+  ["ChIJ__-vzJG02YgR4eGGriaeqpQ", new Set(["opentable.com", "toast.app"])],
+  // Las Carretas: Scott Joseph's Orlando guide, Orlando Weekly and Park
+  // Avenue Magazine reviews.
+  ["ChIJ0UoZeFBv54gRiK9-iP-sux8", new Set(["scottjosephorlando.com", "orlandoweekly.com", "parkavemagazine.com"])],
+  // Casa Masa The Landings: SRQ Magazine's feature on the brand.
+  ["ChIJqYKvxrhBw4gRBDlFQWO53-k", new Set(["srqmagazine.com"])],
+  // Lorita's: its own online ordering storefront (menu and prices).
+  ["ChIJAdr0O1LPwogR9KoN_5fadWY", new Set(["order.online"])],
+  // Ole Ole Steak House: OpenTable listing (parking note, menu).
+  ["ChIJNccS3uW12YgRteOfnGQyHow", new Set(["opentable.com"])],
+  // Adega Gaucha Orlando: OpenTable listing (hours, booking).
+  ["ChIJFxorSp5954gRdaLIaJfNabM", new Set(["opentable.com"])],
+  // Terra Gaucha Tampa: Creative Loafing Tampa's opening story.
+  ["ChIJ5XkDzRfDwogRnH0PSg_mFGk", new Set(["cltampa.com"])],
+  // Rodizio Grill Sarasota: OpenTable listing and the October 2017 opening
+  // press release (franchise owners, opening date).
+  ["ChIJJ6Xp1mZHw4gRGctCXAPzpxM", new Set(["opentable.com", "globenewswire.com"])],
+  // Mister O1 Brickell: The Infatuation and Time Out Miami reviews.
+  ["ChIJD0rxDIS22YgRU70GoAvaclk", new Set(["theinfatuation.com", "timeout.com"])],
+  // Tartini: Orlando Weekly and Scott Joseph reviews, OpenTable reviews, and
+  // the Slice ordering page the official site links for delivery.
+  ["ChIJC5icqux854gRjqzpZPl8hK8", new Set(["opentable.com", "orlandoweekly.com", "scottjosephorlando.com", "slicelife.com"])],
+  // Noventa Millas: local listings for its food truck start and three
+  // locations, plus the DoorDash store for delivery hours.
+  ["ChIJl5leyUHNwogRNzQ3M2EJvrM", new Set(["atly.com", "tampasbest.com", "doordash.com"])],
+  // Joey Brooklyn's: The Pizza Snob's St. Pete visit (Yankees theme, pies).
+  ["ChIJewYW5pzhwogRVwUNT6orFW8", new Set(["thepizzasnob.net"])],
+  // RomanSQ: its own site served from romansq.pages.dev, and Edible
+  // Sarasota's profile of the 96 hour dough.
+  ["ChIJL-jWValBw4gR9qhN-gl-cH0", new Set(["pages.dev", "ediblecommunities.com"])],
+  // Joey D's Palmetto: Greater Sarasota Chamber listing and Vienna Beef's
+  // feature on the restaurant.
+  ["ChIJpTUwg1s9w4gR7O_tdtNURsw", new Set(["sarasotachamber.com", "viennabeef.com"])],
+  // Cajun Boil Brickell: Greater Miami Convention and Visitors Bureau page and
+  // Brightline's Miami things to do page (station distance).
+  ["ChIJb_UaEui32YgRfOvIVJcITas", new Set(["miamiandbeaches.com", "gobrightline.com"])],
+  // Pop's Sunset Grill (canonical card, rewritten for the award): the
+  // Sarasota Herald-Tribune story on its 1940s roots, read through Yahoo.
+  ["ChIJvYtWPXtbw4gRsWlOnut5anE", new Set(["yahoo.com"])],
+  // Ichiban Tampa: OpenTable listing (hours, booking).
+  ["ChIJXze1LS_FwogRIeQKUSTt268", new Set(["opentable.com"])],
+  // Kingdom Sushi: the International Drive district guide, its own Toast
+  // ordering page and its OpenTable listing.
+  ["ChIJ_XlVmaB_54gRwZxANo6sBMg", new Set(["internationaldriveorlando.com", "toast.app", "opentable.com"])],
+  // Kiwi Style Fish and Chips: SRQ Magazine's feature on the owners.
+  ["ChIJ_dOgv38Rw4gRlg8RRjPMuV8", new Set(["srqmagazine.com"])],
+  // Mr. & Mrs. Crab Pinellas Park: Creative Loafing Tampa coverage, and the
+  // state inspection record (Nov 2, 2026 routine visit, no violations).
+  ["ChIJUd5p47LlwogRYf9gHKLY6dk", new Set(["cltampa.com", "floridafoodsafety.org"])],
+  // Ocean Prime Tampa: Tampa Bay Business and Wealth's menu feature.
+  ["ChIJIUpfJ1TCwogRDsxgDUkhIJg", new Set(["tbbwmag.com"])],
+  // Sushi KONG: Miami New Times review and its OpenTable listing.
+  ["ChIJITZX6a-32YgRwvkiSFrCaS0", new Set(["miaminewtimes.com", "opentable.com"])],
+  // Tsukino Bradenton: ABC7 Sarasota (mysuncoast.com) January 2026 feature.
+  ["ChIJ2WijUFY9w4gRLTd_xFug8aA", new Set(["mysuncoast.com"])],
   // Venice Fishing Pier: its editorial says Sharky's sits at the foot; the
   // cited restaurant page is the first-party evidence for that on-site detail.
   ["ChIJnXtixd5bw4gRrKDqLZC8Dlk", new Set(["sharkysonthepier.com"])],
