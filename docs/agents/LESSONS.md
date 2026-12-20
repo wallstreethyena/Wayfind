@@ -985,3 +985,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the case is signed on the live clock, and verifySvix reads Date.now() a moment later. Crossing a second turns a 301 second skew into 300, which the gate allows.
 - Rule or check that prevents it: sign and check that case against one frozen instant, so 301 seconds stays outside the 300 second window.
 - Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 183, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 183 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
