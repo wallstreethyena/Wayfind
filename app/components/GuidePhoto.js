@@ -11,6 +11,7 @@ const ALLOWED_WIDTHS = [384, 640, 750, 828, 1080, 1200];
 const LOCAL_RASTER_RE = /^\/(?!\/|_next\/|api\/)[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
 const OWN_ORIGIN_RE = /^https:\/\/(?:www\.)?gowayfind\.com(?=\/(?!\/))/i;
 const UNSPLASH_PHOTO_RE = /^https:\/\/images\.unsplash\.com\/photo-/i;
+const SUPABASE_PLACE_PHOTO_RE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/place-photos\//i;
 const DEFAULT_SIZES = "(max-width: 760px) calc(100vw - 36px), 760px";
 const DEFAULT_QUALITY = 55;
 
@@ -21,7 +22,8 @@ function buildGuideSrcSet(src, maxWidth) {
   const s = stripped !== raw && LOCAL_RASTER_RE.test(stripped) ? stripped : raw;
   const isLocal = LOCAL_RASTER_RE.test(s);
   const isUnsplash = !isLocal && UNSPLASH_PHOTO_RE.test(s);
-  if (!isLocal && !isUnsplash) return undefined;
+  const isVault = !isLocal && !isUnsplash && SUPABASE_PLACE_PHOTO_RE.test(s);
+  if (!isLocal && !isUnsplash && !isVault) return undefined;
   const cap = Number.isFinite(Number(maxWidth)) && Number(maxWidth) > 0 ? Math.round(Number(maxWidth)) : null;
   const widths = [];
   for (const w of ALLOWED_WIDTHS) {
@@ -29,7 +31,7 @@ function buildGuideSrcSet(src, maxWidth) {
     widths.push(w);
   }
   if (!widths.length) widths.push(640);
-  if (isLocal) {
+  if (isLocal || isVault) {
     const enc = encodeURIComponent(s);
     return widths.map((w) => `/_next/image?url=${enc}&w=${w}&q=${DEFAULT_QUALITY} ${w}w`).join(", ");
   }
