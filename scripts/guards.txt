@@ -3193,3 +3193,6 @@ node scripts/test-ai-consent.mjs
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
 node scripts/test-review-safety.mjs
+
+# Keep the AI search handoff covered in CI.
+node scripts/test-search-planner-handoff.mjs
