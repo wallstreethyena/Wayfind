@@ -13,6 +13,7 @@ import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
 import PlanTripBook from "../components/PlanTripBook.js";
 import { ensureAiConsent } from "../../lib/aiConsent.js";
+import { matchSearchPlannerHint, takeSearchPlannerDraft } from "../../lib/searchPlannerHandoff.mjs";
 
 const STORE_KEY = "wf_itinerary_v1";
 const PREFS_KEY = "wf_planner_prefs_v1"; // the visitor's last request in this browser only, so the next visit starts where they left off
@@ -206,11 +207,13 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [saveResult, setSaveResult] = useState(null);
 
+  const [searchAreaHint, setSearchAreaHint] = useState(null);
+  const searchDraft = useRef(undefined);
   const entrySource = useRef(null);
   useEffect(() => {
     if (entrySource.current) return;
     const from = new URLSearchParams(window.location.search).get("from");
-    entrySource.current = from === "trips" ? "your_trips" : from === "city" ? "city_guide" : "other";
+    entrySource.current = from === "trips" ? "your_trips" : from === "city" ? "city_guide" : from === "ai-search" ? "ai_search" : "other";
     track("itinerary_builder_opened", { entry_source: entrySource.current });
   }, []);
 
@@ -218,6 +221,19 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   useEffect(() => {
     const p = readPrefs();
     const query = new URLSearchParams(window.location.search);
+    if (query.get("from") === "ai-search") {
+      // Keep the one-use draft in a ref for React's development effect replay.
+      if (searchDraft.current === undefined) {
+        try { searchDraft.current = takeSearchPlannerDraft(window.sessionStorage); }
+        catch { searchDraft.current = null; }
+      }
+      if (searchDraft.current) {
+        setMode("notes");
+        setNotes(searchDraft.current.notes);
+        setSearchAreaHint(matchSearchPlannerHint(areas, searchDraft.current.areaHint));
+        return;
+      }
+    }
     const guideArea = query.get("from") === "city" && areas.find((a) => a.slug === query.get("area"));
     if (guideArea) {
       setMode("picks");
@@ -333,6 +349,11 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
               style={{ width: "100%", boxSizing: "border-box", borderRadius: 12, border: `1px solid ${T.border}`, background: T.card2, color: T.text, fontSize: 16, padding: 12, lineHeight: 1.45, resize: "vertical", fontFamily: "inherit", textTransform: "none", letterSpacing: "normal", fontWeight: 500 }} />
             <span style={{ textTransform: "none", letterSpacing: "normal", fontWeight: 600, color: T.muted }}>{notes.length}/1200 · One day or up to 4. We check the forecast and lean indoors when it calls for rain or heat. Name places you want and we add them when Wayfind has them.</span>
           </label>
+        )}
+        {mode === "notes" && searchAreaHint && notesArea === null && (
+          <button type="button" style={btn(false)} onClick={() => { setNotesArea(searchAreaHint.slug); setError(""); }}>
+            Use {searchAreaHint.name} as my destination
+          </button>
         )}
         {mode === "notes" && notesArea !== null && (
           <div style={{ marginTop: 12 }}>
