@@ -174,12 +174,19 @@ for (const event of ready.christmas) {
   const place = places.find((row) => row.place_id === event.place_id);
   const card = christmasEventCard(event, { today: TODAY, inventory: place, pageSlugs: new Set(), byDealId: new Map() });
   if (CHRISTMAS_INTENT_IMAGE_HOLDS.has(event.event_id)) {
-    const useVenueCover = coverFixture === "on" && src.row_id === "K126";
-    const expected = useVenueCover ? `/api/photo?place=${event.place_id}&g=2&w=640` : null;
-    ok(card.image === expected && card.imageIsVenue === useVenueCover && !!card.placeholder,
-      `${src.row_id} holds its designed tile and uses only the eligible venue cover with backfill ${coverFixture}`);
+    // A hosted venue file may show while the id stays held. That is not a
+    // clear: the year-round Places photo stays blocked. With no hosted file,
+    // the designed tile remains, and only K126 may use the backfill cover.
+    const hostedVenue = typeof card.image === "string" && card.image.startsWith("/place-photos/");
+    const useVenueCover = !hostedVenue && coverFixture === "on" && src.row_id === "K126";
+    const expected = hostedVenue ? card.image : (useVenueCover ? `/api/photo?place=${event.place_id}&g=2&w=640` : null);
+    ok(fallEventCardImageSrc(event, 640, place) == null && card.image === expected
+      && card.imageIsVenue === (hostedVenue || useVenueCover) && (hostedVenue ? !card.placeholder : !!card.placeholder),
+      `${src.row_id} stays on the image hold: a hosted venue file may show, otherwise only the eligible venue cover with backfill ${coverFixture}`);
   } else {
-    ok(card.image && card.image.startsWith("/api/photo?ref=") && card.image.includes(event.place_id) && !card.placeholder, `${src.row_id} Christmas card uses the stored photo and no placeholder`);
+    const hosted = typeof card.image === "string" && card.image.startsWith("/place-photos/");
+    const stored = typeof card.image === "string" && card.image.startsWith("/api/photo?ref=") && card.image.includes(event.place_id);
+    ok((hosted || stored) && !card.placeholder, `${src.row_id} Christmas card uses a hosted or stored photo and no placeholder`);
   }
 }
 mock.timers.reset();

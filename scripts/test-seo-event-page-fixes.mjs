@@ -57,6 +57,8 @@ for (const [slug, [raw, want]] of Object.entries(NOTES)) {
 // A parenthetical that carries the bookkeeping goes; the sentence around it stays.
 ok(visitorScheduleNote("Sun Nov 15; doors 6:30 PM (show time not printed, so start_time null). $46.70 / $50.50. All ages.") === "Sun Nov 15; doors 6:30 PM. $46.70 / $50.50. All ages.", "a bookkeeping parenthetical is cut, the facts around it kept");
 // Only the clause that carries it goes.
+ok(visitorScheduleNote("Sat Dec 19 at 7:30 PM; Sun Dec 20 at 3 PM. Start time left blank because it varies by day.") === "Sat Dec 19 at 7:30 PM; Sun Dec 20 at 3 PM.", "a left blank sentence is cut, the hours kept");
+ok(visitorScheduleNote("Fourth Sunday monthly. Official: 9am to 2pm. This row is 2026-12-27.") === "Fourth Sunday monthly. Official: 9am to 2pm.", "a row note is cut");
 ok(visitorScheduleNote("Admission price not printed on the park page; left null.") === "Admission price not printed on the park page.", "a bookkeeping clause after ; is cut");
 // The research placeholder word alone says nothing.
 ok(visitorScheduleNote("2026 season confirmed, dates not announced yet. unannounced") === "2026 season confirmed, dates not announced yet.", "a bare unannounced placeholder is dropped");
@@ -113,14 +115,24 @@ for (const [db, when] of DATED) {
   ok(merged.length === 1, "the verified row still merges into ONE listing with its research twin");
 }
 // A research-only listing whose 2026 dates are not announced shows no date and gets no Event JSON-LD (Google needs a startDate).
-for (const slug of ["apopka-tree-lighting-2026", "bok-tower-holidays-2026", "utc-rink-2026", "light-up-sistrunk-2026"]) {
+for (const slug of ["apopka-tree-lighting-2026", "fernandina-downtown-lights-2026", "breakers-holidays-2026", "holidays-on-park-2026"]) {
   const row = christmasEventPageRow(null, slug);
   ok(row && row.season_undated === true && row.start_date === null, `${slug}: undated research listing (skipped: no startDate to publish)`);
 }
+// The Dec 16 recheck found official dates for these three, so they now publish a real start date.
+for (const [slug, start] of [["bok-tower-holidays-2026", "2026-11-27"], ["utc-rink-2026", "2026-11-18"], ["light-up-sistrunk-2026", "2026-12-04"]]) {
+  const row = christmasEventPageRow(null, slug);
+  ok(row && !row.season_undated && row.start_date === start, `${slug}: dated from its official page on the Dec 16 recheck (${start})`);
+}
 ok(/const ld = e\.season_undated \|\| !e\.start_date \? null : eventJsonLd\(e/.test(page), "the page still emits Event JSON-LD only with a real start date");
 
+// Blue Acres sold out and closed (its own page, Dec 16): no closing day was given, so none is invented and the listing reads as ended.
+{
+  const row = christmasEventPageRow(null, "blue-acres-christmas-tree-farm-2026");
+  ok(row && row.closing_unannounced === false && row.end_date === row.start_date && christmasResearchEnded(row, "2026-12-16"), "blue-acres-christmas-tree-farm-2026: closed for the year, so the listing reads as ended with no invented closing day");
+}
 // 3. OPEN ENDED RUNS GET NO endDate ─────────────────────────────────────────
-for (const slug of ["blue-acres-christmas-tree-farm-2026", "santas-christmas-tree-forest-eustis-2026", "lickety-split-holiday-desserts-2026"]) {
+for (const slug of ["santas-christmas-tree-forest-eustis-2026", "lickety-split-holiday-desserts-2026"]) {
   const row = christmasEventPageRow(null, slug);
   const ld = row && eventJsonLd(row, {});
   ok(row && row.closing_unannounced === true && !row.end_date && /closing date not announced/.test(row.when_label), `${slug}: the page says the closing date is not announced`);
