@@ -126,7 +126,7 @@ const EXP_META = {
   datenight: { icon: "🍷", label: "Date night" },
   instagram: { icon: "📸", label: "Instagrammable" },
   outdoor: { icon: "🌳", label: "Outdoor" },
-  family: { icon: "👨‍👩‍👧", label: "Best for families" },
+  family: { icon: "👨‍👩‍👧", label: "For families" },
   museum: { icon: "🏛️", label: "Museum" },
   nature: { icon: "🌿", label: "Nature & trails" },
   entertainment: { icon: "🎢", label: "Attractions & fun" },

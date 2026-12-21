@@ -712,6 +712,7 @@ scripts/test-containment.mjs	0	CALL	blocks-ci-and-deploy	1	-	87	0	0	bc739fcab0a3
 scripts/test-conversion-boosters.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	bdbcce3b2c816039090f1f65ef1891698f67903f36ff7938c0666bddc6dc8996
 scripts/test-coord-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	-	132	0	0	2c09e27e8d7ecf75310edd4a691cca9631d6c0f9a06a57b4cd5b5ed577867690
 scripts/test-coords-independent-verified.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	d15edc8d3044c115a3d72aace64ee0f920825eb134db6fd206c085e924403679
+scripts/test-copy-best-body.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	7e599f1d480bd40e7154c3fe4dcfadd552e06de88dda4eae10bb77614be08bfb
 scripts/test-copy-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	689686b16b4a0fd2aefc357604988bce7b44e5637c8e906de6492e084028708b
 scripts/test-coupon-audit-alert.mjs	0	CALL	blocks-ci-and-deploy	1	-	78	0	0	39d319a815eb51f198dde1c8ba4f56ee96c70d0e016bcc6f78d5bd7a6d856425
 scripts/test-coupon-geo.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	3a4bd79945467751dc2436ce722759ad9f9f4b6ab5cb601d592418f2cf7bb690
