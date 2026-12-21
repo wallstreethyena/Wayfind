@@ -1123,3 +1123,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
 - Rule or check that prevents it: open the listing pinned to its place_id (Maps search link with query_place_id, never a bare name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
 - Status: NEW
+
+### 2026-12-21 · cursor (Wayfind lane) · improvement loop
+- What happened: the daily loop could not merge any pick because `test-reengage-dispatch` still used plan date 2026-12-20, and the cron route cancels a plan whose date is before US Eastern today.
+- Real cause: a fixture date that was valid on Dec 20 became plan_past on Dec 21, so the send path stopped and the next guards run would go red.
+- Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
+- Status: NEW
