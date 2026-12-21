@@ -105,7 +105,7 @@ export default async function Page({ params }) {
         <ShareButton
           url={pageShareUrl("/florida/" + params.town)}
           title={`${t.title}, Florida`}
-          text={`${t.title}, Florida: the one thing to do and the top-rated places right now. On Wayfind.`}
+          text={`${t.title}, Florida: the one thing to do and the top-rated places. On Wayfind.`}
           label="Share"
           tone="dark"
           event="page_share"
@@ -116,7 +116,7 @@ export default async function Page({ params }) {
 
       {topTen.length >= 3 ? (
         <>
-          <h2 style={S.h2}>The top-rated places right now</h2>
+          <h2 style={S.h2}>The top-rated places</h2>
           <p style={S.p}>Ranked by rating and review volume with Wayfind&apos;s junk filter. Rankings are never for sale. Tap any pick for live hours and the full list on GoWayfind.com.</p>
           <ul className="wf-place-card-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {topTen.map((p, i) => {

@@ -1213,7 +1213,7 @@ export default async function GuidePage({ params }) {
           listicle cannot fake and a competitor cannot scrape once and cache.
           Renders NOTHING when we have no weather or nothing true to say. */}
       {chrome.liveNow && nowHeadline && nowExplainer ? (
-        <section className="wf-guide-now" aria-label="Right now">
+        <section className="wf-guide-now" aria-label="These conditions">
           <div className="wf-guide-now-head">{nowHeadline}</div>
           <p className="wf-guide-now-why">{nowExplainer}</p>
           {nowResult.mode === "gated" && nowResult.kept.length ? (
@@ -1230,8 +1230,8 @@ export default async function GuidePage({ params }) {
           TYPES (reliable, unlike prose), so this scales to every guide and
           every future city with no editorial work. */}
       {chrome.liveNow && liveIndoor.length ? (
-        <section className="wf-guide-now wf-guide-now-live" aria-label="Open right now">
-          <div className="wf-guide-now-head">Better right now</div>
+        <section className="wf-guide-now wf-guide-now-live" aria-label="Open in these conditions">
+          <div className="wf-guide-now-head">Better for these conditions</div>
           <p className="wf-guide-now-why">
             {nowCtx.reason.charAt(0).toUpperCase() + nowCtx.reason.slice(1)} — and this guide is mostly outdoors.
             {" "}These are indoor and highly rated near {g.region}.
@@ -1251,7 +1251,7 @@ export default async function GuidePage({ params }) {
         <section className="wf-guide-now wf-guide-now-handoff" aria-label="Better for these conditions">
           <p className="wf-guide-now-why">
             {nowCtx.reason.charAt(0).toUpperCase() + nowCtx.reason.slice(1)} — and most of this guide is outdoors.
-            {" "}<a href={"/guides/" + sibling.slug}>{sibling.title}</a> has {sibling.indoor} picks that work right now.
+            {" "}<a href={"/guides/" + sibling.slug}>{sibling.title}</a> has {sibling.indoor} picks that work in these conditions.
           </p>
         </section>
       ) : null}
