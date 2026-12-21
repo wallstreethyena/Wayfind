@@ -93,7 +93,7 @@ for (const catSlug of ["restaurants", "things-to-do", "beaches", "nightlife"]) {
   ok(html.startsWith("<main"), `${catSlug}/sarasota renders <main> synchronously at root`);
   ok(/<h1[^>]*>[^<]+ in Sarasota, FL<\/h1>/.test(html) && !/<h1[^>]*>[^<]*\bbest\b/i.test(html), `${catSlug}/sarasota emits its <h1> inside <main>`);
   ok(html.includes('id="wayfind-shortlist"'), `${catSlug}/sarasota renders #wayfind-shortlist synchronously`);
-  ok(html.includes('class="wf-place-card-list"'), `${catSlug}/sarasota renders the ranked card list inside <main>`);
+  ok(/class="[^"]*\bwf-place-card-list\b[^"]*"/.test(html), `${catSlug}/sarasota renders the ranked card list inside <main>`);
   ok(!/<style\b/i.test(html), `${catSlug}/sarasota emits zero inline <style> tags (WF_PLACE_CARD_CSS is externalized)`);
   ok(inventoryRows.every((r) => html.includes(r.name)), `${catSlug}/sarasota includes all ${inventoryRows.length} ranked venues in initial HTML`);
   ok(!html.includes("Loading the ranked shortlist"), `${catSlug}/sarasota has no "Loading the ranked shortlist" fallback`);
@@ -111,7 +111,7 @@ for (const catSlug of ["restaurants", "things-to-do", "beaches", "nightlife"]) {
   });
   ok(res && typeof res.then === "function", "evergreen LandingRoute(restaurants, naples) returns a Promise");
   const html = renderToStaticMarkup(await res);
-  ok(html.includes("Restaurants in and near Naples, FL") && html.includes('class="wf-place-card-list"'),
+  ok(html.includes("Restaurants in and near Naples, FL") && /class="[^"]*\bwf-place-card-list\b[^"]*"/.test(html),
     "evergreen restaurants/naples renders heading and ranked list synchronously");
   ok(!html.includes("Loading the ranked shortlist"), "evergreen restaurants/naples has no Suspense fallback copy");
 }
