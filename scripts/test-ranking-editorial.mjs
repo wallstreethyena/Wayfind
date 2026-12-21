@@ -155,7 +155,7 @@ ok(/never sells placement/i.test(disclosure) && /commission/i.test(disclosure) &
 // 2026-10-01: the scope ("in <City>" / "in and near <Town>") comes from ONE
 // helper, landingScope(), for the H1 and <title> alike (rendered + compared in
 // scripts/test-evergreen-eligibility.mjs).
-ok(/<h1[^>]*>\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
+ok(/<h1[^>]*>\{`\$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "the H1 carries city.state, matching landingMetadata's <title> and the canonical");
 ok(/const title = `Best \$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "landingMetadata's <title> uses the SAME scope.where as the H1 (no surface makes a stricter claim)");

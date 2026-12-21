@@ -104,7 +104,7 @@ export default async function Page({ params }) {
           <p style={{ margin: "0 0 8px" }}>
             {Object.keys(LANDING_CATS).filter((c) => c !== "things-to-do").map((c, i, arr) => (
               <span key={c}>
-                <a href={`/${c}/${citySlug}`} style={{ color: "#94A3B8", textDecoration: "none" }}>Best {LANDING_CATS[c].label} in {city.name}</a>
+                <a href={`/${c}/${citySlug}`} style={{ color: "#94A3B8", textDecoration: "none" }}>{LANDING_CATS[c].label} in {city.name}</a>
                 {i < arr.length - 1 ? " · " : ""}
               </span>
             ))}

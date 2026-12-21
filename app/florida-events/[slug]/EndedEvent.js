@@ -12,6 +12,8 @@ import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christm
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere.js";
 import { safeUrl } from "../../../lib/links.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
+import EventNearbyPicks from "../../components/EventNearbyPicks.js";
+import { EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, endedStillOnIntro } from "../../../lib/eventNearbyPicks.js";
 
 const S = {
   page: { maxWidth: 720, margin: "0 auto", padding: "28px 18px 60px", background: "#0D1117", color: "#E6EDF3", fontFamily: "var(--wf-sans)", lineHeight: 1.65, minHeight: "70vh" },
@@ -115,7 +117,12 @@ function paradePlace(item) {
   return [item.venue, item.city, item.state || "FL"].filter(Boolean).join(", ");
 }
 
-export default function EndedEvent({ e, upcoming = [], signup = null }) {
+// Still happening near you (owner rule 2026-12-16, global): an ended, called
+// off or sold out event's page leads, right under its status and dates, with
+// live options near it (lib/eventNearbyPicks.js endedEventStillOn): real
+// photos, their own dates, and each one's ticket button (partner first, then
+// the official page). page.js hands them in; none found means no section.
+export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [] }) {
   const outing = nextLocalOuting(e, upcoming);
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
@@ -130,6 +137,9 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
   const ld = calledOffEventJsonLd(e, `https://www.gowayfind.com/florida-events/${e.slug}`);
   const stillOn = Array.isArray(e.still_on) ? e.still_on.filter((item) => item && item.name) : [];
   const stillHeading = stillOn.length ? stillOnHeading(siteTodayStr(), e.status_until) : null;
+  const stillOnRows = Array.isArray(liveNearby) ? liveNearby.filter((r) => r && r.id) : [];
+  const shownSlugs = new Set(stillOnRows.map((r) => r.slug || String(r.eventHref || "").replace(/^\/florida-events\//, "")).filter(Boolean));
+  const nextUp = upcoming.filter((u) => u && !shownSlugs.has(u.slug));
   const sources = Array.isArray(e.source_links) ? e.source_links.map((s) => ({ label: s && s.label, href: safeUrl(s && s.url) })).filter((s) => s.label && s.href) : [];
   return <main style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
     {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /> : null}
@@ -139,7 +149,16 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
     {word === "Cancelled" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has cancelled it.</p>
       : word === "Postponed" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has postponed it. New dates are not confirmed yet.</p>
       : word === "Rescheduled" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was originally set for ${when}` : "was on the calendar"}, and the organizer has rescheduled it. Check the organizer&apos;s site for the updated dates.</p>
-      : <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `ran ${when}` : "has finished"}. {summary}</p>}
+      : <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `ran ${when}` : "has finished"}.{stillOnRows.length ? "" : (summary ? " " + summary : "")}</p>}
+    {stillOnRows.length ? <EventNearbyPicks
+      picks={stillOnRows}
+      eventName={e.short_title || e.event_name}
+      placement="ended_top"
+      heading={EVENT_ENDED_HEADING}
+      intro={endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word })}
+      surface={EVENT_ENDED_SURFACE}
+    /> : null}
+    {stillOnRows.length && word === "Ended" && summary ? <p style={S.p} data-ended-summary="">{summary}</p> : null}
     <p style={S.p}>{word === "Cancelled" && e.cancellation_note ? e.cancellation_note : word === "Ended" ? "When the organizer announces the next dates, Wayfind lists them here." : "If the organizer sets new dates, Wayfind lists them here."}</p>
     {e.distinct_note ? <p style={S.p} data-distinct-event="">{e.distinct_note}</p> : null}
     {stillHeading ? <section aria-label={stillHeading} data-parade-alternatives="">
@@ -171,10 +190,10 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
     {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
         by page.js preset to this event's area. */}
     {signup}
-    {upcoming.length ? <section aria-label={`Upcoming events in ${e.city}`}>
-      <h2 style={S.h2}>On next in {e.city}</h2>
+    {nextUp.length ? <section aria-label={`Upcoming events in ${e.city}`}>
+      <h2 style={S.h2}>{stillOnRows.length ? `Also on next in ${e.city}` : `On next in ${e.city}`}</h2>
       <ul style={S.list}>
-        {upcoming.map((u) => <li key={u.slug} style={S.item}>
+        {nextUp.map((u) => <li key={u.slug} style={S.item}>
           <a href={"/florida-events/" + u.slug} style={S.itemLink}>{eventTitleWithYear(u.event_name, u.year)}</a>
           <span style={S.itemMeta}>{[dateRangeLabel(u), u.venue].filter(Boolean).join(" · ")}</span>
         </li>)}

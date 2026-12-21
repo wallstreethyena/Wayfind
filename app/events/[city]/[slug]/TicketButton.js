@@ -15,7 +15,7 @@
 // = false). The go route is same-origin, so LinkSwap has nothing to swap.
 import { useEffect, useRef, useState } from "react";
 import { safeUrl } from "../../../../lib/links";
-import { isTicketmasterFamily, ticketmasterGoUrl } from "../../../../lib/affiliates";
+import { isTicketmasterFamily, ticketmasterGoUrl, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates";
 import { emitCommerce, mintClickId } from "../../../../lib/commerce";
 import { withClickId } from "../../../../lib/hubConversion";
 
@@ -29,10 +29,12 @@ export default function TicketButton({ url, label, eventId, provider = "event_of
   if (!safe) return null; // no valid ticket URL -> no button (graceful degradation)
 
   const earning = isTicketmasterFamily(safe);
+  // Fever (feverup.com) leaves through its Impact tracking link (owner 2026-12-18).
+  const fever = !earning && isFeverUrl(safe);
   const pageHint = page || (eventId ? `/events/${eventId}` : undefined);
   const baseHref = earning
     ? ticketmasterGoUrl(safe, { surface: "event_detail", contentId: eventId, offerId: eventId, ...(pageHint ? { page: pageHint } : {}) })
-    : safe;
+    : fever ? feverOutUrl(safe, "event_detail") : safe;
   if (!baseHref) return null;
   const href = (earning && hydrated) ? withClickId(baseHref, clickId.current) : baseHref;
 
@@ -51,7 +53,7 @@ export default function TicketButton({ url, label, eventId, provider = "event_of
     <a
       href={href}
       onClick={onClick}
-      rel={earning ? "noreferrer sponsored nofollow" : "noreferrer"}
+      rel={earning || fever ? "noreferrer sponsored nofollow" : "noreferrer"}
       data-s22-autopilot="false"
       data-commerce-owner="TicketButton"
       style={{ display: "block", textAlign: "center", marginTop: 18, background: A, color: "#0D1117", fontWeight: 800, fontSize: 15, borderRadius: 12, padding: "13px 0", textDecoration: "none" }}

@@ -400,7 +400,9 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
 // ── 3. Undated season honesty ───────────────────────────────────────────────
 {
   const undated = cards.filter((c) => c.season_undated);
-  ok(undated.length >= 25, `undated season listings are published (${undated.length})`);
+  // Floor lowered from 25 to 20 on Dec 16, 2026: the owner-requested recheck found official
+  // dates for a dozen undated rows (lib/christmasResearchRecheck20261216.js), so they moved to dated.
+  ok(undated.length >= 20, `undated season listings are published (${undated.length})`);
   for (const c of undated) {
     ok(c.start_date === null && c.end_date === null && c.when && c.when.label === "2026 season" && c.when.value === "Dates TBA", `${c.id}: no date, the badge says "2026 season / Dates TBA"`);
     const chip = christmasHonestyChips(c, TODAY).find((x) => x.key === "undated");
@@ -786,11 +788,12 @@ function CITIES() {
 
 // ── 8. The published spectator location corrections ─────────────────────────
 {
-  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 8
+  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 9
+    && CHRISTMAS_RESEARCH_CORRECTIONS["gulfport-boca-ciega-christmas-boat-parade-2026"].address === "5500 Shore Blvd S"
     && CHRISTMAS_RESEARCH_CORRECTIONS["kissimmee-festival-of-lights-parade-2026"].place === "Kissimmee City Hall"
     && CHRISTMAS_RESEARCH_CORRECTIONS["winterfest-boat-parade-2026"].viewing === "Ticketed viewing"
     && CHRISTMAS_RESEARCH_CORRECTIONS["deck-the-chairs-2026"].address === "75 1st Street North, Jacksonville Beach, FL 32250",
-  "eight published corrections including the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
+  "nine published corrections including Gulfport Beach, the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
   const deckTheChairs = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "deck-the-chairs-2026");
   ok(deckTheChairs?.start_date === "2026-11-27" && deckTheChairs?.end_date === "2027-01-01", "Deck the Chairs starts November 27 after the organizer’s announced date change");
   for (const [rid, fix] of Object.entries(CHRISTMAS_RESEARCH_CORRECTIONS)) {
@@ -871,7 +874,10 @@ function CITIES() {
   ok(datedUndatedCards.length === 0, `no card from a confirmed_season_undated row shows a date (${datedUndatedCards.map((c) => c.id).slice(0, 4).join(", ")})`);
   const thirdParty = researchEvent({ id: "x-undated", state: "confirmed_season_undated", start_date: "2026-12-12", end_date: "2026-12-12", schedule: "Dec 12 per a third party", times: "6 PM", price: "unannounced", event_name: "X", city: "Naples", primary_rail: "parades" });
   ok(thirdParty.season_undated === true && thirdParty.start_date === null && thirdParty.end_date === null, "a third party date on an undated row is never published as the date");
-  for (const id of ["high-springs-christmas-parade-2026", "high-springs-tree-lighting-2026", "light-up-sistrunk-2026"]) {
+  // Light Up Sistrunk left this list on Dec 16, 2026: the city of Fort Lauderdale page now prints the date itself.
+  const sistrunk = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "light-up-sistrunk-2026");
+  ok(sistrunk && sistrunk.christmas_state === "confirmed_dated" && sistrunk.start_date === "2026-12-04", "Light Up Sistrunk carries the official city date (Dec 4, 2026)");
+  for (const id of ["high-springs-christmas-parade-2026", "high-springs-tree-lighting-2026"]) {
     const r = RAW.find((x) => x.id === id);
     ok(r && r.start_date === null && r.end_date === null && /per third party, not official/.test(r.schedule), `${id}: the third party date is text only, marked "per third party, not official"`);
   }

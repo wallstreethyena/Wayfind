@@ -55,6 +55,20 @@ ok(zoo.some((c) => c.id === "zoo-lights-miami-2026"), "zoo lights: Zoo Lights Mi
 }
 ok(christmasTopicCards(listings, "nope", today).length === 0 && christmasTopicCards(null, "parades", today).length === 0, "unknown topic or no listings: empty, never a throw");
 
+// December 15, 2026: the museum sold this show out and only members enter free.
+// It was listed as free, so it sat on the all free page as "free to attend".
+{
+  const id = "sarasota-art-museum-barker-holiday-2026";
+  const free = christmasTopicCards(listings, "free", today);
+  ok(free.length > 50 && !free.some((c) => c.id === id), "free: a members only free show is not on the all free page (" + free.length + " listings)");
+  const card = listings.find((c) => c.id === id);
+  ok(card && card.is_free === false && browseTicketFields(card, today, new Map()).price.text === "Sold out" && !browseTicketFields(card, today, new Map()).cta, "the Barker Project card says Sold out with no ticket button");
+  const page = christmasEventPageRow(null, id);
+  ok(page.ticket_status === "sold_out" && page.is_free === false && page.christmas_price_line === "Members free. Nonmembers $25 in advance or $30 at the door, museum admission included.", "the Barker Project page states the member and nonmember price");
+  const ld = eventJsonLd(page);
+  ok(ld.isAccessibleForFree !== true && ld.offers.availability === "https://schema.org/SoldOut" && ld.offers.price !== "0", "the Barker Project structured data is sold out, never free");
+}
+
 // 2. Rows carry the browse ticket fields; groups follow the browse regions.
 const rows = christmasTopicRows(nut, today, new Map(), browseTicketFields);
 ok(rows.every((r) => r.ticketRow && "cta" in r.ticketRow && "when" in r.ticketRow), "rows carry when/price/cta");
