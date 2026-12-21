@@ -33,7 +33,7 @@ export const metadata = {
 export default async function StartPage() {
   const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
   const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
-  const signup = <NewsletterSignup source="home-start" back="/" heading="Get the best of each weekend, free" />;
+  const signup = <NewsletterSignup source="home-start" back="/" heading="Get each weekend's picks, free" />;
   // The layout's quick links row draws nothing on "/", so the selling homepage
   // carries its own copy (owner 2026-12-18: holiday buttons everywhere).
   return <>

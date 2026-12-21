@@ -435,7 +435,7 @@ export default function RootLayout({ children }) {
                 <a href="/plan-my-day">Plan a day in Florida</a>
                 <a href="/compare">Compare Florida parks &amp; beaches</a>
                 <a href="/guides/things-to-do-orlando-not-theme-parks">Plan a family day out</a>
-                <a href="/?go=map">See the best places on a map</a>
+                <a href="/?go=map">See places on a map</a>
               </div>
               <div>
                 <h2>Explore</h2>
