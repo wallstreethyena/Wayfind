@@ -3177,6 +3177,8 @@ node scripts/test-bm3-tbt.mjs
 node scripts/test-bm4-idle-fallback.mjs
 # Daily improvement loop: backlog, weights, and the latest production scan stay valid.
 node scripts/test-improvement-loop.mjs
+# 2026-12-21 improvement pick: Sarasota things-to-do renders the shared rail markers.
+node scripts/test-landing-shared-rails.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
