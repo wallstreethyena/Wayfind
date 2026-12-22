@@ -1266,4 +1266,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
 - Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
 - Rule or check that prevents it: run `node scripts/agent-preflight.mjs` with the planned files before any research, not only before editing. Shipped only the new /cruise-ports lane (new files, a sitemap row, one link in the Flying in box) and left the airports to #3706. The checked VPS, PGD and DAB facts and Rentcars pages are in the project files folder (airport-research/airports-batch2.json) for that lane. Locked by scripts/test-cruise-port-pages.mjs, red-proved on an unregistered offer and an unattributed drive time.
+
+### 2026-12-22 · claude (Wayfind lane) · rank tag over photos, dark blocks over the red field
+- What happened: Every ranked RailCard showed a dark panel with a big number over its photo. Separately, the opened home poster rows and about a dozen page types hid the Christmas background behind their own dark canvas.
+- Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
+- Rule or check that prevents it: The photo is always the first child of the media slot, checked on the rendered card (check-card-photo-framing.mjs), and check-house-card.mjs renders RailCard instead of counting characters. A full page dark root must carry wf-xmas-canvas or own its theme (test-christmas-site-backdrop.mjs).
 - Status: NEW
