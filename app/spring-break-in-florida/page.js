@@ -53,36 +53,37 @@ export const metadata = {
 };
 
 // Theme only: colors, borders and shadows on the shared pieces
-// (lib/holidayPageStandard.js). The sky and sea are lib/springBreakBackdrop.js.
+// (lib/holidayPageStandard.js). The sunset sky is lib/springBreakBackdrop.js.
 const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + STAY_NEARBY_CSS + SB_BACKDROP_CSS + `
-[data-sb-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE08A,#FFB547);--wf-holiday-action-text:#1B1209;--line:#3DD6D099;background:${SB_BG_GRADIENT}}
+[data-sb-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE08A,#FFB547);--wf-holiday-action-text:#1B1209;--line:#FF9E6A99;background:#2B1748}
+[data-sb-hub]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${SB_BG_GRADIENT}}
 [data-sb-hub] .xm-hero h1{text-shadow:0 2px 14px rgba(43,23,72,.85)}
 [data-sb-hub] .xm-lede{color:#FFF1DE;text-shadow:0 1px 8px rgba(43,23,72,.8)}
 [data-sb-hub] .wf-holiday-quick-links a{border-color:#FFE08A;color:#FFF7EA;background:rgba(43,23,72,.55)}
 [data-sb-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE08A,#FFB547);border-color:#FFB547;color:#1B1209}
 [data-sb-hub] .xm-picks-label{color:#FFF7EA;text-shadow:0 1px 8px rgba(43,23,72,.8)}
-[data-sb-hub] .xm-pick{border:1.5px solid #3DD6D0;background:linear-gradient(165deg,#0B4A60,#04242F);box-shadow:0 8px 22px rgba(0,20,28,.55)}
-[data-sb-hub] .xm-pick-photo{background:#04242F;border-bottom-color:#3DD6D0}
-[data-sb-hub] .xm-pick-ph{background:linear-gradient(180deg,#0B4A60,#04242F);color:#D3EEF0}
-[data-sb-hub] .xm-pick-meta{color:#D3EEF0}
-[data-sb-hub] .xm-pick-from-lbl,[data-sb-hub] .xm-pick-via{color:#BFE3E5}
+[data-sb-hub] .xm-pick{border:1.5px solid #FF9E6A;background:linear-gradient(165deg,#4A1E5E,#2A1240);box-shadow:0 8px 22px rgba(30,8,40,.55)}
+[data-sb-hub] .xm-pick-photo{background:#2A1240;border-bottom-color:#FF9E6A}
+[data-sb-hub] .xm-pick-ph{background:linear-gradient(180deg,#4A1E5E,#2A1240);color:#F7DCE4}
+[data-sb-hub] .xm-pick-meta{color:#F7DCE4}
+[data-sb-hub] .xm-pick-from-lbl,[data-sb-hub] .xm-pick-via{color:#F3CFDB}
 [data-sb-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE08A,#FFB547);color:#1B1209;border-color:#FFB547}
-main[data-sb-hub] .xm-card{border:1.5px solid #3DD6D0}
-main[data-sb-hub] .xm-photo{border-bottom-color:#3DD6D0}
+main[data-sb-hub] .xm-card{border:1.5px solid #FF9E6A}
+main[data-sb-hub] .xm-photo{border-bottom-color:#FF9E6A}
 main[data-sb-hub] .xm-card :is(h2,h3){color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-main[data-sb-hub] .xm-line{color:#D3EEF0;text-shadow:none}
+main[data-sb-hub] .xm-line{color:#F7DCE4;text-shadow:none}
 main[data-sb-hub] .xm-line svg{color:#FFC65C}
 main[data-sb-hub] .xm-buy{border:1.5px solid #FFB547;background:linear-gradient(180deg,#FFE08A,#FFB547);color:#1B1209}
 main[data-sb-hub] .xm-buybox{border:1.5px solid #FFB547;background:linear-gradient(180deg,#FFE08A,#FFB547)}
 main[data-sb-hub] .xm-buybox>.xm-buy{border:0;background:none}
 main[data-sb-hub] .xm-buyalt{color:#3B2405}
 main[data-sb-hub] .xm-buyalt a{color:#1B1209}
-main[data-sb-hub] .xm-price,main[data-sb-hub] .xm-note,main[data-sb-hub] .xm-from,main[data-sb-hub] .xm-via{color:#BFE3E5;text-shadow:none}
+main[data-sb-hub] .xm-price,main[data-sb-hub] .xm-note,main[data-sb-hub] .xm-from,main[data-sb-hub] .xm-via{color:#F3CFDB;text-shadow:none}
 main[data-sb-hub] .xm-via a{color:#FFE08A}
 main[data-sb-hub] .xm-amt{color:#FFF7EA;text-shadow:none}
-main[data-sb-hub] .xm-actions>button{border:1.5px solid #3DD6D099;background:rgba(4,36,47,.8);color:#FFF7EA}
+main[data-sb-hub] .xm-actions>button{border:1.5px solid #FF9E6A99;background:rgba(42,18,64,.8);color:#FFF7EA}
 main[data-sb-hub] .xm-actions>button svg{color:#FFC65C}
-main[data-sb-hub] .wf-staycities{border-color:#3DD6D066;background:rgba(4,36,47,.78)}
+main[data-sb-hub] .wf-staycities{border-color:#FF9E6A66;background:rgba(42,18,64,.78)}
 `;
 
 const sbAirports = () => [...MAIN_AIRPORT_CODES, "ECP", "SRQ", "RSW", "EYW"].map(airportByCode).filter(Boolean);
