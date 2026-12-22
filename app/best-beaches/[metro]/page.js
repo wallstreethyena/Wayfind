@@ -198,7 +198,7 @@ export default async function BeachesPage({ params }) {
   const otherMetros = Object.entries(BEACH_METROS).filter(([k]) => k !== params.metro);
 
   return (
-    <main style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
+    <main className="wf-xmas-canvas" style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <style dangerouslySetInnerHTML={styleHtml(BEACH_PREMIUM_CSS + WF_PLACE_CARD_CSS)} />
       <EditorialLandingHero

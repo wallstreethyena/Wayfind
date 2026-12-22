@@ -205,7 +205,7 @@ ${WF_SKELETON_CSS}
 .wf-place-card-monogram:after{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border:1px solid rgba(255,142,61,.3);border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);}
 .wf-place-card-content{padding:13px 13px 11px!important;display:flex;min-width:0;flex-direction:column}
 .wf-place-card-title-row{display:flex!important;align-items:flex-start;gap:7px!important}
-.wf-place-card-rank{position:absolute!important;z-index:4;top:11px;left:10px;display:flex!important;width:34px!important;height:34px!important;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-radius:11px!important;background:rgba(4,8,15,.78)!important;color:#FFF!important;font-size:12px!important;box-shadow:0 8px 20px rgba(0,0,0,.28);backdrop-filter:blur(10px);}
+.wf-place-card-rank{position:absolute!important;z-index:4;top:11px;left:10px;display:flex!important;width:34px!important;height:34px!important;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-radius:11px!important;background:rgba(4,8,15,.78)!important;color:#FFF!important;font-size:12px!important;box-shadow:0 8px 20px rgba(0,0,0,.28);backdrop-filter:blur(10px);}.wf-place-card .wf-place-card-media>.wf-place-card-rank{width:34px!important;height:34px!important;min-height:0!important}
 @media(hover:none),(pointer:coarse){.wf-place-card-rank{backdrop-filter:none;-webkit-backdrop-filter:none}}` +
 // #1188, restyled 2026-11-04 — the free permanent photo lane's CC credit.
 // Owner rule: one tiny line pinned to the bottom left of the photo itself,
