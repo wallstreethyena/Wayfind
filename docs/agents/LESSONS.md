@@ -1250,6 +1250,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · #3726 #3727
+- What happened: Moving Wayfind's Claude calls to the newest models showed that the Atlas web lane (Sonnet 5.5) and the batch backfill (Sonnet 5) still sent temperature 0.4, which every Claude 5 model rejects with HTTP 400.
+- Real cause: lib/paidAi.js only stripped sampling params for Haiku 5.5, so any other Claude 5 model passed a 400 straight through. Separately, phone event pages put a two-row header and a 36px title above the ticket button.
+- Rule or check that prevents it: paidAi strips sampling params for every Claude 5 Sonnet, Opus and Fable model, asserted in scripts/check-spend-guard.mjs on the bytes sent; lane and batch bodies assert no temperature. Keep customer features on Claude Haiku 5.5 unless a measured quality gain pays for the price. Phone-only event layout changes stay scoped with `:not([data-editorial-guide])` so guides are untouched. On a busy day, a lessons entry appended at the very end of this file conflicts with every other agent's entry; insert it a few entries up.
+- Status: NEW
+
 ### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep grounds
 - What happened: The German American Society grounds photograph was the one new picture that was clearly that venue. The ranch site published a collage and festival posters.
 - Real cause: an official page can be the right place and still only offer a flyer.
