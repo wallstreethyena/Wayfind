@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · cruise port guides
+- What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
+- Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
+- Rule or check that prevents it: run `node scripts/agent-preflight.mjs` with the planned files before any research, not only before editing. Shipped only the new /cruise-ports lane (new files, a sitemap row, one link in the Flying in box) and left the airports to #3706. The checked VPS, PGD and DAB facts and Rentcars pages are in the project files folder (airport-research/airports-batch2.json) for that lane. Locked by scripts/test-cruise-port-pages.mjs, red-proved on an unregistered offer and an unattributed drive time.
+- Status: NEW
