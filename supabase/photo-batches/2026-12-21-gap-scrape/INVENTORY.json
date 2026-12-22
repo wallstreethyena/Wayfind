@@ -19,13 +19,13 @@
       "surface": "Citrus Bowl 2027 event page",
       "url": "https://www.gowayfind.com/florida-events/citrus-bowl-orlando-2027",
       "live_photo_status": "Initials. The hero is the fallback panel labeled Citrus Bowl, no photo available yet. hero_image is empty and place_id is null.",
-      "staged_fix": "Licensed venue cover of the Feb 2026 aerial (Camping World lettering visible), credit Quintin Soloviev, CC BY 4.0. hero_image is left empty so the credit stays attached."
+      "staged_fix": "Licensed venue cover of the Feb 2026 aerial (Camping World lettering visible), credit Quintin Soloviev, CC BY 4.0. hero_image is left empty so the credit stays attached. Main later added a separate hosted exterior for event cards in #3642. The event page hero still reads hero_image, which this cover fills without writing the column."
     },
     {
       "surface": "Pop-Tarts Bowl 2026 event page",
       "url": "https://www.gowayfind.com/florida-events/pop-tarts-bowl-orlando-2026",
       "live_photo_status": "Initials. The hero is the fallback panel labeled Pop-Tarts Bowl, no photo available yet. Same empty hero_image and null place_id.",
-      "staged_fix": "A different Commons angle, the 2011 ground-level exterior of the same stadium, credit Ebyabe, CC BY-SA 3.0. Not the aerial, so the two bowl cards are not the same frame."
+      "staged_fix": "A different Commons angle, the 2011 ground-level exterior of the same stadium, credit Ebyabe, CC BY-SA 3.0. Not the aerial, so the two bowl pages are not the same frame. The event page hero still reads hero_image, which this cover fills without writing the column."
     },
     {
       "surface": "Orlando holiday date-night blog, Messiah",
@@ -55,16 +55,16 @@
     {
       "surface": "Grand Openings",
       "url": "https://www.gowayfind.com/grand-openings",
-      "live_photo_status": "On current main, all 73 openings that still show have photo null, so the live hub paints the chalkboard.",
+      "live_photo_status": "When this audit started, all 73 openings that still showed had photo null, so the hub painted the chalkboard. #3638 has since merged and added hosted files and the brand-photo label.",
       "staged_fix": null,
-      "reason": "Pull request 3638 merged to main while this branch was open. It already adds the hosted Grand Openings files and the brand-photo label. This branch does not add another opening photo."
+      "reason": "This branch does not add another opening photo. The Grand Openings files came in with the merge of #3638."
     },
     {
       "surface": "Greenville",
       "url": "https://www.gowayfind.com/greenville-sc",
       "live_photo_status": "Server HTML had no monogram and no Photo unavailable.",
       "staged_fix": null,
-      "reason": "Open pull requests 3621 and 3641 already own Greenville and Charlotte card photos. Greer City Park and Hatcher Garden have no servable lane, and Commons geosearch within 400 metres returned other buildings, not the parks."
+      "reason": "Greenville card photos landed on main in #3621, including Greer City Park and Hatcher Garden. Charlotte bar photos were still in open pull request 3641 when this inventory was written. This branch does not add another Greenville or Charlotte photo."
     },
     {
       "surface": "Charlotte",
