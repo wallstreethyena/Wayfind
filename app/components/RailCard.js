@@ -681,7 +681,6 @@ export default function RailCard({
         : when ? <div className="wf-place-card-score"><RailWhenBadge {...when} /></div> : null}
       <div className="wf-place-card-layout">
         <div className="wf-place-card-media">
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           {/* GUARD-HONESTY 2026-09-07 — on a second (or only) failure this
               swaps to the monogram instead of the old `visibility:hidden`,
               which left the fully-sized media box painting nothing. Keyed
@@ -705,6 +704,9 @@ export default function RailCard({
               />
             : placeholder ? <EventPlaceholderTile tile={placeholder} />
               : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}</>}
+          {/* After the photo, never before it: the media stylesheet stretches the
+              FIRST child to fill the slot (scripts/check-card-photo-framing.mjs). */}
+          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line

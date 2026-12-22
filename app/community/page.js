@@ -54,7 +54,7 @@ export default async function CommunityPage() {
     isPartOf: { "@type": "WebSite", name: "Wayfind", url: SITE_URL },
   };
   return (
-    <main style={page}>
+    <main className="wf-xmas-canvas" style={page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
       <div style={wrap}>
