@@ -1267,8 +1267,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
 - Rule or check that prevents it: The photo is always the first child of the media slot, checked on the rendered card (check-card-photo-framing.mjs), and check-house-card.mjs renders RailCard instead of counting characters. A full page dark root must carry wf-xmas-canvas or own its theme (test-christmas-site-backdrop.mjs).
 
-### 2026-12-22 · claude.exe (Wayfind lane) · #3726 #3727
-- What happened: Moving Wayfind's Claude calls to the newest models showed that the Atlas web lane (Sonnet 5.5) and the batch backfill (Sonnet 5) still sent temperature 0.4, which every Claude 5 model rejects with HTTP 400.
-- Real cause: lib/paidAi.js only stripped sampling params for Haiku 5.5, so any other Claude 5 model passed a 400 straight through. Separately, phone event pages put a two-row header and a 36px title above the ticket button.
-- Rule or check that prevents it: paidAi strips sampling params for every Claude 5 Sonnet, Opus and Fable model, asserted in scripts/check-spend-guard.mjs on the bytes sent; lane and batch bodies assert no temperature. Keep customer features on Claude Haiku 5.5 unless a measured quality gain pays for the price. Phone-only event layout changes stay scoped with `:not([data-editorial-guide])` so guides are untouched.
+### 2026-12-22 · claude (Wayfind lane) · Tour companies' own Viator products
+- What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
+- Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
+- Rule or check that prevents it: For an operator place, read the Viator product page's "Supplied by" line and pin only a product supplied by that same company, by placeId. Add any code missing from wf_experiences by migration (upsert-safe) and list it in VIATOR_PLACE_PRODUCT_CODES in check-partner-hook-collisions and check-intent-partner-picks.
 - Status: NEW
