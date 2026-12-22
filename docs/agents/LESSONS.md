@@ -1262,6 +1262,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · claude (Wayfind lane) · Global exact Ticketmaster pass (claude/exact-partner-links-global)
+- What happened: 10 days after the Dec 12 pass, 97 of 125 real ticket taps still went to organizer sites that pay nothing; 159 upcoming ticketed wf_events rows had no paying button.
+- Real cause: each pass covered only the events someone looked at. Ticketmaster also sells many venue, sports and tennis rows whose ticket field is the venue's own page (Kia Center, Hard Rock Live, Broward Center, Pensacola Saenger, Daytona, Delray Beach Open, Miami Open, Monster Jam stadiums).
+- Rule or check that prevents it: before adding a show, read ticketmaster.com search for the exact date, venue and time and take the show listing only (no parking, pit pass, lounge or green room add-ons; the test now rejects those words and any Z7r9j catalog id). Venues that sell through their own system (Van Wezel, Barbara B. Mann, Kravis, Dr. Phillips, Ruth Eckerd, loanDepot Monster Jam via tickets.com, Rolling Loud via Front Gate) stay on the organizer link. The Clash at Daytona (Ticketmaster 220064EDB5074039) was left out because scripts/check-curated-events-read.mjs uses its reviewed official link as a fixture; adding it needs that fixture moved first.
+
 ### 2026-12-22 · claude (Wayfind lane) · rank tag over photos, dark blocks over the red field
 - What happened: Every ranked RailCard showed a dark panel with a big number over its photo. Separately, the opened home poster rows and about a dozen page types hid the Christmas background behind their own dark canvas.
 - Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
