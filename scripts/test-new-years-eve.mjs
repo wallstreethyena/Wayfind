@@ -266,6 +266,20 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
     "a degraded or missing model or a bad date gets no pointer");
   ok(/nyeNextLinkFor\(e, await nyePageModel\(\), nyeToday\)/.test(ep) && /!nyeRegionLink && nyeToday\.slice\(5, 7\) === "12"/.test(ep)
     && /data-wf-nye-next=\{nyeNextLink\.id\}/.test(ep), "the event page renders the December NYE pointer from the shared model, only when it has no Dec 31 link");
+
+  // 9. FINISHED event pages carry the same pointer (SEO engine 2026-12-22): after
+  // Dec 20 most free search visits land on ended Christmas pages (EndedEvent.js).
+  const done = { ...xmas, event_status: "completed", start_date: "2026-12-05", end_date: "2026-12-05" };
+  const doneNext = nyeNextLinkFor(done, lm, "2026-12-22");
+  ok(doneNext && doneNext.href === "/new-years-in-florida/tampa-bay", "a finished Clearwater parade row gets the Tampa Bay NYE pointer on Dec 22");
+  ok(nyeNextLinkFor(done, lm, "2027-01-02") === null, "control: no pointer on a finished page after Dec 31");
+  ok(nyeNextLinkFor({ ...done, city: "Kissimmee" }, lm, "2026-12-22") === null, "control: a finished row in a region with no NYE page gets no pointer");
+  const endedFn = (ep.match(/async function endedEventPage[\s\S]*?\n}\n/) || [""])[0];
+  ok(/nyeNextLinkFor\(ended, await nyePageModel\(\), nyeToday\)/.test(endedFn) && /nyeToday\.slice\(5, 7\) === "12"/.test(endedFn)
+    && /<EndedEvent [^>]*nyeNext=\{nyeNextLink\}/.test(endedFn), "the ended page computes the December NYE pointer from the shared model and hands it to EndedEvent");
+  const ee = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
+  ok(/nyeNext = null \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
+    "EndedEvent renders the pointer only when page.js hands one in");
 }
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

@@ -325,10 +325,10 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   ok(/heading=\{weekendPicksHeading\(regionForEvent\(e\)\)\}/.test(ev), "event page signup lost its area heading");
   const where = ev.indexOf("<EventWhere");
   ok(where > 0 && where < top && ev.indexOf("<EventFaq ") > 0 && ev.indexOf("<EventFaq ") < top, "event page signup must come after the map and the FAQ");
-  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\}(?: stillOn=\{stillOn\})?(?: related=\{related\})? \/>/.test(ev), "finished event pages lost their weekly picks signup");
+  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\}(?: stillOn=\{stillOn\})?(?: related=\{related\})?(?: nyeNext=\{nyeNextLink\})? \/>/.test(ev), "finished event pages lost their weekly picks signup");
   const endedSrc = strip(read("app/florida-events/[slug]/EndedEvent.js"));
   const sAt = endedSrc.indexOf("{signup}"), nextAt = endedSrc.indexOf("On next in");
-  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null(?:, stillOn: \w+ = \[\])?(?:, related = null)? \}\)/.test(endedSrc) && nextAt > 0 && sAt > nextAt, "EndedEvent must render the signup after On next in");
+  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null(?:, stillOn: \w+ = \[\])?(?:, related = null)?(?:, nyeNext = null)? \}\)/.test(endedSrc) && nextAt > 0 && sAt > nextAt, "EndedEvent must render the signup after On next in");
   // Negative control: the superseded spot above the map fails the placement probe.
   const old = '<NewsletterSignup source="event_end" region={regionForEvent(e)} /> <EventWhere /> <EventNextSteps> </EventNextSteps>';
   ok(!(old.indexOf("<NewsletterSignup") > old.search(/<EventNextSteps[\s>]/)), "control: a signup above the map does not pass the placement probe");
