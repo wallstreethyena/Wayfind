@@ -1135,3 +1135,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a fixture date that was valid on Dec 20 became plan_past on Dec 21, so the send path stopped and the next guards run would go red.
 - Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo gap audit
+- What happened: The Citrus Bowl and Pop-Tarts Bowl pages showed initials while an empty hero_image column looked like the whole fix.
+- Real cause: wf_events has no credit column, so writing hero_image would hide the licensed cover that is the only place the Commons credit can travel.
+- Rule or check that prevents it: a bowl or other curated event with no hero keeps hero_image empty and gets its file plus credit in lib/licensedEventCovers.js. Do not stage a hero_image update for that row.
+- Status: NEW
