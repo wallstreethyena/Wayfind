@@ -896,7 +896,7 @@ scripts/test-google-photo-prefetch-pause.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	
 scripts/test-google-photo-store.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	41	0	0	49e05a598c791766200140284d65c79a0015db28dcee29ac573b933b8b6a74b8
 scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	be6195cd19fe2690870d7a03491a7ab025b5fa1a5cfe7cb82dae7fc48e2c28eb
 scripts/test-greenville-market.mjs	0	CALL	blocks-ci-and-deploy	1	-	83	0	0	8eb95548d2a37d23b4a98c4d25a8b9ef1c35fc3dcf2cb2034ca677ec770a71ad
-scripts/test-greenville-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	0692f2a3fa8d1037c742db526a314b3ba0beb1e2a609ef1dcbb0dcd915fabf1a
+scripts/test-greenville-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6689ee7576bc80dedddd60f98849ed3cf8601c3b56b4965085b91c8d6a609a91
 scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66cd0395f4afd0cd957e5f075fcfa0827348119880606583b597e5
 scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	131	0	0	462695636042892dd1c218f652c336a8dd4f48e964a498322d18f6762347b158
 scripts/test-grok-intel.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	b0a93ce0a2e8fa795d9159162566f4c6bef0e5db5bccea64e369a5dbfe6b9cbb
@@ -1396,7 +1396,7 @@ scripts/test-spring-break.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	b8
 scripts/test-staged-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	dccde4348eab604c2ae56e12ee2bc9036cce58f4ca741ec38afa77c7e0bf7ac7
 scripts/test-stale-tab.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	4e023919ebef1c7dd7c381ffd5a90f727cb1d140b689851b280ca4da768ad44f
 scripts/test-start-area-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	a82340d88e37cb4ced8666b8a588dc4c7ce9e788cb1898fe7fa531bdae229e35
-scripts/test-stay-nearby-box.mjs	0	CALL	blocks-ci-and-deploy	1	-	77	0	0	ff48299ac0b5e31696fd5cf789b5ba0f34330202519ff80eb193de9b118f6f9d
+scripts/test-stay-nearby-box.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	8b5686cf5886f8c95b7d6a950924cc57f12114806b0b1caa11ccc2269bae5718
 scripts/test-stored-photo-cdn.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	3837d2f600753e9394ad0809c02771799c00a5c8c41e9623e6e4e0c71cf4d545
 scripts/test-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0bd51a90d78dfccb5c782bc89065890d9d38cdbab8bdc8ce5d71f595b7adfcd2
 scripts/test-subfilters.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	24	1	0	28f2c7b49c2e57431923eb46b32a52b5112502d168f94531a93a79a127325bf0

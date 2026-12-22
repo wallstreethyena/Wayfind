@@ -143,16 +143,21 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(nearestVrboMarket(27.9659, -82.8001)?.offerId === "vrbo-clearwater-beach", "Clearwater uses the Clearwater Beach market");
   ok(nearestVrboMarket(26.1224, -80.1373)?.offerId === "vrbo-fort-lauderdale", "Fort Lauderdale uses its own market");
   ok(nearestVrboMarket(26.142, -81.7948)?.offerId === "vrbo-naples" && nearestVrboMarket(26.6406, -81.8723)?.offerId === "vrbo-fort-myers" && nearestVrboMarket(30.3935, -86.4958)?.offerId === "vrbo-destin", "Naples, Fort Myers and Destin have markets");
-  ok(nearestVrboMarket(26.5629, -81.9495)?.offerId === "vrbo-fort-myers", "Cape Coral uses Fort Myers (about 7 miles)");
   ok(nearestVrboMarket(27.5309, -82.734)?.offerId === "vrbo-anna-maria-island", "a point on Anna Maria Island uses the island market");
   ok(nearestVrboMarket(27.2678, -82.5459)?.offerId === "vrbo-siesta-key", "a point on Siesta Key uses the Siesta Key market");
   ok(nearestVrboMarket(27.4989, -82.5748)?.offerId === "vrbo-bradenton", "Bradenton uses its own market, never an island one");
   ok(nearestVrboMarket(27.4438, -82.3929)?.offerId === "vrbo-sarasota", "Lakewood Ranch keeps Sarasota");
-  ok(nearestVrboMarket(28.0395, -81.9498) === null, "Lakeland: no market close enough, no Vrbo button");
+  ok(nearestVrboMarket(28.0395, -81.9498)?.offerId === "vrbo-lakeland", "Lakeland has its own market (2026-12-22)");
+  ok(nearestVrboMarket(30.3322, -81.6557)?.offerId === "vrbo-jacksonville-beach", "Jacksonville uses Jacksonville Beach");
+  ok(nearestVrboMarket(26.5629, -81.9495)?.offerId === "vrbo-cape-coral", "Cape Coral has its own market (2026-12-22)");
+  ok(nearestVrboMarket(26.9762, -82.0906)?.offerId === "vrbo-charlotte-county", "Port Charlotte uses the Charlotte County market, not Fort Myers");
+  ok(nearestVrboMarket(27.7676, -82.6403)?.offerId === "vrbo-st-petersburg", "downtown St. Pete keeps St. Petersburg, not St. Pete Beach");
+  ok(nearestVrboMarket(30.4383, -84.2807)?.offerId === "vrbo-tallahassee" && nearestVrboMarket(29.6516, -82.3248)?.offerId === "vrbo-gainesville" && nearestVrboMarket(29.1872, -82.1401)?.offerId === "vrbo-ocala", "Tallahassee, Gainesville and Ocala have markets");
+  ok(nearestVrboMarket(25.0343, -80.4900) === null, "Key Largo: no market close enough, no Vrbo button");
   {
     const { VRBO_MARKET_LIST, vrboMarketOfferId } = await import(REPO + "lib/vrboMarkets.js");
     const { cjPartnerOfferById } = await import(REPO + "lib/cjPartners.js");
-    ok(VRBO_MARKET_LIST.length >= 26, `every verified market is listed (${VRBO_MARKET_LIST.length})`);
+    ok(VRBO_MARKET_LIST.length >= 43, `every verified market is listed (${VRBO_MARKET_LIST.length})`);
     for (const m of VRBO_MARKET_LIST) {
       const row = cjPartnerOfferById(m.offerId, "vrbo");
       const u = row && new URL(row.destination);
@@ -160,7 +165,6 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
       ok(vrboMarketOfferId(m.label + ", FL") === m.offerId, `${m.label}: the written city finds the same market`);
     }
   }
-  ok(nearestVrboMarket(30.4383, -84.2807) === null, "Tallahassee: no market covers it, no Vrbo button");
   ok(nearestVrboMarket(0, 0) === null && nearestVrboMarket(NaN, 1) === null, "no point, no market");
   const h = vacationHomesLink({ lat: 28.5384, lng: -81.3789, surface: "florida_event_homes", content: "evt-1" });
   const hu = h && new URL(h.href, "https://www.gowayfind.com");
