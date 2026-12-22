@@ -141,7 +141,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
   const shownSlugs = new Set(stillOnRows.map((r) => r.slug || String(r.eventHref || "").replace(/^\/florida-events\//, "")).filter(Boolean));
   const nextUp = upcoming.filter((u) => u && !shownSlugs.has(u.slug));
   const sources = Array.isArray(e.source_links) ? e.source_links.map((s) => ({ label: s && s.label, href: safeUrl(s && s.url) })).filter((s) => s.label && s.href) : [];
-  return <main style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
+  return <main className="wf-xmas-canvas" style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
     {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /> : null}
     <nav style={S.crumbs} aria-label="Breadcrumb"><a href="/" style={S.crumbLink}>Wayfind</a> › <a href="/florida-events" style={S.crumbLink}>Florida Events</a> › {e.event_name}</nav>
     <h1 style={S.h1}>{name}</h1>
