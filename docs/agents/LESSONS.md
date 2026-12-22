@@ -1266,6 +1266,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: every `/_next/image` request on www.gowayfind.com answered a 308 to the full-size file, so #3419, #3429, #3430, #3442 and #3443 shipped srcSets that saved no bytes (Lighthouse kept listing the same 276 KB photo).
 - Real cause: the production `*.vercel.app` canonical bounce in `next.config.js` redirects every path to www.gowayfind.com. Vercel's image optimizer fetches its source photo from the deployment's own vercel.app host, got the 308 and handed it to the browser. Proof: the same request on a preview deployment (where the bounce is off) returned a 200 resized JPEG.
 - Rule or check that prevents it: the bounce now skips static image files; `scripts/check-canon.mjs` matches the achieved production rule with Next's path-to-regexp against page and image controls (red-proved by restoring the old rule). After any image-delivery change, fetch one `/_next/image` URL on production and check for a 200 image, not only the HTML.
+- Status: NEW
+
 ### 2026-12-22 · claude (Wayfind lane) · rank tag over photos, dark blocks over the red field
 - What happened: Every ranked RailCard showed a dark panel with a big number over its photo. Separately, the opened home poster rows and about a dozen page types hid the Christmas background behind their own dark canvas.
 - Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
