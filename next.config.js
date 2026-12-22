@@ -377,8 +377,14 @@ const nextConfig = {
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,
+      // 2026-12-22: static image files are excluded too. Vercel's image
+      // optimizer fetches its source photo from the deployment's own
+      // *.vercel.app host, so this bounce answered every /_next/image request
+      // with a 308 to the full-size file: no photo on the site was ever
+      // resized (checked live: production 308, preview 200 resized JPEG).
+      // An image is not a page, so serving it on a stale host is harmless.
       {
-        source: "/:path((?!api/cron|api/hooks).*)",
+        source: "/:path((?!api/cron|api/hooks)(?!.*\\.(?:jpe?g|png|webp|avif|gif|svg|ico)$).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],
         destination: "https://www.gowayfind.com/:path",
         permanent: true,
