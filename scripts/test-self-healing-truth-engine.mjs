@@ -1621,6 +1621,31 @@ const eq = (a, b, msg) => {
       "produceClippOfferEvidence fails loudly when CJ_PERSONAL_ACCESS_TOKEN is set without CJ_PUBLISHER_COMPANY_ID"
     );
 
+    // Wayfind's CJ token is stored as CJ_API_TOKEN (the sales importer reads it).
+    // With only that set, the producer must reach CJ, not fail as unconfigured.
+    {
+      const savedPat = process.env.CJ_PERSONAL_ACCESS_TOKEN;
+      const savedApi = process.env.CJ_API_TOKEN;
+      delete process.env.CJ_PERSONAL_ACCESS_TOKEN;
+      process.env.CJ_API_TOKEN = "env-cj-api-token";
+      let sentAuth = null;
+      try {
+        const viaApiToken = await produceClippOfferEvidence({
+          cjPublisherCompanyId: "7654321",
+          now: "2026-12-21T08:05:00.000Z",
+          fetchImpl: async (url, init) => {
+            sentAuth = String(init?.headers?.Authorization || "");
+            return new Response(JSON.stringify({ data: {} }), { status: 200, headers: { "content-type": "application/json" } });
+          },
+        });
+        ok(viaApiToken.mode !== "cj_graphql_config_missing" && sentAuth === "Bearer env-cj-api-token",
+          "produceClippOfferEvidence reads the CJ token from CJ_API_TOKEN when CJ_PERSONAL_ACCESS_TOKEN is unset");
+      } finally {
+        if (savedPat === undefined) delete process.env.CJ_PERSONAL_ACCESS_TOKEN; else process.env.CJ_PERSONAL_ACCESS_TOKEN = savedPat;
+        if (savedApi === undefined) delete process.env.CJ_API_TOKEN; else process.env.CJ_API_TOKEN = savedApi;
+      }
+    }
+
     const sweepFail = await runClippDurableSweep({
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "",
