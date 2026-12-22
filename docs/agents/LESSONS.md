@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · claude.exe · the photo resizer never resized anything on production
+- What happened: every `/_next/image` request on www.gowayfind.com answered a 308 to the full-size file, so #3419, #3429, #3430, #3442 and #3443 shipped srcSets that saved no bytes (Lighthouse kept listing the same 276 KB photo).
+- Real cause: the production `*.vercel.app` canonical bounce in `next.config.js` redirects every path to www.gowayfind.com. Vercel's image optimizer fetches its source photo from the deployment's own vercel.app host, got the 308 and handed it to the browser. Proof: the same request on a preview deployment (where the bounce is off) returned a 200 resized JPEG.
+- Rule or check that prevents it: the bounce now skips static image files; `scripts/check-canon.mjs` matches the achieved production rule with Next's path-to-regexp against page and image controls (red-proved by restoring the old rule). After any image-delivery change, fetch one `/_next/image` URL on production and check for a 200 image, not only the HTML.
+- Status: NEW
