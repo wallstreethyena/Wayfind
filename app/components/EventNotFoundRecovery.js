@@ -11,7 +11,7 @@ const CARDS = [
 
 export default function EventNotFoundRecovery() {
   return (
-    <div style={{ background: "#0D1117", minHeight: "70vh", color: "#CBD5E1", fontFamily: "var(--wf-sans)", padding: "40px 16px 56px" }}>
+    <div className="wf-xmas-canvas" style={{ background: "#0D1117", minHeight: "70vh", color: "#CBD5E1", fontFamily: "var(--wf-sans)", padding: "40px 16px 56px" }}>
       <div style={{ maxWidth: 460, margin: "0 auto" }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: "#F1F5F9", margin: 0, lineHeight: 1.25 }}>This event has wrapped or moved</h1>
         <p style={{ fontSize: 15, color: "#94A3B8", margin: "10px 0 20px", lineHeight: 1.55 }}>See what's on now</p>
