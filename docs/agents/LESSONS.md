@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · #3726 #3727
+- What happened: Moving Wayfind's Claude calls to the newest models showed that the Atlas web lane (Sonnet 5.5) and the batch backfill (Sonnet 5) still sent temperature 0.4, which every Claude 5 model rejects with HTTP 400.
+- Real cause: lib/paidAi.js only stripped sampling params for Haiku 5.5, so any other Claude 5 model passed a 400 straight through. Separately, phone event pages put a two-row header and a 36px title above the ticket button.
+- Rule or check that prevents it: paidAi strips sampling params for every Claude 5 Sonnet, Opus and Fable model, asserted in scripts/check-spend-guard.mjs on the bytes sent; lane and batch bodies assert no temperature. Keep customer features on Claude Haiku 5.5 unless a measured quality gain pays for the price. Phone-only event layout changes stay scoped with `:not([data-editorial-guide])` so guides are untouched.
+- Status: NEW
