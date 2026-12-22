@@ -1255,3 +1255,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: an official page can be the right place and still only offer a flyer.
 - Rule or check that prevents it: keep a photograph of the venue and leave a poster off the card. Locked by scripts/test-card-photo-fallback.mjs. The local guard suite was green, 1432 of 1432.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · #3638 #3621 #3642
+- What happened: The first fresh guards run on the Grand Openings branch failed, and the Greenville branch failed three card photo guards after main was merged in.
+- Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
+- Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
+- Status: NEW
