@@ -756,6 +756,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
 
+### 2026-12-15 · cursor (Wayfind lane) · Just opened vault photos
+- What happened: The Just opened rail drew the chalkboard tile on almost every card even when a vault photo already existed for that place.
+- Real cause: The card asks the photo route only when the entry already stores a place id, and a no spend request is treated as a probe so a miss is never queued for Picture Scrapper.
+- Rule or check that prevents it: Match a place id by the stored id or by one safe name and town hit, then ask the existing photo route. scripts/test-grand-openings.mjs locks the match and the repair flag.
+- Status: NEW
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
 - What happened: The Seminole Heights carol was taken off the Christmas image hold because a daytime church file existed. Enchant stayed off the hold.
 - Real cause: A hosted venue file was treated as owner clearance. The carol was already held on main, and the owner had not cleared it. Enchant was cleared because the owner approved that photo.
@@ -1260,4 +1266,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The first fresh guards run on the Grand Openings branch failed, and the Greenville branch failed three card photo guards after main was merged in.
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Just opened vault photos rebase
+- What happened: Main shipped hosted opening photos and a live Google photo ladder while this branch still asked only for a stored photo.
+- Real cause: Both changes rewrote the same rail photo line, so a plain merge kept neither rule intact.
+- Rule or check that prevents it: A hosted file stays on the shelf rendition. A card with no hosted file asks the photo route with no spend and a repair queue flag, and the chalkboard tile stays when nothing is stored. scripts/test-grand-openings.mjs locks both.
 - Status: NEW

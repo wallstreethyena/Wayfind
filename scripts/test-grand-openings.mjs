@@ -150,7 +150,8 @@ ok(/data-brand-photo=""[^>]*>Brand photo, not this place<\/span>/.test(drop) && 
   }
   ok(brandPhotos >= 0, "brand photo probe ran");
 }
-ok(/photo=\{openingShelfPhoto\(entry\)\}/.test(drop), "the shelf asks openingShelfPhoto for the picture");
+ok(/openingShelfPhoto\(entry\)/.test(drop) && /openingPhotoSrc\(placeId\)/.test(drop) && /photo=\{photoSrc \|\| null\}/.test(drop), "a hosted file uses the shelf rendition, and a card with no hosted file asks only for a stored photo");
+ok(!/ownedPlacePhotoSrc/.test(drop), "the rail does not buy a Google photo");
 ok(/const src = openingShelfPhoto\(entry\)/.test(read("app/grand-openings/OpeningCard.js")) && /<CardPhoto\b/.test(read("app/grand-openings/OpeningCard.js")), "the Florida openings page uses the same photo ladder, including a matched place photo");
 ok(/const heroPhoto = openingShelfPhoto\(entry/.test(read("app/grand-openings/[slug]/page.js")) && /<CardPhoto\b/.test(read("app/grand-openings/[slug]/page.js")), "the story page uses the same photo ladder");
 ok(/eagerMedia=\{index < 2\}/.test(drop), "only the first two cards on a shelf load their photo eager");
@@ -176,5 +177,80 @@ ok(/entry\.announced\s*\?/.test(story), "an announced (not yet reported) opening
 ok(/generateStaticParams/.test(story) && /notFound\(\)/.test(story), "an unknown slug is a 404, never an empty page");
 ok(/grandOpeningsHubSchema/.test(read("app/grand-openings/page.js")), "the hub ships with list markup");
 ok(/\.\.\.grandOpenings,/.test(read("app/sitemap.js")), "the pages are in the sitemap");
+
+// ── 4. vault photos: safe place match, then the existing photo route ──────
+const { matchOpeningPlace, resolveOpeningPlaces, openingPhotoSrc } = await import("../lib/openingPlaceMatch.js");
+const { openingSearchNeedles } = await import("../lib/openingPlaceNeedles.js");
+const { readOpeningInventory, clearOpeningInventoryCache } = await import("../lib/openingPlaceRead.js");
+const { cardPhotoRequest } = await import("../lib/cardPhotoRequest.js");
+const { getPlacePhoto } = await import("../lib/photoAnswers.js");
+const PID = "ChIJX8MaUgAjw4gRebBz-eMHMOE";
+const SWELL = "ChIJNfvnBOP7wogRhVJiJXs-4e0";
+const ALMA = "ChIJ68M-XQBBw4gRLivYjodlPLw";
+const FRESH = "ChIJW-R7epZx54gRyi9mM8QKOUo";
+const ROAD = "ChIJiWn7iMgjw4gRvwbc5_iy5TQ";
+const row = (id, name, extra) => ({ place_id: id, name, status: "OPERATIONAL", excluded: false, ...extra });
+ok(matchOpeningPlace({ slug: "b", name: "The Breakfast Company", city: "Parrish", placeId: PID }, []).placeId === PID, "an entry that already has a place id keeps it");
+ok(matchOpeningPlace({ slug: "a", name: "Alma de Espana", city: "Sarasota", lat: 27.336, lng: -82.531, placeId: null }, [
+  row(ALMA, "Alma de España", { locality: "Sarasota", lat: 27.317, lng: -82.534 }),
+  row("ChIJzzzzzzzzzzzzzzzzzzz", "Alma de España", { locality: "Tampa", lat: 27.95, lng: -82.46 }),
+]).placeId === ALMA, "exact name plus the same town matches, and the other town does not");
+ok(matchOpeningPlace({ slug: "s", name: "Swell Coffee Largo", city: "Largo", lat: 27.909, lng: -82.787, placeId: null }, [
+  row(SWELL, "Swell Coffee", { locality: null, postal_city: null, lat: 27.874, lng: -82.763 }),
+]).placeId === SWELL, "a town suffix plus a nearby pin with no town of its own matches");
+ok(matchOpeningPlace({ slug: "f", name: "Fresh Kitchen Winter Park", city: "Winter Park", lat: 28.6, lng: -81.36, placeId: null }, [
+  row(FRESH, "Fresh Kitchen Winter Park", { locality: "Winter Park", lat: 28.591, lng: -81.365 }),
+  row("ChIJS6w9soGD54gR_aADWPMMxw8", "Fresh Kitchen", { locality: "Winter Garden", lat: 28.519, lng: -81.586 }),
+]).placeId === FRESH, "the Winter Park kitchen matches and the Winter Garden kitchen does not");
+ok(matchOpeningPlace({ slug: "n", name: "Naked Farmer 4th Street", city: "St. Petersburg", lat: 27.771, lng: -82.679, placeId: null }, [
+  row("ChIJTa17L47hwogRTZ_-G9DF_G4", "Naked Farmer", { locality: "St. Petersburg", lat: 27.771, lng: -82.636 }),
+]).ok === false, "a different street of the same name in the same town is not a match");
+ok(matchOpeningPlace({ slug: "t", name: "Texas Roadhouse", city: "Parrish", lat: 27.587, lng: -82.425, placeId: null }, [
+  row(ROAD, "Texas Roadhouse", { locality: null, lat: 27.599, lng: -82.48 }),
+]).ok === false, "a chain with no town on the inventory row is not matched by distance");
+ok(matchOpeningPlace({ slug: "w", name: "West Riverwalk at University of Tampa", city: "Tampa", lat: 27.951, lng: -82.457, placeId: null }, [
+  row("ChIJL_dfJozEwogRF_55TezQpYo", "Tampa Riverwalk", { locality: "Tampa", lat: 27.945, lng: -82.459 }),
+]).ok === false, "a nearby place that only shares part of the name is not a match");
+ok(matchOpeningPlace({ slug: "two", name: "Swell Coffee Largo", city: "Largo", lat: 27.909, lng: -82.787, placeId: null }, [
+  row(SWELL, "Swell Coffee", { lat: 27.874, lng: -82.763 }),
+  row("ChIJNfvnBOP7wogRhVJiJXs-4e1", "Swell Coffee", { lat: 27.88, lng: -82.77 }),
+]).reason === "ambiguous", "two nearby rows with the same name match nothing");
+const photoUrl = openingPhotoSrc(PID);
+ok(photoUrl.includes("nospend=1") && photoUrl.includes("queue=1") && photoUrl.includes(PID), "the card asks for a stored photo and a repair queue row, and does not buy one");
+ok(openingPhotoSrc("") === "" && openingPhotoSrc("not-a-place") === "", "no place id means no photo URL, so the tile stays");
+ok(cardPhotoRequest(photoUrl).includes("queue=1") && cardPhotoRequest(photoUrl).includes("nospend=1"), "the credited card request keeps the repair flag");
+ok(!cardPhotoRequest("/api/photo?place=" + PID).includes("queue=1"), "a normal card request does not grow a repair flag");
+let asked = "";
+await getPlacePhoto(PID, {
+  surface: "card", nospend: true, queue: true,
+  fetchImpl: async (url) => {
+    asked = String(url);
+    return { ok: true, headers: { get: () => "" }, json: async () => ({ src: "/place-photos/x.jpg", source: "permitted", credit: { name: "Photo: X", uri: "https://x.test/p", license: "Courtesy of venue" } }) };
+  },
+});
+ok(asked.includes("queue=1") && asked.includes("nospend=1"), "the photo ask that the card actually sends carries both flags");
+const resolved = await resolveOpeningPlaces([
+  { slug: "linked", name: "The Breakfast Company", city: "Parrish", placeId: PID },
+  { slug: "swell", name: "Swell Coffee Largo", city: "Largo", lat: 27.909, lng: -82.787, placeId: null },
+  { slug: "chain", name: "Texas Roadhouse", city: "Parrish", lat: 27.587, lng: -82.425, placeId: null },
+], async () => [
+  row(SWELL, "Swell Coffee", { lat: 27.874, lng: -82.763 }),
+  row(ROAD, "Texas Roadhouse", { lat: 27.599, lng: -82.48 }),
+]);
+ok(resolved.linked === PID && resolved.swell === SWELL && resolved.chain === undefined, "resolve keeps a stored id, adds one safe match, and drops the chain");
+clearOpeningInventoryCache();
+let readUrl = "";
+const readRows = await readOpeningInventory(
+  [{ name: "Swell Coffee Largo", city: "Largo" }],
+  {
+    env: { url: "https://example.supabase.co", key: "fixture-key" },
+    fetchImpl: async (url) => { readUrl = String(url); return { ok: true, json: async () => [] }; },
+  },
+);
+ok(Array.isArray(readRows) && readUrl.includes("/rest/v1/wf_inventory") && readUrl.includes("Swell") && !readUrl.includes("fixture-key"), "the inventory read searches the name and does not put the key in the URL");
+ok(openingSearchNeedles({ name: "Alma de Espana", city: "Sarasota" }).some((n) => n.includes("Alma de")), "an accented inventory name is still reached by the leading words");
+const route = read("app/api/photo/route.js");
+ok(/searchParams\.get\("queue"\) === "1"/.test(route) && /probe: askRepair \? false : probe/.test(route), "a Just opened miss is queued and a normal probe is not");
+ok(/\/api\/openings\/places/.test(read("middleware.js")) && /\/api\/openings\/places/.test(read("app/components/GrandOpeningRails.js")), "the rail loads place ids through the guarded read");
 
 console.log(`✓ test-grand-openings: ${DATA.length} openings (${live.open.length} just opened, ${live.soon.length} coming soon on ${today}), ${checks} checks: sourced, dated, self-expiring, poster + drop + banner + pages + sitemap wired`);
