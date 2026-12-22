@@ -1,14 +1,14 @@
 /* Spring break theme (owner 2026-12-16). Colors only: the shared holiday cards
    keep the Christmas page's layout (lib/holidayPageStandard.js). */
 .page {
-  --sb-ocean: #06364a;
-  --sb-deep: #04242f;
-  --sb-card: #073b4f;
+  --sb-dusk: #4a1e5e;
+  --sb-deep: #2a1240;
+  --sb-card: #3a1850;
   --sb-cream: #fff7ea;
-  --sb-muted: #d3eef0;
+  --sb-muted: #f7dce4;
   --sb-sun: #ffc65c;
-  --sb-teal: #3dd6d0;
-  --sb-line: #3dd6d099;
+  --sb-coral: #ff9e6a;
+  --sb-line: #ff9e6a99;
   --sb-ink: #1b1209;
   --bg: var(--sb-deep);
   --surface: var(--sb-card);
@@ -16,7 +16,7 @@
   --gold: var(--sb-sun);
   --cream: var(--sb-cream);
   --muted: var(--sb-muted);
-  --soft: #c4e9ea;
+  --soft: #f3cfdb;
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -31,14 +31,14 @@
 .page :global(.xm-card) {
   --xm-cream: var(--sb-cream);
   --xm-warm: var(--sb-muted);
-  --xm-soft: #c4e9ea;
+  --xm-soft: #f3cfdb;
   --xm-rose: var(--sb-sun);
   --xm-ink: var(--sb-ink);
   border-color: var(--sb-line);
   background:
     radial-gradient(ellipse at 100% 0%, #ffb35c26, transparent 70%),
-    linear-gradient(160deg, #0b4a60, var(--sb-deep));
-  box-shadow: 0 12px 26px #00141c99;
+    linear-gradient(160deg, var(--sb-dusk), var(--sb-deep));
+  box-shadow: 0 12px 26px #1e082899;
 }
 
 .page :global(.xm-photo) {
@@ -48,19 +48,19 @@
 
 .page :is(:global(.xm-ph), :global(.xm-tile)) {
   background:
-    radial-gradient(ellipse at 52% 33%, #3dd6d033, transparent 64%),
-    linear-gradient(150deg, #0b4a60, #052a37);
+    radial-gradient(ellipse at 52% 33%, #ff9e6a33, transparent 64%),
+    linear-gradient(150deg, var(--sb-dusk), var(--sb-deep));
 }
 
 .page :is(:global(.xm-chip), :global(.xm-temporal:not([data-urgency])), :global(.xm-photo-context)) {
   border-color: var(--sb-line);
-  background: #04242fe6;
-  color: #bff7f2;
+  background: #2a1240e6;
+  color: #ffd9b8;
 }
 
 .page :global(.xm-actions) > button {
   border-color: var(--sb-line);
-  background: #04242fd9;
+  background: #2a1240d9;
 }
 
 .page :global(.xm-actions) > button[aria-pressed="true"] {
