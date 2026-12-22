@@ -3180,6 +3180,8 @@ node scripts/test-bm4-idle-fallback.mjs
 node scripts/test-improvement-loop.mjs
 # 2026-12-21 improvement pick: Sarasota things-to-do renders the shared rail markers.
 node scripts/test-landing-shared-rails.mjs
+# 2026-12-22 improvement pick: Florida town hubs render the shared rail markers.
+node scripts/test-florida-town-shared-rails.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
