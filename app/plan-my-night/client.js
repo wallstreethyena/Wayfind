@@ -91,7 +91,7 @@ export default function Client({ city = "", start = "" }) {
   }
 
   return (
-    <main className="plan-night" style={{ background: "#0D1117", minHeight: "70vh" }}>
+    <main className="plan-night wf-xmas-canvas" style={{ background: "#0D1117", minHeight: "70vh" }}>
       <style dangerouslySetInnerHTML={styleHtml(`}
         .plan-night { box-sizing: border-box; max-width: 28rem; margin: 0 auto; padding: 20px 16px 72px; color: #E6EDF3; font-family: var(--wf-sans, system-ui, sans-serif); }
         .plan-night * { box-sizing: border-box; }
