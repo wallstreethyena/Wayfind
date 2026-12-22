@@ -387,6 +387,11 @@ one production chunk was swept.
   `/things-to-do/[city]` pages carry "Where to stay in <city>", and the statewide holiday pages carry
   trip-base picks: Christmas through `app/components/StayCityPicks.js` (`lib/stayCities.js`), New Year's
   through its own booking box (`app/components/NewYearsBookNight.js`, Dec 31 hotels plus Vrbo homes).
+  Since 2026-12-22 (owner: "Can we do that in more places?") Florida place pages for attractions,
+  beaches and parks carry "Where to stay near <place>" (`lib/placeStay.js`; never on a hotel, food,
+  nightlife, closed or out-of-state place), every `/christmas-in-florida/<topic>` page carries trip-base
+  picks (region pages use their own towns, `lib/stayCities.christmasTopicStayBases`), and guide stay
+  sections add Vrbo homes beside hotels (`lib/guideStays.js`).
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people

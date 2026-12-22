@@ -212,6 +212,44 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   }
 }
 
+// 8. More places (owner 2026-12-22: "Can we do that in more places?"):
+// Florida place pages, every Christmas topic page, and Vrbo beside the hotel
+// link on guides.
+{
+  const { placeStayOptions, PLACE_STAY_SURFACE, PLACE_STAY_HOMES_SURFACE } = await import(REPO + "lib/placeStay.js");
+  ok(PLACE_STAY_SURFACE === "place_page_stay" && PLACE_STAY_HOMES_SURFACE === "place_page_homes", "place stay surfaces are place_page_stay and place_page_homes");
+  const park = { name: "Lummus Park", lat: 25.7822, lng: -80.1303, address: "1130 Ocean Dr, Miami Beach, FL 33139", types: ["park", "tourist_attraction"], primaryType: "park" };
+  const o = placeStayOptions(park, { id: "lummus-park-miami-beach", city: "Miami Beach" });
+  const oq = o && new URLSearchParams(o.hotels.href.split("?")[1]);
+  ok(o && o.hotels.href.startsWith("/api/hotels/go?") && oq.get("mode") === "area" && oq.get("surface") === "place_page_stay" && oq.get("lat") === "25.78220" && oq.get("content") === "lummus-park-miami-beach", "a Florida park gets a hotel area link at its own point");
+  ok(o && o.homes && o.homes.href.startsWith("/api/commerce/go?provider=vrbo&") && /surface=place_page_homes/.test(o.homes.href), "a Florida park near a Vrbo market gets Vrbo homes");
+  ok(placeStayOptions({ ...park, name: "Rreal Tacos", types: ["restaurant", "food"], primaryType: "mexican_restaurant" }) === null, "no stay box on a restaurant page");
+  ok(placeStayOptions({ ...park, name: "Hilton Tampa Downtown", types: ["lodging", "hotel"], primaryType: "hotel" }) === null, "no stay box on a hotel's own page");
+  ok(placeStayOptions({ ...park, businessStatus: "CLOSED_TEMPORARILY" }) === null, "no stay box on a closed place");
+  ok(placeStayOptions({ ...park, address: "1 Main St, Atlanta, GA 30303" }) === null, "no stay box outside Florida");
+  ok(placeStayOptions({ ...park, lat: null }) === null, "no stay box without a map point");
+  const pp = strip(readFileSync(REPO + "lib/placePage.js", "utf8"));
+  ok(/placeStayOptions\(p,/.test(pp) && /<StayNearbyBox[\s\S]{0,200}surface=\{PLACE_STAY_SURFACE\}[\s\S]{0,160}homes=\{stay\.homes\}/.test(pp), "place pages render the stay box with hotels and homes");
+
+  const { CHRISTMAS_REGION_STAY_BASES, christmasTopicStayBases, STAY_CITY_BASES } = await import(REPO + "lib/stayCities.js");
+  const { CHRISTMAS_TOPIC_PAGES } = await import(REPO + "lib/christmasTopicPages.js");
+  const regionSlugs = Object.values(CHRISTMAS_TOPIC_PAGES).filter((t) => t.kind === "region").map((t) => t.slug);
+  ok(regionSlugs.length >= 10 && regionSlugs.every((s) => (CHRISTMAS_REGION_STAY_BASES[s] || []).length >= 2), "every Christmas region page has its own trip bases");
+  ok(christmasTopicStayBases("parades") === STAY_CITY_BASES, "a statewide Christmas topic keeps the statewide trip bases");
+  const tp = strip(readFileSync(REPO + "app/christmas-in-florida/[topic]/page.js", "utf8"));
+  ok(/<StayCityPicks[\s/>]/.test(tp) && /christmasTopicStayBases\(topic\.slug\)/.test(tp), "Christmas topic pages render trip base picks");
+
+  const { guideStayAreaLink, guideStayRailOptions, GUIDE_STAY_HOMES_SURFACE } = await import(REPO + "lib/guideStays.js");
+  ok(GUIDE_STAY_HOMES_SURFACE === "guide_stay_nearby_homes", "guide homes surface is guide_stay_nearby_homes");
+  const mk = guideStayAreaLink("best-hotels-near-magic-kingdom", { region: "Orlando" });
+  ok(mk && mk.homes && /offer=vrbo-orlando/.test(mk.homes.href) && /content=best-hotels-near-magic-kingdom/.test(mk.homes.href), "a guide anchored in Orlando offers Orlando Vrbo homes");
+  const rail = guideStayRailOptions("things-to-do-sarasota");
+  ok(rail && /offer=vrbo-sarasota/.test(rail.homes.href) && rail.hotels.href.startsWith("/api/hotels/go?"), "the Sarasota verified-hotel guide rail gets a Vrbo homes link");
+  ok(guideStayRailOptions("not-a-guide") === null, "no rail options for an unknown guide");
+  const gs = strip(readFileSync(REPO + "app/components/GuideStays.js", "utf8"));
+  ok(/homes=\{area\.homes\}/.test(gs) && /<StayNearbyStrip[\s\S]{0,120}homesHref=\{more\.homes\.href\}/.test(gs), "guide stays pass Vrbo homes to the box and the rail strip");
+}
+
 globalThis.fetch = realFetch;
 if (fail.length) {
   console.error(`test-stay-nearby-box: ${fail.length} FAILED, ${pass} passed`);
