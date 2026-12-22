@@ -232,6 +232,9 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(placeStayOptions({ ...park, businessStatus: "CLOSED_TEMPORARILY" }) === null, "no stay box on a closed place");
   ok(placeStayOptions({ ...park, address: "1 Main St, Atlanta, GA 30303" }) === null, "no stay box outside Florida");
   ok(placeStayOptions({ ...park, lat: null }) === null, "no stay box without a map point");
+  const noAddr = placeStayOptions({ ...park, address: undefined }, { id: "lummus-park-miami-beach" });
+  ok(noAddr && /lat=25\.78220/.test(noAddr.hotels.href), "a Florida place with no street address still gets the box by its point");
+  ok(placeStayOptions({ ...park, address: undefined, lat: 33.749, lng: -84.388 }) === null, "a point outside Florida with no address gets no box");
   const pp = strip(readFileSync(REPO + "lib/placePage.js", "utf8"));
   ok(/placeStayOptions\(p,/.test(pp) && /<StayNearbyBox[\s\S]{0,200}surface=\{PLACE_STAY_SURFACE\}[\s\S]{0,160}homes=\{stay\.homes\}/.test(pp), "place pages render the stay box with hotels and homes");
 
