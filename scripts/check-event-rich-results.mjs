@@ -15,6 +15,8 @@ import {
 } from "../lib/curatedEvents.js";
 import { CHRISTMAS_PUBLISHED_RESEARCH } from "../lib/christmasResearch.js";
 import { christmasPageRow, christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { buildEventFaq } from "../lib/eventFaq.js";
+import { withVerifiedEventFacts } from "../lib/eventOverviewCopy.js";
 import { jsonLdProblems } from "../lib/jsonLdCheck.js";
 import { eventSchemaParityProblems } from "../lib/eventFreshness.js";
 
@@ -150,6 +152,33 @@ const base = (over = {}) => ({
 // ── 4. Called-off & ended events (EndedEvent.js) ────────────────────────────
 {
   const endedMod = await loadComponent(path.join(ROOT, "app/florida-events/[slug]/EndedEvent.js"), ROOT);
+  const longFare = "Regular departures cost $135 per person, except for Saturday departures at $140. Holidays have separate fares. Check the railway schedule. Taxes and gratuity are extra.";
+  ok(christmasPageRow({christmas_research_id: "fare", price_kind: "paid", price_note: longFare}).christmas_price_line === longFare, "holiday fare notes keep complete price conditions");
+  const train = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === "seminolegulf-northpolenoir-fortmyers-2026");
+  ok(train?.schedule_note?.includes("December 23") && !train.schedule_note.includes("Remaining") && train.price_note.includes("$135") && train.price_note.includes("$140"), "North Pole Noir lists the final regular departure separately from the specials");
+  const brunch = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === "galuppis-christmas-character-brunch-2026");
+  ok(brunch?.official_ticket_url?.endsWith("/frozen-christmas-brunch/") && brunch.schedule_note.includes("$50 deposit") && !brunch.price_note.includes("$50"), "brunch booking deposit stays out of admission and links to the correct event");
+  const cruise = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === "florida-water-tours-nol-2026");
+  ok(cruise?.official_event_url === "https://floridawatertour.com/cruises/nights-of-lights/" && cruise.price_note.includes("$39 to $49") && !cruise.price_note.includes("Regatta") && cruise.schedule_note.includes("21 and up"), "Florida Water Tours uses the standard cruise fares and sailing-specific ages");
+  const sailing = withVerifiedEventFacts(christmasPageRow(cruise));
+  const sailingFaq = JSON.stringify(buildEventFaq({ name: sailing.event_name, cost: sailing.christmas_price_line, audience: sailing.audience, audienceLabel: sailing.audience_label }));
+  ok(sailing.audience !== "family" && sailingFaq.includes("$39 to $49") && !sailingFaq.includes("lists it as a family event"), "mixed-age sailings get a verified fare and no blanket family answer");
+  const trainVisit = withVerifiedEventFacts(christmasPageRow(train));
+  ok(trainVisit.visitAnswer?.reason.includes("5:45 p.m.") && !trainVisit.visitAnswer.reason.includes("Sunday"), "last regular train uses the Wednesday check-in time");
+  {
+    const [slug, amount, publicLabel] = ["the-wonderland-of-lights-2026", 26.90, "$26.90"];
+    const show = christmasEventPageRow(base({slug, event_id: slug, price_min: 30, is_free: false, start_date: "2026-12-03", end_date: "2026-12-27", official_ticket_url: "https://example.org/tickets"}), slug);
+    const schema = eventJsonLd(show, { siteUrl: SITE, today: TODAY });
+    ok(Number(schema?.offers?.price) === amount && show?.christmas_price_line?.startsWith(publicLabel) && !/November only/.test(show.christmas_price_line), slug + " vehicle price matches current page and structured data");
+  }
+  const archive = base({slug: "mosi-santa-in-space-2026", event_status: "completed", official_event_url: "https://mosi.org/event/santa-in-space/"});
+  ok(endedMod.archiveWebsite(archive) === "https://mosi.org/events/" && endedMod.archiveWebsite({...archive,official_event_url:"https://mosi.org/calendar/"}) === "https://mosi.org/calendar/", "replace only the retired MOSI future-dates destination");
+  const past = {...archive, slug: "achieva-clearwater-turkey-trot-2026", official_event_url: "https://www.myclearwater.com/Events-and-Meetings/Achieva-Clearwater-Turkey-Trot"};
+  ok(!endedMod.archiveWebsite(past) && !endedMod.endedEventDescription(past).includes("organizer") && endedMod.archiveWebsite({...past,event_status:"postponed"}) === past.official_event_url, "retired archive buttons without verified replacements are hidden only for ended events");
+  for (const [state, word] of [["cancelled","cancelled"], ["postponed","postponed"], ["rescheduled","rescheduled"], ["completed","ended"]]) {
+    const d = endedMod.endedEventDescription(base({event_status: state, event_name: "Tallahassee Ballet Holiday Presentation of The Nutcracker in Concert With Live Orchestra", city: "Tallahassee"}));
+    ok(d.includes(word) && d.endsWith(".") && d.length <= 155, state + " search snippet states its status and ends with a complete sentence");
+  }
   ok(endedMod.calledOffEventJsonLd(base({ event_status: "completed" }), `${SITE}/florida-events/sample`) === null, "completed event emits zero Event JSON-LD from EndedEvent");
   for (const [st, wantStatus] of [
     ["cancelled", "https://schema.org/EventCancelled"],

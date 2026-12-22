@@ -551,6 +551,7 @@ node scripts/check-commerce-redirect.mjs
 node scripts/check-fareharbor-commerce.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
+node scripts/test-event-title-context.mjs
 node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs

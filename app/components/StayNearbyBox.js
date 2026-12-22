@@ -23,8 +23,9 @@ export function ScheduledEventStay({ input, children }) {
 
 // The lower hotel cards stream in a separate Suspense boundary. Each consumer
 // must hydrate with its own server dates before applying the URL selection.
-export function useEventStayChoice() {
-  const input = useContext(EventStayContext);
+export function useEventStayChoice(stripInput = null) {
+  const contextual = useContext(EventStayContext);
+  const input = stripInput || contextual;
   const [choice, setChoice] = useState(null);
   useEffect(() => {
     if (!input) return;

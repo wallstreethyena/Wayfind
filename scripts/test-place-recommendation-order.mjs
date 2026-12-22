@@ -161,6 +161,28 @@ assert.equal(nearbyPins.find(p => p.id === fosko.id)?.outing.slotLabel, "Nearby 
 const matinee = { date: show.start_date, time: "13:00", endTime: "16:15" };
 assert.equal(timeEventPairings(matinee, [fosko])[0], fosko, "a real afternoon window preserves the original card");
 assert.equal(timeEventPairings({ ...matinee, endTime: "16:16" }, [fosko])[0].outing.timing, null, "allow transfer plus time at the stop");
+// Bites & Bubbles, Orlando. Dinner service runs Tuesday through Saturday
+// from 5 p.m. Preserve the stop, including photo credits and pin, when the
+// proposed meal is outside that window.
+const mills = row(102, 90, {
+  id: "ChIJTaCmMy9754gRxlswYzoT-Tc", name: "Bites & Bubbles",
+  outing: { slotKey: "dinner_before", slotLabel: "Dinner before the show", timing: "before" },
+  rankingNote: "Dinner before the show · Photo by fixture",
+});
+const millsVisit = (start_date, start_time, place = mills) => timeEventPairings({ start_date, start_time }, [place])[0];
+const sundayDinner = millsVisit("2027-01-24", "18:00");
+assert.equal(sundayDinner.outing.slotLabel, "Nearby place");
+assert.equal(sundayDinner.rankingNote, "Nearby place · Photo by fixture");
+assert.equal(sundayDinner.id, mills.id);
+assert.equal(millsVisit("2027-01-25", "19:00").outing.timing, null);
+assert.equal(millsVisit("2027-01-26", "17:30").outing.timing, null);
+assert.equal(millsVisit("2027-01-26", "20:30").outing.timing, "before");
+assert.equal(millsVisit("2027-01-30", "20:30").outing.timing, "before");
+assert.equal(millsVisit("2027-01-26", null, { ...mills, outing: { ...mills.outing, slotKey: "lunch_before" } }).outing.timing, null);
+assert.equal(millsVisit("2027-01-24", "18:00", { ...mills, id: "different-place" }).outing.timing, "before");
+const sundayHtml = renderToStaticMarkup(React.createElement(EventWhere, { venue: "Orlando fixture", lat: 28.57, lng: -81.36, picks: [sundayDinner] }));
+assert.ok(sundayHtml.includes("Nearby place") && sundayHtml.includes("Photo by fixture"));
+assert.equal(nearbyPins.find(p => p.id === mills.id)?.outing.slotLabel, "Nearby place");
 const unknownCafe = { ...fosko, id: "unverified-cafe" };
 assert.equal(timeEventPairings(show, [unknownCafe])[0].outing.timing, null, "an unverified cafe is not a promised evening stop");
 assert.equal(timeEventPairings(matinee, [unknownCafe])[0], unknownCafe, "unknown hours do not prove closure");

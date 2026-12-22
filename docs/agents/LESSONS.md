@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · codex · Weekly visitor and search checks
+- What happened: The two lodging links on an event page could suggest different nights.
+- Real cause: Only the lower link read the visitor's selected date.
+- Rule or check that prevents it: Exercise both placements on the same event with a selected night, a closed night and no selection. Keep each link's attribution.
+- Status: NEW

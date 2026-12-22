@@ -8,6 +8,7 @@
 // through our own /api/*/go routes, built on the server by
 // lib/stayNearby.stayOptions. Not sticky, never overlays anything.
 import { useEffect, useRef } from "react";
+import { useEventStayChoice } from "./StayNearbyBox.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
@@ -26,7 +27,8 @@ function onTap(provider, surface, contentId, category) {
   };
 }
 
-export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface, homesSurface = null, contentId = null, place = "", cssLoaded = false }) {
+export default function StayNearbyStrip({ hotelsHref, stayInput = null, homesHref = null, surface, homesSurface = null, contentId = null, place = "", cssLoaded = false }) {
+  const choice = useEventStayChoice(stayInput);
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -47,7 +49,7 @@ export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface,
       {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staystrip-q"><b>Staying over?</b> Book a room{where ? <> near {where}</> : " nearby"} before the good ones go.</p>
       <div className="wf-staystrip-a">
-        <a className="wf-staystrip-btn" href={hotelsHref} rel="nofollow sponsored" data-commerce-owner="StayNearbyStrip" onClick={onTap("stay22", surface, contentId, "hotels")}>Hotels <span aria-hidden="true">↗</span></a>
+        <a className="wf-staystrip-btn" href={choice?.href || hotelsHref} rel="nofollow sponsored" data-commerce-owner="StayNearbyStrip" onClick={onTap("stay22", surface, contentId, "hotels")}>Hotels <span aria-hidden="true">↗</span></a>
         {homesHref ? <a className="wf-staystrip-btn" href={homesHref} rel="nofollow sponsored" data-commerce-owner="StayNearbyStrip" onClick={onTap("vrbo", homesSurface || surface, contentId, "vacation_rentals")}>Vrbo homes <span aria-hidden="true">↗</span></a> : null}
       </div>
     </div>
