@@ -42,7 +42,7 @@ function chromeHeadings(guide, city) {
   return renderToStaticMarkup(createElement("div", null,
     chrome.chooseQuickly ? createElement("h2", null, "Choose quickly") : null,
     chrome.bookableHighlights ? createElement("span", null, `Bookable highlights near ${city}`) : null,
-    chrome.liveDeals ? createElement("h2", null, `Live right now in ${city}`) : null,
+    chrome.liveDeals ? createElement("h2", null, `Live deals in ${city}`) : null,
     chrome.keepExploring ? createElement("h2", null, `Keep exploring near ${city}`) : null,
     createElement("h1", null, guide.title),
     createElement("p", null, guide.intro),
@@ -67,12 +67,12 @@ for (const key of ["chooseQuickly", "exploreBridge", "bookableHighlights", "live
 const briefHtml = chromeHeadings(brief, "Tampa");
 const tampaHtml = chromeHeadings(tampa, "Tampa");
 ok(!briefHtml.includes("Bookable highlights"), "Tonight's Move does not render Bookable highlights");
-ok(!briefHtml.includes("Live right now in Tampa"), "Tonight's Move does not render Live right now deals");
+ok(!briefHtml.includes("Live deals in Tampa"), "Tonight's Move does not render Live deals");
 ok(!briefHtml.includes("Choose quickly"), "Tonight's Move does not render Choose quickly");
 ok(!briefHtml.includes("Keep exploring near Tampa"), "Tonight's Move does not render Keep exploring");
 ok(/Tonight(?:'|&#x27;)s Move/.test(briefHtml) && briefHtml.includes("Tampa Bay has two rooms"), "the brief still renders its headline and opening line");
 ok(tampaHtml.includes("Bookable highlights near Tampa"), "Tampa evergreen still renders Bookable highlights");
-ok(tampaHtml.includes("Live right now in Tampa"), "Tampa evergreen still renders Live right now deals");
+ok(tampaHtml.includes("Live deals in Tampa"), "Tampa evergreen still renders Live deals");
 ok(tampaHtml.includes("Keep exploring near Tampa"), "Tampa evergreen still renders Keep exploring");
 
 const unflagged = { ...brief };

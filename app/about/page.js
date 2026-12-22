@@ -46,7 +46,7 @@ const S = {
 
 const DIFFERENTIATORS = [
   { icon: "🚫", title: "Scores stay independent", body: "A business cannot buy, raise, or change a Wayfind Score, or move up an organic list. A paid placement is labeled and sits outside that order." },
-  { icon: "⏱️", title: "Ranked for right now, not just nearby", body: "Distance, open-now status, weather, and the time of day all shape the order — a great spot that's closed tonight shouldn't win tonight." },
+  { icon: "⏱️", title: "Ranked for this visit, not just nearby", body: "Distance, open-now status, weather, and the time of day all shape the order. A great spot that's closed tonight shouldn't win tonight." },
   { icon: "📖", title: "One public method, no black box", body: "Every ranked list traces back to the same documented Wayfind Score. You can go read exactly how it's calculated." },
 ];
 
@@ -56,7 +56,7 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageLd()) }} />
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>About Wayfind</div>
-      <h1 style={S.h1}>Built to answer one question honestly: what&apos;s actually worth your time, right now?</h1>
+      <h1 style={S.h1}>Built to answer one question honestly: what&apos;s actually worth your time?</h1>
       <p id="about-mission" style={S.lede}>Wayfind is an AI Local Decision Engine for Florida, founded in Sarasota and Tampa Bay by <b>Gabriel Pereira</b> and operated by WAYFIND LLC. It picks the right thing to do near you. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems using live data: real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
 
       <div style={S.cardGrid}>
@@ -70,7 +70,7 @@ export default function Page() {
       </div>
 
       <h2 style={S.h2}>How Wayfind decides</h2>
-      <p style={S.p}>Every ranked list starts from the same place: a review-weighted method we call the Wayfind Score, built so a place with thousands of consistent reviews isn&apos;t beaten by five perfect ones. From there, what&apos;s true right now takes over — how far you&apos;d have to go, whether the place is actually open, and whether the weather makes an outdoor pick a good idea or a bad one. Affiliate partnerships never change any of it: when we link to a booking partner we say so, and the pick was already ranked on merit before that link ever existed. Read the principles at <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a>.</p>
+      <p style={S.p}>Every ranked list starts from the same place: a review-weighted method we call the Wayfind Score, built so a place with thousands of consistent reviews isn&apos;t beaten by five perfect ones. From there, what&apos;s true for this visit takes over: how far you&apos;d have to go, whether the place is actually open, and whether the weather makes an outdoor pick a good idea or a bad one. Affiliate partnerships never change any of it: when we link to a booking partner we say so, and the pick was already ranked on merit before that link ever existed. Read the principles at <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a>.</p>
 
       <h2 style={S.h2}>Who&apos;s behind it</h2>
       <div id="about-founder" style={S.founder}>

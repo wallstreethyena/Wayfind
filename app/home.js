@@ -415,7 +415,7 @@ import { centerAfterGeoDecision, landingSearchFromSearch, validatedRecentLocatio
 // this module into its own chunk, so the feed shares it instead of inlining it.
 const loadBooCoverage = () => import("./components/booCoverage.js");
 import { ownedPlacePhotoSrc } from "../lib/placePhoto";
-import { sanitizeRestoredPosition } from "../lib/restorePosition.js";
+import { sanitizeRestoredPosition, dropStaleRestoredCenter } from "../lib/restorePosition.js";
 import { FEED_DEFERRAL_MAX_WAIT_MS, initialFeedReleased, isFeedDeferred, shouldReleaseFeed } from "../lib/feedDeferral.js";
 import { placePathWithName } from "../lib/placeLinkName.js";
 import { confirmedClosure } from "../lib/notPublicPlaces.js";
@@ -470,6 +470,8 @@ function ticketUrl(url, opts = {}) {
   const s = safeUrl(url);
   if (!s) return null;
   if (Aff.isTicketmasterFamily(s)) return Aff.ticketmasterGoUrl(s, { surface: opts.surface || "event_card", contentId: opts.contentId, offerId: opts.offerId });
+  // Fever leaves through its Impact tracking link (owner 2026-12-18, lib/affiliates.feverOutUrl).
+  if (Aff.isFeverUrl(s)) return Aff.feverOutUrl(s, opts.surface || "event_card");
   return s;
 }
 // A rendered go href is a partner click. Organizer URLs are not. Kept here so
@@ -1780,7 +1782,7 @@ const EXPERIENCES = {
   outdoor:   { icon: "🌳", label: "Outdoor",         title: "Outdoor Dining",   cat: "food",      keyword: "outdoor seating patio", lead: "Patios, courtyards, and tables in the open air." },
   groups:    { icon: "🎉", label: "Great for groups", title: "Great for Groups", cat: "food",     lead: "Room for the whole crew without the side-eye.", filter: (p) => (p.labels || []).includes("Good for groups") },
   dog:       { icon: "🐶", label: "Dog friendly",    title: "Dog Friendly",     cat: "food",      lead: "Bring the dog. Everyone is welcome here.", filter: (p) => (p.labels || []).includes("Dog friendly") },
-  family:    { icon: "👨‍👩‍👧", label: "Best for families", title: "Best for Families", cat: "attractions", keyword: "family theme park attractions things to do kids", lead: "Theme parks, animal encounters, and the fun stuff, easy with kids and good for the grownups too." },
+  family:    { icon: "👨‍👩‍👧", label: "For families", title: "For families", cat: "attractions", keyword: "family theme park attractions things to do kids", lead: "Theme parks, animal encounters, and the fun stuff, easy with kids and good for the grownups too." },
   instagram: { icon: "📸", label: "Instagrammable",   title: "Most Photogenic",   cat: "attractions", keyword: "scenic photo spots views", lead: "The spots worth stopping for the picture." },
   cocktails: { icon: "🍸", label: "Cocktails",       title: "Cocktail Bars",    cat: "nightlife", keyword: "cocktails", lead: "Proper drinks, made with care." },
   wine:      { icon: "🍷", label: "Wine",            title: "Wine Spots",       cat: "nightlife", keyword: "wine bar", lead: "A good list and a quiet pour." },
@@ -6273,10 +6275,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // where site data is blocked, and no storage means no saved position.
     const sessionStorage = safeSessionStorage();
     if (!sessionStorage) return null;
+    // A newer place the reader chose (a fresh manual wf_center, e.g. written by
+    // the visitor homepage's "Where are you headed?" box) beats the older feed
+    // snapshot's place on a generic restore. lib/restorePosition.js says why.
+    let storedPin = null;
+    try { storedPin = JSON.parse(window.localStorage.getItem("wf_center") || "null"); } catch {}
     const entryRaw = sessionStorage.getItem("wf_pos_entry_" + key);
     const genericRaw = entryRaw ? null
       : (["/", "/v8"].includes(window.location.pathname) && !window.location.search ? sessionStorage.getItem("wf_pos") : null);
-    const p = JSON.parse(entryRaw || genericRaw || "null");
+    const p = dropStaleRestoredCenter(JSON.parse(entryRaw || genericRaw || "null"), !!genericRaw, storedPin);
     if (!p || !p.ts || Date.now() - p.ts > 30 * 60000) {
       sessionStorage.removeItem("wf_pos");
       return null;

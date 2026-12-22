@@ -381,6 +381,12 @@ one production chunk was swept.
   <venue>" box (`app/components/StayNearbyBox.js`): an area link through `/api/hotels/go?mode=area`
   to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
   known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
+  Since 2026-12-16 (owner: "let's add our VRBOs") the box also offers Vrbo whole homes when a
+  verified market covers the venue (`lib/vrboMarkets.nearestVrboMarket`, 30 miles), each event page
+  repeats both under its ticket button (`app/components/StayNearbyStrip.js`), Florida
+  `/things-to-do/[city]` pages carry "Where to stay in <city>", and the statewide holiday pages carry
+  trip-base picks: Christmas through `app/components/StayCityPicks.js` (`lib/stayCities.js`), New Year's
+  through its own booking box (`app/components/NewYearsBookNight.js`, Dec 31 hotels plus Vrbo homes).
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
@@ -393,6 +399,38 @@ one production chunk was swept.
   unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
   New events get both automatically; the event coverage routines add researched FAQ rows for new
   events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Still happening near you (owner rule 2026-12-16, global)**: a page people find for an event
+  that has ended, been cancelled or postponed (event truth system), or sold out (confirmed by the
+  authoritative source only; missing partner inventory is never "sold out") is never a dead end.
+  It keeps its URL live and indexable (no 404, no redirect away unless a newer edition exists),
+  says plainly that the event ended with its dates, and leads, above the fold, with live options
+  near it (same area first, next two weeks): real stored photos (no blank photo box), each
+  option's own dates, and its own ticket button, approved partner first through our `/go` route,
+  else the official page, else its Wayfind event page. Options, never orders: distance then name,
+  never commission; never a sold out or called off option. One builder for every template:
+  `endedEventStillOn` / `loadEndedEventStillOn` in `lib/eventNearbyPicks.js` (ISR safe reads),
+  drawn by `app/components/EventNearbyPicks.js` in `EndedEvent.js`; the sold out live page uses
+  the same heading. Locked by `scripts/test-ended-event-still-on.mjs`.
+- **This weekend row and more to book (owner 2026-12-18, global)**: every document page (not "/",
+  `/p/<id>`, embeds, API or email routes) draws the slim, non-sticky `app/components/SiteQuickNav.js`
+  row above `<main>`: "This weekend" first (opens `/this-weekend`, the same selling page a fresh
+  visitor gets at "/", canonical "/"), then each holiday ticket page until its day has passed
+  (`lib/siteQuickNav.js`). Add a new season there, never a second menu. A live event page whose
+  partner shelf is empty shows "More to do near here, with tickets" from the same builder as Still
+  happening near you, with its own surface `event_more_nearby`. Measure taps by `element_click` on
+  `data-wf-quick-nav` and by that surface. Locked by `scripts/test-site-quick-nav.mjs`.
+- **Best-paying partner wins a duplicate (owner rule 2026-12-18, global)**: "As long as it's not
+  repetitive or duplicate. If it is duplicate, the decision should be which one pays me more."
+  When the same event, show, tour or ticket is sold by more than one partner, Wayfind lists it
+  ONCE and its button goes to the partner with the highest known commission rate. Every surface
+  that can offer more than one seller for the same thing picks through
+  `lib/partnerChoice.js` (`choosePartner` / `orderByPayout`), never its own order. Rates come
+  from the partners' own terms: `wf_partner_rates`, read from the network by
+  `/api/cron/partner-feeds` (`lib/partnerFeeds.js`), plus owner-recorded terms in the
+  `PARTNER_RATES_MANUAL` server env. Partner terms never go in this public repo. An unknown
+  rate is never guessed: that partner keeps its place in the old order. Server pages pass
+  `rates: await loadPartnerRates()` (`lib/partnerRatesServer.js`). Locked by
+  `scripts/test-partner-choice.mjs`.
 - **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
   renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
   An alert email only goes out for a verified change read from the page's own data (on sale,
