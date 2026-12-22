@@ -710,8 +710,9 @@ export default function RailCard({
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}
-          {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto && slideList.length < 2
-            ? (photoAttrHref
+          {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto
+            ? (slideList.length < 2
+              ? (photoAttrHref
                 ? <a
                     className="wf-place-card-photo-attr"
                     href={photoAttrHref}
@@ -722,6 +723,7 @@ export default function RailCard({
                     onClick={(e) => e.stopPropagation()}
                   >{photoAttr}</a>
                 : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+              : null)
             : null}
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>
