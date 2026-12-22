@@ -78,7 +78,10 @@ export function snowmanSize(vw) {
 export function spotRect(kind, side, vw, vh, top = 0) {
   const { w, h } = snowmanSize(vw);
   if (kind === "corner") return { x: side === "left" ? 4 : vw - 4 - w, y: vh - h, w, h };
-  const vis = Math.round(w * 0.66);
+  // A side peek shows only his head, hat and scarf leaning in from the edge
+  // (arms tucked away), a little under half the box: on a phone that fits the page's
+  // side gutter and card edge, so he can visit pages whose cards fill the width.
+  const vis = Math.round(w * 0.47);
   return { x: side === "left" ? 0 : vw - vis, y: top, w: vis, h };
 }
 
@@ -115,7 +118,7 @@ const CSS = `
 .wf-sm.is-corner.is-leaving{animation:wf-sm-duck ${LEAVE_MS}ms ease-in both}
 .wf-sm.is-side.is-left.is-leaving{animation:wf-sm-unpeek-l ${LEAVE_MS}ms ease-in both}
 .wf-sm.is-side.is-right.is-leaving{animation:wf-sm-unpeek-r ${LEAVE_MS}ms ease-in both}
-.wf-sm.is-side .wf-sm-drift,.wf-sm.is-side .wf-sm-puff{display:none}
+.wf-sm.is-side .wf-sm-drift,.wf-sm.is-side .wf-sm-puff,.wf-sm.is-side .wf-sm-arm-l,.wf-sm.is-side .wf-sm-arm-r{display:none}
 .wf-sm g,.wf-sm path,.wf-sm circle,.wf-sm ellipse{transform-box:view-box}
 .wf-sm-body{transform-origin:60px 152px;animation:wf-sm-sway 2.6s ease-in-out 1.1s infinite alternate}
 .wf-sm-arm-r{transform-origin:80px 78px;animation:wf-sm-wave ${VISIT_MS}ms ease-in-out both}
@@ -129,10 +132,10 @@ const CSS = `
 .wf-sm-puff circle{opacity:0;transform-origin:60px 146px;animation:wf-sm-puff 900ms ease-out 620ms both}
 @keyframes wf-sm-rise{0%{transform:translateY(102%)}9%{transform:translateY(-6%)}13%{transform:translateY(2%)}16%,88%{transform:translateY(0)}100%{transform:translateY(102%)}}
 @keyframes wf-sm-duck{from{transform:translateY(0)}to{transform:translateY(102%)}}
-@keyframes wf-sm-peek-l{0%{transform:translateX(-100%) rotate(0)}11%{transform:translateX(-48%) rotate(17deg)}15%,86%{transform:translateX(-50%) rotate(14deg)}100%{transform:translateX(-100%) rotate(0)}}
-@keyframes wf-sm-peek-r{0%{transform:translateX(100%) rotate(0)}11%{transform:translateX(48%) rotate(-17deg)}15%,86%{transform:translateX(50%) rotate(-14deg)}100%{transform:translateX(100%) rotate(0)}}
-@keyframes wf-sm-unpeek-l{from{transform:translateX(-50%) rotate(14deg)}to{transform:translateX(-100%) rotate(0)}}
-@keyframes wf-sm-unpeek-r{from{transform:translateX(50%) rotate(-14deg)}to{transform:translateX(100%) rotate(0)}}
+@keyframes wf-sm-peek-l{0%{transform:translateX(-100%) rotate(0)}11%{transform:translateX(-50%) rotate(12deg)}15%,86%{transform:translateX(-52%) rotate(10deg)}100%{transform:translateX(-100%) rotate(0)}}
+@keyframes wf-sm-peek-r{0%{transform:translateX(100%) rotate(0)}11%{transform:translateX(50%) rotate(-12deg)}15%,86%{transform:translateX(52%) rotate(-10deg)}100%{transform:translateX(100%) rotate(0)}}
+@keyframes wf-sm-unpeek-l{from{transform:translateX(-52%) rotate(10deg)}to{transform:translateX(-100%) rotate(0)}}
+@keyframes wf-sm-unpeek-r{from{transform:translateX(52%) rotate(-10deg)}to{transform:translateX(100%) rotate(0)}}
 @keyframes wf-sm-sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
 @keyframes wf-sm-wave{0%,14%{transform:rotate(0)}18%{transform:rotate(-24deg)}22%{transform:rotate(4deg)}26%{transform:rotate(-24deg)}30%{transform:rotate(4deg)}34%{transform:rotate(-24deg)}38%,58%{transform:rotate(0)}62%{transform:rotate(-24deg)}66%{transform:rotate(4deg)}70%{transform:rotate(-24deg)}74%,100%{transform:rotate(0)}}
 @keyframes wf-sm-arm-l{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
