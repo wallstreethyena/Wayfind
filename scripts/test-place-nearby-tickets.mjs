@@ -64,6 +64,7 @@ const rows = [
   ev("ended", { event_name: "Last Week Show", start_date: "2026-12-10", end_date: "2026-12-12" }),
   ev("soldout", { event_name: "Sold Out Gala", sold_out: true, ticket_status: "sold_out" }),
   ev("nophoto", { event_name: "No Photo Night", hero_image: "/api/photo?ref=places/ChIJabcdefghijkl/photos/wfplacediscovery" }),
+  ev("today-only", { event_name: "Ends Today Show", start_date: "2026-12-20", end_date: "2026-12-22", lat: 27.3365 }),
   ev("later", { event_name: "Spring Thing", start_date: "2027-03-01", end_date: "2027-03-02" }),
 ];
 const deps = {
@@ -81,7 +82,7 @@ ok(picks.length > 0, "a nearby event in the next two weeks shows (" + names.join
 ok(picks.length <= PLACE_NEARBY_MAX, "at most " + PLACE_NEARBY_MAX + " options");
 ok(names[0] === "Zulu Night", "the closest option comes first, not the alphabetically first (" + names[0] + ")");
 ok(names.indexOf("Alpha Night") > -1 && names.indexOf("Alpha Night") < names.indexOf("Bravo Night"), "same distance goes by name");
-for (const bad of ["Far Away Fest", "Last Week Show", "Sold Out Gala", "No Photo Night", "Spring Thing"]) {
+for (const bad of ["Ends Today Show", "Far Away Fest", "Last Week Show", "Sold Out Gala", "No Photo Night", "Spring Thing"]) {
   ok(!names.includes(bad), bad + " never shows");
 }
 ok(picks.every((p) => p.photos && p.photos[0] && /^(https:\/\/|\/(?!\/|api\/))/.test(p.photos[0].src)), "every option has a real stored photo");
@@ -98,6 +99,17 @@ const real = await loadPlaceNearbyTickets(place, TODAY, { city: "Sarasota", read
 ok(real.length > 0 && real.every((p) => p.cta && p.cta.href && p.photos[0] && /^(https:\/\/|\/(?!\/|api\/))/.test(p.photos[0].src)),
   "real Christmas listings near Sarasota show with a photo and a ticket button (" + real.map((p) => p.name).join(", ") + ")");
 ok(real.every((p, i) => i === 0 || real[i - 1].distMi <= p.distMi), "real options go by distance");
+ok(real.every((p) => !p.endDate || p.endDate > TODAY), "no real option ends today (the page is cached a day)");
+
+// The cached-day rule, pure: a research row ending today goes, tomorrow stays,
+// an unknown last day stays, a database row is judged by its own end_date.
+const { stillOnTomorrow } = await import(REPO + "lib/placeNearbyTickets.js");
+const kept = stillOnTomorrow([
+  { name: "a", endDate: "2026-12-22" }, { name: "b", endDate: "2026-12-23" }, { name: "c" },
+  { name: "d", slug: "db-ends-today" }, { name: "e", slug: "db-next-week" },
+], [{ slug: "db-ends-today", end_date: "2026-12-22" }, { slug: "db-next-week", start_date: "2026-12-29" }], TODAY).map((p) => p.name).join("");
+ok(kept === "bce", "only options still on tomorrow stay (" + kept + ")");
+ok(stillOnTomorrow([{ name: "x", endDate: "2026-12-31" }], [], "2026-12-31").length === 0 && stillOnTomorrow([{ name: "x", endDate: "2027-01-01" }], [], "2026-12-31").length === 1, "the rule crosses the new year");
 
 // 3. Failures and gates.
 const before = calls.length;
