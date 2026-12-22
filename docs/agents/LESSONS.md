@@ -837,6 +837,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · stay picks on place, Christmas topic and guide pages
+- What happened: after the Dec 16 stay picks, the owner asked for them "in more places". Place pages (about 260 US visitors a month), the Christmas topic and region pages (about 210) had no hotel option, and the 84 guide stay sections offered hotels only, no Vrbo.
+- Real cause: each stay surface was wired page by page, so templates added later or outside the event and holiday hubs never got one.
+- Rule or check that prevents it: a page people use to plan a Florida trip offers lib/stayNearby.stayOptions (hotels plus Vrbo where a verified market covers it); place pages through lib/placeStay.js, Christmas topics through lib/stayCities.christmasTopicStayBases, guides through lib/guideStays.js. Locked by scripts/test-stay-nearby-box.mjs section 8.
+- Status: PROMOTED → scripts/test-stay-nearby-box.mjs
+
 ### 2026-12-16 · claude.exe (Wayfind lane) · stay nearby everywhere (hotels and Vrbo)
 - What happened: The event page hotel box was the best converting hotel spot on the site (about one tap for every five views since Dec 6), yet Christmas, New Year's and city pages had no hotel option at all, and no page offered Vrbo homes next to hotels.
 - Real cause: The stay box was built as an event page standard only, and the Vrbo route existed for five verified markets with no way to match a venue point to them.

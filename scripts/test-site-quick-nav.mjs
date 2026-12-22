@@ -129,6 +129,7 @@ ok(/--wf-fixed-top:36px/.test(xmas) && /#wf-main:not\(:has\(\.wf-shell\)\)\{padd
 // 6. More to do near here.
 const {
   endedEventStillOn, eventMoreIntro, EVENT_MORE_SURFACE, EVENT_MORE_HEADING, EVENT_MORE_MAX, EVENT_ENDED_SURFACE,
+  withImpactSurface, officialHref,
 } = await import(REPO + "lib/eventNearbyPicks.js");
 const { christmasBrowseListings, withChristmasTourListings } = await import(REPO + "lib/christmasBrowse.js");
 const { christmasTourListings } = await import(REPO + "lib/christmasTours.js");
@@ -156,6 +157,26 @@ ok(endedEventStillOn({ listings, dealsById: liveDeals, rows: [], event: ev, at: 
 ok(/^Cocoa Parade is free\. /.test(eventMoreIntro({ name: "Cocoa Parade", city: "Cocoa", isFree: true })), "a free event's intro says it is free");
 ok(!/free/i.test(eventMoreIntro({ name: "Big Show", city: "Tampa", isFree: false }).split(".")[0]), "a paid event's intro never calls it free");
 ok(/near Tampa/.test(eventMoreIntro({ name: "Big Show", city: "Tampa" })), "the intro names the town");
+
+// 6b. Our own Impact links on the shelf carry the shelf's surface as subId1,
+// not the Christmas page's "christmas_tickets" (owner asked how the box does,
+// 2026-12-21; Fever sales from it were credited to the Christmas page).
+const FEVER = "https://fever.pxf.io/c/7475855/1943759/16345?u=https%3A%2F%2Ffeverup.com%2Fm%2F657470&subId1=christmas_tickets";
+const subOf = (h) => { try { return new URL(h).searchParams.get("subId1"); } catch { return null; } };
+ok(subOf(withImpactSurface(FEVER, EVENT_MORE_SURFACE)) === EVENT_MORE_SURFACE, "a Fever Impact link takes the more surface as subId1");
+ok(new URL(withImpactSurface(FEVER, EVENT_MORE_SURFACE)).searchParams.get("u") === "https://feverup.com/m/657470", "and keeps its Fever destination");
+const TM = "https://ticketmaster.evyy.net/c/7475855/264167/4272?u=https%3A%2F%2Fwww.ticketmaster.com%2Fevent%2FX&subId1=christmas_tickets";
+ok(subOf(withImpactSurface(TM, EVENT_ENDED_SURFACE)) === EVENT_ENDED_SURFACE, "a Ticketmaster Impact link takes the shelf surface too");
+for (const other of ["https://feverup.com/m/657470", "https://fever.pxf.io.evil.com/c/1/2/3?subId1=x", "http://fever.pxf.io/c/1/2/3?subId1=x", "https://fever.pxf.io/other?subId1=x", "https://thelodgeatwakullasprings.com/event/x/"]) {
+  ok(withImpactSurface(other, EVENT_MORE_SURFACE) === other, "negative control: left unchanged: " + other);
+}
+ok(subOf(officialHref(FEVER, EVENT_MORE_SURFACE)) === EVENT_MORE_SURFACE, "an organizer Fever card on the shelf leaves with the more surface");
+ok(officialHref("https://thelodgeatwakullasprings.com/event/x/", EVENT_MORE_SURFACE) === "https://thelodgeatwakullasprings.com/event/x/", "an organizer's own page is never decorated");
+ok(officialHref("javascript:alert(1)", EVENT_MORE_SURFACE) === null && officialHref("/api/viator/go?x=1", EVENT_MORE_SURFACE) === null, "negative control: unsafe or relative links are refused");
+const nm = read("lib/eventNearbyPicks.js");
+ok(/officialHref\(cta\.href, surface\)/.test(nm) && /officialHref\(action\.href, surface\)/.test(nm), "both organizer paths pass the shelf surface");
+const ownFever = more.concat(control).filter((p) => p.cta && /^https:\/\/fever\.pxf\.io\//.test(p.cta.href));
+ok(ownFever.every((p) => subOf(p.cta.href) !== "christmas_tickets"), "no shelf Fever link keeps the Christmas page's label (" + ownFever.length + ")");
 
 const page = read("app/florida-events/[slug]/page.js");
 ok(/const morePicks = mapPoint && !soldOut && !nearbyPicks\.length/.test(page), "the event page loads more picks only with a point, not sold out, and an empty partner shelf");
