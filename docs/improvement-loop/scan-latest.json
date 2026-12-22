@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scannedAt": "2026-12-15T04:49:28.012Z",
+  "scannedAt": "2026-12-21T11:35:42.035Z",
   "origin": "https://www.gowayfind.com",
-  "today": "2026-12-14",
-  "sitemapUrlCount": 2221,
+  "today": "2026-12-21",
+  "sitemapUrlCount": 2443,
   "complete": true,
   "stoppedReason": null,
-  "durationMs": 1254959,
+  "durationMs": 1194437,
   "limits": {
     "concurrency": 2,
     "minIntervalMs": 250,
@@ -22,15 +22,15 @@
     "maxBodyBytes": 3000000
   },
   "fetched": {
-    "get": 377,
-    "head": 1844,
+    "get": 402,
+    "head": 2041,
     "images": 40,
     "outbound": 30,
     "extraInternal": 30
   },
   "slowSuppressed": 0,
-  "added": 36,
-  "updated": 0,
+  "added": 0,
+  "updated": 34,
   "findings": [
     {
       "id": "rails-b0d6bc5a668a",
@@ -233,36 +233,6 @@
       "blockedBy": ""
     },
     {
-      "id": "slow-252671b599a8",
-      "category": "page_404_or_slow",
-      "ruleKey": "slow",
-      "page": "https://www.gowayfind.com/restaurants/tampa",
-      "place": "",
-      "problem": "This URL took 4431 ms to read, over the 4000 ms lead threshold.",
-      "evidence": "4431 ms",
-      "blockedBy": ""
-    },
-    {
-      "id": "slow-3749565d6b39",
-      "category": "page_404_or_slow",
-      "ruleKey": "slow",
-      "page": "https://www.gowayfind.com/restaurants/st-petersburg",
-      "place": "",
-      "problem": "This URL took 4159 ms to read, over the 4000 ms lead threshold.",
-      "evidence": "4159 ms",
-      "blockedBy": ""
-    },
-    {
-      "id": "slow-2098db3280f5",
-      "category": "page_404_or_slow",
-      "ruleKey": "slow",
-      "page": "https://www.gowayfind.com/beaches/palmetto",
-      "place": "",
-      "problem": "This URL took 4225 ms to read, over the 4000 ms lead threshold.",
-      "evidence": "4225 ms",
-      "blockedBy": ""
-    },
-    {
       "id": "rails-c5aa75342328",
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
@@ -323,16 +293,6 @@
       "blockedBy": ""
     },
     {
-      "id": "rails-b1be63531cef",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/cortez",
-      "place": "",
-      "problem": "/florida/cortez does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
       "id": "rails-591ca65552be",
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
@@ -343,12 +303,12 @@
       "blockedBy": ""
     },
     {
-      "id": "rails-3fb9a821447c",
+      "id": "rails-b1be63531cef",
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/siesta-key",
+      "page": "https://www.gowayfind.com/florida/cortez",
       "place": "",
-      "problem": "/florida/siesta-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
+      "problem": "/florida/cortez does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
       "evidence": "missing shared rail markers",
       "blockedBy": ""
     },
@@ -363,13 +323,33 @@
       "blockedBy": ""
     },
     {
+      "id": "rails-3fb9a821447c",
+      "category": "layout_ux_inconsistency",
+      "ruleKey": "rails",
+      "page": "https://www.gowayfind.com/florida/siesta-key",
+      "place": "",
+      "problem": "/florida/siesta-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
+      "evidence": "missing shared rail markers",
+      "blockedBy": ""
+    },
+    {
       "id": "slow-70fb231409e8",
       "category": "page_404_or_slow",
       "ruleKey": "slow",
       "page": "https://www.gowayfind.com/events/anna-maria-island/this-weekend",
       "place": "",
-      "problem": "This URL took 4236 ms to read, over the 4000 ms lead threshold.",
-      "evidence": "4236 ms",
+      "problem": "This URL took 4006 ms to read, over the 4000 ms lead threshold.",
+      "evidence": "4006 ms",
+      "blockedBy": ""
+    },
+    {
+      "id": "copy-best-5b0e19ecc63a",
+      "category": "copy_rule_violation",
+      "ruleKey": "copy-best",
+      "page": "https://www.gowayfind.com/things-to-do/orlando",
+      "place": "",
+      "problem": "402 pages show the word best in body copy. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/florida-events, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/guides, https://www.gowayfind.com/restaurants/miami, https://www.gowayfind.com/restaurants/parrish. Excerpt: s New Year's Valentine's Spring Break ‹ Back to Wayfind The best things to do in Orlando, FL Plan a day in Orlando → Bookable highlights nea.",
+      "evidence": "s New Year's Valentine's Spring Break ‹ Back to Wayfind The best things to do in Orlando, FL Plan a day in Orlando → Bookable highlights nea",
       "blockedBy": ""
     },
     {
@@ -378,7 +358,7 @@
       "ruleKey": "copy-right-now",
       "page": "https://www.gowayfind.com/about",
       "place": "",
-      "problem": "23 pages show right now in visible text. Examples: https://www.gowayfind.com/about, https://www.gowayfind.com/guides/anna-maria-island-day-trip, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/de-soto-national-memorial-bradenton, https://www.gowayfind.com/guides/sarasota-half-price-dining, https://www.gowayfind.com/guides/sarasota-rainy-day, https://www.gowayfind.com/guides/seaworld-orlando-christmas-celebration-2026, https://www.gowayfind.com/guides/siesta-key-vs-lido-key. Excerpt: wer one question honestly: what's actually worth your time, right now? Wayfind is an AI Local Decision Engine for Florida, founded in Saraso",
+      "problem": "23 pages show right now in visible text. Examples: https://www.gowayfind.com/about, https://www.gowayfind.com/guides/anna-maria-island-day-trip, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/de-soto-national-memorial-bradenton, https://www.gowayfind.com/guides/sarasota-half-price-dining, https://www.gowayfind.com/guides/sarasota-rainy-day, https://www.gowayfind.com/guides/seaworld-orlando-christmas-celebration-2026, https://www.gowayfind.com/guides/siesta-key-vs-lido-key. Excerpt: wer one question honestly: what's actually worth your time, right now? Wayfind is an AI Local Decision Engine for Florida, founded in Saraso.",
       "evidence": "wer one question honestly: what's actually worth your time, right now? Wayfind is an AI Local Decision Engine for Florida, founded in Saraso",
       "blockedBy": ""
     },
@@ -388,18 +368,8 @@
       "ruleKey": "copy-best-search",
       "page": "https://www.gowayfind.com/beaches/anna-maria-island",
       "place": "",
-      "problem": "83 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 81 of them use it in a title or meta description. 7 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /guides/best-cuban-sandwich-tampa, /guides/best-hotels-near-magic-kingdom, /guides/best-restaurants-disney-springs, /why-locals-go/best-restaurants-tampa.",
+      "problem": "94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
       "evidence": "Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna",
-      "blockedBy": ""
-    },
-    {
-      "id": "copy-best-5b0e19ecc63a",
-      "category": "copy_rule_violation",
-      "ruleKey": "copy-best",
-      "page": "https://www.gowayfind.com/things-to-do/orlando",
-      "place": "",
-      "problem": "377 pages show the word best in body copy. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/guides, https://www.gowayfind.com/things-to-do/cortez, https://www.gowayfind.com/things-to-do/palmetto, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/restaurants/miami. Excerpt: The best things to do in Orlando, FL.",
-      "evidence": "3e7546fd-175c-41ae-86c1-5e5cf141df51 ‹ Back to Wayfind The best things to do in Orlando, FL Plan a day in Orlando → Bookable highlights nea",
       "blockedBy": ""
     }
   ]

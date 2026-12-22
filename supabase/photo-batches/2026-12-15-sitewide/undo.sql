@@ -1,0 +1,5 @@
+begin;
+update wf_inventory set signals = coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery' where place_id = 'ChIJew4bcA9Aw4gR3bU-SA7qAgU' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-15-sitewide/ChIJew4bcA9Aw4gR3bU-SA7qAgU/sw_3d0dfbe8146048a4.jpg"]'::jsonb;
+update wf_inventory set signals = coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery' where place_id = 'ChIJE_DX84Gx2YgRFGAAxjNYCs4' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-15-sitewide/ChIJE_DX84Gx2YgRFGAAxjNYCs4/sw_7332f54ae7dcee53.jpg","https://www.gowayfind.com/place-photos/batch-2026-12-15-sitewide/ChIJE_DX84Gx2YgRFGAAxjNYCs4/sw_6c001d1d329dc049.jpg"]'::jsonb;
+update wf_inventory set signals = coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery' where place_id = 'ChIJAUXKrm8c24gRZtee8Q9pnak' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-15-sitewide/ChIJAUXKrm8c24gRZtee8Q9pnak/sw_78a27002103cecd9.jpg"]'::jsonb;
+commit;

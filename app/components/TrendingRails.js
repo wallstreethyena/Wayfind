@@ -21,7 +21,7 @@ import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { toHookLine } from "../../lib/editorialHook";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { priceLabel } from "../../lib/price.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { railScoreOf } from "../../lib/railRank.js";
@@ -50,7 +50,7 @@ export function TrendingNotice({ status, buzzEmpty }) {
   );
 }
 
-function TrendingShelf({ rail, fallback = false, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TrendingShelf({ rail, lead = false, fallback = false, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
   const railId = fallback ? rail.id : "trending-" + rail.id;
@@ -68,7 +68,7 @@ function TrendingShelf({ rail, fallback = false, eventCards, places, whyByPlaceI
             priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
           ].filter(Boolean);
           return <RailCard key={place.id} className="wf-exploding-primary"
-            photo={cardImageSrc(place, 640) || null} place={place}
+            photo={shelfCardPhoto(place) || null} eagerMedia={lead && eventCards.length + index < 2} mediaPriority={lead && eventCards.length + index === 0 ? "high" : "low"} place={place}
             title={place.name} eyebrow={prettyType(place.primaryType || place.primary_type || place.category)}
             rank={eventCards.length + index + 1}
             score={toDisplayScore(railScoreOf(place))}
@@ -243,8 +243,8 @@ export default function TrendingRails({
     ) : null}
     {!total && pending ? <RailLoading label="Finding what's trending" /> : null}
     {total > 0 && eventSurface && eventSurface.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach this week&rsquo;s event inventory. Trending places are still shown.</p> : null}
-    {TRENDING_RAIL_DEFS.map((rail) => (
-      <TrendingShelf key={rail.id} rail={rail}
+    {TRENDING_RAIL_DEFS.map((rail, railIndex) => (
+      <TrendingShelf key={rail.id} rail={rail} lead={railIndex === 0}
         eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
         places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}

@@ -594,6 +594,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
 
+### 2026-12-14 · cursor · Lights of Lake Park Estates facts
+- What happened: The holiday lights entry named four neighborhoods, including Lake Seminole Village, and had no parking note or intersection for directions.
+- Real cause: The row is watchlist research, not a database listing. The FAQ already says Largo and gives an intersection, but those facts were never copied onto the row. A census geocode of that intersection matched a different street.
+- Rule or check that prevents it: Keep the town, parking words, and directions address on the research row, and refuse a guessed pin when the geocoder matches the wrong streets.
+- Status: NEW
+
 ### 2026-12-14 · cursor · Redingtons parade status
 - What happened: The canceled Redingtons parade already had a status URL. The St. Pete Beach city page does not call the Horan Park viewing party free.
 - Real cause: An excluded research row with a cancellation note already renders the called-off page, so a second page would duplicate it. The city listing names beer, wine, and food and does not say admission is free.
@@ -684,6 +690,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
 
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 179, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 179 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
 ### 2026-12-14 · swarm · Self-claimed Christmas ids left `-christmas` twins as 404s, and an answer key was keyed on a 308 slug
 - What happened: 42 `<id>-christmas` twin URLs, including `venice-holiday-parade-2026-christmas` and `siesta-key-holiday-parade-2026-christmas` (both in Search Console), returned a soft 404 instead of a 308. The Oven Park visit answer was first keyed on `tallahassee-oven-park-lights-2026`, which 308s to the real `holiday-light-display-dorothy-b-oven-park-2026` row.
 - Real cause: `CHRISTMAS_DB_RESEARCH_IDS[X] === X` claimed the base id, but `retiredChristmasEventTarget` only redirected twins that had a suffix alias. The answer key was chosen from the research list, not from the live redirect direction.
@@ -695,6 +707,42 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `ChristmasIntentRails` (`OFFSCREEN_IDLE_FALLBACK_MS=25000`) and `SeasonalMoviesRail` (`25000ms` timer) still armed an unconditional 25s idle dump even after `IntersectionObserver` proved alive (`isIntersecting: false`), and used `root: null` so `.wf-scrollarea` clipped `rootMargin: "450px 0px"` to zero.
 - Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
 - Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings photos
+- What happened: Just opened, Coming soon, and the Florida openings page painted the chalkboard for places that already had a photo, including Texas Roadhouse Parrish.
+- Real cause: most entries had no place id, and the ones that did forced a no spend lookup, so a Google photo reference never painted. The Florida page only paints a hosted file stored on the entry, and every entry's photo was empty.
+- Rule or check that prevents it: openingShelfPhoto uses a hosted file at card size first, then that place's own photo ladder, and the openings page uses the same hosted file. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings second photo pass
+- What happened: The first pass left most Just opened cards and every Coming soon card on the chalkboard, and the Florida page still ignored a matched place photo.
+- Real cause: new stores were not linked to their own place id, and a Coming soon project with no rendering had no allowed picture until a brand press photo could be labeled as not the location.
+- Rule or check that prevents it: a brand press photo sets photo.brand and the card prints "Brand photo, not this place". A matched place id uses the same ladder on the overlay and on /grand-openings. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings exact listings
+- What happened: Most Just opened cards were still empty after the first photo pass because the place id on file was a different branch, or there was no place id at all.
+- Real cause: town center coordinates are not the business. A nearby listing with the same name is a different address, so it cannot fill the card.
+- Rule or check that prevents it: a place id is set only when the Google listing street matches the opening, and that listing already has a photo. The Florida page uses the same ladder. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos
+- What happened: Coming soon cards stayed on the chalkboard after the exact listings were filled, including chains that publish their own press photos.
+- Real cause: a rendering of that project was missing, and a brand photo was left off unless it was labeled as not the place.
+- Rule or check that prevents it: photo.brand prints "Brand photo, not this place", and the license says not this location. A rendering of that project does not get the brand label. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings guard floor
+- What happened: the openings photo checks made the guard registry fail on the Grand Openings pull request.
+- Real cause: scripts/test-grand-openings.mjs grew from 69 recorded checks to 81, and the recorded line was not updated with it.
+- Rule or check that prevents it: raise the floor in scripts/lib/guard-expectations.tsv in the same change. check-guard-registry.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos, third pass
+- What happened: Starbucks, Nordstrom Rack, Hermes, and Cousin Vinny's were still on the chalkboard after two photo passes.
+- Real cause: a rendering of those exact places was not available, and a brand press photo had not been saved yet.
+- Rule or check that prevents it: a brand press photo sets photo.brand, the card prints "Brand photo, not this place", and the license says not this location. A named other store is not used. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
 
 ### 2026-12-15 · cursor (Wayfind lane) · improvement loop
 - What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
@@ -858,4 +906,358 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: a Ticketmaster-first search missed four Christmas theater shows TicketNetwork had seats for. The owner asked for every partner's inventory and, for a show sold by several partners, one listing with the best-paying partner.
 - Real cause: only Ticketmaster reached the site through a live feed; every other partner was hand rows. The event button took the first partner in a fixed list, and no commission rate was used anywhere. CJ_API_TOKEN is a sensitive Vercel value, so a feed's shape can only be learned from a production cron run.
 - Rule or check that prevents it: every surface with more than one seller for the same thing picks through lib/partnerChoice.js (known rates reorder, unknown keeps its place); rates come from the partner's own terms in the private wf_partner_rates table, never this repo. Feed readers record what the network returned (wf_partner_feed_runs) so an empty feed says why. Locked by scripts/test-partner-choice.mjs; rule in CLAUDE.md.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 163, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 163 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 164, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 164 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 165, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 165 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 166, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 166 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 167, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 167 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 168, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 168 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 169, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 169 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 170, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 170 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 171, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 171 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 172, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 172 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 173, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 173 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 174, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 174 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 175, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 175 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 176, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 176 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 177, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 177 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 178, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 178 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 180, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 180 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 181, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 181 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 182, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 182 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Photo wave 182 guard flake
+- What happened: guards-shard-4 failed test-reengage-edges because a timestamp 301 seconds ahead was accepted and then every later zero-call check saw those writes.
+- Real cause: the case is signed on the live clock, and verifySvix reads Date.now() a moment later. Crossing a second turns a 301 second skew into 300, which the gate allows.
+- Rule or check that prevents it: sign and check that case against one frozen instant, so 301 seconds stays outside the 300 second window.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 183, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 183 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 184, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 184 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 185, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 185 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 186, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 186 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 187, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 187 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 188, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 188 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 189, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 189 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 190, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 190 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 191, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 191 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 192, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 192 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 193, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 193 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 194, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 194 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 195, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 195 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 196, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 196 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 197, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 197 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 198, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 198 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 199, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 199 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 200, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 200 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 201, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 201 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 202, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 202 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 203, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so second pass wave 203 retries the pass 1 leftovers from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing pinned to its place_id (Maps search link with query_place_id, never a bare name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 204, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so second pass wave 204 retries the pass 1 leftovers from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing pinned to its place_id (Maps search link with query_place_id, never a bare name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 205, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so second pass wave 205 retries the pass 1 leftovers from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing pinned to its place_id (Maps search link with query_place_id, never a bare name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
+
+### 2026-12-21 · cursor (Wayfind lane) · improvement loop
+- What happened: the daily loop could not merge any pick because `test-reengage-dispatch` still used plan date 2026-12-20, and the cron route cancels a plan whose date is before US Eastern today.
+- Real cause: a fixture date that was valid on Dec 20 became plan_past on Dec 21, so the send path stopped and the next guards run would go red.
+- Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
+- Status: NEW
+
+### 2026-12-21 · codex · Bonita Springs Holiday Stroll
+- What happened: The regional Christmas page showed two listings for one walk, each with its own canonical URL.
+- Real cause: The database and research listings cited different city pages and had no shared mapping.
+- Rule or check that prevents it: Match venue and dates across city announcements. The Christmas twins test checks the card, old URLs, sitemap and separate market.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville card photos
+- What happened: Greenville place cards rendered with no picture.
+- Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
+- Rule or check that prevents it: scripts/test-greenville-photos.mjs requires a local photo or a written skip for every Greenville card.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo second pass
+- What happened: Seven Greenville places and the Christmas listings were still empty, and the new card photos loaded the full JPEG.
+- Real cause: The first pass stopped when a page had no 1000 pixel room or facade. The card then pointed at that full file in a 96 pixel column.
+- Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Greenville rails photo lookup
+- What happened: The new Greenville rails draw the same 53 cards, but the shared card was not given a photo.
+- Real cause: The rail rewrite keeps the place ids and drops the photo lookup. A second copy of a host venue file is not a new photograph.
+- Rule or check that prevents it: The shared Greenville rail reads lib/greenvillePhotos.js by card id. A host venue reuses that file.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Larger originals for the last empty Greenville cards
+- What happened: A harder search of press pages, Visit Greenville, local news, and the Trailblazer market set did not clear the six empty Christmas and jazz cards.
+- Real cause: Frames that show the place are under 1000 pixels, blurry, portraits, or a two panel collage. A news gallery of Hollywild is not freely downloadable.
+- Rule or check that prevents it: Keep the written skip. Do not enlarge a small original.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Trolley, calendar, lights, and trees
+- What happened: The Greenlink trolley, the city calendar, Magic of Lights, and Festival of Trees now have a photograph. Blues Boulevard, the Upstate light show, the unicorn festival, and the Trailblazer market stay empty. Bar Hermanita and The Lost Plot still have no room photograph.
+- Real cause: The usable frames were the tourism trolley on Main Street, the Main Street Bridge, the organizer drive through, and the organizer tree hall. The rest were portraits, logos, small files, or graphics.
+- Rule or check that prevents it: The Greenville photo test reads the JPEG header, because the guard runner has no ffprobe, and the test is named in the guard expectation registry.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
+- What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
+- Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
+- Rule or check that prevents it: A listing cover is usable when it shows the place and is at least 1000 pixels. A musician closeup and a blurry light arch are not.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep
+- What happened: Food, night out, events, family, and fall cards with a venue id and no photo string painted the monogram or the category tile, while the same place already had a photo ladder.
+- Real cause: those shelves stopped at the photo field. An empty string never asked /api/photo for that place id, and a photoFallback only ran after an image error.
+- Rule or check that prevents it: shelf and listing cards go through shelfCardPhoto and listingCardPhoto. A Google place id with no picture still requests that place. A slug with no picture stays empty. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep fill
+- What happened: Three home shelf cards with no free stored photo received a verified photograph of that exact place. Fifteen others stayed empty, and a fall paging fixture threw because it stubbed only the old photo export.
+- Real cause: a no spend photo read can return nothing even when the venue has published a picture, and a test double that lists exports by hand breaks the moment a card calls a new one.
+- Rule or check that prevents it: a photo wave keeps the image the source names for that card, leaves a one line reason when it does not, and a render fixture that stubs lib/placePhoto.js exports shelfCardPhoto and listingCardPhoto too.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep events
+- What happened: Most empty event cards had a venue name and a pin, and still painted the designed tile, because that venue was not a place id on the event.
+- Real cause: the photo ladder only runs for a place id the card already carries. A matching inventory place, or the venue's own photograph, was never consulted. A loose name match also attaches the wrong facility, such as a splash pad inside the park.
+- Rule or check that prevents it: eventGridVenuePlaceId attaches an existing inventory place only when the normalized venue and city match and the card is not a parade, crawl, or Christmas event. A hosted venue photo carries its credit. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep listings
+- What happened: Empty event cards whose venues were not in inventory still had an official listing page, and most of those pages published a picture that was not a photograph of the venue.
+- Real cause: an og:image is often a logo, a text flyer, or a performer portrait. Using it would put the wrong picture on the card.
+- Rule or check that prevents it: a hosted event photo is a photograph of that venue or that recurring event, with a credit, and a text flyer or a logo stays off the card. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep harness
+- What happened: The guard suite failed because browser photo harnesses load placePhoto.js and then abort before the test mounts.
+- Real cause: placePhoto.js now imports startImageUrl.js and eventGridVenuePhoto.js. Those harnesses only knew the old imports, so the page script threw while defining the mount function.
+- Rule or check that prevents it: a browser harness that compiles placePhoto.js also compiles those two modules. The assertion floors in scripts/lib/guard-expectations.tsv match the new tests.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep another pass
+- What happened: Another pass over empty event cards and the fifteen home shelf places still without a photo found one new photograph of an exact stadium and no new shelf photograph.
+- Real cause: most remaining listing images are logos, text flyers, or performer portraits, and a nearby or similarly named place is not the venue.
+- Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep grounds
+- What happened: The German American Society grounds photograph was the one new picture that was clearly that venue. The ranch site published a collage and festival posters.
+- Real cause: an official page can be the right place and still only offer a flyer.
+- Rule or check that prevents it: keep a photograph of the venue and leave a poster off the card. Locked by scripts/test-card-photo-fallback.mjs. The local guard suite was green, 1432 of 1432.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · #3638 #3621 #3642
+- What happened: The first fresh guards run on the Grand Openings branch failed, and the Greenville branch failed three card photo guards after main was merged in.
+- Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
+- Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW

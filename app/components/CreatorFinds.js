@@ -54,6 +54,7 @@ import { priceLabel } from "../../lib/price";
 import { businessStatus } from "../../lib/businessStatus";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { canonicalShareUrl } from "../../lib/site.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 
 const compactCount = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0));
 
@@ -306,7 +307,9 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
             return (
               <RailCard
                 key={p.id}
-                photo={p.photo || null}
+                photo={p.photo || shelfCardPhoto(p) || null}
+                eagerMedia={i < 2}
+                mediaPriority={i === 0 ? "high" : "low"}
                 title={p.name}
                 eyebrow={coarseCat(p) || humanTypeFallback(p.primaryType || p.primary_type) || "Local find"}
                 rank={i + 1}
@@ -353,7 +356,9 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
           return (
             <RailCard
               key={entry.key || i}
-              photo={(h && h.photo) || null}
+              photo={(h && h.photo) || shelfCardPhoto(h && h.id ? h : { id: s0.placeId, name: s0.name }) || null}
+              eagerMedia={i < 2}
+              mediaPriority={i === 0 ? "high" : "low"}
               title={s0.name}
               eyebrow={s0.city ? "Scouted in " + s0.city : "Scouted"}
               score={h && h.rating ? toDisplayScore(governedWayfindScore(wayfindScore(h.rating, h.reviews), { hasCreatorVideo: true, hasFeaturedCreatorVideo: spotIsFeatured(s0) })) : null}

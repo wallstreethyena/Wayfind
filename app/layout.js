@@ -23,7 +23,7 @@ import { RAILS_COLLAPSED_KEY, RAILS_COLLAPSED_ATTR, DEFAULT_COLLAPSED_RAILS, DEF
 import { homeShelfScript, HOME_SHELF_CSS } from "../lib/homeLanding.js";
 // v8.46.1 — the pairing law, interpolated into the pre-hydration events primer
 // below (it runs before React, so it cannot import the module at runtime).
-import { cityOriginsWire, PAIRING_MAX_MI } from "../lib/locationHonesty";
+import { cityOriginsWire, PAIRING_MAX_MI, STORED_PIN_TTL_MS } from "../lib/locationHonesty";
 import { EVENT_IMAGE_PRIME_SOURCE } from "../lib/eventPrimeImage";
 import { CULTURE } from "../lib/cultureCorpus";
 import PostHogProvider from "./components/PostHogProvider";
@@ -389,7 +389,7 @@ export default function RootLayout({ children }) {
             rewritten to "/" is detected via [data-insider-preview] and skips
             the full-app /api/events + high-priority hero-image prewarm that
             /start never renders. Full-app "/" still primes before hydration. */}
-        <script dangerouslySetInnerHTML={{ __html: "(function(){try{if(document.querySelector('[data-insider-preview]'))return;var primeable=" + EVENT_IMAGE_PRIME_SOURCE + ";var O=" + JSON.stringify(cityOriginsWire()) + ";var M=" + PAIRING_MAX_MI + ";function agrees(o){try{var h=String(o.loc||'').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!h)return true;var p=O[h];if(!p)return true;var a=(p[0]-o.lat)*69,b=(p[1]-o.lng)*69*Math.cos(o.lat*Math.PI/180);return Math.sqrt(a*a+b*b)<=M}catch(e){return true}}var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);if(o&&isFinite(o.lat)&&isFinite(o.lng)&&agrees(o))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};if(location.pathname==='/')window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(primeable(im)){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{if(document.querySelector('[data-insider-preview]'))return;var primeable=" + EVENT_IMAGE_PRIME_SOURCE + ";var O=" + JSON.stringify(cityOriginsWire()) + ";var M=" + PAIRING_MAX_MI + ";var T=" + STORED_PIN_TTL_MS + ";function agrees(o){try{var h=String(o.loc||'').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!h)return true;var p=O[h];if(!p)return true;var a=(p[0]-o.lat)*69,b=(p[1]-o.lng)*69*Math.cos(o.lat*Math.PI/180);return Math.sqrt(a*a+b*b)<=M}catch(e){return true}}var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);var t=Date.now()-Number(o&&o.ts);if(o&&isFinite(o.lat)&&isFinite(o.lng)&&Number(o.ts)>0&&t>=0&&t<T&&agrees(o))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};if(location.pathname==='/')window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(primeable(im)){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
         <BooCompanionLoader />
         <WayfindPlannerLoader />
         {/* v4.55 PROTECTED (check-seo.mjs): server-rendered SEO layer. A real
@@ -435,7 +435,7 @@ export default function RootLayout({ children }) {
                 <a href="/plan-my-day">Plan a day in Florida</a>
                 <a href="/compare">Compare Florida parks &amp; beaches</a>
                 <a href="/guides/things-to-do-orlando-not-theme-parks">Plan a family day out</a>
-                <a href="/?go=map">See the best places on a map</a>
+                <a href="/?go=map">See places on a map</a>
               </div>
               <div>
                 <h2>Explore</h2>

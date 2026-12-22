@@ -3171,12 +3171,19 @@ node scripts/test-www-links-no-hop.mjs
 
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
+node scripts/test-greenville-photos.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
 # 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
 node scripts/test-bm4-idle-fallback.mjs
 # Daily improvement loop: backlog, weights, and the latest production scan stay valid.
 node scripts/test-improvement-loop.mjs
+# 2026-12-21 improvement pick: Sarasota things-to-do renders the shared rail markers.
+node scripts/test-landing-shared-rails.mjs
+# 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
+node scripts/test-copy-right-now.mjs
+# 2026-12-21 improvement pick: shared body copy no longer uses the word best.
+node scripts/test-copy-best-body.mjs
 # 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
 node scripts/test-fever-florida-catalog.mjs
 # 2026-12-18 Fever Impact tracking (owner: "Yes, switch them"): every outbound feverup.com link leaves through fever.pxf.io/c/7475855/1943759/16345?u=..., subId1 = surface, never wrapped twice, look-alike hosts untouched, schema keeps the canonical page, taps still count as feverup.com organizer clicks.

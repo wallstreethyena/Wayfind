@@ -25,6 +25,6 @@ export const metadata = {
 export default async function ThisWeekendPage() {
   const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
   const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
-  const signup = <NewsletterSignup source="this-weekend" back="/this-weekend" heading="Get the best of each weekend, free" />;
+  const signup = <NewsletterSignup source="this-weekend" back="/this-weekend" heading="Get each weekend's picks, free" />;
   return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />;
 }
