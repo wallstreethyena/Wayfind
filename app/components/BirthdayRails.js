@@ -23,6 +23,7 @@ import { emitRailDegraded, isRailCancelled, railDeveloperFailure } from "../../l
 import { fetchClassifiedPosterJson as fetchRailJson } from "../../lib/posterJson.js";
 import { usePagedRail } from "./usePagedRail.js";
 import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 
 const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
 const compact = (value) => Number(value) >= 1000
@@ -34,7 +35,7 @@ const prettyType = (value) => {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Birthday pick";
 };
 
-function BirthdayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function BirthdayRailSection({ rail, lead = false, lat, lng, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const seedItems = useMemo(() => rail.places || [], [rail]);
   const seedTotal = Number.isFinite(rail.total) ? rail.total : (rail.places || []).length;
   const params = useMemo(() => ({ lat, lng, rail: rail.id }), [lat, lng, rail.id]);
@@ -71,9 +72,7 @@ function BirthdayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked
               const rank = index + 1;
               const reward = place._birthdayReward || null;
               const type = prettyType(place.primaryType || place.category);
-              const photo = place.photo || (place.photoRef
-                ? "/api/photo?ref=" + encodeURIComponent(place.photoRef) + "&g=2&w=640"
-                : null);
+              const photo = shelfCardPhoto(place) || null;
               const facts = [
                 place.reviews ? compact(place.reviews) + " reviews" : null,
                 priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -89,6 +88,8 @@ function BirthdayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked
                   className="wf-exploding-primary"
                   domRef={index === sentinelIndex ? sentinelRef : undefined}
                   photo={photo}
+                  eagerMedia={lead && index < 2}
+                  mediaPriority={lead && index === 0 ? "high" : "low"}
                   place={place}
                   title={place.name}
                   eyebrow={reward ? "Birthday Gift" : rail.title}
@@ -199,8 +200,8 @@ export default function BirthdayRails({
 
   return (
     <>
-      <GuideRailCollection rails={payload.rails} collectionId="birthday">{payload.rails.map((rail) => (
-        <BirthdayRailSection key={rail.id} rail={rail} lat={lat} lng={lng} city={city} onOpenPlace={onOpenPlace}
+      <GuideRailCollection rails={payload.rails} collectionId="birthday">{payload.rails.map((rail, railIndex) => (
+        <BirthdayRailSection key={rail.id} rail={rail} lead={railIndex === 0} lat={lat} lng={lng} city={city} onOpenPlace={onOpenPlace}
           isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
           onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
       ))}</GuideRailCollection>

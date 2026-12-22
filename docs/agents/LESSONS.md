@@ -1172,6 +1172,96 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
 - Status: NEW
 
+### 2026-12-21 · codex · Bonita Springs Holiday Stroll
+- What happened: The regional Christmas page showed two listings for one walk, each with its own canonical URL.
+- Real cause: The database and research listings cited different city pages and had no shared mapping.
+- Rule or check that prevents it: Match venue and dates across city announcements. The Christmas twins test checks the card, old URLs, sitemap and separate market.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville card photos
+- What happened: Greenville place cards rendered with no picture.
+- Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
+- Rule or check that prevents it: scripts/test-greenville-photos.mjs requires a local photo or a written skip for every Greenville card.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo second pass
+- What happened: Seven Greenville places and the Christmas listings were still empty, and the new card photos loaded the full JPEG.
+- Real cause: The first pass stopped when a page had no 1000 pixel room or facade. The card then pointed at that full file in a 96 pixel column.
+- Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Greenville rails photo lookup
+- What happened: The new Greenville rails draw the same 53 cards, but the shared card was not given a photo.
+- Real cause: The rail rewrite keeps the place ids and drops the photo lookup. A second copy of a host venue file is not a new photograph.
+- Rule or check that prevents it: The shared Greenville rail reads lib/greenvillePhotos.js by card id. A host venue reuses that file.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Larger originals for the last empty Greenville cards
+- What happened: A harder search of press pages, Visit Greenville, local news, and the Trailblazer market set did not clear the six empty Christmas and jazz cards.
+- Real cause: Frames that show the place are under 1000 pixels, blurry, portraits, or a two panel collage. A news gallery of Hollywild is not freely downloadable.
+- Rule or check that prevents it: Keep the written skip. Do not enlarge a small original.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Trolley, calendar, lights, and trees
+- What happened: The Greenlink trolley, the city calendar, Magic of Lights, and Festival of Trees now have a photograph. Blues Boulevard, the Upstate light show, the unicorn festival, and the Trailblazer market stay empty. Bar Hermanita and The Lost Plot still have no room photograph.
+- Real cause: The usable frames were the tourism trolley on Main Street, the Main Street Bridge, the organizer drive through, and the organizer tree hall. The rest were portraits, logos, small files, or graphics.
+- Rule or check that prevents it: The Greenville photo test reads the JPEG header, because the guard runner has no ffprobe, and the test is named in the guard expectation registry.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
+- What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
+- Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
+- Rule or check that prevents it: A listing cover is usable when it shows the place and is at least 1000 pixels. A musician closeup and a blurry light arch are not.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep
+- What happened: Food, night out, events, family, and fall cards with a venue id and no photo string painted the monogram or the category tile, while the same place already had a photo ladder.
+- Real cause: those shelves stopped at the photo field. An empty string never asked /api/photo for that place id, and a photoFallback only ran after an image error.
+- Rule or check that prevents it: shelf and listing cards go through shelfCardPhoto and listingCardPhoto. A Google place id with no picture still requests that place. A slug with no picture stays empty. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep fill
+- What happened: Three home shelf cards with no free stored photo received a verified photograph of that exact place. Fifteen others stayed empty, and a fall paging fixture threw because it stubbed only the old photo export.
+- Real cause: a no spend photo read can return nothing even when the venue has published a picture, and a test double that lists exports by hand breaks the moment a card calls a new one.
+- Rule or check that prevents it: a photo wave keeps the image the source names for that card, leaves a one line reason when it does not, and a render fixture that stubs lib/placePhoto.js exports shelfCardPhoto and listingCardPhoto too.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep events
+- What happened: Most empty event cards had a venue name and a pin, and still painted the designed tile, because that venue was not a place id on the event.
+- Real cause: the photo ladder only runs for a place id the card already carries. A matching inventory place, or the venue's own photograph, was never consulted. A loose name match also attaches the wrong facility, such as a splash pad inside the park.
+- Rule or check that prevents it: eventGridVenuePlaceId attaches an existing inventory place only when the normalized venue and city match and the card is not a parade, crawl, or Christmas event. A hosted venue photo carries its credit. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep listings
+- What happened: Empty event cards whose venues were not in inventory still had an official listing page, and most of those pages published a picture that was not a photograph of the venue.
+- Real cause: an og:image is often a logo, a text flyer, or a performer portrait. Using it would put the wrong picture on the card.
+- Rule or check that prevents it: a hosted event photo is a photograph of that venue or that recurring event, with a credit, and a text flyer or a logo stays off the card. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep harness
+- What happened: The guard suite failed because browser photo harnesses load placePhoto.js and then abort before the test mounts.
+- Real cause: placePhoto.js now imports startImageUrl.js and eventGridVenuePhoto.js. Those harnesses only knew the old imports, so the page script threw while defining the mount function.
+- Rule or check that prevents it: a browser harness that compiles placePhoto.js also compiles those two modules. The assertion floors in scripts/lib/guard-expectations.tsv match the new tests.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep another pass
+- What happened: Another pass over empty event cards and the fifteen home shelf places still without a photo found one new photograph of an exact stadium and no new shelf photograph.
+- Real cause: most remaining listing images are logos, text flyers, or performer portraits, and a nearby or similarly named place is not the venue.
+- Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep grounds
+- What happened: The German American Society grounds photograph was the one new picture that was clearly that venue. The ranch site published a collage and festival posters.
+- Real cause: an official page can be the right place and still only offer a flyer.
+- Rule or check that prevents it: keep a photograph of the venue and leave a poster off the card. Locked by scripts/test-card-photo-fallback.mjs. The local guard suite was green, 1432 of 1432.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · #3638 #3621 #3642
+- What happened: The first fresh guards run on the Grand Openings branch failed, and the Greenville branch failed three card photo guards after main was merged in.
+- Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
+- Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
+- Status: NEW
+
 ### 2026-12-22 · cursor (Wayfind lane) · seasonal page photos
 - What happened: New Year's fireworks cards were still using a cloudy beach, a parking-lot aerial, or no photo, and Calle Ocho and Ultra were wearing a South Beach stand-in.
 - Real cause: the seasonal bindings accept any licensed photo of the city, so a dull or neighboring picture satisfied the credit check without matching the card.

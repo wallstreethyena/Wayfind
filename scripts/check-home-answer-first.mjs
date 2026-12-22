@@ -717,8 +717,8 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
     // resolved Google place or null, and that SAME null decides every optional
     // field on the card: photo, score and facts. That is the honesty rule in
     // one variable — a card shows what was resolved and omits what was not.
-    ok(/photo=\{\(h && h\.photo\) \|\| null\}/.test(CF),
-      "…and hands that resolved photo to the card (the placeholder shows only while loading or on a genuine miss)");
+    ok(/photo=\{\(h && h\.photo\) \|\| shelfCardPhoto\(/.test(CF),
+      "…and hands that resolved photo to the card, then the place ladder when the lookup had no picture (the placeholder shows only on a genuine miss)");
     ok(/score=\{h && h\.rating \? toDisplayScore\(governedWayfindScore\(wayfindScore\(h\.rating, h\.reviews\), \{ hasCreatorVideo: true(?:, hasFeaturedCreatorVideo: spotIsFeatured\(s0\))? \}\)\) : null\}/.test(CF),
       "…a registry card scores ONLY when the lookup returned a real rating — an unresolved spot carries no score, never a zero or a guess");
     // 2026-09-01: named venue cards must not share category stock. A real
