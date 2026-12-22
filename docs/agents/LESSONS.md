@@ -1262,6 +1262,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · year round nearby picks
+- What happened: Every approved partner deal behind "Things to book nearby" on event pages is a Christmas show, so from Jan 1 the shelf would have gone empty on almost every event page.
+- Real cause: the shelf only read the Christmas page's ticket rows and light tours; the 3,000+ live Viator products in wf_experiences were never offered there.
+- Rule or check that prevents it: lib/eventYearRoundPicks.js fills the shelf (and ended and more-to-do pages) with top rated Florida Viator tours after every dated option, one per kind of trip, distance to the destination's centre said as "area" and "about", ISR safe read. Locked by scripts/test-event-yearround-picks.mjs (49 checks), red-proved by turning off the fill and the Disney filter.
+- Status: NEW
+
 ### 2026-12-22 · claude (Wayfind lane) · Global exact Ticketmaster pass (claude/exact-partner-links-global)
 - What happened: 10 days after the Dec 12 pass, 97 of 125 real ticket taps still went to organizer sites that pay nothing; 159 upcoming ticketed wf_events rows had no paying button.
 - Real cause: each pass covered only the events someone looked at. Ticketmaster also sells many venue, sports and tennis rows whose ticket field is the venue's own page (Kia Center, Hard Rock Live, Broward Center, Pensacola Saenger, Daytona, Delray Beach Open, Miami Open, Monster Jam stadiums).
