@@ -3200,3 +3200,5 @@ node scripts/test-ai-consent.mjs
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
 node scripts/test-review-safety.mjs
+# Things to book near here on /places pages (owner 2026-12-22): ticketed events within reach in the next two weeks, the place's own click surface, read from the hub's shared hourly event list, never a live whole-catalog read.
+node scripts/test-place-nearby-tickets.mjs
