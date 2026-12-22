@@ -1262,6 +1262,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · claude (Wayfind lane) · rank tag over photos, dark blocks over the red field
+- What happened: Every ranked RailCard showed a dark panel with a big number over its photo. Separately, the opened home poster rows and about a dozen page types hid the Christmas background behind their own dark canvas.
+- Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
+- Rule or check that prevents it: The photo is always the first child of the media slot, checked on the rendered card (check-card-photo-framing.mjs), and check-house-card.mjs renders RailCard instead of counting characters. A full page dark root must carry wf-xmas-canvas or own its theme (test-christmas-site-backdrop.mjs).
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · #3726 #3727
 - What happened: Moving Wayfind's Claude calls to the newest models showed that the Atlas web lane (Sonnet 5.5) and the batch backfill (Sonnet 5) still sent temperature 0.4, which every Claude 5 model rejects with HTTP 400.
 - Real cause: lib/paidAi.js only stripped sampling params for Haiku 5.5, so any other Claude 5 model passed a 400 straight through. Separately, phone event pages put a two-row header and a 36px title above the ticket button.
