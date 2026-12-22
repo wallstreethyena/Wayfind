@@ -339,16 +339,30 @@
     "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
   },
   "seaside-countdown-2026": {
-    "src": "/events/nye-2026/seaside-gulf-beach.webp",
-    "alt": "A pink umbrella on the white sand at Seaside Beach beside the Gulf of Mexico",
-    "credit": "Michael Gäbler",
-    "creditHref": "https://commons.wikimedia.org/wiki/File:Beach_of_Seaside_in_Walton_County_in_Florida_Panhandle.JPG",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "src": "/place-photos/batch-2026-12-21-seasonal/seaside-countdown-2026/ssn_6ac0fe890d64.webp",
     "width": 1280,
-    "height": 938,
-    "modificationNotice": "Resized and converted to WebP.",
-    "context": "area"
+    "height": 960,
+    "alt": "Sunset behind the white tower at Seaside, Florida, with the Gulf light over the dunes",
+    "credit": "Georgianotthestate",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sunset_in_Seaside,_FL.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "area",
+    "gallery": [
+      {
+        "src": "/place-photos/batch-2026-12-21-seasonal/seaside-countdown-2026/ssn_73d3a1a73cbe.webp",
+        "width": 1280,
+        "height": 856,
+        "alt": "The beach and white tower at Seaside, Florida, seen from a pavilion porch",
+        "credit": "I'll never grow up",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Seaside_Florida_pavillonandtower.jpg",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+        "context": "area"
+      }
+    ]
   },
   "seaworld-orlando-nye-2026": {
     "guide": [
@@ -1268,5 +1282,147 @@
         "modificationNotice": "Cropped to 3:2 and resized."
       }
     ]
+  },
+  "fun-spot-orlando-nye-fireworks-2026": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/fun-spot-orlando-nye-fireworks-2026/ssn_474691f39d8f.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "The Fun Spot America Orlando go-kart building and a Ferris wheel lit green at night",
+    "credit": "Kiran891",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Fun_Spot_America_Orlando_Ferris_wheel_%26_Commander_go-carts.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue",
+    "gallery": [
+      {
+        "src": "/place-photos/batch-2026-12-21-seasonal/fun-spot-orlando-nye-fireworks-2026/ssn_37f27df44dae.webp",
+        "width": 1280,
+        "height": 720,
+        "alt": "The Fun Spot America Orlando entrance at dusk, with the white steel coaster arch behind the gate",
+        "credit": "Kiran891",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Fun_Spot_America_Orlando_entrance.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+        "context": "venue"
+      }
+    ]
+  },
+  "fun-spot-kissimmee-old-town-drone-show-2026": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/fun-spot-kissimmee-old-town-drone-show-2026/ssn_17f7c1cebf1a.webp",
+    "width": 1280,
+    "height": 576,
+    "alt": "Lit carnival rides at night along the midway at Fun Spot America Kissimmee and Old Town",
+    "credit": "Elbert Hampton",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Fun_Spot_America_%E2%80%93_Kissimmee_06.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue",
+    "gallery": [
+      {
+        "src": "/place-photos/batch-2026-12-21-seasonal/fun-spot-kissimmee-old-town-drone-show-2026/ssn_66a9fb5f9e45.webp",
+        "width": 1280,
+        "height": 576,
+        "alt": "The yellow Old Town building at night beside Fun Spot America Kissimmee",
+        "credit": "Elbert Hampton",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Fun_Spot_America_%E2%80%93_Kissimmee_02.jpg",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+        "context": "venue"
+      }
+    ]
+  },
+  "jim-gaffigan-new-years-eve-orlando-2026": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/jim-gaffigan-new-years-eve-orlando-2026/ssn_7db26580b7f6.webp",
+    "width": 1280,
+    "height": 964,
+    "alt": "The Kia Center arena in downtown Orlando, with the Kia Center sign over the glass entrance",
+    "credit": "Csab6482",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Kia_Center_12-22-24.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue",
+    "gallery": [
+      {
+        "src": "/events/thisweek/kia-center-arena.jpg",
+        "width": 1280,
+        "height": 853,
+        "alt": "The downtown Orlando arena now known as Kia Center, seen from the Division Avenue corner",
+        "credit": "Visitor7",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Amway_Center-2.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "modificationNotice": "Existing reviewed rendition. Adaptation retains the source license.",
+        "context": "venue"
+      }
+    ]
+  },
+  "universal-aventura-rooftop-nye-2026": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/universal-aventura-rooftop-nye-2026/ssn_7b3f7845a2e7.webp",
+    "width": 1280,
+    "height": 1120,
+    "alt": "Universal's Aventura Hotel in Orlando, a curved glass tower with the rooftop terrace along the crown",
+    "credit": "Farragutful",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Universal_Aventura_Hotel_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue",
+    "gallery": [
+      {
+        "src": "/place-photos/batch-2026-12-21-seasonal/universal-aventura-rooftop-nye-2026/ssn_1d01de2d604d.webp",
+        "width": 1280,
+        "height": 960,
+        "alt": "The lobby of Universal's Aventura Hotel, with a striped light wall and lounge seating",
+        "credit": "Farragutful",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Universal_Aventura_Hotel_Interior_01.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+        "context": "venue"
+      }
+    ]
+  },
+  "live-at-the-pointe-orlando-nye-2026": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/live-at-the-pointe-orlando-nye-2026/ssn_3cb5e4c13e0e.webp",
+    "width": 1280,
+    "height": 854,
+    "alt": "Neon canopy lights over the courtyard at Pointe Orlando at dusk",
+    "credit": "Nielsoncaetanosalmeron",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:The_Pointe_Orlando.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue",
+    "gallery": [
+      {
+        "src": "/place-photos/batch-2026-12-21-seasonal/live-at-the-pointe-orlando-nye-2026/ssn_574ee166e875.webp",
+        "width": 1280,
+        "height": 854,
+        "alt": "The Pointe Orlando walkway at dusk, with the directory pylon, palms and lit restaurant patios",
+        "credit": "Nielsoncaetanosalmeron",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:The_Pointe_Orlando_-_October_2025.jpg",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+        "context": "venue"
+      }
+    ]
+  },
+  "fever-midnight-in-miami-new-years-eve-miami-beach-868032": {
+    "src": "/place-photos/batch-2026-12-21-seasonal/fever-midnight-in-miami-new-years-eve-miami-beach-868032/ssn_1cba57ecabef.webp",
+    "width": 1280,
+    "height": 854,
+    "alt": "The white Delano South Beach tower against a clear blue sky, with the hotel name on the crown",
+    "credit": "Gzzz",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Delano_South_Beach.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Cropped to the tower, resized and converted to WebP. Adaptation retains the source license.",
+    "context": "venue"
   }
 }
