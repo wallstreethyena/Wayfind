@@ -215,7 +215,8 @@ const paidAiProbe = (env) => {
       ? { model: "claude-haiku-4-5", max_tokens: 10, messages: [] }
       : kind === "haiku55" ? { model: "claude-haiku-5-5", max_tokens: 40, temperature: 0.4, top_p: 0.9, top_k: 5, messages: msg }
       : kind === "haiku55_explicit" ? { model: "claude-haiku-5-5", max_tokens: 40, thinking: { type: "adaptive" }, output_config: { effort: "medium" }, messages: msg }
-      : kind === "other_model" ? { model: "claude-sonnet-5", max_tokens: 40, temperature: 0.4, messages: msg }
+      : kind === "other_model" ? { model: "claude-haiku-4-5", max_tokens: 40, temperature: 0.4, messages: msg }
+      : kind === "sonnet56" ? { model: "claude-sonnet-5-6", max_tokens: 40, temperature: 0.4, top_p: 0.9, output_config: { effort: "medium" }, messages: msg }
       : { model: "claude-haiku-4-5", max_tokens: kind === "bad_max" ? 4097 : 10, messages: [{ role: "user", content: kind === "oversize" ? "x".repeat(65_537) : "test" }] };
     const response = await paidAnthropicRequest({
       method: "POST",
@@ -267,7 +268,12 @@ const h55xBody = h55x.calls.length === 2 ? sentBody(h55x) : {};
 ok(h55xBody.thinking?.type === "adaptive" && h55xBody.output_config?.effort === "medium", "paid AI: an explicit caller thinking/effort choice on claude-haiku-5-5 is respected, never overwritten");
 const other = paidAiProbe({ ...ledgerEnv, WAYFIND_GATE: "open", LEDGER: "true", PROBE_KIND: "other_model" });
 const otherBody = other.calls.length === 2 ? sentBody(other) : {};
-ok(otherBody.temperature === 0.4 && !("thinking" in otherBody) && !("output_config" in otherBody), "paid AI: other models' request bodies pass through byte-for-byte unchanged");
+ok(otherBody.temperature === 0.4 && !("thinking" in otherBody) && !("output_config" in otherBody), "paid AI: models that accept sampling params (claude-haiku-4-5) pass through byte-for-byte unchanged");
+// Claude 5 Sonnet / Opus / Fable reject sampling params with HTTP 400 too, but
+// thinking can't be turned off there: strip sampling only, keep the caller's effort.
+const s56 = paidAiProbe({ ...ledgerEnv, WAYFIND_GATE: "open", LEDGER: "true", PROBE_KIND: "sonnet56" });
+const s56Body = s56.calls.length === 2 ? sentBody(s56) : {};
+ok(s56Body.model === "claude-sonnet-5-6" && !("temperature" in s56Body) && !("top_p" in s56Body) && !("thinking" in s56Body) && s56Body.output_config?.effort === "medium", "paid AI: claude-sonnet-5-6 never receives sampling params and its thinking/effort are left as sent");
 
 // 7 — Gemini requests follow the same single-gate discovery & fail-closed law.
 function discoverGeminiEndpointLiterals() {
