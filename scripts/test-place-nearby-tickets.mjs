@@ -123,11 +123,15 @@ ok(!/[\u2013\u2014]/.test(placeNearbyIntro({ name: "A", city: "B" }) + PLACE_NEA
 
 // 5. Wiring.
 const page = read("lib/placePage.js");
-ok((page.match(/<PlaceNearbyTickets place=\{p\} city=\{placeCityName \|\| ""\} \/>/g) || []).length === 1, "the place page draws the section once");
-const comp = read("app/components/PlaceNearbyTickets.js");
-ok(/loadPlaceNearbyTickets\(place, siteTodayStr\(\), \{[^}]*readRows: readPlaceNearbyCatalog/.test(comp), "the section loads today's options from the shared hourly entry");
-ok(/surface=\{PLACE_NEARBY_SURFACE\}/.test(comp) && /heading=\{PLACE_NEARBY_HEADING\}/.test(comp), "the section renders them with the place heading and surface");
-ok(/if \(!picks\.length\) return null;/.test(comp), "no options draws nothing");
+ok(/const nearbyTickets = await placeNearbyTicketsFor\(p, placeCityName\);/.test(page), "the place page loads today's options");
+ok((page.match(/<PlaceNearbyTickets picks=\{nearbyTickets\} name=\{p\.name\} city=\{placeCityName \|\| ""\} \/>/g) || []).length === 1, "the place page draws the section once");
+const cat = read("lib/placeNearbyCatalog.js");
+ok(/loadPlaceNearbyTickets\(p, siteTodayStr\(\), \{[^}]*readRows: readPlaceNearbyCatalog/.test(cat), "the options come from the shared hourly entry, for today");
+const { default: PlaceNearbyTickets } = await loadComponent(REPO + "app/components/PlaceNearbyTickets.js", REPO);
+const sec = renderToStaticMarkup(createElement(PlaceNearbyTickets, { picks, name: place.name, city: "Sarasota" }));
+ok(sec.includes('data-place-nearby-tickets="' + picks.length + '"') && sec.includes(">" + PLACE_NEARBY_HEADING + "<"), "the place section renders the cards under the place heading");
+ok((sec.match(/surface=place_nearby_tickets/g) || []).length > 0 && !sec.includes("surface=" + EVENT_ENDED_SURFACE), "the rendered buttons carry the place surface");
+ok(renderToStaticMarkup(createElement(PlaceNearbyTickets, { picks: [] })) === "" && renderToStaticMarkup(createElement(PlaceNearbyTickets, {})) === "", "no options draws nothing");
 const code = (p) => read(p).replace(/\/\/.*$/gm, "");
 ok(!/fetchCuratedEvents/.test(code("lib/placeNearbyTickets.js") + code("lib/placeNearbyCatalog.js")), "the loader never reads the whole event list directly");
 const key = (code("lib/placeNearbyCatalog.js").match(/PLACE_NEARBY_CATALOG_KEY = "([^"]+)"/) || [])[1];
