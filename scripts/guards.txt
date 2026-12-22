@@ -288,6 +288,8 @@ node scripts/test-planner-book-actions.mjs
 node scripts/test-plan-stop-fit.mjs
 # Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
 node scripts/test-airport-pages.mjs
+# Florida cruise port guides: official facts only, every ride/car/hotel button tracked, sitemap + door from the Flying in box.
+node scripts/test-cruise-port-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
