@@ -1302,6 +1302,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
 - Rule or check that prevents it: The photo is always the first child of the media slot, checked on the rendered card (check-card-photo-framing.mjs), and check-house-card.mjs renders RailCard instead of counting characters. A full page dark root must carry wf-xmas-canvas or own its theme (test-christmas-site-backdrop.mjs).
 
+### 2026-12-22 · claude (Claude Duet thread) · A snowman for the holidays, on both homepages
+- What happened: the owner asked for a snowman animation on gowayfind.com. The first local test showed none on "/" for a full minute although it was mounted in app/page.js.
+- Real cause: "/" has two forms. middleware.js rewrites a new visitor to app/start (the selling homepage), and only readers already in the app get app/page.js. Anything meant for "the home page" has to be mounted in both, plus /this-weekend, which mirrors app/start.
+- Rule or check that prevents it: a site-wide visual for the homepage mounts in app/page.js, app/start/page.js and app/this-weekend/page.js. `scripts/test-snowman-visit.mjs` asserts all three mounts plus the Christmas pages, the season (Dec 1 to Jan 1 ET), the spot probe (never over links, buttons, photos, words or the Santa dock, with a positive control), pointer-events:none and reduced motion; red-proved.
+- Status: NEW
+
 ### 2026-12-22 · claude (Wayfind lane) · Tour companies' own Viator products
 - What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
 - Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.

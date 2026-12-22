@@ -3205,3 +3205,5 @@ node scripts/test-ai-consent.mjs
 node scripts/test-review-safety.mjs
 # Things to book near here on /places pages (owner 2026-12-22): ticketed events within reach in the next two weeks, the place's own click surface, read from the hub's shared hourly event list, never a live whole-catalog read.
 node scripts/test-place-nearby-tickets.mjs
+# The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
+node scripts/test-snowman-visit.mjs
