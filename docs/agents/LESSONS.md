@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
+- What happened: The first photo pass kept official venue pictures that still showed a STOP sign, restaurant wall posters, and patio stop signs.
+- Real cause: an official high resolution photo can still fail the no text rule, and a Christmas gallery swap also has to update the reviewed venue photo lock in test-christmas-tickets.
+- Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
+- Status: NEW

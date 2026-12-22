@@ -1,0 +1,31 @@
+{
+  "read_at": "Dec 22 2026 production place pages, no SQL run",
+  "method": "Live HTML on www.gowayfind.com/places/<place_id>. No signals.photos URL from this batch or any earlier hosted batch appeared. Some cards currently show a stored Google photo through /api/photo/stored. SQL was not executed.",
+  "cards": {
+    "ChIJM-qx4cwn5IgRXXHxsXlzmCo": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    },
+    "ChIJj7u1zf1654gRlOTNe7y12Jo": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    },
+    "ChIJ_3U61ZRu54gRHOI0MB_bY0g": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    },
+    "ChIJUWhz8aB_54gRN1BN4vdr9iM": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    },
+    "ChIJRS111EGH3YgRw96zEnMa9Uw": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    }
+  }
+}
