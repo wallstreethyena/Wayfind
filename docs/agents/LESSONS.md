@@ -1301,3 +1301,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
 - Rule or check that prevents it: For an operator place, read the Viator product page's "Supplied by" line and pin only a product supplied by that same company, by placeId. Add any code missing from wf_experiences by migration (upsert-safe) and list it in VIATOR_PLACE_PRODUCT_CODES in check-partner-hook-collisions and check-intent-partner-picks.
 - Status: NEW
+
+### 2026-12-21 · claude (Claude Duet thread) · A new key name broke Clipp's deal checks, and a lapsed review paged as a leak
+- What happened: once CJ_PUBLISHER_COMPANY_ID was added (around Dec 18), every Clipp offer check failed (`verify-offers:clipp` 0/78) with `cj_graphql_config_missing`, while the CJ sales importer worked with the same keys. Separately, `affiliate-coverage` paged two sellable events with no button: the Kennedy Space Center drone show and Disney's Days of Christmas shop.
+- Real cause: `lib/clippDurableStore.js` read only `CJ_PERSONAL_ACCESS_TOKEN`; Wayfind's CJ token lives in `CJ_API_TOKEN` (what `lib/affiliateSales.js` reads first). The drone show is "Included with Admission" per kennedyspacecenter.com but had no mapping; the Disney shop's no-product decision passed its reviewBy date.
+- Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
+- Status: NEW

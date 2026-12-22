@@ -1491,7 +1491,7 @@ const eq = (a, b, msg) => {
 {
   const { evaluateClippOfferFreshness } = await import("../lib/commerceHealth.js");
   const { ingestClippOfferEvidence, resetClippRuntimeEvidence } = await import("../lib/clippOffers.js");
-  const { produceClippOfferEvidence, runClippDurableSweep } = await import("../lib/clippDurableStore.js");
+  const { produceClippOfferEvidence, runClippDurableSweep, cjTokenFromEnv } = await import("../lib/clippDurableStore.js");
   const { COUPONS, UT_AUDIT_EXPIRY, resolveLiveCoupon, couponIsLive } = await import("../lib/coupons.js");
   const { GET: getHealth } = await import("../app/api/offers/health/route.js");
   const { GET: getRedirect } = await import("../app/api/commerce/go/route.js");
@@ -1620,6 +1620,12 @@ const eq = (a, b, msg) => {
       missingCompany.ok === false && missingCompany.mode === "cj_graphql_config_missing",
       "produceClippOfferEvidence fails loudly when CJ_PERSONAL_ACCESS_TOKEN is set without CJ_PUBLISHER_COMPANY_ID"
     );
+
+    // Wayfind's CJ token is stored as CJ_API_TOKEN (the sales importer reads it).
+    // Read from a passed env object, never the parent shell (hermetic).
+    eq(cjTokenFromEnv({ CJ_API_TOKEN: "api-tok" }), "api-tok", "cjTokenFromEnv reads CJ_API_TOKEN when CJ_PERSONAL_ACCESS_TOKEN is unset");
+    eq(cjTokenFromEnv({ CJ_PERSONAL_ACCESS_TOKEN: "pat-tok", CJ_API_TOKEN: "api-tok" }), "pat-tok", "cjTokenFromEnv prefers CJ_PERSONAL_ACCESS_TOKEN when both are set");
+    eq(cjTokenFromEnv({}), "", "cjTokenFromEnv is empty with neither name set");
 
     const sweepFail = await runClippDurableSweep({
       cjAccessToken: "test-cj-token",
