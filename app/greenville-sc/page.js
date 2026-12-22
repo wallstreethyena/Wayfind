@@ -29,7 +29,7 @@ export default function GreenvilleMarket() {
     return { id, title, summary, holiday: id === "christmas", picks };
   }).filter((section) => section.picks.length);
   return (
-    <main className={styles.root}>
+    <main className={`${styles.root} wf-xmas-canvas`}>
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
       <div className={styles.shell}>
         <header className={styles.hero}>
