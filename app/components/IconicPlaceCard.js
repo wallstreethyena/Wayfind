@@ -126,7 +126,7 @@ const EXP_META = {
   datenight: { icon: "🍷", label: "Date night" },
   instagram: { icon: "📸", label: "Instagrammable" },
   outdoor: { icon: "🌳", label: "Outdoor" },
-  family: { icon: "👨‍👩‍👧", label: "Best for families" },
+  family: { icon: "👨‍👩‍👧", label: "For families" },
   museum: { icon: "🏛️", label: "Museum" },
   nature: { icon: "🌿", label: "Nature & trails" },
   entertainment: { icon: "🎢", label: "Attractions & fun" },
@@ -622,6 +622,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                 alt=""
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
+                optimizePartner={surface === "theme_park_rail"}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 // A stale ref gets one identity-safe retry through /api/photo
                 // by the same place ID. If it fails, show the labelled fallback.

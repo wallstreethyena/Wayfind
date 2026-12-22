@@ -20,6 +20,7 @@ import { composeChristmasIntentRails, christmasEventRail } from "../../../../lib
 import { isFloridaVenue } from "../../../../lib/floridaVenue.js";
 import { mergeChristmasResearch } from "../../../../lib/christmasResearch.js";
 import { christmasEventCard } from "../../../../lib/christmasCards.js";
+import { christmasStaticPhotos } from "../../../../lib/christmasPlacePhotos.js";
 import { CHRISTMAS_PLACE_IDS, CHRISTMAS_PLACE_RAIL, CHRISTMAS_PLACE_TAKES, CHRISTMAS_PLACE_TITLES, CHRISTMAS_TICKET_DEAL_IDS, CHRISTMAS_VENUE_PLACE_IDS, enrichChristmasEvent } from "../../../../lib/christmasPool.js";
 import { pageOneRail } from "../../../../lib/railPage.js";
 import { windowRailAnswer } from "../../../../lib/railResponse.js";
@@ -78,7 +79,11 @@ export async function GET(request) {
     // v19 includes the verified December 20 Mixon Farms Holiday Market.
     // v20 includes the December 13 statewide coverage and schedule review.
     // v21 includes Sandi's verified nightly dates.
-    const key = `christmas-intents:v21:${today}:${geoCell(lat)}:${geoCell(lng)}`;
+    // v22 includes the verified Lakewood Ranch Christmas outing.
+    // v23 serves a hosted venue photo instead of the client /api/photo lookup.
+    // v24 adds the holiday shelf gallery for halls, parks and resorts that were still on the proxy.
+    // v25 keeps both the Lakewood Ranch outing and the hosted shelf photos.
+    const key = `christmas-intents:v25:${today}:${geoCell(lat)}:${geoCell(lng)}`;
     // Viator Christmas light tours for the tile's own small rail (owner,
     // 2026-11-04). Read beside the rails, never inside the cached answer, so a
     // tour read can never mark the rails degraded; it never throws (snapshot
@@ -142,6 +147,8 @@ export async function GET(request) {
         .filter((p) => (!p.status || p.status === "OPERATIONAL") && CHRISTMAS_PLACE_RAIL[p.place_id])
         .map((p) => {
           const rating = typeof p.signals?.rating === "number" ? p.signals.rating : null;
+          const proxyImage = cardImageSrc({ place_id: p.place_id, photo_ref: p.photo_ref, photo_url: p.photo_url, signals: p.signals }, 640);
+          const hosted = (!proxyImage || proxyImage.startsWith("/api/photo")) ? christmasStaticPhotos(p.place_id, p.name) : [];
           return {
             kind: "place",
             id: p.place_id,
@@ -151,7 +158,8 @@ export async function GET(request) {
             reviews: p.signals?.reviews || 0,
             wfScore: rating && rating > 0 ? wayfindScore(rating, p.signals.reviews || 0) : null,
             take: CHRISTMAS_PLACE_TAKES[p.place_id] || null,
-            image: cardImageSrc({ place_id: p.place_id, photo_ref: p.photo_ref, photo_url: p.photo_url, signals: p.signals }, 640),
+            image: hosted.length ? hosted[0].src : proxyImage,
+            ...(hosted.length ? { photos: hosted, photoAttr: hosted[0].credit ? hosted[0].credit.replace(/^Photo by /i, "") : null, photoAttrHref: hosted[0].creditHref || null } : {}),
             ...(Array.isArray(p.signals?.photos) && p.signals.photos.length ? { photos: p.signals.photos } : {}),
             ...(Array.isArray(p.signals?.photo_gallery) && p.signals.photo_gallery.length ? { photoGallery: p.signals.photo_gallery } : {}),
             christmasRail: CHRISTMAS_PLACE_RAIL[p.place_id],

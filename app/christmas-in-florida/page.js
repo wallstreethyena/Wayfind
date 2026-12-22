@@ -1,4 +1,9 @@
 import NewsletterSignup from "../components/NewsletterSignup";
+import StayCityPicks from "../components/StayCityPicks.js";
+import { cityStayPicks } from "../../lib/stayCities.js";
+import { homesSurfaceFor } from "../../lib/stayNearby.js";
+import AirportRides from "../components/AirportRides";
+import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import { SITE_URL } from "../../lib/site";
 import { christmasCreatorPoster } from "../../lib/christmasCreatorPosters.js";
 import { creatorCoversFor } from "../../lib/creatorCovers.js";
@@ -151,6 +156,30 @@ function ChristmasTopicNav({ today }) {
   </nav>;
 }
 
+// 2026-12-15 (SEO engine, RSI iter 1): crawlable, server rendered links to three
+// December lights listings that had no static link from this hub (Search Console:
+// pages 10 to 12 for "christmas lights in the acres"). Plain anchors, no client JS.
+// Each one drops out of the list after its last night, so the cached page never
+// points at a finished listing. Oven Park links its one canonical wf_events slug
+// (tallahassee-oven-park-lights-2026 permanently redirects to it).
+const LIGHTS_LINKS = [
+  { href: "/florida-events/plantation-baptist-christmas-lights-acres-2026", label: "Christmas Lights in the Acres (Plantation)", note: "Dec. 16 to 23 and Dec. 26 to 27, 6 to 10 p.m.", last: "2026-12-27" },
+  { href: "/florida-events/wec-winter-wonderland-2026", label: "WEC Winter Wonderland (Ocala)", note: "Lights at the World Equestrian Center", last: "2026-12-23" },
+  { href: "/florida-events/holiday-light-display-dorothy-b-oven-park-2026", label: "Dorothy B. Oven Park Holiday Lights (Tallahassee)", note: "Nightly through Jan. 1, weather permitting", last: "2027-01-01" },
+];
+function ChristmasLightsLinks({ today }) {
+  const open = LIGHTS_LINKS.filter((l) => String(today || "") <= l.last);
+  if (!open.length) return null;
+  return <nav aria-label="Christmas light displays open in December" data-christmas-lights-links style={TOPIC_WRAP}>
+    <h2 style={TOPIC_HEAD}>Christmas lights open this month</h2>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+      {open.map((l) => <li key={l.href}>
+        <a href={l.href} style={{ ...TOPIC_LINK, display: "block", whiteSpace: "normal", borderRadius: 14 }}>{l.label}<span style={{ display: "block", color: "#aaa3a0", fontSize: 12.5, fontWeight: 600, marginTop: 2 }}>{l.note}</span></a>
+      </li>)}
+    </ul>
+  </nav>;
+}
+
 export default async function Page() {
   const { today, listings, first, tickets, weekend } = await christmasPageData();
   // numberOfItems counts what this list HOLDS (Google reads it that way); it
@@ -187,9 +216,17 @@ export default async function Page() {
       <PlanWithFriends surface="christmas_in_florida" title="Going with friends? Let the group pick." sub="Pick a few Christmas spots, send one link to your group text, and everyone votes on the place and the night. Friends vote without an account." style={{ margin: "0 0 22px" }} />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
       <HolidayPromoSlot surface="christmas-in-florida" today={today} />
+      {/* Where to stay (owner 2026-12-16): hotels and Vrbo homes for the main
+          trip bases, after the listings, before the creator posts. */}
+      <StayCityPicks picks={cityStayPicks({ surface: "christmas_hub_stay", today })} surface="christmas_hub_stay" homesSurface={homesSurfaceFor("christmas_hub_stay")}
+        title="Where to stay for a Christmas lights trip"
+        sub="Seeing the lights in another town? Pick a base and book a hotel or a whole home close to the shows." />
       <ChristmasCreatorPosts posts={creatorPosts} covers={creatorCovers} />
+      <ChristmasLightsLinks today={today} />
       <ChristmasTopicNav today={today} />
       <ChristmasCityGuides today={today} />
+      {/* Flying in for the holidays (owner 2026-12-16). Below the listings; changes none of the standard pieces. */}
+      <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="christmas_airports" kicker="Flying in for Christmas?" title="Rent a car or book your airport ride" style={{ margin: "0 0 24px" }} />
       <NewsletterSignup source="christmas" theme="christmas" back="/christmas-in-florida" heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
 
     </>} />

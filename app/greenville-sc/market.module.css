@@ -1,7 +1,7 @@
 .root { background: #0c1514; color: #f5f5ed; min-height: 100vh; }
 .shell { max-width: 1120px; margin: 0 auto; padding: clamp(12px, 3vw, 32px); }
 .hero { background: radial-gradient(ellipse at 90% 0%, #245745 0%, transparent 55%), linear-gradient(145deg, #172d25, #101b18); border: 1px solid #426153; border-radius: 24px; padding: clamp(22px, 5vw, 62px); }
-.home { color: #e6dfc8; font-weight: 700; text-decoration: none; }
+.home { display: inline-flex; align-items: center; min-height: 44px; }
 .hero h1 { margin: 8px 0 14px; line-height: 1; font-size: clamp(2.25rem, 7vw, 5rem); letter-spacing: -.05em; }
 .eyebrow { color: #c7dccb; font-size: .75rem; margin: 28px 0 0; letter-spacing: .1em; }
 .lede { max-width: 50ch; line-height: 1.6; color: #d3dfd5; }

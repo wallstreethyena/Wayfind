@@ -66,6 +66,9 @@ const FOLLOW_UP_LINE = "Want more like these, or should I switch it up?";
 import { resolveSearchArea } from "../../lib/santaArea.js";
 import { parsePlannerCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
+import { isTrackedGoHref } from "../../lib/trackedGoHref.js";
+import PlanTripBook from "./PlanTripBook.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 // Reserve lives inside this one Santa thread (owner 2026-11-14). The existing, proven concierge and picks are
 // loaded on demand and drawn as bubbles and tool cards here; none of it ships until a table is asked for.
@@ -250,9 +253,8 @@ const PLANNER_CSS = `
 .wfp-av{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#A2A2A7,#7C7C82);overflow:hidden;display:grid;place-items:center}
 .wfp-av{position:relative}
 .wfp-av svg{position:absolute;width:170%!important;height:224%!important;left:-32%;top:-34%}
-.wfp-av.wf{background:#F97316;color:#fff;font-weight:800;font-size:14px}
+.wfp-av.wf,.wfp-host.wf{background:#000 url("/icon-192.png") center/contain no-repeat}
 .wfp-head .wfp-av{width:46px;height:46px}
-.wfp-head .wfp-av.wf{font-size:20px}
 .wfp-name{font-size:12px;font-weight:500;color:#fff;display:flex;align-items:center;gap:2px}
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
@@ -265,7 +267,7 @@ const PLANNER_CSS = `
 .wfp-row.gap{margin-top:9px}
 .wfp-host{flex:none;width:46px;height:60px;margin-bottom:-2px;visibility:hidden}
 .wfp-host img{width:100%;height:100%;object-fit:contain;display:block}
-.wfp-host.wf{width:28px;height:28px;border-radius:50%;background:#F97316;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.wfp-host.wf{width:28px;height:28px;border-radius:50%}
 .wfp-row.last .wfp-host{visibility:visible}
 .wfp-row.assistant .wfp-host{animation:wfp-hop .5s cubic-bezier(.3,.7,.35,1.4) both}
 @keyframes wfp-hop{0%{transform:translateY(6px) scale(.9)}60%{transform:translateY(-3px) scale(1.04)}100%{transform:none}}
@@ -289,6 +291,8 @@ const PLANNER_CSS = `
 .wfp-li{display:flex;gap:6px}
 .wfp-li-e{flex:none;width:20px;text-align:center}
 .wfp-li small{display:block;color:#AEAEB2;font-size:12.5px;line-height:1.3}
+.wfp-li>span:nth-child(2){flex:1;min-width:0}
+.wfp-book{flex:none;align-self:center;display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:999px;background:#FBBF24;color:#111827;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
 .wfp-day{display:flex;flex-direction:column;gap:6px}
 .wfp-day-hdr{font-weight:700;padding-top:4px}
 .wfp-save-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px}
@@ -355,7 +359,7 @@ function PlannerAvatar({ voice }) {
       </span>
     );
   }
-  return <span className="wfp-av wf" aria-hidden="true">W</span>;
+  return <span className="wfp-av wf" aria-hidden="true" />;
 }
 
 // The host next to his own bubbles. Santa is his round contact photo, as in iPhone Messages (owner approved the
@@ -375,7 +379,7 @@ function HostFigure({ voice }) {
       </span>
     );
   }
-  return <span className="wfp-host wf" aria-hidden="true">W</span>;
+  return <span className="wfp-host wf" aria-hidden="true" />;
 }
 
 function stampTime() {
@@ -708,6 +712,8 @@ export default function WayfindPlannerSheet() {
     if (!text || loading) return;
     if (submittingRef.current) return;
     if (reserveSnapRef.current.busy) return; // one request chain at a time
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "planner" }))) return;
     const sessionGeneration = sessionGenerationRef.current;
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
@@ -1626,10 +1632,22 @@ export default function WayfindPlannerSheet() {
                             {stop.detailHref ? <a href={stop.detailHref}>{stop.name}</a> : stop.name}
                             {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}</small> : null}
                           </span>
+                          {stop.book && isTrackedGoHref(stop.book.href) ? (
+                            <a
+                              className="wfp-book"
+                              href={stop.book.href}
+                              target="_blank"
+                              rel="sponsored nofollow noopener"
+                              data-wf-planner-book={stop.book.kind || "book"}
+                            >
+                              {stop.book.label || "Book it"}
+                            </a>
+                          ) : null}
                         </div>
                       ))}
                     </div>
                   ))}
+                  <PlanTripBook tripBook={proposedPlan.tripBook} compact />
                   <div className="wfp-save-bar">
                     {!savedTripKey ? (
                       <button

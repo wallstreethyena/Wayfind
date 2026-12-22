@@ -58,7 +58,7 @@ export default function Page() {
     <main className="wf-page-canvas" style={S.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
-      <p style={S.eyebrow}>Wayfind planner</p>
+      <p style={S.eyebrow}>Plan my Florida trip</p>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <h1 style={S.h1}>Plan my day</h1>
         <div style={{ marginTop: 8 }}><ShareButton url={pageShareUrl("/plan-my-day")} title={title} text={description} tone="dark" label="Share" /></div>

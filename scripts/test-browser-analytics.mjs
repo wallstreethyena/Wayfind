@@ -94,6 +94,25 @@ equal(analytics.clickProperties(dynamicButton, { origin: "https://gowayfind.com"
   element_type: "button", destination_type: "none", element_label: "Save",
 }, "button meaning comes from a finite action allowlist, never arbitrary text");
 
+const jump = (href, pathname) => analytics.clickProperties({
+  closest: () => ({ tagName: "A", getAttribute: key => key === "href" ? href : null }),
+}, { origin: "https://gowayfind.com", pathname });
+const guidePath = "/guides/st-augustine-christmas-coffee-snow-walk-2026";
+const eventPath = "/florida-events/tampa-riverwalk-holiday-lighted-boat-parade-2026";
+for (const anchorId of ["shuttle-dates", "birthday-reward-rules", "dade-city-calendars"]) {
+  equal(jump("#" + anchorId, guidePath), {
+    element_type: "link", destination_type: "internal", destination_path: guidePath, element_label: "Guide details",
+  }, "guide jump retains its own path and a fixed action label");
+}
+equal(jump("#np-zootampa-christmas-wild-2026", eventPath), {
+  element_type: "link", destination_type: "internal", destination_path: eventPath, element_label: "Same-day outing",
+}, "card jump stays internal and separate from a booking");
+equal(jump("#private@example.com", "/invite/private-name"), {
+  element_type: "link", destination_type: "internal", destination_path: "/invite/:private",
+}, "private parent and arbitrary fragment never escape");
+equal(jump("?address=private@example.com#np-secret", guidePath).destination_path, guidePath, "query-only link keeps its page");
+equal(jump("#np-secret", "/other").element_label, undefined, "unrelated fragments do not get an outing label");
+
 const listeners = { doc: {}, win: {} };
 let clock = 0;
 let intervalCallback = null;

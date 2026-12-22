@@ -1,3 +1,4 @@
+import WayfindWordmark from "../components/WayfindWordmark.js";
 import ShareButton from "../components/ShareButton";
 import { socialMeta } from "../../lib/socialMeta";
 import { pageShareUrl } from "../../lib/pageShareUrl";
@@ -10,7 +11,7 @@ import styles from "./market.module.css";
 
 export const revalidate = 3600;
 export const metadata = {
-  title: { absolute: "Things to Do in Greenville, SC | GoWayfind" },
+  title: { absolute: "Things to Do in Greenville, SC | Wayfind" },
   description: "Explore Greenville and nearby towns within 30 miles. Find Christmas events, restaurants, cafés, live music, parks, family outings, shopping and stays.",
   alternates: { canonical: GREENVILLE_HREF },
   ...socialMeta({
@@ -33,7 +34,7 @@ export default function GreenvilleMarket() {
       <div className={styles.shell}>
         <header className={styles.hero}>
           <div className={styles.top}>
-            <a href="/" className={styles.home}>GoWayfind</a>
+            <a href="/" className={styles.home} aria-label="Wayfind home"><WayfindWordmark width={122} /></a>
             <ShareButton url={pageShareUrl("/greenville-sc")} title="Explore Greenville, SC" tone="dark" label="Share" event="page_share" meta={{ surface: "greenville_market" }} />
           </div>
           <p className={styles.eyebrow}>SOUTH CAROLINA · {GREENVILLE_RADIUS_MI} MILES FROM DOWNTOWN</p>

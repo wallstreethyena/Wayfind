@@ -249,7 +249,7 @@ export function RailNav({ railId, count, unit, total, loaded }) {
       onMeasure: (rail) => {
         const kids = [];
         for (const k of rail.children) {
-          if (k.firstElementChild && !k.classList?.contains?.("wf-place-card") && getComputedStyle(k).display === "contents") {
+          if (k.firstElementChild && k.classList?.contains?.("wf-rail-guide-slot")) {
             kids.push(...k.children);
           } else kids.push(k);
         }
@@ -428,7 +428,7 @@ export default function RailCard({
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
   // lazy image there is a permanently blank one. Opt-out, default unchanged.
-  eagerMedia = false, mediaPriority = null,
+  eagerMedia = false, mediaPriority = null, photoWidth = 0, photoHeight = 0, photoSizes = "",
   saved, liked, disliked, onSave, onLike, onDislike, onShare,
   // v8.29.2 — the row this card is ABOUT. Without it the card has nothing to
   // like; with it, a caller that wires no handler still gets a working thumb
@@ -472,6 +472,7 @@ export default function RailCard({
   // photo and the designed tile alike (the caller styles it, so the banner's
   // styles stay out of the home bundle). Omitted (every other card) adds nothing.
   photoRibbon = null,
+  optimizePartner = false,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
   // Reservation entry (lib/reserveCapability.js): fills the money-action slot ONLY when the caller left it empty
@@ -575,6 +576,7 @@ export default function RailCard({
   const shownPhoto = photoSrcFilter(photo);
   const usingFallback = !!fallbackPhoto && fallbackPhoto.primary === shownPhoto;
   const displayedPhoto = usingFallback ? fallbackPhoto.src : shownPhoto;
+  const mediaBox = photoWidth > 0 ? { width: photoWidth, height: photoHeight || undefined, sizes: photoSizes || undefined } : null;
   // A caller that kept the default crop gets the reviewed focal point for this
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
@@ -691,8 +693,10 @@ export default function RailCard({
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
                 alt=""
+                {...mediaBox}
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
+                optimizePartner={optimizePartner}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 onError={handleImageError}
                 fallbackCategory={photoFallbackCategory}

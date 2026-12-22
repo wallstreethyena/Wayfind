@@ -9,7 +9,7 @@ import { FestivalLights } from "./ChristmasDecor.js";
 // Snow loads after the page, never in first load JS: the root layout ships on
 // every page and the homepage budget (scripts/check-bundle.mjs) has no room.
 const ChristmasSnow = dynamic(() => import("./ChristmasSnow.js").then((m) => m.ChristmasSnow), { ssr: false });
-const SNOW_DEFER_MS = 8500;
+const SNOW_DEFER_MS = 18000;
 const SNOW_INTERACT_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
 
 // Fixed red field, doodles, gentle snow and garland, the same look as

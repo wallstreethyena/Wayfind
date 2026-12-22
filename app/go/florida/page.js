@@ -21,6 +21,7 @@
 // built by commerceHref() / eventTicketCta() / experienceGoUrl(), each of
 // which returns an /api/*/go path on this origin — the destination is
 // resolved server-side, at click time, by the route the link points at.
+import WayfindWordmark from "../../components/WayfindWordmark.js";
 import { cachedCuratedEventList } from "../../../lib/curatedEventsCache";
 import ExperienceCatalog from "./ExperienceCatalog";
 import ThemeParkRail from "../../components/ThemeParkRail";
@@ -401,7 +402,7 @@ export default async function GoFloridaPage({ searchParams }) {
     <footer className={styles.footer}>
       <div className={styles.trust}><div><p className={styles.eyebrow}>Know before you go</p><h2>A little local knowledge goes a long way.</h2></div><div><p>Guides for the details that matter. Booking options when you are ready. Clear labels so you know where every link takes you.</p><p>{DISCLOSURE}</p><a href="/editorial-policy">Our editorial approach ↗</a></div></div>
       <nav className={styles.footerLinks} aria-label="More from Wayfind">{FOOTER_LINKS.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
-      <div className={styles.footerBottom}><a href="/">Wayfind</a><span>Make time for a good day.</span><nav aria-label="Legal and company"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>
+      <div className={styles.footerBottom}><a href="/" aria-label="Wayfind home"><WayfindWordmark width={104} /></a><span>Make time for a good day.</span><nav aria-label="Legal and company"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>
     </footer>
   </main>;
 }

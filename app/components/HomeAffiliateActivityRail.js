@@ -33,6 +33,7 @@ const AffiliateCard = memo(function AffiliateCard({ item, rank, contentId, onLog
       ].filter(Boolean)}
       eagerMedia={false}
       mediaPriority="low"
+      optimizePartner
       disclose
       actionItem={{ id: item.code, type: "experience", title: item.title, image: item.image || null, url: item.url || item.bookingUrl || "", provider: "viator" }}
       ariaLabel={`Book ${item.title} with Viator`}
