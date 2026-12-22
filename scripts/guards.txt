@@ -3200,3 +3200,8 @@ node scripts/test-ai-consent.mjs
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
 node scripts/test-review-safety.mjs
+node scripts/test-planner-daypart-evidence.mjs
+node scripts/test-planner-daypart-store.mjs
+node scripts/test-planner-daypart-runtime.mjs
+node scripts/test-planner-card-evidence.mjs
+node scripts/test-planner-catalog-cards.mjs

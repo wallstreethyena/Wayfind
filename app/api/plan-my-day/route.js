@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 import { siteTodayStr } from "../../../lib/siteTime.js";
-import { cget, cset } from "../../../lib/serverCache.js";
+import { cget, cset, sbEnv } from "../../../lib/serverCache.js";
 import { openAiCopy } from "../../../lib/openAiCopy.js";
 import {
   parsePlanRequest, plannerParsedFor, planCacheKey, PLAN_DAY_CACHE_TTL_MS,
@@ -42,6 +42,46 @@ import { fetchForecast, weatherLean, weatherNote, leanParsed } from "../../../li
 import { gapRow, logGap, uncoveredCityMessage } from "../../../lib/plannerGaps.js";
 import { PLAN_SNAPSHOT_TTL_MS, newPlanRef, planSnapshot, planSnapshotKey, reengageConfigured } from "../../../lib/reengageServer.js";
 import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
+import { fetchCuratedEvents, isTrusted } from "../../../lib/curatedEvents.js";
+import { loadPlannerContext } from "../../../lib/trendSources/floridaDaypartRuntime.mjs";
+import { loadPlannerCatalogCards } from "../../../lib/trendSources/plannerCatalogCards.mjs";
+
+const recommendationCardsEnabled = () => process.env.WAYFIND_PLAN_DAY_VERIFIED_CARDS === "1";
+const seasonalTopic = row => {
+  const label = [row.event_name, row.category, row.subcategory].join(" ");
+  if (/\b(?:holiday|christmas|festive) (?:light|lights|lighting)\b/i.test(label)) return "holiday_lights";
+  if (/\bparade\b/i.test(label)) return "parades";
+  if (/\bnight market\b/i.test(label)) return "night_market";
+  return null;
+};
+async function attachVerifiedRecommendations(out, parsed, notes) {
+  if (!recommendationCardsEnabled()) return out;
+  const window = parsed?.requestedVisitWindow;
+  const days = parsed?.dates?.days;
+  const area = parsed?.destination?.name;
+  if (!area || days?.length !== 1 || !window || window.invalid || window.startMinute == null) return out;
+  const date = days[0];
+  const planned = new Set(out.itinerary.days.flatMap(d => d.stops.filter(stop => stop.kind === "event").map(stop => stop.href)));
+  const href = row => typeof row.slug === "string" ? "/florida-events/" + row.slug : null;
+  try {
+    const cards = await loadPlannerCatalogCards({
+      request: { area, date, startMinute:window.startMinute, endMinute:window.endMinute,
+        // Until all-in spend proof is wired, any stated budget cannot be certified here.
+        budget:/[$€£]|\b(?:budget|free|under|afford|dollars?|usd|spend|cost|cheaper|cheap|bucks|per person)\b/i.test(notes) ? "unverified" : null },
+      now:Date.now(),
+      readInventory:() => fetchCuratedEvents({ upcomingFrom:date, startsThrough:date, limit:200, signal:AbortSignal.timeout(850) }),
+      readClues:() => loadPlannerContext(sbEnv(), { enabled:process.env.WAYFIND_PLANNER_DAYPART_CONTEXT === "1" }),
+      firstParty:row => isTrusted(row) && typeof row.official_event_url === "string" && row.official_event_url.startsWith("https://"),
+      detail:href,
+      classify:seasonalTopic,
+      interestFits:row => planned.size === 1 && planned.has(href(row)),
+    });
+    return cards ? { ...out, recommendationCards:cards } : out;
+  } catch {
+    return out;
+  }
+}
+
 
 const NO_STORE = { "cache-control": "no-store" };
 const RATE_WINDOW_MS = 60_000;
@@ -172,7 +212,7 @@ export async function POST(req) {
       if (body.notesArea != null && !selectedDestination) {
         return json({ ok: false, code: "NEED_CITY", message: "Choose a supported Florida city." }, 400);
       }
-      const key = notesCacheKey(notes, today, selectedDestination);
+      const key = notesCacheKey(notes, today, selectedDestination) + (recommendationCardsEnabled() ? "|verified-cards1" : "");
       const hit = await cget(key).catch(() => null);
       if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
       if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
@@ -200,7 +240,7 @@ export async function POST(req) {
         const message = messages[built.reason] || "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits.";
         return json({ ok: false, code: "NO_PLAN", excluded: built.excluded || [], message }, 200);
       }
-      const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name, parsedNotes.parsed)), weather: wx.view };
+      const out = await attachVerifiedRecommendations({ ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name, parsedNotes.parsed)), weather: wx.view }, parsedNotes.parsed, notes);
       const gap = gapRow({ mode: "notes", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean });
       recordGap(gap);
       await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});
