@@ -64,9 +64,6 @@
     "picomatch": "file:vendor/rollup-glob-filter"
   },
   "overrides": {
-    "@babel/core": {
-      "semver": "6.3.2"
-    },
     "dompurify": "3.5.0",
     "glob": "14.0.6",
     "postcss": "8.5.23",
@@ -101,6 +98,12 @@
     "ws": "8.23.0",
     "@capacitor/cli": {
       "tar": "8.0.4"
+    },
+    "@babel/core": {
+      "semver": "6.3.2"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "6.3.2"
     }
   }
 }
