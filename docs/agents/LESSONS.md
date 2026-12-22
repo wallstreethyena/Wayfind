@@ -1331,3 +1331,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
 - Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
 - Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
+
+### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
+- What happened: The first photo pass kept official venue pictures that still showed a STOP sign, restaurant wall posters, and patio stop signs.
+- Real cause: an official high resolution photo can still fail the no text rule, and a Christmas gallery swap also has to update the reviewed venue photo lock in test-christmas-tickets.
+- Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
+- Status: NEW
