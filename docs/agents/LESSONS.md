@@ -1261,3 +1261,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: npm audit started flagging parse5 7.3.0 after main's last green run, and the Greenville slide markup no longer matched the RailCard source patterns those guards read.
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
+
+### 2026-12-22 · claude (Wayfind lane) · Tour companies' own Viator products
+- What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
+- Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
+- Rule or check that prevents it: For an operator place, read the Viator product page's "Supplied by" line and pin only a product supplied by that same company, by placeId. Add any code missing from wf_experiences by migration (upsert-safe) and list it in VIATOR_PLACE_PRODUCT_CODES in check-partner-hook-collisions and check-intent-partner-picks.
+- Status: NEW
