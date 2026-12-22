@@ -188,6 +188,44 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(nye.find((h) => h.id === "panhandle")?.homes?.market === "Panama City Beach", "the Panhandle area offers Panama City Beach homes");
   const nyeNc = nyeHotelLinks(["north-central"], { today: "2026-12-16", year: 2026 });
   ok(nyeNc.find((h) => h.id === "north-central") && !nyeNc.find((h) => h.id === "north-central").homes, "an area with no verified market offers hotels only");
+  ok(nye.find((h) => h.id === "orlando")?.homes?.href.includes("checkin=2026-12-31&checkout=2027-01-01"), "New Year's Vrbo homes carry the Dec 31 night too");
+  // 2026-12-22 (owner picked "Check the sales"): a Vrbo market page asks for
+  // dates before it shows a price. A tap that knows the night opens Vrbo's own
+  // search for that market and night; anything doubtful opens the market page.
+  {
+    const { vrboDatedSearchUrl } = await import(REPO + "lib/cjPartners.js");
+    const { VRBO_MARKET_LIST: VRBO_LIST_FOR_DATES } = await import(REPO + "lib/vrboMarkets.js");
+    const { resolveOffer } = await import(REPO + "lib/commerceProviders.js");
+    const { homesHrefWithDates } = await import(REPO + "lib/stayNearby.js");
+    const night = { checkin: "2027-01-08", checkout: "2027-01-09" };
+    const su = new URL(vrboDatedSearchUrl("vrbo-pensacola-beach", night, "2026-12-22") || "https://x.invalid");
+    ok(su.hostname === "www.vrbo.com" && su.pathname === "/search" && su.searchParams.get("destination") === "Pensacola Beach, Florida, United States of America" && su.searchParams.get("startDate") === "2027-01-08" && su.searchParams.get("endDate") === "2027-01-09" && su.searchParams.get("adults") === "2", `a dated Vrbo tap opens the market's search for that night (got ${su})`);
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2026-12-21", checkout: "2026-12-22" }, "2026-12-22") === null, "a past night from a cached page never reaches Vrbo");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-02-30", checkout: "2027-03-01" }, "2026-12-22") === null, "a date that is not on the calendar is refused");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-01-09", checkout: "2027-01-08" }, "2026-12-22") === null && vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-01-01", checkout: "2027-02-01" }, "2026-12-22") === null, "checkout must follow checkin, at most 14 nights");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2029-01-01", checkout: "2029-01-02" }, "2026-12-22") === null, "a night more than 500 days out is refused");
+    ok(vrboDatedSearchUrl("not-a-market", night, "2026-12-22") === null && vrboDatedSearchUrl("vrbo-orlando", null, "2026-12-22") === null, "no verified market or no night, no search");
+    for (const m of VRBO_LIST_FOR_DATES) {
+      const u = new URL(vrboDatedSearchUrl(m.offerId, night, "2026-12-22"));
+      ok(u.searchParams.get("destination") === `${m.label}, Florida, United States of America`, `${m.offerId}: the search names only its own verified market`);
+    }
+    const dated = await resolveOffer("vrbo", "vrbo-tampa", { subId: "florida_event_homes", stay: night, today: "2026-12-22" });
+    const du = dated.dest && new URL(dated.dest);
+    const inner = du && new URL(du.searchParams.get("url"));
+    ok(du && du.hostname === "www.dpbolvw.net" && inner.pathname === "/search" && inner.searchParams.get("destination") === "Tampa, Florida, United States of America" && du.searchParams.get("sid") === "florida_event_homes", `the dated tap stays inside CJ tracking with its sub-id (got ${dated.dest})`);
+    const undated = await resolveOffer("vrbo", "vrbo-tampa", { subId: "x_homes", today: "2026-12-22" });
+    ok(new URL(new URL(undated.dest).searchParams.get("url")).pathname.startsWith("/vacation-rentals/"), "without a night the tap opens the verified market page");
+    const stale = await resolveOffer("vrbo", "vrbo-tampa", { subId: "x_homes", stay: { checkin: "2026-12-01", checkout: "2026-12-02" }, today: "2026-12-22" });
+    ok(new URL(new URL(stale.dest).searchParams.get("url")).pathname.startsWith("/vacation-rentals/"), "a past night falls back to the market page, never an error");
+    const ev = vacationHomesLink({ lat: 28.5384, lng: -81.3789, surface: "florida_event_homes", dates: night });
+    ok(ev && ev.href.includes("checkin=2027-01-08&checkout=2027-01-09"), "the event page's homes link carries the night");
+    const evOpts = stayOptions({ lat: 28.5384, lng: -81.3789, address: "Orlando, FL", start: "2027-01-08", today: "2026-12-22", surface: "florida_event_stay", homesSurface: "florida_event_homes" });
+    ok(evOpts && evOpts.homes && new URL(evOpts.homes.href, "https://x.test").searchParams.get("checkin") === new URL(evOpts.hotels.href, "https://x.test").searchParams.get("checkin"), "hotels and homes share one night");
+    ok(homesHrefWithDates(ev.href, { checkin: "2027-01-10", checkout: "2027-01-11" }).includes("checkin=2027-01-10&checkout=2027-01-11"), "a picked night moves the homes link too");
+    ok(homesHrefWithDates("/api/hotels/go?mode=area", night) === "/api/hotels/go?mode=area", "only a Vrbo commerce link is rewritten");
+    const route = readFileSync(REPO + "app/api/commerce/go/route.js", "utf8");
+    ok(/provider === "vrbo" && sp\.get\("checkin"\)/.test(route) && /stay \? \{ stay \}/.test(route), "the commerce route hands the night to the Vrbo resolver only");
+  }
 }
 /* 7. the stay options are on every page type that plans a trip */
 {
