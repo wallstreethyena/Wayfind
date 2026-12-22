@@ -263,6 +263,27 @@ ok(retiredChristmasEventTarget("no-such-event-2026-christmas") === null, "an unk
 ok(retiredChristmasEventTarget("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === "leslie-odom-jr-christmas-tour-sarasota-2026", "Leslie Odom Jr research URL redirects to the wf_events page");
 ok(christmasResearchEventBySlug("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === null, "Leslie Odom Jr research row no longer renders its own page");
 
+// The city describes the same walk on its holiday page and in a news post.
+// Keep the scheduled listing and its URL, separate from the weekend market.
+{
+  const keep = "bonita-springs-holiday-stroll-2026";
+  const old = "bonita-holiday-in-the-park-stroll-2026";
+  const db = {
+    event_id: keep, slug: keep, event_name: "Bonita Springs Holiday Stroll",
+    city: "Bonita Springs", start_date: "2026-12-01", end_date: "2027-01-01",
+    event_status: "scheduled", official_event_url: "https://www.cityofbonitasprings.org/services___departments/communications_department/holiday",
+  };
+  const cards = mergeChristmasResearch([db]).filter(r => [keep, old].includes(r.event_id));
+  ok(cards.length === 1 && cards[0].slug === keep && cards[0].christmas_research_id === old, "one Bonita Holiday Stroll card under the scheduled slug");
+  ok(cards[0].is_free && cards[0].end_date === "2027-01-01" && /except during special events/i.test(cards[0].schedule_note), "free walk keeps the city's exception for music");
+  const sitemap = christmasResearchSitemapRows("https://x", "2026-12-21", new Set([keep]));
+  for (const from of [old, old + "-christmas"]) {
+    ok(retiredChristmasEventTarget(from) === keep && !christmasResearchEventBySlug(from), from + " goes to the scheduled walk");
+    ok(!sitemap.some(row => row.url.endsWith("/" + from)), from + " is absent from the sitemap");
+  }
+  ok(!retiredChristmasEventTarget(keep) && !retiredChristmasEventTarget("bonita-kris-kringle-village-2026"), "the walk and the market keep distinct pages");
+}
+
 // December 7, 2026 canary. Eight wf_events rows created December 3 to 6 beside
 // the research listings. The database page stays. Both old URLs redirect to it.
 // A proposed new slug for the same event is refused before insert.

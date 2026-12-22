@@ -1172,6 +1172,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
 - Status: NEW
 
+### 2026-12-21 · codex · Bonita Springs Holiday Stroll
+- What happened: The regional Christmas page showed two listings for one walk, each with its own canonical URL.
+- Real cause: The database and research listings cited different city pages and had no shared mapping.
+- Rule or check that prevents it: Match venue and dates across city announcements. The Christmas twins test checks the card, old URLs, sitemap and separate market.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · Greenville card photos
 - What happened: Greenville place cards rendered with no picture.
 - Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
