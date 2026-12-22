@@ -64,6 +64,9 @@ const STANDARD = {
   // 2026-12-16: Florida airport arrival hub and airport pages, own ShareButton.
   "app/airports/page.js": "app/airports/page.js",
   "app/airports/[slug]/page.js": "app/airports/[slug]/page.js",
+  // 2026-12-22: Florida cruise port hub and port pages, own ShareButton.
+  "app/cruise-ports/page.js": "app/cruise-ports/page.js",
+  "app/cruise-ports/[slug]/page.js": "app/cruise-ports/[slug]/page.js",
   "app/grand-openings/[slug]/page.js": "app/grand-openings/[slug]/page.js",
   "app/compare/page.js": "app/compare/page.js",
   "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",
