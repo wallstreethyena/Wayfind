@@ -4,7 +4,8 @@
 // place-scoped /api/photo?place=<id> rung landing cards use — never to another
 // place's photo, never for a non-Google id.
 import { readFileSync } from "node:fs";
-import { ownedPlacePhotoSrc, cardImageSrc, isPlaceOwnedPhotoUrl } from "../lib/placePhoto.js";
+import { ownedPlacePhotoSrc, cardImageSrc, isPlaceOwnedPhotoUrl, shelfCardPhoto, listingCardPhoto } from "../lib/placePhoto.js";
+import { eventGridVenuePlaceId, eventGridVenueHosted } from "../lib/eventGridVenuePhoto.js";
 import { isOwnedPhotoUrl } from "../lib/placePhotoServe.js";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,6 +20,27 @@ ok(ownedPlacePhotoSrc("fsq:4b5f0c2af964a520") === "", "Foursquare id never guess
 ok(ownedPlacePhotoSrc("some-internal-slug") === "", "internal slug never guesses a venue-photo URL");
 ok(ownedPlacePhotoSrc(null) === "" && ownedPlacePhotoSrc(undefined) === "", "missing id is empty, never 'undefined'");
 ok(cardImageSrc({ id: gid }) === ownedPlacePhotoSrc(gid), "the landing ladder and the home card agree on the place rung");
+ok(shelfCardPhoto({ id: gid }) === ownedPlacePhotoSrc(gid, 384), "a shelf with no photo string still asks for that place");
+ok(shelfCardPhoto({ id: gid, photoRef: "places/" + gid + "/photos/wfplacediscovery" }).includes("w=384"), "a shelf ref uses the small rendition");
+ok(shelfCardPhoto({ id: "not-a-place" }) === "", "a shelf slug does not invent a photo route");
+ok(listingCardPhoto({ name: "Parade", id: "boat-parade" }) === "", "an event with no venue id stays empty");
+ok(listingCardPhoto({ name: "Show", place_id: gid }) === ownedPlacePhotoSrc(gid, 384), "an event with no picture still uses its venue");
+ok(listingCardPhoto({ image: "/events/verified-science.webp", place_id: gid }).includes("verified-science.webp"), "a picture already on the card stays the cover");
+const vinoy = "ChIJESS-JgvhwogRnfB1lK46okc";
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", name: "Mainsail Art Fest" }) === vinoy, "Vinoy Park in St. Petersburg is the existing park, not a new row");
+ok(listingCardPhoto({ venue: "Williams Park", city: "St. Petersburg", name: "Beer Wine & Spirits Fest" }) === ownedPlacePhotoSrc("ChIJPcVLPpzhwogRfnFRIurhvxs", 384), "an empty event card uses the matched park photo");
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", name: "St. Pete Beach boat parade" }) === "", "a parade does not inherit a single park photo");
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", christmas: true, name: "Holiday concert" }) === "", "a Christmas card stays out of this venue map");
+ok(eventGridVenuePlaceId({ venue: "Sims Park", city: "New Port Richey", name: "Chasco Fiesta" }) === "", "a splash pad inside a park is not the park");
+ok(listingCardPhoto({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla Bowl" }).includes("rjs_aerial.jpg"), "Raymond James uses the stadium photograph");
+ok(eventGridVenueHosted({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla Bowl" }).attr.includes("CC BY-SA 4.0"), "the stadium photograph keeps its credit");
+ok(listingCardPhoto({ venue: "Florida Railroad Museum", city: "Parrish", name: "scenic train ride" }).includes("frrm_yard.jpg"), "the Parrish museum uses its own locomotives");
+ok(listingCardPhoto({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla parade" }) === "", "a parade at the stadium stays on the tile");
+ok(listingCardPhoto({ venue: "Hard Rock Stadium", city: "Miami Gardens", name: "Orange Bowl" }).includes("hard-rock-stadium"), "Hard Rock Stadium uses the bowl photograph");
+ok(listingCardPhoto({ venue: "Flagler Credit Union Stadium (FAU)", city: "Boca Raton", name: "Boca Raton Bowl" }).includes("fau-stadium"), "the Boca Raton Bowl uses the FAU stadium photograph");
+ok(listingCardPhoto({ venue: "German-American Society", city: "Pinellas Park", name: "Sausage Fest" }).includes("german-american-society"), "the sausage fest uses the society's own grounds photograph");
+ok(eventGridVenuePlaceId({ venue: "The Ringling (Grand Tasting)", city: "Sarasota", name: "Forks and Corks" }) === "ChIJ6y2dx9g_w4gRWoZIRhLk-JI", "Forks and Corks uses the existing Ringling museum row");
+ok(eventGridVenueHosted({ venue: "Roser Church Sanctuary parking lot", city: "Anna Maria", name: "Anna Maria Vintage Flea Market" }).attr === "Roser Church", "the flea market uses the church's own photograph, not the text flyer");
 
 // Structural: inside PlaceCard, the place rung is computed from p.id and used as
 // both the primary-of-last-resort and the error fallback of the SAME <FallbackImg>.

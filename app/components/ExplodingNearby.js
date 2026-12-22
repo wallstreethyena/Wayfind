@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import RailCard, { RailNav, RailDots } from "./RailCard";
 import { C, directionsUrl } from "./kit";
 import { tbPhotoUrl } from "../../lib/todaysBest.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { priceLabel } from "../../lib/price.js";
 import { markExplodingInteraction, noteExplodingReturn } from "../../lib/explodingExperiment.js";
@@ -140,7 +141,9 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
       <RailCard
         key={p.id}
         className={additional ? "wf-exploding-additional" : "wf-exploding-primary"}
-        photo={place.photo}
+        photo={shelfCardPhoto(place) || place.photo || null}
+        eagerMedia={index === 0 && rank <= 2}
+        mediaPriority={index === 0 && rank === 1 ? "high" : "low"}
         title={p.name}
         eyebrow={prettyType(p.primaryType || p.category)}
         rank={rank}

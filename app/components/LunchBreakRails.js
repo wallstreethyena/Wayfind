@@ -14,6 +14,7 @@ import { railScoreOf } from "../../lib/railRank.js";
 import { topPickAward } from "../../lib/topPickAward.js";
 import { priceLabel } from "../../lib/price.js";
 import { visibleRails } from "../../lib/railVisibility.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 
@@ -23,7 +24,7 @@ export default function LunchBreakRails({ places = [], city = "", onOpenPlace, i
   const rails = useMemo(() => visibleRails(composeLunchBreakRails(curated), "places"), [curated]);
   return <>
     <GuideRailCollection rails={rails} collectionId="lunch-break">
-    {rails.map((rail) => (
+    {rails.map((rail, railIndex) => (
       <section key={rail.id} aria-label={rail.title} style={{ marginTop: 22 }}>
         <RailHeading title={rail.title} description={rail.deck}>
           <RailNav railId={"lunch-break-" + rail.id} count={rail.places.length} unit={rail.places.length === 1 ? "ranked place" : "ranked places"} />
@@ -32,10 +33,10 @@ export default function LunchBreakRails({ places = [], city = "", onOpenPlace, i
           <div className="wf-rail wf-rail-exploding" data-rail={"lunch-break-" + rail.id} tabIndex={0} role="region" aria-label={rail.title}><RailGuideSlot railId={rail.id}>
             {rail.places.map((place, index) => {
               const cardRank = index + 1;
-              const photo = place.photo || place.photoUrl || (place.photoRef || place.photo_ref ? "/api/photo?ref=" + encodeURIComponent(place.photoRef || place.photo_ref) + "&g=2&w=640" : null);
+              const photo = shelfCardPhoto(place) || null;
               const facts = [place.reviews ? compact(place.reviews) + " reviews" : null, priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null].filter(Boolean);
               const directions = directionsUrl(place);
-              return <RailCard key={place.id} className="wf-exploding-primary" photo={photo} place={place} title={place.name} eyebrow={rail.title} rank={cardRank}
+              return <RailCard key={place.id} className="wf-exploding-primary" photo={photo} eagerMedia={railIndex === 0 && index < 2} mediaPriority={railIndex === 0 && index === 0 ? "high" : "low"} place={place} title={place.name} eyebrow={rail.title} rank={cardRank}
                 score={toDisplayScore(railScoreOf(place))} facts={facts}
                 award={topPickAward({ category: rail.title.toLowerCase(), rank: cardRank })}
                 take={toHookLine(place.editorial, place.name) || null}
