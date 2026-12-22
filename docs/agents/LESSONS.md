@@ -1171,3 +1171,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a fixture date that was valid on Dec 20 became plan_past on Dec 21, so the send path stopped and the next guards run would go red.
 - Rule or check that prevents it: keep reengage fixture plan dates ahead of siteTodayStr(), the same way due times are already computed from the real clock.
 - Status: NEW
+
+### 2026-12-21 · codex · Bonita Springs Holiday Stroll
+- What happened: The regional Christmas page showed two listings for one walk, each with its own canonical URL.
+- Real cause: The database and research listings cited different city pages and had no shared mapping.
+- Rule or check that prevents it: Match venue and dates across city announcements. The Christmas twins test checks the card, old URLs, sitemap and separate market.
+- Status: NEW
