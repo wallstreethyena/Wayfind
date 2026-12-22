@@ -4,6 +4,8 @@
 // does not. Greenville, NC is not a market on this site.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
+import { placeholderSignals } from "./lib/improvementLoop.mjs";
+import { eventPlaceholder } from "../lib/eventPlaceholder.js";
 
 // Header read, not ffprobe. The guard runner does not have ffprobe.
 function jpegSize(buf) {
@@ -55,6 +57,13 @@ assert.equal(ids.length, Object.keys(GREENVILLE_PHOTOS).length + Object.keys(GRE
 
 const picks = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", import.meta.url), "utf8");
 assert.match(picks, /photo=\{cover \? optimizeLocalPhotoSrc\(cover\.src, \{ width: 384, quality: 60 \}\) : undefined\}/);
+assert.match(picks, /placeholder=\{cover \? null : eventPlaceholder\(/);
+assert.equal(picks.includes("wf-place-card-monogram"), false, "Greenville picks do not draw initials in this file");
+const tile = eventPlaceholder("community", { name: "Blues Boulevard Jazz" });
+assert.ok(tile && tile.label, "POSITIVE CONTROL: a missing photo gets a designed tile");
+const tileHtml = `<div class="wf-place-card-monogram wf-event-placeholder" data-artwork="illustration">${tile.label}</div>`;
+assert.equal(placeholderSignals(`<div class="wf-place-card-monogram">BB</div>`).count, 1, "POSITIVE CONTROL: initials still count as a placeholder");
+assert.equal(placeholderSignals(tileHtml).count, 0, "an intentional non-photo tile is not an initials placeholder");
 assert.match(picks, /photoFallback=\{cover \? cover\.src : undefined\}/);
 assert.match(picks, /photoSlides=\{slides\.length > 1 \? slides : undefined\}/);
 assert.match(picks, /eagerMedia=\{index < 2\}/);
