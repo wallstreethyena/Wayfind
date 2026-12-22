@@ -54,8 +54,10 @@ export const metadata = {
 
 // Theme only: colors, borders and shadows on the shared pieces
 // (lib/holidayPageStandard.js). The sunset sky is lib/springBreakBackdrop.js.
+// The sky is a fixed layer; clip-path keeps it inside the page so it never
+// covers the site footer or anything else outside this main element.
 const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + STAY_NEARBY_CSS + SB_BACKDROP_CSS + `
-[data-sb-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE08A,#FFB547);--wf-holiday-action-text:#1B1209;--line:#FF9E6A99;background:#2B1748}
+[data-sb-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE08A,#FFB547);--wf-holiday-action-text:#1B1209;--line:#FF9E6A99;background:#2B1748;clip-path:inset(0)}
 [data-sb-hub]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${SB_BG_GRADIENT}}
 [data-sb-hub] .xm-hero h1{text-shadow:0 2px 14px rgba(43,23,72,.85)}
 [data-sb-hub] .xm-lede{color:#FFF1DE;text-shadow:0 1px 8px rgba(43,23,72,.8)}
