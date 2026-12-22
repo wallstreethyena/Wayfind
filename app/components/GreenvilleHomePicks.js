@@ -4,6 +4,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket.js";
 import { greenvillePhotos } from "../../lib/greenvillePhotos.js";
+import { eventPlaceholder } from "../../lib/eventPlaceholder.js";
 import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
@@ -36,6 +37,7 @@ function pickCard(pick, { holiday, anchor, index }) {
         photoSlides={slides.length > 1 ? slides : undefined}
         eagerMedia={index < 2}
         photoFallbackCategory={holiday ? "christmas" : (pick.categories && pick.categories[0])}
+        placeholder={cover ? null : eventPlaceholder("community", { name: pick.name, title: pick.name })}
         when={holiday ? pick.schedule : null}
         facts={holiday ? [pick.address, pick.price].filter(Boolean) : [pick.address].filter(Boolean)}
         take={pick.description}
