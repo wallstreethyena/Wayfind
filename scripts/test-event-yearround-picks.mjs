@@ -76,6 +76,9 @@ ok(!yearRoundTourListing(row({ title: "Best Sarasota Kayak Tour" }), { today: JA
 ok(!yearRoundTourListing(row({ title: "Christmas Lights Golf Cart Tour" }), { today: JAN }), "a holiday lights product never shows in January");
 ok(!!yearRoundTourListing(row({ title: "Christmas Lights Golf Cart Tour" }), { today: "2026-12-10" }), "positive control: a holiday product shows in season");
 ok(yearRoundTourListings([row(), row()], { today: JAN }).length === 1, "one listing per product code");
+ok(yearRoundTourListing(row({ categories: ["private", "adventure"] }), { today: JAN }).tourRow.chip === "Outdoor tour", "Viator's 'private' bucket never labels a group tour private");
+ok(yearRoundTourListing(row({ categories: ["private", "adventure"], flags: ["PRIVATE_TOUR"] }), { today: JAN }).tourRow.chip === "Private tour", "positive control: a PRIVATE_TOUR product says Private tour");
+ok(yearRoundTourListing(row({ categories: ["private"] }), { today: JAN }).tourRow.chip === "Tour", "only 'private' and no flag reads plain Tour");
 
 // 3. a January Sarasota event
 const catalogue = yearRoundTourListings([

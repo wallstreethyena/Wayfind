@@ -1277,7 +1277,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 ### 2026-12-22 · claude.exe (Wayfind lane) · year round nearby picks
 - What happened: Every approved partner deal behind "Things to book nearby" on event pages is a Christmas show, so from Jan 1 the shelf would have gone empty on almost every event page.
 - Real cause: the shelf only read the Christmas page's ticket rows and light tours; the 3,000+ live Viator products in wf_experiences were never offered there.
-- Rule or check that prevents it: lib/eventYearRoundPicks.js fills the shelf (and ended and more-to-do pages) with top rated Florida Viator tours after every dated option, one per kind of trip, distance to the destination's centre said as "area" and "about", ISR safe read. Locked by scripts/test-event-yearround-picks.mjs (49 checks), red-proved by turning off the fill and the Disney filter.
+- Rule or check that prevents it: lib/eventYearRoundPicks.js fills the shelf (and ended and more-to-do pages) with top rated Florida Viator tours after every dated option, one per kind of trip, distance to the destination's centre said as "area" and "about", ISR safe read. Locked by scripts/test-event-yearround-picks.mjs (49 checks), red-proved by turning off the fill and the Disney filter. Follow-up same day: Viator's "private" category is a search bucket, not a promise, so the chip says "Private tour" only with the PRIVATE_TOUR flag (checked live on two group tours).
 - Status: NEW
 
 ### 2026-12-22 · claude (Wayfind lane) · Global exact Ticketmaster pass (claude/exact-partner-links-global)
