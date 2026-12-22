@@ -57,6 +57,12 @@ export const config = {
     "/api/nearby-picks",
     // In-app feedback and recommendations write to the existing review inbox.
     "/api/feedback",
+    // Community takes (2026-12-16, App Store guideline 1.2): posting goes through
+    // the content filter, and reports hide a post and reach the team inbox. Each
+    // route checks its own input (posting verifies the session); this adds
+    // same-origin + per-IP limits.
+    "/api/reviews/post",
+    "/api/reviews/report",
     // Outcome loop impressions (2026-12-07): a same-origin beacon. The route
     // no-ops when the table is not there yet. This keeps the write off other sites.
     "/api/recs",

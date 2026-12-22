@@ -67,7 +67,11 @@ const NOW = Date.parse("2026-12-01T17:00:00Z"); // noon US Eastern, outside quie
 const NOW_QUIET = Date.parse("2026-12-02T07:00:00Z"); // 2 AM US Eastern
 const iso = (ms) => new Date(ms).toISOString();
 const H = 3600e3;
-const SNAP = { area: "sarasota", areaName: "Sarasota", when: "2026-12-20", days: [{ label: "Day 1", stops: [
+// Plan date must stay on or after US Eastern today. The cron route reads the
+// real clock, and a past `when` is cancelled as plan_past (2026-12-20 expired
+// on 2026-12-21 and turned this guard red).
+const PLAN_WHEN = "2027-06-15";
+const SNAP = { area: "sarasota", areaName: "Sarasota", when: PLAN_WHEN, days: [{ label: "Day 1", stops: [
   { id: "p1", name: "Ringling Museum", address: "5401 Bay Shore Rd, Sarasota, FL", lat: 27.3834, lng: -82.5593, url: "/places/ChIJabc" },
   { id: "p2", name: "Siesta Beach", city: "Siesta Key" },
 ] }] };
@@ -199,7 +203,7 @@ const run = (over = {}) => D.runReengageDispatch({ sb: SB, env: ENV, now: NOW, f
 const contact = (o = {}) => ({ id: 7, email: EMAIL, email_hash: R.emailHash(EMAIL), status: "subscribed", confirmed_at: iso(NOW - 48 * H), unsubscribe_token: TOKEN, ...o });
 const qrow = (o = {}) => ({ id: (seq += 1), anon_id: ANON, contact_id: null, trigger_type: "itinerary_abandoned", channel: "push", step: 0, dedupe_key: "k" + seq, payload: {}, scheduled_for: iso(NOW - 60e3), status: "pending", resend_email_id: null, cancelled_reason: null, attempts: 0, sent_at: null, created_at: iso(NOW - 2 * H), ...o });
 const emailRow = (o = {}) => qrow({ contact_id: 7, channel: "email", step: 1, dedupe_key: PLAN_REF, payload: { planRef: PLAN_REF, area: "sarasota", plan: SNAP }, ...o });
-const pushRow = (o = {}) => qrow({ payload: { v: 1, flow: "itinerary_abandoned", path: "/plan-my-day", planRef: PLAN_REF, areaName: "Sarasota", stops: 2, when: "2026-12-20" }, ...o });
+const pushRow = (o = {}) => qrow({ payload: { v: 1, flow: "itinerary_abandoned", path: "/plan-my-day", planRef: PLAN_REF, areaName: "Sarasota", stops: 2, when: PLAN_WHEN }, ...o });
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/dispatch-endpoint-1";
 const sub = (o = {}) => {
   const endpoint = o.endpoint || ENDPOINT;
@@ -562,10 +566,10 @@ async function gate(label, setup, expect) {
   ok(new Set(seenBodies.map((b) => b.subject)).size === 3 && seenBodies[2].subject === "Last note about your Sarasota plan", "B12 the three steps do not have three different subjects, step 3 is not the contract's");
   // the PR 1 default message is byte identical (measured on origin/main before the optional campaign, subject and intro were added)
   const def = R.itineraryEmailMessage(SNAP, { unsubscribeToken: TOKEN, env: {} });
-  ok(createHash("sha256").update(def.subject + "\n" + def.text + "\n" + def.html).digest("hex") === "2a90f641b9a81e35abd1bd34ef3e2898ee3eb60af170a02f97ebd96d5b848ab8", "B12 the default (PR 1) itineraryEmailMessage output changed");
+  ok(createHash("sha256").update(def.subject + "\n" + def.text + "\n" + def.html).digest("hex") === "a22bec1484e1c9484443383661b5dd345f12dc661b8bfb8fde358ad7feec95dc", "B12 the default (PR 1) itineraryEmailMessage output changed");
   // push: every trigger
   const triggers = [
-    ["itinerary_abandoned", { v: 1, flow: "itinerary_abandoned", path: "/plan-my-day", planRef: PLAN_REF, areaName: "Sarasota", stops: 2, when: "2026-12-20" }, "/plan-my-day", "Your Sarasota plan is saved", "2 stops with directions. Tap to pick up where you left off."],
+    ["itinerary_abandoned", { v: 1, flow: "itinerary_abandoned", path: "/plan-my-day", planRef: PLAN_REF, areaName: "Sarasota", stops: 2, when: PLAN_WHEN }, "/plan-my-day", "Your Sarasota plan is saved", "2 stops with directions. Tap to pick up where you left off."],
     ["affiliate_drop", { v: 1, flow: "affiliate_drop", path: "/guides/best-beaches" }, "/guides/best-beaches", "Still planning your trip?", "Your picks are saved. Pick up where you left off."],
     ["hub_browse", { v: 1, flow: "hub_browse", path: "/christmas-in-florida/sarasota", hub: "christmas" }, "/christmas-in-florida/sarasota", "Still planning Christmas in Florida?", "Dates and directions are one tap away."],
     ["hub_browse", { v: 1, flow: "hub_browse", path: "/guides/best-beaches", hub: "guide" }, "/guides/best-beaches", "Pick up the guide you were reading", "Dates and directions are one tap away."],

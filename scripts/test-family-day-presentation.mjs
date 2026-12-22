@@ -43,7 +43,7 @@ try {
   const event = { id: 'wfc:science', name: 'Moonlight Science Night', href: '/florida-events/science-night', image: '/events/verified-science.webp', whenFact: 'Friday · 6:00 PM', venue: 'Science Hall', distMi: 4.2 };
   const withImage = renderToStaticMarkup(React.createElement(FamilyEventCard, { event }));
   assert.ok(withImage.includes('wf-place-card wf-rail-card'), 'events use the shared card renderer');
-  assert.ok(withImage.includes('src="/events/verified-science.webp"'));
+  assert.ok(withImage.includes('verified-science.webp'), 'the event photo stays on the card');
   assert.ok(withImage.includes('Event details') && withImage.includes('href="/florida-events/science-night"'));
   assert.ok(withImage.includes('Friday') && withImage.includes('Science Hall') && withImage.includes('4.2 mi'));
   assert.doesNotMatch(withImage, /wayfind-score-badge|book tickets?|buy tickets?|ticketed/i);

@@ -5,10 +5,10 @@
 //
 // Every card opens its own story page on Wayfind (/grand-openings/<slug>):
 // what it is, the opening day and ceremony, the background, and the sources.
-// A card photo comes from the place id on the entry, or from a safe name and
-// town match (/api/openings/places). The existing photo route serves a vault
-// photo when one exists and does not buy a Google photo. No match, or no
-// photo yet, keeps the chalkboard tile.
+// A hosted file is shown at card width. Otherwise the card uses the place id
+// on the entry, or a safe name and town match (/api/openings/places), and the
+// existing photo route serves a vault photo when one exists. It does not buy
+// a Google photo. No match, or no photo yet, keeps the chalkboard tile.
 // A place that is not open yet carries the yellow COMING SOON banner across
 // its picture and an "Opens <date>" badge in the corner where a score sits.
 import { useEffect, useMemo, useState } from "react";
@@ -19,7 +19,7 @@ import { useSiteToday } from "../../lib/siteDayClock.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { openingPhotoSrc } from "../../lib/openingPlaceMatch.js";
 import {
-  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingTake, openingTile, openingWhen,
+  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingShelfPhoto, openingTake, openingTile, openingWhen,
 } from "../../lib/grandOpenings.js";
 
 const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
@@ -28,6 +28,12 @@ const RIBBON_STYLE = {
   position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, padding: "5px 6px", textAlign: "center",
   background: "#FACC15", color: "#111", fontSize: 10.5, fontWeight: 900, letterSpacing: ".09em", textTransform: "uppercase",
   lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
+};
+// A brand press photo is not a picture of this project. Say so on the photo.
+const BRAND_STYLE = {
+  position: "absolute", left: 8, top: 8, zIndex: 4, maxWidth: "68%", padding: "4px 7px",
+  background: "rgba(4,8,15,.88)", color: "#fff", fontSize: 10, fontWeight: 800, letterSpacing: ".03em",
+  textTransform: "uppercase", lineHeight: 1.2, pointerEvents: "none", borderRadius: 6,
 };
 
 function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, placeBySlug }) {
@@ -42,9 +48,16 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, p
         {entries.map((entry, index) => {
           const href = openingPath(entry.slug);
           const soon = state === "soon";
+          const brand = !!(entry.photo && entry.photo.brand);
           const matched = placeBySlug && typeof placeBySlug[entry.slug] === "string" ? placeBySlug[entry.slug] : "";
           const placeId = matched || entry.placeId || "";
-          const photoSrc = entry.photo ? entry.photo.src : openingPhotoSrc(placeId);
+          // A hosted file stays on the shelf rendition. With no hosted file,
+          // ask only for a photo we already store, and queue a miss. Do not
+          // buy a Google photo. No photo keeps the chalkboard tile.
+          const hosted = entry.photo && typeof entry.photo.src === "string" && entry.photo.src.startsWith("/")
+            ? openingShelfPhoto(entry)
+            : null;
+          const photoSrc = hosted || openingPhotoSrc(placeId);
           return (
             <RailCard
               key={entry.slug}
@@ -53,7 +66,10 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, p
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
-              photoRibbon={soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              photoRibbon={(soon || brand) ? <>
+                {brand ? <span data-brand-photo="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
+                {soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              </> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
               when={openingWhen(entry, today)}
@@ -63,7 +79,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, p
               href={href}
               ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
               actionItem={{ id: "opening:" + entry.slug, placeId: placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !photoSrc }}
-              eagerMedia={index < 3}
+              eagerMedia={index < 2}
               onOpen={() => {
                 if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
                 if (typeof window !== "undefined") window.location.assign(href);

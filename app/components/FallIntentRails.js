@@ -33,7 +33,7 @@ import useEventClock from "./useEventClock.js";
 import { eventVisitStatus, eventRestrictionChips } from "../../lib/eventVisitFacts.js";
 import { eventDiscoveryChips } from "../../lib/experienceDiscoveryHref.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
-import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import { listingCardPhoto, ownedPlacePhotoSrc, shelfCardPhoto } from "../../lib/placePhoto.js";
 
 const COLORS = { text: "#FFF7ED", muted: "#A99FA8" };
 export const FALL_LOAD_TIMEOUT_MS = 10000;
@@ -150,9 +150,10 @@ function FallRailSection({ rail, collection, lat, lng, onOpenPlace, onTrack, cit
           const chips = spooky && !card.hospitalityEvidence ? withSpookyChip(baseChips) : baseChips;
           // "Halloween event" only when the event's own text says Halloween; otherwise the real rail title stays.
           const eyebrow = spooky && isEvent && sayHalloween(card) ? "Halloween event" : (spooky ? spookyEyebrow(rail.title) : rail.title);
+          const venuePhoto = isEvent ? listingCardPhoto(card) : shelfCardPhoto({ ...card, photo: card.photo || card.image || "" });
           return <RailCard key={card.id} className="wf-exploding-primary" domRef={index === Math.min(sentinelIndex, items.length - 1) ? sentinelRef : undefined}
-            photo={card.image || null}
-            photoFallback={isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
+            photo={venuePhoto || null}
+            photoFallback={isEvent && card.image && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
             eagerMedia={index < 3}
             visitFacts={isEvent ? card : null}
             photoPosition={card.photoPosition || "50% 50%"}
