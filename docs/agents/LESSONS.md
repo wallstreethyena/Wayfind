@@ -1313,3 +1313,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `lib/clippDurableStore.js` read only `CJ_PERSONAL_ACCESS_TOKEN`; Wayfind's CJ token lives in `CJ_API_TOKEN` (what `lib/affiliateSales.js` reads first). The drone show is "Included with Admission" per kennedyspacecenter.com but had no mapping; the Disney shop's no-product decision passed its reviewBy date.
 - Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
+- What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.
+- Real cause: the search API was busy. Category membership and exact file titles still answered, and the empty Lake Eola Park row is a duplicate of two rows that already have hosted photos.
+- Rule or check that prevents it: when Commons search is busy, read the venue category and known file titles before writing a skip. Do not fill a duplicate empty row when another row for the same place already has photos. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
