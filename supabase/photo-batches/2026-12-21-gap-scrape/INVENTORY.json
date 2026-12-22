@@ -57,7 +57,7 @@
       "url": "https://www.gowayfind.com/grand-openings",
       "live_photo_status": "On current main, all 73 openings that still show have photo null, so the live hub paints the chalkboard.",
       "staged_fix": null,
-      "reason": "Open pull request 3638 already edits lib/grandOpeningsData.js, adds hosted files, and wires the brand-photo label. This branch does not touch that file."
+      "reason": "Pull request 3638 merged to main while this branch was open. It already adds the hosted Grand Openings files and the brand-photo label. This branch does not add another opening photo."
     },
     {
       "surface": "Greenville",
