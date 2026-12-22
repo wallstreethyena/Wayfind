@@ -9,7 +9,6 @@
 // one piece above the listings and changes none of the standard pieces.
 // Copy rules: plain words, no dashes, no countdowns or pressure.
 import { NYE_HUB_PATH } from "../../lib/newYearsEve.js";
-import { loadNyeTicketPicks } from "../../lib/nyeNextPicks.js";
 import { weekendTrackedHref } from "../../lib/christmasWeekendTile.js";
 
 const CARD = { margin: "0 0 24px", padding: "18px 16px 14px", border: "1px solid #6b5a33", borderRadius: 14, background: "linear-gradient(180deg,#16130d,#0d0c0a)", color: "#f4efe4" };
@@ -32,17 +31,18 @@ function ticketHref(cta, surface) {
   return weekendTrackedHref(cta.href, surface);
 }
 
-export default async function NewYearsNextStrip({ today, surface = "christmas_nye_strip", max = 3, load = loadNyeTicketPicks }) {
-  const picks = await load({ today, max });
-  if (!Array.isArray(picks) || !picks.length) return null;
+// Synchronous on purpose: the page awaits loadNyeTicketPicks and passes the
+// rows, so guards that render pages with renderToStaticMarkup still work.
+export default function NewYearsNextStrip({ picks, surface = "christmas_nye_strip", max = 3 }) {
+  const rows = (Array.isArray(picks) ? picks : []).filter((row) => ticketHref(row && row.cta, surface)).slice(0, max);
+  if (!rows.length) return null;
   return <aside data-nye-next="" aria-labelledby="nye-next-h" style={CARD}>
     <p style={EYEBROW}>Next up after Christmas</p>
     <h2 id="nye-next-h" style={TITLE}>New Year&rsquo;s Eve in Florida</h2>
     <p style={BODY}>Free fireworks, early family countdowns and ticketed parties on Dec 31.</p>
     <ul style={LIST}>
-      {picks.map((row) => {
+      {rows.map((row) => {
         const href = ticketHref(row.cta, surface);
-        if (!href) return null;
         const meta = [row.when, row.city].filter(Boolean).join(" · ");
         return <li key={row.id} style={ROW} data-nye-next-pick={row.id}>
           <div style={TEXT}>

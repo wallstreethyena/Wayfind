@@ -61,7 +61,7 @@ __resetSellMemo();
 
 // 5 — the Christmas strip renders real ticket buttons, or nothing.
 const { default: Strip } = await loadComponent(path.join(ROOT, "app/components/NewYearsNextStrip.js"), ROOT);
-const html = renderToStaticMarkup(await Strip({ today: "2026-12-22", surface: "christmas_hub_nye_next", load: async ({ max }) => nyeTicketPicks(model, { max }) }));
+const html = renderToStaticMarkup(React.createElement(Strip, { picks: nyeTicketPicks(model, { max: 3 }), surface: "christmas_hub_nye_next" }));
 const buttons = html.match(/>Get tickets</g) || [];
 ok(buttons.length >= 1 && buttons.length <= 3, "the strip shows one to three ticket buttons, got " + buttons.length);
 ok(/surface=christmas_hub_nye_next/.test(html) && !/click_id=/.test(html), "buttons carry the strip's surface and no stale click id");
@@ -69,7 +69,7 @@ ok(/rel="sponsored nofollow"/.test(html), "partner buttons are sponsored nofollo
 ok(/href="\/new-years-in-florida"/.test(html), "the strip links the New Year's page");
 ok(!/<img/.test(html), "no thumbnail without its credit line");
 ok(!/\u2014|\u2013/.test(html.replace(/<[^>]+>/g, "")), "no dashes in the copy");
-ok(await Strip({ today: "2026-12-22", load: async () => [] }) === null, "no picks renders nothing");
+ok(renderToStaticMarkup(React.createElement(Strip, { picks: [] })) === "" && renderToStaticMarkup(React.createElement(Strip, {})) === "", "no picks renders nothing");
 
 // 6 — wiring.
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -77,8 +77,8 @@ const client = strip(readFileSync(path.join(ROOT, "app/preview/insider-tips/Insi
 const nyeAt = client.indexOf("data-sell-nye");
 ok(nyeAt > 0 && nyeAt < client.indexOf("data-sell-weekend") && nyeAt < client.indexOf("data-sell-christmas"), "homepage New Year's section sits above the weekend tiles and the Christmas grid");
 const hub = strip(readFileSync(path.join(ROOT, "app/christmas-in-florida/page.js"), "utf8"));
-ok(/<NewYearsNextStrip\b/.test(hub) && hub.indexOf("<NewYearsNextStrip") < hub.indexOf("<ChristmasBrowse"), "the Christmas hub shows the strip above its listings");
+ok(/<NewYearsNextStrip picks=\{nyePicks\}/.test(hub) && /loadNyeTicketPicks\(\{ today, max: 3 \}\)/.test(hub) && hub.indexOf("<NewYearsNextStrip") < hub.indexOf("<ChristmasBrowse"), "the Christmas hub shows the strip above its listings");
 const topic = strip(readFileSync(path.join(ROOT, "app/christmas-in-florida/[topic]/page.js"), "utf8"));
-ok(/<NewYearsNextStrip\b/.test(topic), "every Christmas topic page shows the strip");
+ok(/<NewYearsNextStrip picks=\{nyePicks\}/.test(topic) && /loadNyeTicketPicks\(\{ today, max: 3 \}\)/.test(topic), "every Christmas topic page shows the strip");
 
 console.log(`test-nye-next-picks: OK — ${n} assertions (Dec 20 to Dec 31 window, partner picks only, failed reads, homepage order, Christmas strip)`);
