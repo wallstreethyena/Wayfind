@@ -837,6 +837,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · stay picks on place, Christmas topic and guide pages
+- What happened: after the Dec 16 stay picks, the owner asked for them "in more places". Place pages (about 260 US visitors a month), the Christmas topic and region pages (about 210) had no hotel option, and the 84 guide stay sections offered hotels only, no Vrbo.
+- Real cause: each stay surface was wired page by page, so templates added later or outside the event and holiday hubs never got one.
+- Rule or check that prevents it: a page people use to plan a Florida trip offers lib/stayNearby.stayOptions (hotels plus Vrbo where a verified market covers it); place pages through lib/placeStay.js, Christmas topics through lib/stayCities.christmasTopicStayBases, guides through lib/guideStays.js. Locked by scripts/test-stay-nearby-box.mjs section 8.
+- Status: PROMOTED → scripts/test-stay-nearby-box.mjs
+
 ### 2026-12-16 · claude.exe (Wayfind lane) · stay nearby everywhere (hotels and Vrbo)
 - What happened: The event page hotel box was the best converting hotel spot on the site (about one tap for every five views since Dec 6), yet Christmas, New Year's and city pages had no hotel option at all, and no page offered Vrbo homes next to hotels.
 - Real cause: The stay box was built as an event page standard only, and the Vrbo route existed for five verified markets with no way to match a venue point to them.
@@ -1250,6 +1256,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · #3726 #3727
+- What happened: Moving Wayfind's Claude calls to the newest models showed that the Atlas web lane (Sonnet 5.5) and the batch backfill (Sonnet 5) still sent temperature 0.4, which every Claude 5 model rejects with HTTP 400.
+- Real cause: lib/paidAi.js only stripped sampling params for Haiku 5.5, so any other Claude 5 model passed a 400 straight through. Separately, phone event pages put a two-row header and a 36px title above the ticket button.
+- Rule or check that prevents it: paidAi strips sampling params for every Claude 5 Sonnet, Opus and Fable model, asserted in scripts/check-spend-guard.mjs on the bytes sent; lane and batch bodies assert no temperature. Keep customer features on Claude Haiku 5.5 unless a measured quality gain pays for the price. Phone-only event layout changes stay scoped with `:not([data-editorial-guide])` so guides are untouched. On a busy day, a lessons entry appended at the very end of this file conflicts with every other agent's entry; insert it a few entries up.
+- Status: NEW
+
 ### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep grounds
 - What happened: The German American Society grounds photograph was the one new picture that was clearly that venue. The ranch site published a collage and festival posters.
 - Real cause: an official page can be the right place and still only offer a flyer.
@@ -1268,10 +1280,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · claude.exe (Wayfind lane) · cruise port guides
+- What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
+- Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
+- Rule or check that prevents it: run `node scripts/agent-preflight.mjs` with the planned files before any research, not only before editing. Shipped only the new /cruise-ports lane (new files, a sitemap row, one link in the Flying in box) and left the airports to #3706. The checked VPS, PGD and DAB facts and Rentcars pages are in the project files folder (airport-research/airports-batch2.json) for that lane. Locked by scripts/test-cruise-port-pages.mjs, red-proved on an unregistered offer and an unattributed drive time.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · year round nearby picks
 - What happened: Every approved partner deal behind "Things to book nearby" on event pages is a Christmas show, so from Jan 1 the shelf would have gone empty on almost every event page.
 - Real cause: the shelf only read the Christmas page's ticket rows and light tours; the 3,000+ live Viator products in wf_experiences were never offered there.
-- Rule or check that prevents it: lib/eventYearRoundPicks.js fills the shelf (and ended and more-to-do pages) with top rated Florida Viator tours after every dated option, one per kind of trip, distance to the destination's centre said as "area" and "about", ISR safe read. Locked by scripts/test-event-yearround-picks.mjs (49 checks), red-proved by turning off the fill and the Disney filter.
+- Rule or check that prevents it: lib/eventYearRoundPicks.js fills the shelf (and ended and more-to-do pages) with top rated Florida Viator tours after every dated option, one per kind of trip, distance to the destination's centre said as "area" and "about", ISR safe read. Locked by scripts/test-event-yearround-picks.mjs (49 checks), red-proved by turning off the fill and the Disney filter. Follow-up same day: Viator's "private" category is a search bucket, not a promise, so the chip says "Private tour" only with the PRIVATE_TOUR flag (checked live on two group tours).
 - Status: NEW
 
 ### 2026-12-22 · claude (Wayfind lane) · Global exact Ticketmaster pass (claude/exact-partner-links-global)
@@ -1288,4 +1306,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
 - Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
 - Rule or check that prevents it: For an operator place, read the Viator product page's "Supplied by" line and pin only a product supplied by that same company, by placeId. Add any code missing from wf_experiences by migration (upsert-safe) and list it in VIATOR_PLACE_PRODUCT_CODES in check-partner-hook-collisions and check-intent-partner-picks.
+- Status: NEW
+
+### 2026-12-21 · claude (Claude Duet thread) · A new key name broke Clipp's deal checks, and a lapsed review paged as a leak
+- What happened: once CJ_PUBLISHER_COMPANY_ID was added (around Dec 18), every Clipp offer check failed (`verify-offers:clipp` 0/78) with `cj_graphql_config_missing`, while the CJ sales importer worked with the same keys. Separately, `affiliate-coverage` paged two sellable events with no button: the Kennedy Space Center drone show and Disney's Days of Christmas shop.
+- Real cause: `lib/clippDurableStore.js` read only `CJ_PERSONAL_ACCESS_TOKEN`; Wayfind's CJ token lives in `CJ_API_TOKEN` (what `lib/affiliateSales.js` reads first). The drone show is "Included with Admission" per kennedyspacecenter.com but had no mapping; the Disney shop's no-product decision passed its reviewBy date.
+- Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
