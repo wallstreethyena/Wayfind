@@ -8,7 +8,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import { directionsUrl } from "./kit";
 import { composeCreatorPicksRails, creatorPageAttemptKey, shouldAutoLoadCreatorPage } from "../../lib/creatorPicksRails.js";
 import { PLATFORM } from "../../lib/creatorPlatforms.js";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { priceLabel } from "../../lib/price.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { wayfindScore } from "../../lib/wayfindScore.js";
@@ -44,7 +44,7 @@ export default function CreatorPicksRails({
 
   return <>
     <GuideRailCollection rails={rails} collectionId="creator-picks">
-    {rails.map((rail) => {
+    {rails.map((rail, railIndex) => {
       const platform = PLATFORM[rail.platform] || null;
       const railId = `creator-picks-${rail.id}`;
       return <section key={rail.id} aria-label={`@${rail.handle}'s picks`} style={{ marginTop: 22 }}>
@@ -65,7 +65,9 @@ export default function CreatorPicksRails({
             return <RailCard
               key={place.id}
               className="wf-exploding-primary"
-              photo={cardImageSrc(place, 640) || null}
+              photo={shelfCardPhoto(place) || null}
+              eagerMedia={railIndex === 0 && index < 2}
+              mediaPriority={railIndex === 0 && index === 0 ? "high" : "low"}
               place={place}
               title={place.name}
               eyebrow="Creator pick"
