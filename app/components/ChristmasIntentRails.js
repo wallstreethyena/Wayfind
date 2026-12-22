@@ -20,12 +20,12 @@ import { siteTodayStr } from "../../lib/siteTime.js";
 import { emitRailDegraded, isRailCancelled, railDeveloperFailure } from "../../lib/railFailure.js";
 import { fetchClassifiedPosterJson as fetchRailJson } from "../../lib/posterJson.js";
 import { usePagedRail } from "./usePagedRail.js";
-import { enqueueMount, mountCommitted, useStagedCards } from "../../lib/stagedMount.js";
+import { enqueueMount, innerScrollportOf, mountCommitted, useStagedCards } from "../../lib/stagedMount.js";
 import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js";
 import useEventClock from "./useEventClock.js";
 import { eventVisitStatus, eventRestrictionChips } from "../../lib/eventVisitFacts.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
-import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
+import { optimizeCardPhotoSrc } from "../../lib/startImageUrl.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import SeasonalMoviesRail from "./SeasonalMoviesRail.js";
 import { withMoviesRail } from "../../lib/moviesRailSlot.js";
@@ -47,7 +47,6 @@ const RAIL_COUNT = 9;
 export const STAGE_FIRST = 1;
 export const STAGE_MS = 140;
 const OFFSCREEN_RAIL_ORDER = 1;
-const OFFSCREEN_IDLE_FALLBACK_MS = 25000;
 const RAIL_INTERACT_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
 function useStagedMount(order, sectionRef) {
   const [ready, setReady] = useState(order < STAGE_FIRST);
@@ -58,7 +57,6 @@ function useStagedMount(order, sectionRef) {
     // rail or card slice commits per task, so a backlog of expired timers never lands as one freeze.
     let cancel = null;
     let timer = null;
-    let idleTimer = null;
     let io = null;
     let listening = false;
     const detachInteract = () => {
@@ -66,19 +64,17 @@ function useStagedMount(order, sectionRef) {
       listening = false;
       for (const ev of RAIL_INTERACT_EVENTS) window.removeEventListener(ev, onInteract, true);
     };
-    const clearTimers = () => {
+    const clearTimer = () => {
       if (timer !== null) { clearTimeout(timer); timer = null; }
-      if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; }
     };
     const enqueueNow = () => {
-      clearTimers();
+      clearTimer();
       detachInteract();
       if (io) { try { io.disconnect(); } catch {} io = null; }
       if (!cancel) cancel = enqueueMount(() => setReady(true));
     };
     const onInteract = () => {
       detachInteract();
-      if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; }
       if (timer === null && !cancel) {
         const delay = (order - OFFSCREEN_RAIL_ORDER + 1) * STAGE_MS;
         timer = setTimeout(enqueueNow, delay);
@@ -86,28 +82,32 @@ function useStagedMount(order, sectionRef) {
     };
     const el = sectionRef?.current;
     if (order >= OFFSCREEN_RAIL_ORDER && el && typeof IntersectionObserver === "function") {
+      // Root on the real vertical scrollport (e.g. .wf-scrollarea on /?app=1) so
+      // rootMargin actually pre-mounts rails 450px before scrolling into view;
+      // null falls back to the viewport on document-scrolled pages.
+      const scrollRoot = innerScrollportOf(el);
       io = new IntersectionObserver((entries) => {
         if (!entries || !entries.length) return;
+        // IO proved alive in a real layout engine: cancel the silent-stub fallback
+        // timer and rely on scroll intersection + user input instead of dumping all
+        // offscreen rails on an arbitrary idle timer.
+        clearTimer();
         if (entries.some((entry) => entry.isIntersecting)) {
           enqueueNow();
           return;
         }
-        // Confirmed below the fold in a real layout engine: hold off mounting hundreds
-        // of off-screen place cards until near viewport, user input, or post-TTI idle.
-        if (timer !== null) { clearTimeout(timer); timer = null; }
         if (!listening && typeof window !== "undefined") {
           listening = true;
           for (const ev of RAIL_INTERACT_EVENTS) window.addEventListener(ev, onInteract, { once: true, passive: true, capture: true });
         }
-        if (idleTimer === null) {
-          idleTimer = setTimeout(enqueueNow, OFFSCREEN_IDLE_FALLBACK_MS + (order - OFFSCREEN_RAIL_ORDER) * STAGE_MS);
-        }
-      }, { rootMargin: "450px 0px" });
+      }, { root: scrollRoot, rootMargin: "450px 0px" });
       io.observe(el);
     }
+    // Fallback for environments without IntersectionObserver or silent test stubs
+    // whose observe() never emits entries.
     timer = setTimeout(enqueueNow, (order - STAGE_FIRST + 1) * STAGE_MS);
     return () => {
-      clearTimers();
+      clearTimer();
       detachInteract();
       if (io) { try { io.disconnect(); } catch {} io = null; }
       if (cancel) cancel();
@@ -177,7 +177,10 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     : null;
   const eventBodyHref = isEvent ? (card.detailHref || (!openEventVenue ? card.url || null : null)) : null;
   const eventBodyExternal = isEvent && !card.detailHref;
-  const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
+  // The shelf photo column is 96px (108px from 900px). 384 is 4x that slot
+  // and is one of Next's allowed optimizer widths. 640 was the full original
+  // scale for a column that never shows it.
+  const optImage = optimizeCardPhotoSrc(card.image, { width: 384, quality: 60 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   const venuePhotoFallback = isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null;
   return <RailCard className="wf-exploding-primary" domRef={isSentinel ? sentinelRef : undefined}
@@ -185,6 +188,9 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     placeholder={isEvent && !card.image ? card.placeholder || null : null}
     photoFallbackCategory="christmas"
     photoFallback={rawImageFallback || venuePhotoFallback}
+    photoWidth={96}
+    photoHeight={268}
+    photoSizes="96px"
     eagerMedia={eagerMedia}
     mediaPriority={eagerMedia && index === 0 ? "high" : "low"}
     visitFacts={isEvent ? card : null}
@@ -286,10 +292,10 @@ const TOUR_SURFACE = "christmas_tile_tours";
 
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
 const TourRailCard = memo(function TourRailCard({ card, index, onTrack }) {
-  const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
+  const optImage = optimizeCardPhotoSrc(card.image, { width: 384, quality: 60 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   return <RailCard key={card.id} className="wf-exploding-primary"
-    photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" eagerMedia={false} mediaPriority="low" optimizePartner
+    photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" photoWidth={96} photoHeight={268} photoSizes="96px" eagerMedia={false} mediaPriority="low" optimizePartner
     photoAttr={card.credit || null}
     title={card.title} eyebrow="Light tour" rank={index + 1} score={null}
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}
@@ -311,11 +317,12 @@ export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = fal
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
   const emitTrack = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
-  const staged = useStagedMount(order);
+  const sectionRef = useRef(null);
+  const staged = useStagedMount(order, sectionRef);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
   const shown = useStagedCards(cards.length, staged, { enabled: stagedCards });
   if (!cards.length) return null;
-  return <section aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
+  return <section ref={sectionRef} aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
     <RailHeading title={CHRISTMAS_TOUR_RAIL_TITLE} description={CHRISTMAS_TOUR_RAIL_DECK}>
       {staged ? <RailNav railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} total={cards.length} unit={cards.length === 1 ? "tour" : "tours"} /> : null}
     </RailHeading>

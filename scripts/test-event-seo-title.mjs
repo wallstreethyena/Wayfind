@@ -2,7 +2,8 @@
 // (SEO engine 2026-11-20). Facts from the row only: no date, no date; unknown
 // price, no price word; sold out says so; the page uses the shared function.
 import { readFileSync } from "node:fs";
-import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../lib/eventSeoTitle.js";
+import { createHash } from "node:crypto";
+import { EVENT_SEARCH_LEADS, eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../lib/eventSeoTitle.js";
 
 import { EVENT_VISIT_ANSWERS } from "../lib/eventVisitAnswers.js";
 import { eventOverviewCopy, withVerifiedEventFacts } from "../lib/eventOverviewCopy.js";
@@ -129,7 +130,7 @@ ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for
 
 // Searchers should see the same edition in the Google result and the page.
 const entries = Object.entries(EVENT_VISIT_ANSWERS);
-ok(entries.length === 20, "all reviewed event editions have visitor answers");
+ok(entries.length === 24, "all reviewed event editions have visitor answers");
 const visitRows = new Map();
 for (const [slug, answer] of entries) {
   const row = { slug, event_name: slug, city: answer.city, start_date: answer.start,
@@ -153,6 +154,55 @@ ok(visitRows.get("san-marco-luminaria-2026").start_time === "18:00:00", "San Mar
 ok(eventIsFree(visitRows.get("clewiston-sugar-festival-2027")), "free Sugar Festival gate");
 ok(visitRows.get("weirsdale-cottom-farm-christmas-village-2026").city === "Lady Lake", "use the farm's mailing city");
 ok(/3 to 9.+11 a.m. to 9/.test(visitRows.get("pensacola-christmas-market-2026").visitAnswer.when), "Pensacola's two schedules stay distinct");
+// 2026-12-16: the two Gasparilla Saturdays. Times and route from
+// gasparillapiratefest.com, read 2026-12-15. The two editions never share a time.
+const pirate = visitRows.get("gasparilla-pirate-fest-2027").visitAnswer, kids = visitRows.get("childrens-gasparilla-2027").visitAnswer;
+ok(/11:30 a\.m\./.test(pirate.when) && /2 to 6 p\.m\./.test(pirate.when) && !/3:30|January 23|Jan\.? 23/.test(JSON.stringify(pirate)), "Pirate Fest keeps its own day and times");
+ok(/3:30 to 6:15 p\.m\./.test(kids.when) && !/11:30|January 30|Jan\.? 30/.test(JSON.stringify(kids)), "Children's Gasparilla keeps its own day and times");
+// SEO-RSI-2026-12-14-ITER1 (docs/seo/rsi-experiment-ledger.md): five treated editions.
+// Every fact below was read from the organizer's own page on 2026-12-14 (or sits in
+// data/christmas-2026-research.json for WEC). A claim the organizer does not publish
+// stays out: Plantation Baptist never says free, paid or ticketed.
+const rsi = (slug) => visitRows.get(slug);
+const rsiDoc = (slug) => eventDocumentTitle(rsi(slug));
+const fell = rsi("fellsmere-frog-leg-festival-2027");
+ok(rsiDoc("fellsmere-frog-leg-festival-2027") === "Fellsmere Frog Leg Festival 2027 | Free Jan 21–24 | Wayfind", "Fellsmere title leads with the searched words and Free Jan 21–24");
+ok(/^Fellsmere Frog Leg Festival is free with free parking, Jan\. 21–24\./.test(fell.visitAnswer.description) && /\$18/.test(fell.visitAnswer.description) && /\$20/.test(fell.visitAnswer.description) && /8 p\.m\./.test(fell.visitAnswer.description), "Fellsmere snippet: dates, free entry and parking, $18 dinners, $20 combo, 8 p.m. close");
+ok(fell.address === "22 South Orange St, Fellsmere, FL 32948" && fell.price_kind === "free" && fell.is_free === true && fell.price_label === "Free", "Fellsmere address and free admission facts");
+ok(/Frog leg dinner \$18/.test(fell.price_note) && /gator tail dinner \$18/.test(fell.price_note) && /combo \$20/.test(fell.price_note) && /cash only/.test(fell.price_note) && /21 S Cypress/.test(fell.price_note) && /\$25 Thursday and Sunday/.test(fell.price_note) && /\$30 Friday and Saturday/.test(fell.price_note), "Fellsmere price note carries the published menu, cash drive-through and armband prices");
+ok(!/shuttle|Mesa Park|booths/i.test(JSON.stringify(fell.visitAnswer)), "Fellsmere never repeats the unverified shuttle, lot or booth count");
+const plant = rsi("plantation-baptist-christmas-lights-acres-2026");
+ok(plant.visitAnswer.title.startsWith("Christmas Lights in the Acres 2026") && rsiDoc("plantation-baptist-christmas-lights-acres-2026") === plant.visitAnswer.title, "Plantation title leads with the searched words, no brand needed at 57 characters");
+ok(/Dec\. 16–23 and 26–27/.test(plant.visitAnswer.description) && /11700 NW 28th Ct/.test(plant.visitAnswer.description) && /6–10 p\.m\./.test(plant.visitAnswer.description), "Plantation snippet answers the schedule and the address");
+ok(plant.address === "11700 NW 28th Court, Plantation, FL 33323" && plant.venue === "Plantation Baptist Church", "Plantation address and venue");
+ok(/new church parking lot/.test(plant.visitAnswer.reason) && /Facebook/.test(plant.visitAnswer.reason) && /Christmas Eve or Christmas Day/.test(plant.visitAnswer.reason), "Plantation reason: parking, Facebook updates, Dec 24 and 25");
+ok(!/\bfree\b|no tickets|\$10|final season|tickets? required|drive.?through|walk.?through/i.test(JSON.stringify(plant.visitAnswer)) && plant.price_kind === undefined && plant.is_free === undefined, "Plantation makes no admission, ticket, price or final season claim the church does not publish");
+const oven = rsi("holiday-light-display-dorothy-b-oven-park-2026");
+ok(oven.visitAnswer.title === "Oven Park Holiday Lights Tallahassee 2026 | Free to Jan 1" && rsiDoc("holiday-light-display-dorothy-b-oven-park-2026") === oven.visitAnswer.title, "Oven Park title: searched words, Free to Jan 1");
+ok(/Nov\. 26 to Jan\. 1/.test(oven.visitAnswer.description) && /6–10 p\.m\./.test(oven.visitAnswer.description) && /5:30–11 p\.m\./.test(oven.visitAnswer.description) && /3205 Thomasville Rd/.test(oven.visitAnswer.description) && /weather permitting/.test(oven.visitAnswer.description), "Oven Park snippet: dates, weekday and weekend hours, address, weather");
+ok(oven.address === "3205 Thomasville Road, Tallahassee, FL 32308" && oven.is_free === true && oven.price_kind === "free" && eventIsFree(oven), "Oven Park address and free admission");
+ok(/Thursday, December 17/.test(oven.visitAnswer.reason) && /5:30 to 8 p\.m\./.test(oven.visitAnswer.reason) && /Thomasville Road Baptist Church/.test(oven.visitAnswer.reason), "Oven Park Elf Night move and free church parking");
+ok(!Object.hasOwn(EVENT_VISIT_ANSWERS, "tallahassee-oven-park-lights-2026"), "the answer sits on the live Dorothy slug, not on the slug that 308s to it");
+ok(!/drive.?through|walk.?through/i.test(JSON.stringify(oven.visitAnswer)), "Oven Park never says drive-through or walk-through, which the city page does not");
+const wecRow = rsi("wec-winter-wonderland-2026");
+ok(rsiDoc("wec-winter-wonderland-2026") === "Ocala WEC Christmas Lights 2026 | Tickets from $8 | Wayfind", "WEC title keeps the searched words and adds Tickets from $8");
+ok(/through Dec\. 23/.test(wecRow.visitAnswer.description) && /3 p\.m\./.test(wecRow.visitAnswer.description) && /\$8/.test(wecRow.visitAnswer.description), "WEC snippet: end date, admission time, $8 start price");
+ok(/\$11 day of/.test(wecRow.visitAnswer.reason) && /\$14 in advance/.test(wecRow.visitAnswer.reason) && /\$16 day of/.test(wecRow.visitAnswer.reason) && /under 5 are free/.test(wecRow.visitAnswer.reason) && !wecRow.price_kind && wecRow.is_free !== true && !eventIsFree(wecRow), "WEC prices match the research record and the entry never marks it free");
+ok(!/VIP|\$28|1750 NW|Breakfast with Santa|final sale|Wed(?:nesday)? to Sun/i.test(JSON.stringify(wecRow.visitAnswer)), "WEC copy leaves out the facts only a blocked page or a search snippet carried");
+const clew = rsi("clewiston-sugar-festival-2027");
+ok(rsiDoc("clewiston-sugar-festival-2027") === "Clewiston Sugar Festival 2027: Free Mar 12–13, Diamond Rio", "Clewiston title: searched words, Free, dates, headliner");
+ok(/Mar\. 12–13/.test(clew.visitAnswer.description) && /Diamond Rio and Ashley Cooke/.test(clew.visitAnswer.description) && /No tickets are required/.test(clew.visitAnswer.description) && /162 Royal Palm Ave/.test(clew.visitAnswer.description), "Clewiston snippet: dates, headliners, no tickets, address");
+ok(clew.address === "162 Royal Palm Avenue, Clewiston, FL 33440" && clew.venue === "Civic Park" && clew.price_kind === "free" && clew.is_free === true && clew.price_min === 0, "Clewiston address, venue and free admission");
+ok(/5:30 to 9:30 p\.m\./.test(clew.visitAnswer.reason) && /10 a\.m\. to 5:30 p\.m\./.test(clew.visitAnswer.reason) && /Sugar Express/.test(clew.visitAnswer.reason) && /waiver/.test(clew.visitAnswer.reason), "Clewiston Kids Carnival hours, waiver and Sugar Express");
+ok(!/parking/i.test(JSON.stringify(clew.visitAnswer)) && !/parking/i.test(clew.price_note) && !/8 a\.m\.|sundown/i.test(JSON.stringify(clew.visitAnswer)), "Clewiston claims no parking or 2026 carried over FAQ hours");
+// Untouched controls: the experiment is only readable if these stay byte for byte as they were at cfd938905.
+const digest = (slug) => createHash("sha256").update(JSON.stringify(EVENT_VISIT_ANSWERS[slug])).digest("hex");
+ok(digest("suwannee-lights-2026") === "49c42b2c9f70ef70ce8f7d995c45efc9454c533c9f2d099bd2a3526f10b67125", "control suwannee-lights-2026 is unchanged");
+ok(digest("nye-on-the-pier-st-petersburg-2026") === "34d64e90dbeda826644d6df7e5c5864bd0e51138a8e19f1cc401b019bb0228a2", "control nye-on-the-pier-st-petersburg-2026 is unchanged");
+ok(digest("seminole-tribal-fair-and-pow-wow-2027") === "55955fe1a0c92d36d57bb0ee12277dc3bec41a7b2aea1c450481086f50b80127", "control seminole-tribal-fair-and-pow-wow-2027 is unchanged");
+for (const control of ["zoolights-jacksonville-zoo-2026", "jacksonville-zoolights-2026", "king-fisher-christmas-light-canal-cruise-2026", "sanford-porchfest-2027"]) {
+  ok(!Object.hasOwn(EVENT_VISIT_ANSWERS, control) && !Object.hasOwn(EVENT_SEARCH_LEADS, control), "control " + control + " has no visitor answer or search lead");
+}
 const oldTrain = { slug: "seminolegulf-northpolenoir-fortmyers-2026", city: "Fort Myers", start_date: "2026-11-18", end_date: "2026-12-23",
   event_status: "scheduled", price_note: "$129 Wed", minimum_age: 18, audience: "adults-only" };
 const train = withVerifiedEventFacts(oldTrain);

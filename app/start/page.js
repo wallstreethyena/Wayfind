@@ -14,6 +14,9 @@ import { loadInsiderTips, plainAnswerFrom, quickPicks } from "../../lib/insiderT
 import { loadSellModel } from "../../lib/insiderSellPreview";
 import { VISITOR_HOME_TICKET_SURFACE } from "../../lib/christmasWeekendTile.js";
 import { HOME_TITLE, HOME_DESCRIPTION } from "../../lib/homeSeo";
+import SiteQuickNav from "../components/SiteQuickNav";
+import { quickNavItems } from "../../lib/siteQuickNav.js";
+import { siteTodayStr } from "../../lib/siteTime";
 
 // Same reasoning as app/page.js: the Supabase reads behind the loaders use
 // no-store fetches, which would silently make this route dynamic; it is
@@ -30,6 +33,11 @@ export const metadata = {
 export default async function StartPage() {
   const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
   const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
-  const signup = <NewsletterSignup source="home-start" back="/" heading="Get the best of each weekend, free" />;
-  return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />;
+  const signup = <NewsletterSignup source="home-start" back="/" heading="Get each weekend's picks, free" />;
+  // The layout's quick links row draws nothing on "/", so the selling homepage
+  // carries its own copy (owner 2026-12-18: holiday buttons everywhere).
+  return <>
+    <SiteQuickNav items={quickNavItems(siteTodayStr())} always />
+    <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />
+  </>;
 }

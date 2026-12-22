@@ -49,6 +49,7 @@ import { eventVisitStatus } from "../../lib/eventVisitFacts.js";
 import { compactWhen } from "../../lib/whenCompact.js";
 import { useEffect, useRef, useState } from "react";
 import CardPhoto from "./CardPhoto";
+import CardPhotoSlides from "./CardPhotoSlides.js";
 import PlaceCardPhotoFallback, { placeInitials } from "./PlaceCardPhotoFallback.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
 // v8.29.2 — the same fallback hands IconicPlaceCard grew in v8.29. RailCard's
@@ -422,12 +423,12 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
 export default function RailCard({
-  photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
+  photo, photoSlides = null, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
   // lazy image there is a permanently blank one. Opt-out, default unchanged.
-  eagerMedia = false, mediaPriority = null,
+  eagerMedia = false, mediaPriority = null, photoWidth = 0, photoHeight = 0, photoSizes = "",
   saved, liked, disliked, onSave, onLike, onDislike, onShare,
   // v8.29.2 — the row this card is ABOUT. Without it the card has nothing to
   // like; with it, a caller that wires no handler still gets a working thumb
@@ -575,6 +576,7 @@ export default function RailCard({
   const shownPhoto = photoSrcFilter(photo);
   const usingFallback = !!fallbackPhoto && fallbackPhoto.primary === shownPhoto;
   const displayedPhoto = usingFallback ? fallbackPhoto.src : shownPhoto;
+  const mediaBox = photoWidth > 0 ? { width: photoWidth, height: photoHeight || undefined, sizes: photoSizes || undefined } : null;
   // A caller that kept the default crop gets the reviewed focal point for this
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
@@ -610,6 +612,7 @@ export default function RailCard({
       setFallbackPhoto({ primary: shownPhoto, src: fallback });
     } else setImgFailed(shownPhoto);
   };
+  const slideList = Array.isArray(photoSlides) ? photoSlides.filter((item) => item && item.src) : [];
   if (!title || liveWhen?.expired) return null;
   // A wired handler always wins; the store is what an unwired card falls back
   // to, so no surface can ship a thumb that does nothing.
@@ -678,16 +681,20 @@ export default function RailCard({
         : when ? <div className="wf-place-card-score"><RailWhenBadge {...when} /></div> : null}
       <div className="wf-place-card-layout">
         <div className="wf-place-card-media">
+          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           {/* GUARD-HONESTY 2026-09-07 — on a second (or only) failure this
               swaps to the monogram instead of the old `visibility:hidden`,
               which left the fully-sized media box painting nothing. Keyed
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
-          {shownPhoto && imgFailed !== shownPhoto
+          {slideList.length > 1
+            ? <CardPhotoSlides slides={slideList} name={title} layout="card" eager={eagerMedia} />
+            : <>{shownPhoto && imgFailed !== shownPhoto
             ? <CardPhoto
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
                 alt=""
+                {...mediaBox}
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
                 optimizePartner={optimizePartner}
@@ -697,15 +704,15 @@ export default function RailCard({
                 style={shownPhotoStyle}
               />
             : placeholder ? <EventPlaceholderTile tile={placeholder} />
-              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
+              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}</>}
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}
           {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto
-            ? (photoAttrHref
+            ? (slideList.length < 2
+              ? (photoAttrHref
                 ? <a
                     className="wf-place-card-photo-attr"
                     href={photoAttrHref}
@@ -716,6 +723,7 @@ export default function RailCard({
                     onClick={(e) => e.stopPropagation()}
                   >{photoAttr}</a>
                 : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+              : null)
             : null}
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

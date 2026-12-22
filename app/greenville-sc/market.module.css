@@ -14,6 +14,7 @@
 .sectionNote, .footer { color: #becdc3; line-height: 1.55; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
 .pick { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: #162521; border: 1px solid #3a5148; padding: 17px; border-radius: 16px; }
+.photo { width: 100%; }
 .pick h3, .pick p { margin: 0; }
 .pick h3 { font-size: 1.18rem; line-height: 1.25; }
 .pick p { color: #deebe2; line-height: 1.5; }
