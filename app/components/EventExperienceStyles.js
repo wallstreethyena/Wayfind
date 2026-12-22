@@ -130,7 +130,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>a:first-child{flex:0 0 auto;display:inline-flex}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand img{width:100px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div{flex:1 1 auto;min-width:0;flex-wrap:nowrap!important;justify-content:flex-end;margin-bottom:0!important}
-.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav{flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav{flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav::-webkit-scrollbar{display:none}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav>a,.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>:not(nav){flex:0 0 auto;white-space:nowrap}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-section-nav{margin-bottom:10px}
