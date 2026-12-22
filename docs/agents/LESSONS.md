@@ -1177,3 +1177,39 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The database and research listings cited different city pages and had no shared mapping.
 - Rule or check that prevents it: Match venue and dates across city announcements. The Christmas twins test checks the card, old URLs, sitemap and separate market.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville card photos
+- What happened: Greenville place cards rendered with no picture.
+- Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
+- Rule or check that prevents it: scripts/test-greenville-photos.mjs requires a local photo or a written skip for every Greenville card.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo second pass
+- What happened: Seven Greenville places and the Christmas listings were still empty, and the new card photos loaded the full JPEG.
+- Real cause: The first pass stopped when a page had no 1000 pixel room or facade. The card then pointed at that full file in a 96 pixel column.
+- Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Greenville rails photo lookup
+- What happened: The new Greenville rails draw the same 53 cards, but the shared card was not given a photo.
+- Real cause: The rail rewrite keeps the place ids and drops the photo lookup. A second copy of a host venue file is not a new photograph.
+- Rule or check that prevents it: The shared Greenville rail reads lib/greenvillePhotos.js by card id. A host venue reuses that file.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Larger originals for the last empty Greenville cards
+- What happened: A harder search of press pages, Visit Greenville, local news, and the Trailblazer market set did not clear the six empty Christmas and jazz cards.
+- Real cause: Frames that show the place are under 1000 pixels, blurry, portraits, or a two panel collage. A news gallery of Hollywild is not freely downloadable.
+- Rule or check that prevents it: Keep the written skip. Do not enlarge a small original.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Trolley, calendar, lights, and trees
+- What happened: The Greenlink trolley, the city calendar, Magic of Lights, and Festival of Trees now have a photograph. Blues Boulevard, the Upstate light show, the unicorn festival, and the Trailblazer market stay empty. Bar Hermanita and The Lost Plot still have no room photograph.
+- Real cause: The usable frames were the tourism trolley on Main Street, the Main Street Bridge, the organizer drive through, and the organizer tree hall. The rest were portraits, logos, small files, or graphics.
+- Rule or check that prevents it: The Greenville photo test reads the JPEG header, because the guard runner has no ffprobe, and the test is named in the guard expectation registry.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
+- What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
+- Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
+- Rule or check that prevents it: A listing cover is usable when it shows the place and is at least 1000 pixels. A musician closeup and a blurry light arch are not.
+- Status: NEW
