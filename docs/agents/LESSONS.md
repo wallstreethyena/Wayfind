@@ -454,11 +454,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when the only conflict is docs/agents/LESSONS.md, keep every entry from both sides, push a normal merge commit, and merge only through agent-merge.mjs after guards is green on that head.
 - Status: NEW
 
+
 ### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
 - What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
 - Real cause: A stored list could outrank the rechecked organizer dates.
 - Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
 - Status: NEW
+
 
 ### 2026-12-13 · codex · Launch a curated market without inventing inventory
 - What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
@@ -871,6 +873,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: any page that renders RailCard or a .wf-rail must inject `styleHtml(WF_PLACE_CARD_CSS)`; test-valentines now asserts both Valentine's pages do. Always look at new rails on the live page at phone width before calling them done.
 - Status: NEW
 
+
 ### 2026-12-16 · claude (Wayfind lane) · Best of 2026 food awards
 - What happened: a first ranking for five new award categories (Mexican, seafood, sushi, pizza, steakhouse) matched places by words in their names and then by wf_inventory.cuisines; both crowned wrong places (Peruvian chicken spots as "sushi" and "steakhouse", a hibachi grill as a steakhouse, a fishing charter as seafood).
 - Real cause: wf_inventory.cuisines and google_types are loose multi labels, so a place carries many cuisines it only touches. Two #1s also failed a real check: one was a small plates lounge with unconfirmed open status, one a brewery kitchen with half a burger menu.
@@ -1257,6 +1260,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: every `/_next/image` request on www.gowayfind.com answered a 308 to the full-size file, so #3419, #3429, #3430, #3442 and #3443 shipped srcSets that saved no bytes (Lighthouse kept listing the same 276 KB photo).
 - Real cause: the production `*.vercel.app` canonical bounce in `next.config.js` redirects every path to www.gowayfind.com. Vercel's image optimizer fetches its source photo from the deployment's own vercel.app host, got the 308 and handed it to the browser. Proof: the same request on a preview deployment (where the bounce is off) returned a 200 resized JPEG.
 - Rule or check that prevents it: the bounce now skips static image files; `scripts/check-canon.mjs` matches the achieved production rule with Next's path-to-regexp against page and image controls (red-proved by restoring the old rule). After any image-delivery change, fetch one `/_next/image` URL on production and check for a 200 image, not only the HTML.
+- Status: NEW
 
 ### 2026-12-22 · cursor (Wayfind lane) · #3638 #3621 #3642
 - What happened: The first fresh guards run on the Grand Openings branch failed, and the Greenville branch failed three card photo guards after main was merged in.
