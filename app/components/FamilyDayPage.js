@@ -1,5 +1,6 @@
 "use client";
 import { eventActionFields } from "../../lib/shareContext.js";
+import { listingCardPhoto } from "../../lib/placePhoto.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { shareOut } from "../../lib/shareOut.js";
 
@@ -122,21 +123,26 @@ async function fetchFamilyRail({ lat, lng, radiusMi, railId, filters, indoorOnly
   return body;
 }
 
-export function FamilyEventCard({ event }) {
+export function FamilyEventCard({ event, eager = false }) {
   const href = event.href || event.dest || null;
   const rawDistance = event.distMi ?? event.distanceMi;
   const distance = rawDistance != null && Number.isFinite(Number(rawDistance))
     ? `${Number(rawDistance) < 10 ? Number(rawDistance).toFixed(1) : Math.round(Number(rawDistance))} mi`
     : null;
+  const photo = listingCardPhoto(event) || null;
+  const raw = typeof event.image === "string" ? event.image : "";
   return <RailCard
-    photo={event.image || null}
+    photo={photo}
+    photoFallback={raw && photo && raw !== photo ? raw : null}
+    eagerMedia={eager}
+    mediaPriority={eager ? "high" : "low"}
     title={event.name}
     eyebrow="Family event"
     facts={[event.whenFact, event.venue, distance, event.price].filter(Boolean)}
     href={href}
     ariaLabel={`Open ${event.name}`}
     cta={href ? { label: "Event details", href } : null}
-    actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name, image: event.image || null, url: href }}
+    actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name, image: photo, url: href }}
     surface="family_day_event"
   />;
 }
