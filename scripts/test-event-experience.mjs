@@ -264,6 +264,36 @@ today='2026-12-05';
  assert.equal(checkinAt('2026-12-14T05:00:00Z'),'2026-12-17');
  assert.equal(checkinAt('2026-12-25T05:00:00Z'),undefined);
  assert.equal(stayNearby.selectedEventStayLink({...stay,slug:'other-event'},location,'2026-12-07'),null);
+ // A visitor may follow either hotel button. Exercise the real strip with
+ // the same hook result it receives on hydration, without an affiliate click.
+ const top={...stay,surface:'florida_event_stay_top'};
+ const strip=await loadComponent(path.resolve('app/components/StayNearbyStrip.js'),process.cwd(),{
+  sourceOverrides:new Map([[path.resolve('app/components/StayNearbyBox.js'),
+   'export function useEventStayChoice(input) {return input?.testLink || null}']])
+ });
+ const initial=stayNearby.stayNearbyLink(top).href;
+ const testTop=(search,day,want)=>{
+  const url=new URL(location.origin+location.pathname+search);
+  const link=stayNearby.selectedEventStayLink(top,url,day);
+  assert.ok(link,'the upper hotel strip accepts the same event schedule');
+  assert.deepEqual(link.dates,stayNearby.selectedEventStayLink(stay,url,day).dates);
+  const markup=renderToStaticMarkup(React.createElement(strip.default,{
+   hotelsHref:initial,stayInput:{...top,testLink:link},surface:top.surface,contentId:slug,
+  }));
+  const href=markup.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
+  assert.equal(href,link.href);
+  const q=new URL(href,location.origin).searchParams;
+  assert.equal(q.get('surface'),top.surface);
+  assert.equal(q.get('content'),slug);
+  assert.equal(q.get('checkin'),want);
+  assert.equal(q.has('click_id'),false);
+ };
+ testTop('?date=2026-12-24','2026-12-22','2026-12-24');
+ testTop('?date=2026-12-16','2026-12-22','2026-12-22');
+ testTop('?date=2026-12-23&date=2026-12-24','2026-12-22','2026-12-22');
+ testTop('','2026-12-22','2026-12-22');
+ testTop('','2026-12-25',null);
+ assert.equal(stayNearby.selectedEventStayLink({...top,surface:'city_page_stay'},location,'2026-12-21'),null);
  const ordinary={slug:'parade',event_id:'parade',event_name:'Parade',venue:'Downtown',city:'Sarasota',state:'FL',start_date:'2026-12-18'};
  verify(await renderStay(ordinary,'2026-12-14'),'parade','2026-12-18','2026-12-19');
  verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Saturdays only'},'2026-12-14'),'parade','2026-12-19','2026-12-20');

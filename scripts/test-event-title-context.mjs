@@ -1,0 +1,62 @@
+// Run from the project root with node scripts/test-event-title-context.mjs.
+// No network, database, clock or provider dependencies.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { eventTitleWithYear } from "../lib/eventTitle.js";
+import { eventDocumentTitle } from "../lib/eventSeoTitle.js";
+import { eventTitleContext } from "../lib/eventTitleContext.js";
+import { fitSeoTitle } from "../lib/seoTitleFit.js";
+
+function archive(e, word = "Ended") {
+  const bare = eventTitleWithYear(e.event_name, e.year) + " (" + word + ")";
+  const local = eventTitleContext(e, bare, word);
+  return fitSeoTitle([local || bare + ": Next Dates & Nearby Events", local || bare]);
+}
+function live(e) {
+  const title = eventDocumentTitle(e);
+  const local = eventTitleContext(e, title);
+  return local ? fitSeoTitle([local]) : title;
+}
+
+const market = { event_name: "Sunset Market at Midtown", year: 2026, city: "Tampa" };
+const september = archive({ ...market, start_date: "2026-09-03" });
+const october = archive({ ...market, start_date: "2026-10-01" });
+assert.match(september, /2026: Tampa, Sep 3 \(Ended\)/);
+assert.match(october, /2026: Tampa, Oct 1 \(Ended\)/);
+assert.doesNotMatch(archive(market), /Tampa/, "do not distinguish two unknown nights");
+assert.doesNotMatch(archive({ ...market, city: "" }), /undefined/);
+for (const word of ["Cancelled", "Postponed"]) {
+  assert.ok(archive(market, word).includes("(" + word + ")"));
+  assert.doesNotMatch(archive(market, word), /Tampa|Ended/);
+}
+
+const concert = { event_name: "Candlelight: Christmas Classics", year: 2026, city: "Fort Myers", start_date: "2026-12-18" };
+const church = archive({ ...concert, venue: "Saint Hilary's Episcopal Church" });
+const center = archive({ ...concert, venue: "Gulf Coast Symphony Music & Arts Community Center" });
+assert.match(church, /Fort Myers, Saint Hilary's Episcopal Church \(Ended\)/);
+assert.match(center, /Fort Myers, Music & Arts Community Center \(Ended\)/);
+assert.doesNotMatch(archive(concert), /Church|Center/);
+
+const show = { event_name: "Candlelight: Valentine's Day Special", year: 2027, city: "St. Petersburg", start_date: "2027-02-12", start_time: "18:30:00" };
+const stPete = live(show);
+const sarasota = live({ ...show, city: "Sarasota" });
+assert.match(stPete, /St. Petersburg, Feb 12, 6:30 PM/);
+assert.match(sarasota, /Sarasota, Feb 12, 6:30 PM/);
+for (const title of [stPete, sarasota, september, october, center, church]) {
+  assert.ok(title.length <= 70, title);
+  assert.equal((title.match(/202[67]/g) || []).length, 1);
+}
+for (const other of [
+  { ...show, is_free: true }, { ...show, ticket_status: "sold_out" },
+  { ...show, christmas_watchlist: true }, { ...show, year: 2028 },
+  { event_name: "Next Generation Ballet's Nutcracker", city: "Tampa", year: 2026, start_date: "2026-12-18", end_date: "2026-12-22" },
+]) assert.equal(live(other), eventDocumentTitle(other));
+assert.equal(archive({ event_name: "Light Up Sistrunk", city: "Fort Lauderdale", year: 2026 }),
+  fitSeoTitle(["Light Up Sistrunk 2026 (Ended): Next Dates & Nearby Events", "Light Up Sistrunk 2026 (Ended)"]));
+
+const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
+assert.ok(page.includes("eventTitleContext(ended, baseName, word)"));
+assert.ok(page.includes("eventTitleContext(e, ordinary)"));
+assert.ok(page.includes('openGraph: { type: "article", title: shareTitle,'));
+assert.ok(page.includes('twitter: { card: "summary_large_image", title: shareTitle,'));
+console.log("event title context passed for cities, dates, venue ties, exceptions and share titles");

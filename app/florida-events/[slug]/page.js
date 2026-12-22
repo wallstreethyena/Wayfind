@@ -45,6 +45,7 @@ import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
 import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../../../lib/eventSeoTitle.js";
+import { eventTitleContext } from "../../../lib/eventTitleContext.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
@@ -133,17 +134,20 @@ export async function generateMetadata({ params }) {
     const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug)) || christmasEndedResearchPageRow(params.slug);
     if (!ended) return {};
     const word = endedStatusWord(ended);
-    const endedTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
+    const shareTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
     const endedDesc = endedEventDescription(ended);
     const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
       + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
     // 2026-12-04: the <title> fits a phone (lib/seoTitleFit.js); "(Ended)" always stays.
-    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (${word})`;
+    const baseName = `${eventTitleWithYear(ended.event_name, ended.year)} (${word})`;
+    const local = eventTitleContext(ended, baseName, word);
+    const endedTitle = local || shareTitle;
+    const endedName = local || baseName;
     return {
       title: fitSeoTitle([endedTitle, endedName]),
       description: endedDesc,
-      openGraph: { type: "article", title: endedTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: endedTitle }] },
-      twitter: { card: "summary_large_image", title: endedTitle, images: [endedOg] },
+      openGraph: { type: "article", title: shareTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: shareTitle }] },
+      twitter: { card: "summary_large_image", title: shareTitle, images: [endedOg] },
       alternates: { canonical: `${SITE_URL}/florida-events/${ended.slug}` },
     };
   }
@@ -154,7 +158,10 @@ export async function generateMetadata({ params }) {
   const publishedTitle = article && !ticketsUnavailable(e) ? article.seoTitle : title;
   // 2026-12-04 (sitemap crawl): the <title> keeps the name and year first and
   // only the extras that fit a phone; the share cards keep the full title.
-  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle]) : eventDocumentTitle(e);
+  const ordinary = eventDocumentTitle(e);
+  const local = eventTitleContext(e, ordinary);
+  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle])
+    : local ? fitSeoTitle([local]) : ordinary;
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
@@ -462,13 +469,15 @@ export default async function CuratedEventPage({ params }) {
   const soldOut = ticketsUnavailable(e);
   // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16). Same
   // gates and inputs as the <EventWhere> stay box below.
-  const stayTop = soldOut || e.venue_pending ? null : stayOptions({
+  const stayTopInput = soldOut || e.venue_pending ? null : {
+    slug: params.slug,
     surface: "florida_event_stay_top", homesSurface: homesSurfaceFor("florida_event_stay_top"),
     content: e.event_id || params.slug, ...eventStaySchedule(e, siteTodayStr()),
     lat: mapPoint ? mapPoint.lat : null, lng: mapPoint ? mapPoint.lng : null,
     address: [e.venue || e.event_name, where].filter(Boolean).join(", "),
     approximate: isApproximateLocation(e), city: e.city,
-  });
+  };
+  const stayTop = stayTopInput && stayOptions(stayTopInput);
   let availability = partnerAvailabilityNote(e.event_id);
   if (soldOut) {
     const today = siteTodayStr();
@@ -727,7 +736,7 @@ export default async function CuratedEventPage({ params }) {
         ) : null}
         actions={<>
       <EventOfferExposure key={params.slug} admission={eventIsFree(e) || e.admission_offer === "free_admission_paid_activities" ? "free" : e.is_free === false ? "paid" : "unknown"} />
-      {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="florida_event_stay_top" homesSurface={homesSurfaceFor("florida_event_stay_top")} contentId={e.event_id || params.slug} place={e.venue || e.city || ""} /> : null}
+      {stayTop ? <StayNearbyStrip stayInput={stayTopInput.eligibleDates?.length ? stayTopInput : null} hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="florida_event_stay_top" homesSurface={homesSurfaceFor("florida_event_stay_top")} contentId={e.event_id || params.slug} place={e.venue || e.city || ""} /> : null}
       {nearbyPicksTop ? nearbyPicksSection("top") : null}
       {availability ? (
         <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
