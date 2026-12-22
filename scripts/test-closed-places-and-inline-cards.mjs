@@ -357,6 +357,9 @@ function extractCardView(place) {
     PlacePageTake: placeholder,
     PlacePageBookLink: placeholder,
     PlaceParkingMap: placeholder,
+    // "Things to book near here" has its own guard, test-place-nearby-tickets.
+    PlaceNearbyTickets: placeholder,
+    placeNearbyTicketsFor: async () => [],
     placeLocalBusinessLd: () => ({ "@context": "https://schema.org", "@type": "LocalBusiness" }),
     PlaceDetailPhotoHeader: () => React.createElement("h1", null, fixturePlace.name),
     // The business deal box (lib/placeDeal.js) has its own guard, check-place-deal.
