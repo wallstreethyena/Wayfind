@@ -1378,3 +1378,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
 - Rule or check that prevents it: the shell's `afterFacts` slot is for a short next-step row; the row reuses the one memoized nearby read (no second catalog download, see #3707) and the page's own outing places. Locked by `scripts/test-event-tonight-nearby.mjs`.
 - Status: NEW
+
+### 2026-12-23 · claude (Claude Duet thread) · Christmas Day listings that no theatre plays
+- What happened: /events/sarasota/this-weekend (Fri Dec 25 to Sun Dec 27) listed Asolo Rep's It's a Wonderful Life and A Motown Christmas (twice) on Christmas Day, and headlined Selby's Lights in Bloom on Dec 25. None of them runs that day by its organizer's own page; Motown's every listed show is sold out. The same rule placed Miami City Ballet's Nutcracker and Orlando Family Stage's Charlie Brown on Dec 25.
+- Real cause: a run envelope ("Run Dec 2 to Jan 3") or a tourism weekly pattern ("7:30 PM Tue to Sat") was the only day source, so every day of the run counted, holidays included; and a run's stated exceptions ("December 5 through January 2, except December 24, 25 and 31") were never read, because only "closed ..." clauses were. The reviewed calendars in lib/eventStayCalendars.js knew the dark days but only the hotel box read them.
+- Rule or check that prevents it: a performance run gets its organizer's day list (lib/eventOccurrencesVerified202612.js), never a pattern; `scheduleClosures` reads a run's own "except" dates and holiday names; a sold out show never headlines the weekend picks and the list says "Sold out". Locked by `scripts/test-holiday-performance-days.mjs`.
+- Status: NEW
