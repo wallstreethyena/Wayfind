@@ -1467,3 +1467,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the apex redirect lives in the Vercel project's domain settings, so a repo-only check (or a fetch tool that quietly follows redirects) says the apex answers directly when it does not. Read the domain's own redirect with the Vercel tools before relying on an apex URL.
 - Rule or check that prevents it: use the registry's DNS proof (TXT on gowayfind.com) for anything namespaced `com.gowayfind`; steps to publish an update are in `docs/connector/LISTINGS.md`.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · restaurant landing ISR caches
+- What happened: `/restaurants/tampa`, `/restaurants/st-petersburg`, and `/restaurants/anna-maria-island` took over 4 seconds because each visit rebuilt the page. The scan also flagged Superblue Miami as ended on 2026-12-17.
+- Real cause: landing inventory, place-index, and popularity reads used `cache: "no-store"`, which opts an ISR route into dynamic rendering. Superblue still runs through 2027-03-31; the scanner read a nearby 2026-12-17 date.
+- Rule or check that prevents it: ISR landing callers pass `next.revalidate`; sitemap reads stay `no-store`. Locked by `scripts/test-landing-inventory-ssg.mjs`, `scripts/test-landing-place-index-cache.mjs`, and `scripts/check-trend-signal.mjs`. Confirm a past-listed date against the event's own end date before shipping a drop.
+- Status: NEW
