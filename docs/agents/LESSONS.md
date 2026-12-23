@@ -666,6 +666,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
 
+### 2026-12-14 · codex · Check tonight even before the evening starts
+- What happened: An early request missed verified evening options in Fort Myers and Ocala. Other stops had disputed hours, event access or an early closure.
+- Real cause: An 8 pm threshold hid valid earlier visits. A general opening window also did not prove a scheduled experience. Free-form JSON allowed unknown selection codes.
+- Rule or check that prevents it: Test morning requests for tonight, family eligibility, branch-specific exceptions and the exact selection schema. Keep local fallback when a model or schedule cannot be verified.
+- Status: NEW
+
 ### 2026-12-14 · codex · Recheck the published performer and date window
 - What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
 - Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
