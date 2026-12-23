@@ -91,7 +91,7 @@ const baseRow = { event_id: "venue-photo-probe-2026", slug: "venue-photo-probe-2
 
 check("feed: place_id and no hero resolves to the venue's own photo, flagged as a venue photo", () => {
   const f = curatedToFeedEvent({ ...baseRow, place_id: GOOGLE_ID, hero_image: null });
-  assert.equal(f.image, `/api/photo?place=${GOOGLE_ID}&g=2&w=640`);
+  assert.equal(f.image, `/api/photo?place=${GOOGLE_ID}&g=2&w=1200`);
   assert.equal(f.imageIsVenue, true);
   assert.equal(f.visitFacts.image_is_venue, true);
   assert.equal(f.visitFacts.place_id, GOOGLE_ID);

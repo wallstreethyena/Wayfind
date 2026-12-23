@@ -4,6 +4,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket.js";
 import { greenvillePhotos } from "../../lib/greenvillePhotos.js";
+import { eventPlaceholder } from "../../lib/eventPlaceholder.js";
 import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
@@ -29,13 +30,14 @@ function pickCard(pick, { holiday, anchor, index }) {
     <div key={pick.id} id={anchor} className="wf-place-card-slot">
       <RailCard key={pick.id} title={pick.name}
         eyebrow={holiday ? "Christmas" : "Greenville area"}
-        photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 384, quality: 60 }) : undefined}
+        photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 1200, quality: 75 }) : undefined}
         photoFallback={cover ? cover.src : undefined}
         photoAttr={slides.length === 1 ? credit : undefined}
         photoAttrHref={slides.length === 1 ? cover.href : undefined}
         photoSlides={slides.length > 1 ? slides : undefined}
         eagerMedia={index < 2}
         photoFallbackCategory={holiday ? "christmas" : (pick.categories && pick.categories[0])}
+        placeholder={cover ? null : eventPlaceholder("community", { name: pick.name, title: pick.name })}
         when={holiday ? pick.schedule : null}
         facts={holiday ? [pick.address, pick.price].filter(Boolean) : [pick.address].filter(Boolean)}
         take={pick.description}

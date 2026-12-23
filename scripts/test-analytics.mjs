@@ -333,6 +333,24 @@ function harness() {
     ok(!!plan && plan.rewriteHref === null, "an OWNED link's href is left alone — the owner mints and stamps its own click_id");
   }
 
+  // Owned links still carry the PAGE they were tapped on (2026-12-22: 143 of
+  // 173 counted taps Dec 11-21 had no page, 85 of them owned Vrbo buttons on
+  // event pages). Only the page is added; click_id stays the owner's job.
+  {
+    const plan = PC.planPartnerClick({ href: "/api/commerce/go?provider=vrbo&offer=vrbo-area&surface=florida_event_homes", owned: true, locationHost: "www.gowayfind.com", pagePath: "/florida-events/bonita-kris-kringle-village-2026", mint });
+    ok(!!plan && typeof plan.pageHref === "string", "an OWNED joinable link gets a pageHref, got " + JSON.stringify(plan && plan.pageHref));
+    const u = new URL(plan.pageHref, "https://www.gowayfind.com");
+    ok(u.searchParams.get("page") === "florida-events-bonita-kris-kringle-village-2026", "the owned link's page is the page key, got " + u.searchParams.get("page"));
+    ok(u.searchParams.get("click_id") === null, "the beacon never adds a click_id to an OWNED link");
+    ok(u.searchParams.get("provider") === "vrbo" && u.searchParams.get("surface") === "florida_event_homes", "the owned link keeps every other parameter");
+    const kept = PC.planPartnerClick({ href: "/api/commerce/go?provider=vrbo&page=already-set", owned: true, locationHost: "www.gowayfind.com", pagePath: "/florida-events/x", mint });
+    ok(!!kept && kept.pageHref === null, "an owned link that already names its page is left alone");
+    const tm = PC.planPartnerClick({ href: "/api/ticketmaster/go?eventId=1", owned: true, locationHost: "www.gowayfind.com", pagePath: "/new-years-in-florida", mint });
+    ok(!!tm && new URL(tm.pageHref, "https://x.test").searchParams.get("page") === "/new-years-in-florida", "an owned Ticketmaster link carries the page path");
+    const none = PC.planPartnerClick({ href: "/api/commerce/go?provider=vrbo", owned: true, locationHost: "www.gowayfind.com", pagePath: "/some/page?x=1", mint });
+    ok(!!none && none.pageHref === null, "a page path with a query string is never stamped");
+  }
+
   // A valid click_id already on the href is reused, never re-minted.
   {
     minted = 0;

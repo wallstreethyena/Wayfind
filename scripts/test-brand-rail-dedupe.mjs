@@ -211,7 +211,7 @@ const PHOTO_ID = "ChIJphotogallerytest01";
 const DIRECT_A = "https://cdn.wayfind.test/a.jpg";
 const DIRECT_B = "https://cdn.wayfind.test/b.jpg";
 const discovery = placeDiscoveryRef(PHOTO_ID);
-const proxy = "/api/photo?ref=" + encodeURIComponent(discovery) + "&g=2&w=640";
+const proxy = "/api/photo?ref=" + encodeURIComponent(discovery) + "&g=2&w=1200";
 const healedFields = detailPhotoFields({
   photos: [{ _directUri: DIRECT_A }, { _directUri: DIRECT_B }, { name: discovery }],
 }, PHOTO_ID);

@@ -142,7 +142,7 @@ const bookBody = (o) => ({ placeId: KITCHEN, partySize: 4, date: "2026-11-12", t
   ok(card.type === "handoff" && r.body.state.lane === "handoff", "C: handoff card (no sign in needed): " + JSON.stringify(r.body));
   ok(card.url === `/api/reserve/go?placeId=${ULELE}&date=2026-11-13&time=19%3A15&party=4` || card.url === `/api/reserve/go?placeId=${ULELE}&date=2026-11-13&time=19:15&party=4`, "C: go URL carries placeId, date, time and party: " + card.url);
   ok(card.label === "Open Ulele on OpenTable" && card.sentTime === "19:30", "C: label and the half hour actually sent");
-  ok(r.body.say === "I can take you straight to Ulele's OpenTable booking for Friday, November 13 around 7:30 PM for 4.", "C: handoff sentence: " + r.body.say);
+  ok(r.body.say === "I can open Ulele's OpenTable booking right here for Friday, November 13 around 7:30 PM for 4.", "C: handoff sentence: " + r.body.say);
   ok(!/booked|available|confirmed|open table/i.test(r.body.say), "C: the handoff sentence never says booked or available");
   ok(!h.repository.calls.some((c) => c.n === "slots" || c.n === "book" || c.n === "request"), "C: no openings read, nothing booked");
   const go = await h.handlers.go(new Request(ORIGIN + card.url, { headers: { "user-agent": "Mozilla/5.0 (iPhone)" } }));

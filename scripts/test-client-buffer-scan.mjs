@@ -18,6 +18,12 @@ ok(unguardedBufferUsesIn("if(\"undefined\"!=typeof Buffer)return Buffer.from(e).
 ok(unguardedBufferUsesIn("if(\"function\"==typeof atob){let t=atob(e)}else n=Buffer.from(e,\"base64\").toString(\"utf8\")").length === 0, "typeof atob guard (appleMapsToken)");
 // Not the global: properties and longer names are ignored.
 ok(unguardedBufferUsesIn("e.arrayBuffer.byteLength;t.paintVertexBuffer;x.Buffer;ArrayBuffer.isView(a)").length === 0, "properties and longer identifiers are not the global");
+// The word inside a message string is not the global (three.js warning text),
+// but operator keywords after the name still count as code.
+ok(unguardedBufferUsesIn("t.length>e.count&&w(\"BufferGeometry: Buffer size too small for points data.\")").length === 0, "the word Buffer inside a sentence is not a use");
+ok(unguardedBufferUsesIn("return a instanceof Buffer").length === 1 && unguardedBufferUsesIn("var b=Buffer instanceof Object").length === 1, "instanceof around the name is still a use");
+ok(unguardedBufferUsesIn("if(\"from\" in Buffer)x()").length === 1 && unguardedBufferUsesIn("x=Buffer in y").length === 1, "the in operator after the name is still a use");
+ok(unguardedBufferUsesIn("x=Buffer\n.from(a)").length === 1 && unguardedBufferUsesIn("x=Buffer .alloc(4)").length === 1, "whitespace before a property is still a use");
 // A guard far away does not count.
 ok(unguardedBufferUsesIn("typeof Buffer;" + " ".repeat(500) + "Buffer.from(a)").length === 1, "a guard 500 characters away does not cover a use");
 

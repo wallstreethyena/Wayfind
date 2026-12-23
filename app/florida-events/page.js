@@ -7,6 +7,7 @@ import CardPhoto from "../components/CardPhoto.js";
 import FloridaEventsDirectory from "../components/FloridaEventsDirectory";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import { siteTodayStr } from "../../lib/siteTime";
+import { JANUARY_PATH, januaryYear } from "../../lib/floridaMonthEvents.js";
 // v7.45 — The Florida Events hub. Server-rendered so crawlers read every card
 // and every date without executing JavaScript.
 //
@@ -114,6 +115,9 @@ export default async function FloridaEventsHub() {
   const showNewYear = today ? nyeSeasonActive(today) : false;
   const md = today.slice(5);
   const showChristmas = md >= "11-01" && md <= "12-25";
+  // SEO engine 2026-12-23: the January roundup (lib/floridaMonthEvents.js) from Dec 1 to Jan 31.
+  const showJanuary = md >= "12-01" || (md >= "01-01" && md <= "01-31");
+  const janYear = today ? januaryYear(today) : null;
   const pageUrl = `${SITE_URL}/florida-events`;
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -144,7 +148,7 @@ export default async function FloridaEventsHub() {
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>Wayfind Events</div>
       <h1 style={S.h1}>Florida Events</h1>
-      <p style={S.sub}>Plan <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, city by city, or just <a style={S.link} href="/events/tampa/this-weekend">Tampa Bay</a> or <a style={S.link} href="/events/sarasota/this-weekend">Sarasota &amp; Bradenton</a>.</p>
+      <p style={S.sub}>Plan <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, city by city, or just <a style={S.link} href="/events/tampa/this-weekend">Tampa Bay</a> or <a style={S.link} href="/events/sarasota/this-weekend">Sarasota &amp; Bradenton</a>.{showJanuary && janYear ? <> Planning ahead? See <a style={S.link} href={JANUARY_PATH} data-january-link="">Florida events in January {janYear}</a>.</> : null}</p>
       {tourStops.length > 0 && (
         <section aria-label="Forrest Frank ticket dates">
           <h2 style={S.railTitle}>Forrest Frank ticket dates</h2>

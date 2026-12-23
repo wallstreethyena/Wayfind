@@ -43,13 +43,13 @@ for (const section of SB_SECTIONS.filter((s) => !s.events && !s.stay)) {
   for (const row of rows) {
     const photo = row.photos[0];
     ok(photo && photo.src && photo.alt && photo.credit && /^https:\/\//.test(photo.creditHref) && photo.license, `${row.id}: licensed photo with credit and licence`);
-    ok(/^\/api\/(?:viator|hotels)\/go\?/.test(row.cta.href) && /surface=spring_break_/.test(row.cta.href), `${row.id}: button goes through our own /go route with a spring break surface (${row.cta.href})`);
+    ok(/^\/(?:api\/viator\/go|hotels-nearby)\?/.test(row.cta.href) && /(?:surface|from)=spring_break_/.test(row.cta.href), `${row.id}: button goes through our own /go route with a spring break surface (${row.cta.href})`);
     ok(!/commission/i.test(JSON.stringify(row)), `${row.id}: no commission line on the card`);
     for (const opt of row.options) ok(/^\/api\/commerce\/go\?provider=vrbo&/.test(opt.href), `${row.id}: Vrbo goes through /api/commerce/go`);
   }
 }
 const beaches = springBreakPlaceRows("beaches", { today: TODAY });
-ok(beaches.every((row) => row.cta.href.startsWith("/api/hotels/go?") && !/viator/i.test(row.cta.href)), "a beach is never sold as bookable: beach cards offer hotels nearby");
+ok(beaches.every((row) => row.cta.href.startsWith("/hotels-nearby?") && !/viator/i.test(row.cta.href)), "a beach is never sold as bookable: beach cards offer hotels nearby");
 ok(beaches.some((row) => row.options.length), "a beach inside a verified Vrbo market also offers Vrbo homes");
 const tours = springBreakPlaceRows("boat-trips", { today: TODAY });
 ok(tours.every((row) => /&intent=search$/.test(row.cta.href) && /tours/i.test(row.cta.label)), "tour buttons are honest Viator searches labelled as tours, never a Book paint");
@@ -90,7 +90,7 @@ ok(picks.length >= 6 && picks.every((p) => p.cta && p.photos[0]), `top picks row
 
 // Stay bases: hotels for every base, Vrbo where a verified market covers it.
 const stays = cityStayPicks({ surface: "spring_break_stay", bases: SB_STAY_BASES, today: TODAY });
-ok(stays.length === SB_STAY_BASES.length && stays.every((s) => s.hotels.href.startsWith("/api/hotels/go?")), "every spring break base has a hotel link through /api/hotels/go");
+ok(stays.length === SB_STAY_BASES.length && stays.every((s) => s.hotels.href.startsWith("/hotels-nearby?")), "every spring break base opens our hotel cards");
 ok(cityStayPicks({ surface: "christmas_hub_stay", today: TODAY }).length >= 6, "the Christmas page keeps its own default bases");
 
 // 5. The hub mounts it all.
