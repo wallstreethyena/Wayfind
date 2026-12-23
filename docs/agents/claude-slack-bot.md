@@ -38,4 +38,10 @@ Each request goes through `lib/paidAi.js` on a daily ledger row
    `SLACK_CLAUDE_SIGNING_SECRET` (Basic Information → Signing Secret), `CLAUDE_SLACK_BOT=on`.
 3. In #ai-agent-handoffs: `/invite @Claude for Wayfind`.
 
+#ai-agent-handoffs is a private channel, so the app needs `groups:history` (private
+channel read) besides `channels:history`. Without it every history read fails with
+`missing_scope` and the daily post never goes out. Adding a scope later means
+reinstalling the app (OAuth & Permissions, "Reinstall to Wayfind"); the bot token stays
+the same.
+
 Turn it off any time with `CLAUDE_SLACK_BOT=off` (or remove the token).
