@@ -217,6 +217,15 @@ try {
   ok(/Things to book nearby/.test(html) && /is free to attend/.test(html), "rendered heading and free line");
   ok(!/data-event-tile/.test(html) && (html.match(/data-photo-strip/g) || []).length === picks.length, "every rendered card has a photo strip, no placeholder tile");
   ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
+  // LCP (2026-12-23): on an ended page the first card is on screen and its CSS background is the
+  // largest paint, so that page preloads the background at high priority and loads photo 1 eagerly.
+  // Lower placements keep the defaults so they never compete with the page's own hero photo.
+  const eagerCount = (h) => (h.match(/loading="eager"/g) || []).length;
+  const bgPreload = (h) => /<link rel="preload" as="image"[^>]*imageSrcSet="\/christmas\/card-bg-640\.webp\?v=3 1x, \/christmas\/card-bg-1100\.webp\?v=3 1\.5x"[^>]*fetchPriority="high"/i.test(h);
+  const endedHtml = renderToStaticMarkup(createElement(EventNearbyPicks, { picks, eventName: "Tampa Boat Parade", placement: "ended_top" }));
+  ok(bgPreload(endedHtml), "ended page: the first card background is preloaded at high priority with the card CSS's own two files");
+  ok(eagerCount(endedHtml) === 1 && /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i.test(endedHtml), "ended page: only the first card's first photo loads eagerly at high priority");
+  ok(!bgPreload(html) && eagerCount(html) === 0, "control: the normal (lower) placement preloads nothing and keeps every card photo lazy");
 } catch (err) {
   ok(false, "the section renders: " + (err && err.message));
 }

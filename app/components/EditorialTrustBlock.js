@@ -2,6 +2,7 @@
 // block rendered on /about, /how-wayfind-ranks, and /editorial-policy.
 // Server-only presentation component (zero client JS, zero <img>, zero <main>).
 const TRUST_LINKS = [
+  { href: "/how-it-works", label: "How Wayfind works" },
   { href: "/how-wayfind-ranks", label: "How Wayfind ranks" },
   { href: "/editorial-policy", label: "Editorial policy" },
   { href: "/press", label: "Press & local organizers" },
