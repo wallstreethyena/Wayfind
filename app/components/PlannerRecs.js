@@ -26,7 +26,7 @@ export function recPhotoSrc(p) {
   const raw = p && typeof p.photo === "string" ? p.photo.trim() : "";
   // A file we host paints through the image optimizer. A proxy URL is a client
   // JSON lookup, which is what left the Santa deck on the diagonal tile.
-  if (raw && isHostedShelfPhoto(raw)) return optimizeCardPhotoSrc(raw, { width: 640, quality: 60 });
+  if (raw && isHostedShelfPhoto(raw)) return optimizeCardPhotoSrc(raw, { width: 1200, quality: 75 });
   if (raw && !isProxyPhotoSrc(raw)) return raw;
   const id = p && typeof p.id === "string" ? p.id : "";
   if (raw && isProxyPhotoSrc(raw) && isGooglePlaceId(id)) return raw;

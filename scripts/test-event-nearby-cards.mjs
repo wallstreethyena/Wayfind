@@ -68,7 +68,8 @@ const railHtml = renderToStaticMarkup(createElement(EventNearbyCards, { places: 
 assert.match(railHtml, /class="wf-rail wf-event-nearby-rail"/, "nearby results render in the canonical horizontal rail");
 assert.equal((railHtml.match(/data-iconic-place-card/g) || []).length, 3, "every nearby result renders through IconicPlaceCard");
 assert.ok(railHtml.indexOf("Alpha Kitchen") < railHtml.indexOf("Bravo Museum") && railHtml.indexOf("Bravo Museum") < railHtml.indexOf("Charlie Bar"), "the card rail preserves map order");
-for (let rank = 1; rank <= 3; rank++) assert.match(railHtml, new RegExp(`aria-label="Rank ${rank}"`), `card ${rank} carries pin rank ${rank}`);
+for (let rank = 1; rank <= 3; rank++) assert.match(railHtml, new RegExp(`data-rank="${rank}"`), `card ${rank} carries pin rank ${rank}`);
+assert.doesNotMatch(railHtml, /wf-place-card-rank/, "nearby cards keep the rank number off the photo");
 for (const actionClass of ["wf-place-card-save", "wf-place-card-like", "wf-place-card-dislike", "wf-place-card-share"]) {
   assert.equal((railHtml.match(new RegExp(actionClass, "g")) || []).length, 3, `all three house cards carry shared ${actionClass} behavior`);
 }

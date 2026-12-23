@@ -156,9 +156,9 @@ ok(/const heroPhoto = openingShelfPhoto\(entry/.test(read("app/grand-openings/[s
 ok(/eagerMedia=\{index < 2\}/.test(drop), "only the first two cards on a shelf load their photo eager");
 {
   const hosted = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" }, placeId: "ChIJX8MaUgAjw4gRebBz-eMHMOE" });
-  ok(hosted === "/_next/image?url=" + encodeURIComponent("/place-photos/batch-example/cover.jpg") + "&w=384&q=60", "a hosted opening photo uses the 384px quality 60 rendition");
+  ok(hosted === "/_next/image?url=" + encodeURIComponent("/place-photos/batch-example/cover.jpg") + "&w=1200&q=75", "a hosted opening photo uses the 1200px quality 75 rendition");
   const proxy = lib.openingShelfPhoto({ photo: null, placeId: "ChIJiWn7iMgjw4gRvwbc5_iy5TQ" });
-  ok(proxy === "/api/photo?place=ChIJiWn7iMgjw4gRvwbc5_iy5TQ&g=2&w=640" && !proxy.includes("nospend=1"), "a matched place with no hosted file uses that place's photo ladder, not a no-spend miss");
+  ok(proxy === "/api/photo?place=ChIJiWn7iMgjw4gRvwbc5_iy5TQ&g=2&w=1200" && !proxy.includes("nospend=1"), "a matched place with no hosted file uses that place's photo ladder, not a no-spend miss");
   ok(lib.openingShelfPhoto({ photo: null, placeId: null }) === null, "a card with no hosted file and no place id stays on the chalkboard");
   const hero = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" } }, { width: 1080, quality: 60 });
   ok(hero.includes("w=1080") && hero.includes("q=60"), "the story hero asks for the wider rendition");
