@@ -3232,3 +3232,5 @@ node scripts/check-claude-slack-bot.mjs
 node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
+# Free Picked by Wayfind website badge (2026-12-23): public /picked-by-wayfind hub, place and guide URL selector, official wordmark SVG, copy paste HTML, sitemap and schema.
+node scripts/test-picked-by-wayfind.mjs
