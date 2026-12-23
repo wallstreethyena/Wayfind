@@ -69,6 +69,7 @@ for (const [vw, vh] of [[390, 844], [1440, 900]]) {
     ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= vw && r.y + r.h <= vh, `corner ${side} fits ${vw}x${vh}`);
     const s = spotRect("side", side, vw, vh, 200);
     ok(s.x >= 0 && s.x + s.w <= vw && s.w < snowmanSize(vw).w, `side ${side} fits ${vw}x${vh}`);
+    ok(s.w <= Math.ceil(snowmanSize(vw).w * 0.5), `side ${side} peek stays slim enough for a phone gutter at ${vw}`);
   }
 }
 const rect = spotRect("corner", "left", 390, 844);
@@ -91,6 +92,7 @@ ok(/prefers-reduced-motion:reduce\)\{\.wf-sm\{display:none\}/.test(comp), "CSS h
 ok(/matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/.test(comp), "component skips him for reduced motion");
 ok(/data-wf-snowman=/.test(comp) && /aria-hidden="true" data-wf-snowman/.test(comp), "visit box is aria-hidden and marked data-wf-snowman");
 ok(/"scroll", "wheel", "touchstart", "pointerdown", "keydown"/.test(comp), "he ducks away on scroll, tap or key");
+ok(/\.wf-sm\.is-side \.wf-sm-arm-l,\.wf-sm\.is-side \.wf-sm-arm-r\{display:none\}/.test(comp), "side peek tucks both arms away, so only the probed strip shows");
 ok(/\[data-xm-elf\]/.test(comp.replace(/BLOCK_SELECTOR[\s\S]*?\]\.join/, "")), "he waits while an elf is out");
 
 // 5. Loader and mounts.
