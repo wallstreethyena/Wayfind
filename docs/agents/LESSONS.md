@@ -1379,6 +1379,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: the shell's `afterFacts` slot is for a short next-step row; the row reuses the one memoized nearby read (no second catalog download, see #3707) and the page's own outing places. Locked by `scripts/test-event-tonight-nearby.mjs`.
 - Status: NEW
 
+### 2026-12-23 · claude.exe · Santa reasons and knows where you are
+- What happened: near Venice, the owner told Santa "I am not in parrish" and got a Parrish itinerary; the itinerary card stayed under every later message, tables lost the photo deck, and the booking form was a white box.
+- Real cause: word patterns read the message before the model did, and a city name inside a refusal counted as a request; the chat read the last saved town and never asked the phone; the plan card was drawn after the last message; the table finder had its own renderer; an iframe had no loading state.
+- Rule or check that prevents it: corrections and refusals go to the model first; one answer to "where are they" (`visitorSpot`); every chat card is a message in the thread; every list of places in the chat uses `RecDeck`. Locked by `scripts/test-santa-knows-where.mjs`.
+- Status: PROMOTED → scripts/test-santa-knows-where.mjs
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Event pages give first, ask last, and fuller nearby shelves (claude/event-page-value-first)
 - What happened: the owner found Group Vote, Get alerts and the weekly email in the middle of an event page, above the map and every pick, and only 3 nearby places on a downtown Punta Gorda event.
 - Real cause: each owner ask added its box to the shell's `actions` slot with no page wide order. The outing engine stopped as soon as 3 before/after picks existed, so its overflow pass never ran (51 of 151 sampled live events showed under 8 places; 7 after the fix). A second cause remains: 4,433 active Florida food, attraction and nightlife rows have no Google rating, and an unrated row can never show. The monthly free enterprise refresh orders by review count, so unrated rows always come last.
