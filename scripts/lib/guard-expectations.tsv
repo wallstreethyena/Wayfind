@@ -1387,7 +1387,7 @@ scripts/test-site-fixes-20261019.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50
 scripts/test-site-quick-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	60	0	0	50827535209cc7451a352bfe733ec007d457ca1f68cc47c169e1f73742fe2390
 scripts/test-site-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	1	1	0e3112c1683fd967704d6bbda5a029df3e5b952533e319b0c8cc6090da62bdec
 scripts/test-snowcat-tickets.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	d140470f7bf14995d892c522c0c63ca2653124614e32b78c8b4f61b2cf1d3409
-scripts/test-snowman-visit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	53	0	0	340b83b5776dc2640e3ab95018bdce3c1a3966020b2a82b60a747e84b918540e
+scripts/test-snowman-visit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	b81408eb52c22f9cd45115ba99f2e0adf6e2371a6ce2fc71b297c0d8e241d537
 scripts/test-sold-out-handoffs.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	941990149e0acee7e1c0ded881d247f5f8126aec9e50438fb273df1112a478c0
 scripts/test-sort-modes.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	0016368f6700aa5f04378532f0dddbbd17c00d4fbfee345eae5e4bbbbf26876f
 scripts/test-sparse-category.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	9	1	0	0f7c4d415efec36680b9357ee540ab5d0f6333736087ee9107aa1963779fc10f
