@@ -9,7 +9,7 @@
 // to Stay22 as its campaign.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
-import { selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
+import { homesHrefWithDates, selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
 
@@ -69,6 +69,8 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
   if (choice) {
     href = choice.href;
     nights = stayNightLabel(choice.dates);
+    // Vrbo follows the same picked night as the hotels beside it.
+    if (homes && homes.href) homes = { ...homes, href: homesHrefWithDates(homes.href, choice.dates) };
   }
   const ref = useRef(null);
   const hasHomes = Boolean(homes && homes.href);

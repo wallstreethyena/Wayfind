@@ -118,7 +118,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
   // Vrbo whole homes beside the hotels (owner 2026-12-16), only where a
   // verified market covers the venue (lib/stayNearby.vacationHomesLink).
   const homesSurface = stay ? homesSurfaceFor(stay.surface) : null;
-  const homesLink = stayLink ? vacationHomesLink({ lat: stayInput.lat, lng: stayInput.lng, city: nearbyQuery.city || location.city, approximate, surface: homesSurface, content: stay.content }) : null;
+  const homesLink = stayLink ? vacationHomesLink({ lat: stayInput.lat, lng: stayInput.lng, city: nearbyQuery.city || location.city, approximate, surface: homesSurface, content: stay.content, dates: stayLink.dates }) : null;
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
       <style dangerouslySetInnerHTML={styleHtml(CSS + (skipPlaceCardCss ? "" : `${WF_PLACE_CARD_CSS}`))} />
