@@ -319,11 +319,14 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   const loading = phase !== "done";
   const weekendTiles = (sell && Array.isArray(sell.weekend) ? sell.weekend : []).filter((t) => t && t.photo && !broken.has(t.id));
   const christmasRows = sell && Array.isArray(sell.christmas) ? sell.christmas : [];
+  // New Year's Eve tickets lead the page Dec 20 to Dec 31 (owner 2026-12-22): the
+  // server sends rows only in that window (lib/nyeNextPicks.js).
+  const nyeRows = sell && Array.isArray(sell.nye) ? sell.nye : [];
   const area = answer && answer.metroLabel && answer.metroLabel !== "Florida" ? answer.metroLabel : "Florida";
 
   return (
     <main className="it-page" data-insider-preview="1" data-ai={answer && answer.ai ? "on" : "off"} data-model={(answer && answer.model) || ""}>
-      {christmasRows.length ? <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} /> : null}
+      {christmasRows.length || nyeRows.length ? <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} /> : null}
       <IconSprite />
       {appLink ? (
         <nav className="it-bar" aria-label="Wayfind">
@@ -337,6 +340,18 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
           <h1 className="it-h1">Things to do in Florida this weekend</h1>
           <p className="it-sub">Find local tips for your Florida town.</p>
         </header>
+
+        {nyeRows.length ? (
+          <section className="it-nye" aria-labelledby="it-nye-h" data-sell-nye="">
+            <div className="it-sellhead">
+              <h2 id="it-nye-h">New Year&rsquo;s Eve tickets in Florida</h2>
+              <a className="it-more" href="/new-years-in-florida">See all New Year&rsquo;s Eve events{Icon.arrow}</a>
+            </div>
+            <ul className="it-xgrid">
+              {nyeRows.map((row, i) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-n-" headingLevel={3} priority={i === 0} /></li>)}
+            </ul>
+          </section>
+        ) : null}
 
         {weekendTiles.length ? (
           <section className="it-sell" aria-labelledby="it-sell-h" data-sell-weekend="">
