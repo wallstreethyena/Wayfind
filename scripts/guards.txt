@@ -3144,6 +3144,8 @@ node scripts/test-partner-conversion-wave2.mjs
 node scripts/test-seo-wave2-graph.mjs
 # Things to book nearby on every event page (owner 2026-12-11): three approved-partner picks by distance, free events say free, our /go routes only.
 node scripts/test-event-nearby-picks.mjs
+# "More near here tonight" on every live event page (owner, voice 2026-12-23).
+node scripts/test-event-tonight-nearby.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
