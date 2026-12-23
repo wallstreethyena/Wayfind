@@ -153,7 +153,7 @@ function FallRailSection({ rail, collection, lat, lng, onOpenPlace, onTrack, cit
           const venuePhoto = isEvent ? listingCardPhoto(card) : shelfCardPhoto({ ...card, photo: card.photo || card.image || "" });
           return <RailCard key={card.id} className="wf-exploding-primary" domRef={index === Math.min(sentinelIndex, items.length - 1) ? sentinelRef : undefined}
             photo={venuePhoto || null}
-            photoFallback={isEvent && card.image && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
+            photoFallback={isEvent && card.image && card.place_id ? ownedPlacePhotoSrc(card.place_id, 1200) : null}
             eagerMedia={index < 3}
             visitFacts={isEvent ? card : null}
             photoPosition={card.photoPosition || "50% 50%"}
