@@ -295,6 +295,11 @@ const nextConfig = {
         source: "/.well-known/apple-app-site-association",
         destination: "/api/aasa",
       },
+      // The Wayfind connector's public card (lib/connectorCard.js): where to
+      // find /api/mcp and what it offers. Two paths, one document: the plain
+      // name and the server card path MCP tooling looks for.
+      { source: "/.well-known/mcp.json", destination: "/api/mcp/server-card" },
+      { source: "/.well-known/mcp/server-card.json", destination: "/api/mcp/server-card" },
       // Affiliate product linkers reject a page whose path does not look
       // like a product. These are internal rewrites: 200 on the requested
       // URL, no redirect, onto the haunt page that carries Product JSON LD.
