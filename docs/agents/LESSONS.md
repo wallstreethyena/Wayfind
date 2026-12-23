@@ -1479,3 +1479,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
+- What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
+- Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
+- Rule or check that prevents it: First ingest and any history replay must omit both `cursor` and `modified-since`; `scripts/test-viator-booking-attribution.mjs` now locks cursor progression and amount persistence. Do not restore pruned place URLs without reversing that quality rule.
+- Status: NEW
+
