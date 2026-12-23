@@ -1343,3 +1343,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `mergeFindings` refreshes a row only when the scan finds it again. A missing finding stays open.
 - Rule or check that prevents it: after a complete scan, drop an open scan row whose page was read and whose finding is gone. A card is past only when its latest date is before today.
 - Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector for Claude (claude/claude-connector)
+- What happened: built the public connector at /api/mcp. The usual API guard in middleware.js would have blocked it: it wants same-origin browser calls and counts 120 a minute per IP, but every Claude user arrives from one small Anthropic address range.
+- Real cause: the guard assumes one IP is one person. That is false for any assistant that calls us from its own servers.
+- Rule or check that prevents it: a route meant for assistants stays out of the middleware matcher, reads only cached owned data, and keeps its own wider limit in the route. `scripts/test-claude-connector.mjs` locks that, plus read only tools, no Google content and no partner links.
+- Status: NEW

@@ -72,6 +72,7 @@ export function GET() {
 - [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
 - [Top Rated on Wayfind venue badge](${SITE_URL}${BADGE_HUB_PATH})
 - [Embed Florida data cards and organizer widgets](${SITE_URL}${EMBED_HUB_PATH})
+- [Use Wayfind inside Claude (read only MCP connector)](${SITE_URL}/connect)
 
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
