@@ -3212,3 +3212,5 @@ node scripts/test-place-nearby-tickets.mjs
 node scripts/test-snowman-visit.mjs
 # Hotel buttons open Wayfind hotel cards and each card opens that exact hotel (owner 2026-12-22): the proven link list, the client key list, the real redirect, and no guessed hotel or place.
 node scripts/test-hotel-exact-links.mjs
+# Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
+node scripts/test-card-photo-retina.mjs

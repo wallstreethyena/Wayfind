@@ -30,7 +30,7 @@ function pickCard(pick, { holiday, anchor, index }) {
     <div key={pick.id} id={anchor} className="wf-place-card-slot">
       <RailCard key={pick.id} title={pick.name}
         eyebrow={holiday ? "Christmas" : "Greenville area"}
-        photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 384, quality: 60 }) : undefined}
+        photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 1200, quality: 75 }) : undefined}
         photoFallback={cover ? cover.src : undefined}
         photoAttr={slides.length === 1 ? credit : undefined}
         photoAttrHref={slides.length === 1 ? cover.href : undefined}

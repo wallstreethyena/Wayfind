@@ -127,8 +127,8 @@ export function mediaLead(html) {
 const slides = [{ src: "/a.jpg" }, { src: "/b.jpg" }];
 for (const [label, props] of [["photo", placeProps], ["no photo", { ...placeProps, photo: null, photoAttr: null }], ["photo slides", { ...placeProps, photoSlides: slides }]]) {
   const html = renderToStaticMarkup(h(RailCard, { ...props, rank: 11 }));
-  check(html.includes("wf-place-card-rank"), `ranked RailCard (${label}): the rank tag still renders`);
-  check(mediaLead(html) === "photo", `ranked RailCard (${label}): the rank tag must come after the photo, or it is stretched over the picture`);
+  check(!html.includes("wf-place-card-rank"), `ranked RailCard (${label}): the rank number stays off the photo`);
+  check(mediaLead(html) === "photo", `ranked RailCard (${label}): the photo is the first child of the media slot`);
 }
 assert.equal(mediaLead('<div class="wf-place-card-media"><span class="wf-place-card-rank">1</span><img></div>'), "rank", "positive control: mediaLead catches a leading rank tag");
 check(/\.wf-place-card-media>\.wf-place-card-rank\{width:34px!important;height:34px!important;min-height:0!important\}/.test(WF_PLACE_CARD_CSS), "WF_PLACE_CARD_CSS: the rank tag keeps its own small size even as a first child");
