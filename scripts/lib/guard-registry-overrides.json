@@ -1567,5 +1567,13 @@
    "detail": "Vrbo homes were about 70% of partner taps on Dec 19 to 22, 2026; a tap that loses CJ tracking or lands on a dead page earns nothing."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-hotel-exact-links.mjs": {
+  "protects": "A hotel button opens Wayfind's own hotel cards and each card's button opens that exact hotel: the proven link list, the small client key list, the real redirect (partner id, night, campaigns, nothing in the request can change the hotel), no guessed place, and bookable hotels first.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression sends a visitor to the wrong hotel, to a partner page with no hotel chosen, or drops our commission on every hotel button on the site."
+  },
+  "owner": "Revenue QA"
  }
 }
