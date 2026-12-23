@@ -509,11 +509,11 @@ scripts/check-top-rated-badge.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	5cf35
 scripts/check-top40-rail.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	6da7946578d22d1499da707e2f933f1a466c5ec2fbe57018d0fe85546e12cb20
 scripts/check-tour-strip-redirect.mjs	0	RENDER	blocks-ci-and-deploy	1	-	20	0	0	ad1d90c40f2fcae1202af9302612c49ef28db9b5325bbd611054609bee0da14f
 scripts/check-tp-short-url-constraint-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	01722d9bc4f7f6925cddf7844fcd53ff19b3b91851f6bfd3252f931603cb1a51
-scripts/check-trend-integrity.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	1	2	2926024d5b04eaddcfa9c515746c46ab9f01b09ce19ec6d78990d14ab687a19e
+scripts/check-trend-integrity.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	1	3	f42f56d71ad65fb01796b4397dc5a5f746b7f310a1b668307dfbfc880cef2bae
 scripts/check-trend-pulse.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	0	0	21373c8c58a71810ceca1da2eb74a1027eb8d3d11c908d9619fb340a252def27
 scripts/check-trend-score.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	1	2	1e5e029f790e96d617649f5f1e96b7bcbbd3c0cebcb36e8f2dd8d1e3a7b727a8
 scripts/check-trend-section-honesty.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	d28a79c878a59f298255a50c77f3c6dc9ed47d1c840c587ec066f4a2e79ef4e6
-scripts/check-trend-signal.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	1	1	b68288b4264f677d633a9676bc7e8babd5cd7fd3f8f6aa2eabc6839196d8f7ba
+scripts/check-trend-signal.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	1	1	78340b7f588d849f3730a7984abc8855e9af886ca5dde17a7e19408ca46a8899
 scripts/check-trend-sources.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	1ee81cf651cb494c0339d70a547fbf834c4f545702f89e020560341102023c9d
 scripts/check-trip-cross-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	064a07b141677354b21bb13d6cedea39a7f8163dd0a351f80448ef55fbd0313e
 scripts/check-ttd-dedup.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	8	1	0	a83b28f7a3baebeeeb2570c78f72462690ae5955a9728c5a30c6a4bce2fe267f
