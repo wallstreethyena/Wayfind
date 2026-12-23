@@ -15,6 +15,8 @@
 //   - Plan My Day book buttons: lib/plannerBookActions.js;
 //   - Group Vote voters need no account: app/group-plans/GroupPlanClient.js.
 import { SITE_URL } from "../../lib/site";
+import { pageShareUrl } from "../../lib/pageShareUrl";
+import ShareButton from "../components/ShareButton";
 import { policyPageLd } from "../../lib/brandEntity.js";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../lib/floridaMap.js";
 import { HIW_CATEGORIES } from "../../lib/howItWorksMap.js";
@@ -139,6 +141,9 @@ export default function HowItWorksPage() {
           <a className={styles.ctaPrimary} href="/">Find things to do</a>
           <a className={styles.ctaGhost} href="/florida/this-weekend">See this weekend</a>
           <a className={styles.ctaGhost} href="/plan-my-day">Plan my day</a>
+        </div>
+        <div className={styles.share}>
+          <ShareButton url={pageShareUrl("/how-it-works")} title="How Wayfind works" text={DESCRIPTION} tone="dark" event="page_share" meta={{ surface: "how_it_works" }} />
         </div>
         <p className={styles.fine}>
           Some links earn Wayfind a commission when you book. It never changes our rankings.{" "}

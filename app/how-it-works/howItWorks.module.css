@@ -13,9 +13,10 @@
 /* The 3D layer: pinned to the viewport for the whole length of the chapters. */
 .sticky {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  /* Below the seasonal garland when it shows (scripts/check-sticky-under-garland.mjs). */
+  top: var(--wf-fixed-top, 0px);
+  height: calc(100vh - var(--wf-fixed-top, 0px));
+  height: calc(100svh - var(--wf-fixed-top, 0px));
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
@@ -166,8 +167,8 @@
 .steps {
   position: relative;
   z-index: 1;
-  margin-top: -100vh;
-  margin-top: -100svh;
+  margin-top: calc(-100vh + var(--wf-fixed-top, 0px));
+  margin-top: calc(-100svh + var(--wf-fixed-top, 0px));
 }
 
 .step {
@@ -411,6 +412,12 @@
   border: 1px solid rgba(203, 213, 225, 0.28);
   color: #fff;
   background: rgba(255, 255, 255, 0.04);
+}
+
+.share {
+  display: flex;
+  justify-content: center;
+  margin: 22px 0 0;
 }
 
 .fine {

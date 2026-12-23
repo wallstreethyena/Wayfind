@@ -100,6 +100,7 @@ const STANDARD = {
   "app/badge/page.js": "app/badge/page.js",
   "app/embed/page.js": "app/embed/page.js",
   "app/connect/page.js": "app/connect/page.js",
+  "app/how-it-works/page.js": "app/how-it-works/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
   "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/reports/florida-free-things-to-do-index-2027/page.js": "app/reports/florida-free-things-to-do-index-2027/page.js",
