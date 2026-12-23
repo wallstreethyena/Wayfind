@@ -26,7 +26,7 @@ export function recPhotoSrc(p) {
   const raw = p && typeof p.photo === "string" ? p.photo.trim() : "";
   // A file we host paints through the image optimizer. A proxy URL is a client
   // JSON lookup, which is what left the Santa deck on the diagonal tile.
-  if (raw && isHostedShelfPhoto(raw)) return optimizeCardPhotoSrc(raw, { width: 640, quality: 60 });
+  if (raw && isHostedShelfPhoto(raw)) return optimizeCardPhotoSrc(raw, { width: 1200, quality: 75 });
   if (raw && !isProxyPhotoSrc(raw)) return raw;
   const id = p && typeof p.id === "string" ? p.id : "";
   if (raw && isProxyPhotoSrc(raw) && isGooglePlaceId(id)) return raw;
@@ -103,7 +103,9 @@ const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 // cards to the tallest one, so no card is ever a different size from its neighbours.
 // With onPick (the Group Vote search) the card is a choice, not a link: its name is plain text, the hours line is
 // left out (search results carry no hours, and none are made up), and the one action is a clear button that picks it.
-function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
+function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, showStatus = false }) {
+  // A table pick names what its own tap does ("Check open times"), so the label can come from the pick.
+  const pickLabel = typeof label === "function" ? label(p) : label;
   const front = slot === "front" || slot === "solo";
   const picking = typeof onPick === "function";
   const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
@@ -120,7 +122,7 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
           <RecScore score={p.score} compact={!front} />
         </div>
         <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, color: C.muted, marginTop: 4, ...ONE_LINE }}>{meta}</div>
-        {picking ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
+        {picking && !showStatus ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
         <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 18, color: C.light, marginTop: 3, ...ONE_LINE }}>{reason}</div>
         <div data-wf-rec-actions={p.id} style={{ marginTop: "auto", paddingTop: 4, minHeight: 44, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
           {picking ? (
@@ -171,7 +173,7 @@ const SWIPE_PX = 36;
 // brings the next one to the front. All cards share one grid cell, so they are all exactly the same size.
 // The Group Vote search shows its results in this same deck (owner 2026-12-12: "it should look like this"): it
 // passes onPick, and each card's action becomes one button that picks that place.
-export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick this spot" }) {
+export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick this spot", showStatus = false }) {
   const n = picks.length;
   const [front, setFront] = useState(0);
   const downX = useRef(null);
@@ -209,7 +211,7 @@ export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick thi
               onClick={slot === "left" || slot === "right" ? () => setFront(i) : undefined}
               style={{ gridArea: "1 / 1", width: "72%", justifySelf: many ? "center" : "start", borderRadius: 14, willChange: "transform", cursor: slot === "left" || slot === "right" ? "pointer" : undefined,
                 transition: "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease", ...SLOT_STYLE[slot] }}>
-              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} />
+              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} showStatus={showStatus} />
             </div>
           );
         })}

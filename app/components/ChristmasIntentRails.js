@@ -177,12 +177,12 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     : null;
   const eventBodyHref = isEvent ? (card.detailHref || (!openEventVenue ? card.url || null : null)) : null;
   const eventBodyExternal = isEvent && !card.detailHref;
-  // The shelf photo column is 96px (108px from 900px). 384 is 4x that slot
-  // and is one of Next's allowed optimizer widths. 640 was the full original
-  // scale for a column that never shows it.
-  const optImage = optimizeCardPhotoSrc(card.image, { width: 384, quality: 60 });
+  // The photo column is 96px wide but 268px tall, and object-fit:cover crops
+  // a landscape photo to that height. A 3x phone needs about 800px of image
+  // height, so the request is 1200px wide at quality 75, not 384 at 60.
+  const optImage = optimizeCardPhotoSrc(card.image, { width: 1200, quality: 75 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
-  const venuePhotoFallback = isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null;
+  const venuePhotoFallback = isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 1200) : null;
   return <RailCard className="wf-exploding-primary" domRef={isSentinel ? sentinelRef : undefined}
     photo={optImage || null}
     placeholder={isEvent && !card.image ? card.placeholder || null : null}
@@ -292,7 +292,7 @@ const TOUR_SURFACE = "christmas_tile_tours";
 
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
 const TourRailCard = memo(function TourRailCard({ card, index, onTrack }) {
-  const optImage = optimizeCardPhotoSrc(card.image, { width: 384, quality: 60 });
+  const optImage = optimizeCardPhotoSrc(card.image, { width: 1200, quality: 75 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   return <RailCard key={card.id} className="wf-exploding-primary"
     photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" photoWidth={96} photoHeight={268} photoSizes="96px" eagerMedia={false} mediaPriority="low" optimizePartner

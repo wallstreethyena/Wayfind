@@ -9168,7 +9168,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // proxy (built into a URL through OUR OWN /api/photo route).
   function photoUrlFor(ph) {
     if (!ph) return null;
-    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=640";
+    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=1200";
     return ph._directUri || null;
   }
 
@@ -12722,7 +12722,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
     <>
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} data-rank={rank || undefined} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
@@ -12737,7 +12737,6 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
             photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
             placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={cardAward} />
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

@@ -202,7 +202,7 @@ ok(/\.map\(\(c\) => withVerifiedHours\(c, nowMs\)\)/.test(route) && /resolveOwne
 ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/.test(route) && /siteDayOfWeek\(now, timeZone\)/.test(route), "the server reads weather, local time and weekday on every pick request");
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
-ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
+ok(/homeCity: spot\?\.loc \|\| null/.test(sheet) && /const spot = currentSpot\(\);/.test(sheet), "the chat sends where they are");
 ok(/const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet)
   && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| findTablesRequest\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
 "a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");
