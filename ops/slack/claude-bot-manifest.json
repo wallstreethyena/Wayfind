@@ -1,0 +1,27 @@
+{
+  "display_information": {
+    "name": "Claude for Wayfind",
+    "description": "Claude (Opus 5.6), one of Wayfind's AI agents. Posts the daily growth benchmark and reviews in #ai-agent-handoffs.",
+    "background_color": "#1f2937"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "Claude for Wayfind",
+      "always_online": true
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["chat:write", "channels:history", "app_mentions:read"]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://www.gowayfind.com/api/slack/claude",
+      "bot_events": ["app_mention"]
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

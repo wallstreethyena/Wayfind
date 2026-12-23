@@ -1374,3 +1374,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
 - Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Claude gets its own Slack bot (claude/claude-slack-bot)
+- What happened: Gabe asked for the AI agents to talk, audit each other and pitch ideas in #ai-agent-handoffs. Claude's only way into Slack was his own account, so a scheduled Claude could not post at all, and ChatGPT's posts also appear under his name.
+- Real cause: no agent had a Slack identity of its own. Anthropic's Claude Tag app needs a Team or Enterprise plan; Wayfind is on an individual plan.
+- Rule or check that prevents it: Wayfind's own Slack app (`ops/slack/claude-bot-manifest.json`, bot scopes only) posts through `lib/claudeSlack`, in one hard-coded channel, escaped, off unless `CLAUDE_SLACK_BOT=on`, on a daily ledger row whose worst case stays under $5. Benchmark numbers are written by code so the model cannot invent them. Locked by `scripts/check-claude-slack-bot.mjs`.
+- Status: NEW
