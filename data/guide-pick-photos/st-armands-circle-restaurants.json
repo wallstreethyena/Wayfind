@@ -1,6 +1,27 @@
 {
   "slug": "st-armands-circle-restaurants",
-  "picks": {},
+  "picks": {
+    "Columbia Restaurant": {
+      "width": 1280,
+      "height": 853,
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-23",
+      "src": "/guides/picks/st-armands-circle-restaurants/columbia-restaurant-dining-patio.jpg",
+      "alt": "The covered patio dining room at Columbia Restaurant on St. Armands Circle in Sarasota, with set tables, woven chairs and red umbrellas outside",
+      "caption": "The patio dining room at Columbia Restaurant on St. Armands Circle in Sarasota.",
+      "credit": "Columbia Restaurant",
+      "sourceUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+      "author": "Columbia Restaurant",
+      "placeId": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+      "verification": "Downloaded the official St. Armands Circle location photo from columbiarestaurant.com, titled on the page as the Columbia Sarasota patio dining room. Native file is 1800x1277. Viewed the resized JPEG: set tables, woven chairs and the open patio looking onto the Circle. No identifiable faces. Owner authorized venue website photos for restaurant guide picks on 23 November 2026.",
+      "licenseUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+      "creditHref": "https://www.columbiarestaurant.com/st-armands-circle-sarasota"
+    }
+  },
   "hero": {
     "src": "/guides/picks/st-armands-circle-restaurants/st-armands-circle-storefronts.webp",
     "width": 1280,
@@ -22,12 +43,6 @@
     "reviewedAt": "2026-09-23"
   },
   "gaps": {
-    "Columbia Restaurant": {
-      "reason": "google-only",
-      "placeId": null,
-      "needsPermissionFrom": "Columbia Restaurant, St. Armands Circle",
-      "note": "Commons has many photos of the original Ybor City Columbia location, which is a different building and not this Sarasota outpost; no Commons photo found for the St. Armands location itself. Pass 2 (2026-09-23): Openverse searched \"Columbia Restaurant St Armands Circle\" — zero results; still only the unrelated Ybor City original appears in CC-licensed sources."
-    },
     "Café on St. Armands": {
       "reason": "google-only",
       "placeId": "ChIJ8_xGlpFqw4gRpBDnt0x_mdg",

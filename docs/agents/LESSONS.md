@@ -1473,3 +1473,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: landing inventory, place-index, and popularity reads used `cache: "no-store"`, which opts an ISR route into dynamic rendering. Superblue still runs through 2027-03-31; the scanner read a nearby 2026-12-17 date.
 - Rule or check that prevents it: ISR landing callers pass `next.revalidate`; sitemap reads stay `no-store`. Locked by `scripts/test-landing-inventory-ssg.mjs`, `scripts/test-landing-place-index-cache.mjs`, and `scripts/check-trend-signal.mjs`. Confirm a past-listed date against the event's own end date before shipping a drop.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Daily picture intent sweep
+- What happened: Columbia Restaurant on the St Armands guide received its own patio photo, and `scripts/check-guide-neutral-fallback.mjs` failed because that pick was the control for a dining card with no exact photo.
+- Real cause: the control named a specific gap pick. Filling that gap made the control false even though the neutral fallback rule was unchanged.
+- Rule or check that prevents it: when a gap pick gains its own photo, move the control to another dining pick that still has none, and keep the same assertions. After pull request 3742 merged, Deck the Chairs can lead with the official event photos already hosted in the additions gallery, while the reviewed Seawalk Pavilion venue photo stays later in the rail so `scripts/test-christmas-tickets.mjs` still finds it.
+- Status: NEW
