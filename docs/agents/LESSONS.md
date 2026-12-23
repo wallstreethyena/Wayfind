@@ -1434,3 +1434,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave3
+- What happened: a Commons file page named Gatorfan252525 as the Hard Rock Stadium photographer, while an earlier note had a different credit.
+- Real cause: the credit was copied from a prior summary instead of the file page metadata.
+- Rule or check that prevents it: read Artist and LicenseShortName from the Commons file page before writing a licensed cover credit. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
