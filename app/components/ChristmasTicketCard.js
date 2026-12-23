@@ -177,7 +177,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
                 {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{shortPhotoCredit(photo.credit, { linked: true })}</PhotoCreditLink> : shortPhotoCredit(photo.credit)}
-                {publicPhotoLicense(photo.license) ? <> · {photo.licenseUrl
+                {publicPhotoLicense(photo.license) && !shortPhotoCredit(photo.credit).includes(publicPhotoLicense(photo.license)) ? <> · {photo.licenseUrl
                   ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{publicPhotoLicense(photo.license)}</PhotoCreditLink>
                   : publicPhotoLicense(photo.license)}</> : null}
                 {photo.modificationNotice ? " · Adapted" : null}

@@ -31,6 +31,8 @@ for (const f of ["CardPhoto.js", "ChristmasTicketCard.js", "EditorialIndexCard.j
   const raw = src.match(/\{\s*(?:photo|credit|c|cover|reviewedPhoto)\.license\s*\}|[\[,]\s*(?:cover|reviewedPhoto)\.license\b/g) || [];
   assert.equal(raw.length, 0, `${f} prints a raw licence field: ${raw.join(", ")}`); pass++;
 }
+// A licence the short credit already names is not printed twice ("Benoît Prieur · CC0 · CC0").
+assert.ok(/!shortPhotoCredit\(photo\.credit\)\.includes\(publicPhotoLicense\(photo\.license\)\)/.test(readFileSync(path.join(ROOT, "app/components/ChristmasTicketCard.js"), "utf8")), "ChristmasTicketCard skips a licence the credit already shows"); pass++;
 // Positive control: the raw-print probe catches the old code.
 assert.ok(/\{\s*(?:photo|credit|c|cover|reviewedPhoto)\.license\s*\}/.test("x {photo.license} y")); pass++;
 assert.ok(/[\[,]\s*(?:cover|reviewedPhoto)\.license\b/.test("[cover.credit, cover.license]")); pass++;
