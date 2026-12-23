@@ -1326,6 +1326,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
 
+### 2026-12-22 · claude (Wayfind lane) · numbers on photos, three line photo credits
+- What happened: the owner had to report the rank number on card photos twice in one day, and event pages carried a three line photo credit paragraph under the picture.
+- Real cause: the first report was read as a sizing bug, so the badge was shrunk and a check was added that REQUIRED it. The event credit repeated the event name, "via Wikimedia Commons" and the licence twice.
+- Rule or check that prevents it: no number on any picture (check-house-card.mjs renders the cards); one short credit through lib/shortPhotoCredit.js at the bottom of the picture (check-photo-credit-under-headline.mjs, test-event-hero-credited-photo.mjs in Chromium). When the owner asks "what is this on my pictures", ask whether it should exist before resizing it.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · Taps with no page, and New Year's after Christmas (claude/owned-tap-page)
 - What happened: 143 of 173 counted partner taps (Dec 11 to 21) had no page recorded, 85 of them Vrbo and hotel buttons on event pages. Separately, with Christmas ending Dec 25, the homepage and Christmas pages still led with Christmas only.
 - Real cause: CommerceClickBeacon stamped click_id and page only on links it owns; buttons with their own tap handler (data-commerce-owner, StayNearbyBox, StayNearbyStrip) were skipped entirely, so their page was never added.

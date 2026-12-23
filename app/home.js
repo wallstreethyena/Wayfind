@@ -12729,7 +12729,8 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
           CARD, anchored to its top-right corner by the shared
           .wf-place-card-score rule in css.js — it never rides the photo
           (#965/#958 superseded) and never crowds the title row (v6.34
-          superseded). Rank stays on the photo. The ✦ PICK seal (v8.17)
+          superseded). No number sits on the photo
+          (owner, 2026-12-22). The ✦ PICK seal (v8.17)
           stays gone; check-pick-medallion.mjs still bans it. */}
       {dispScore != null && <div className="wf-place-card-score"><WayfindScoreBadge score={dispScore} /></div>}
       <div className="wf-place-card-layout" style={{ position: "relative", zIndex: 1, pointerEvents: "none" }}>

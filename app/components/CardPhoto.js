@@ -7,6 +7,7 @@ import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { cardPhotoRequest, fetchCardPhoto, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
 import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
 import { upgradePartnerImageUrl, optimizePartnerThumbSrc } from "../../lib/partnerImageUrl.js";
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { MAX_ATTEMPTS, RETRY_DELAY_MS, peekPlacePhoto, photoAnswerStatus } from "../../lib/photoAnswers.js";
 import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
@@ -28,12 +29,7 @@ const withRecovery = (fn, onErr) => typeof window !== "undefined" && window.__ca
 function nonGoogleCreditLabel(photo) {
   const c = photo?.credit, name = typeof c?.name === "string" ? c.name.trim() : "";
   if (!name || photo?.source === "google") return "";
-  const r = typeof c.license === "string" ? c.license.trim() : "";
-  const m = /^cc(?:-?(by(?:-(?:sa|nd|nc(?:-sa|-nd)?))?|0))[- ]?(\d(?:\.\d)?)?$/i.exec(r);
-  const lic = m ? `CC${m[1].toUpperCase() === "0" ? "0" : " " + m[1].toUpperCase()}${m[2] ? " " + m[2] : ""}`
-    : /^(?:pd|public[- ]domain)$/i.test(r) ? "Public domain" : /^cc\b/i.test(r) ? r : "";
-  const n = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return lic && !n(name).includes(n(lic)) ? `${name} (${lic})` : name;
+  return shortPhotoCredit(name, { license: c.license, linked: !!safe(c.uri) });
 }
 
 function PhotoViewer({ photo, alt, close }) {

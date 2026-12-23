@@ -11,23 +11,21 @@ import { PLACE_DETAIL_PHOTO_STANDARD } from "../lib/placeDetailPhotoStandard.js"
 
 const source = readFileSync(process.argv[2] || new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Detail.jsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
-let hero, credit;
+let hero;
 function locate(node) {
   if (ts.isJsxElement(node)) {
     const attrs = node.openingElement.attributes.properties;
     if (attrs.some(p => p.name?.text === "data-detail-hero")) hero = node;
-    if (attrs.some(p => p.name?.text === "data-detail-photo-credit")) credit = node;
   }
   ts.forEachChild(node, locate);
 }
 locate(ast);
-assert.ok(hero && credit, "locates actual Detail hero and credit markup");
+assert.ok(hero && /<PhotoCredit onPhoto credit=\{heroCredit\}/.test(hero.getText(ast)), "locates actual Detail hero with its credit on the photo");
 const start = source.indexOf("  const liveId = detail && !detail._event");
 const end = source.indexOf("\n\n  return (", start);
 assert.ok(start > 0 && end > start, "locates shipped Detail acquisition lifecycle");
 const heroText = hero.getText(ast);
-const creditText = heroText.includes("data-detail-photo-credit") ? "" : credit.getText(ast);
-const renderSource = `function render() { ${source.slice(start, end)}; return <>${heroText}${creditText}</>; }`;
+const renderSource = `function render() { ${source.slice(start, end)}; return <>${heroText}</>; }`;
 const compiled = ts.transpileModule(renderSource, { compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2020 } }).outputText;
 const walk = node => !node || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(walk) : [node, ...node.children.flatMap(walk)];
 const A = "ChIJAAAAAAAAAAAAAAAAAAAA", B = "ChIJBBBBBBBBBBBBBBBBBBBB";
@@ -102,7 +100,7 @@ try {
     assert.equal(media(h).props.style.width, "100%", "late success uses full sheet width");
     assert.equal(media(h).props.style.height, 96, "late photo stays in the compact strip");
     assert.equal(media(h).props.style.height, PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height);
-    assert.ok(h.nodes().some(n => n.props.style === PLACE_DETAIL_PHOTO_STANDARD.creditSpace), "recovered attribution occupies the reserved lines");
+    assert.equal(attribution.props.onPhoto, true, "recovered attribution sits on the photo");
     assert.equal(image.props.style.paddingInline, 64, "compact photo stays clear of Back on both sides");
     assert.deepEqual(media(h).props.style, pendingFrame, "pending and late-success frame geometry is identical");
     assert.ok(!h.nodes().some(n => "data-detail-photo-preview" in n.props), "late photo never falls back to a square preview");

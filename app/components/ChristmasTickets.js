@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { useEffect } from "react";
 import { SOCIAL_AD_ATTR, SOCIAL_AD_FEATURE_ATTR, isSocialAdLanding, socialAdFeature } from "../../lib/socialAdLanding.js";
 import { christmasPickMeasurement } from "../../lib/christmasPickMeasurement.js";
@@ -121,7 +122,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}
-        {photo && photo.credit ? <p className="xm-pick-credit">{photo.credit}</p> : null}
+        {photo && photo.credit ? <p className="xm-pick-credit">{shortPhotoCredit(photo.credit)}</p> : null}
       </div>
       <div className="xm-pick-body">
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}

@@ -452,6 +452,7 @@ function extractCardView(place) {
       placePhoto: compileCjs("lib/placePhoto.js"),
       photoAnswers: compileCjs("lib/photoAnswers.js"),
       cardPhotoRequest: compileCjs("lib/cardPhotoRequest.js"),
+      shortPhotoCredit: compileCjs("lib/shortPhotoCredit.js"),
       PhotoCreditLink: compileCjs("app/components/PhotoCreditLink.js"),
       PhotoFallbackTile: compileCjs("app/components/PhotoFallbackTile.js"),
       CardPhoto: compileCjs("app/components/CardPhoto.js"),

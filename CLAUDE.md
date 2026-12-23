@@ -449,6 +449,11 @@ one production chunk was swept.
   dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
   never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
   out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **Nothing but a short credit on a photo (owner rule 2026-12-22, global)**: no rank or list number
+  is drawn on a picture; a card listed beside a numbered map keeps its pin number in the heading
+  (`mapNumbered`). A photo credit is one short line at the bottom of the picture, author and licence
+  only, through `lib/shortPhotoCredit.js` ("DanTD · CC BY-SA 4.0"), never a paragraph under it.
+  Locked by `scripts/check-house-card.mjs` and `scripts/check-photo-credit-under-headline.mjs`.
 - **No commission line on cards (owner rule 2026-12-05, global)**: place and event cards print
   no "Wayfind may earn a commission" sentence under the buy button ("Remove it fully"). Never add
   a per-card commission line back; the footer disclosure in `app/layout.js` and `/privacy` stay.
