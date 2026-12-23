@@ -102,6 +102,20 @@ const VIATOR_PLACE_PRODUCT_CODES = {
   "246569P4": "Key Largo Two Reef Snorkel Tour (Silent World Dive Center)",
   "203479P2": "Marathon Sandbar Cruise and Sightseeing Adventure (Marathon Mermaid Charters)",
   "64829P1": "Manatee Sightseeing and Wildlife Boat Tour (Manatee Sightsee & Wildlife Adventures)",
+  "2642P5": "Key West: All-Inclusive Watersports Adventure with Lunch & Beer (Sunset Watersports Key West)",
+  "5046AQUA": "Key West Aquarium Admission (Key West Aquarium)",
+  "227144P1": "Airboat Tour of the Everglades National Park (Gator Park)",
+  "73780P1": "Skip the Line: Coral Castle Admission Ticket (Coral Castle)",
+  "10692P2": "Pérez Art Museum Miami (PAMM) Admission Ticket",
+  "15115P9": "The Escape Game Orlando: Epic 60-Minute Adventures on I-Drive",
+  "5637256P1": "Orlando Science Center General Admission Ticket",
+  "331236P2": "Wizard of OZ Museum tour (The Wizard of Oz Museum & Van Gogh)",
+  "188673P1": "Orlando StarFlyer Swing Ride Admission",
+  "5046OLDJAIL": "Old Jail Museum Tour in St. Augustine",
+  "56105P3": "Medieval Torture Museum with Ghost Hunting and Tiny Art Gallery",
+  "5046STA_WAX": "Potter's Wax Museum Admission in St. Augustine",
+  "354544P1": "Tampa Bay History Center Admission Ticket",
+  "74256P3": "Pirate Adventure Cruise - John's Pass (Royal Conquest Pirate Ship)",
 };
 
 
