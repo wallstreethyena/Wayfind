@@ -1398,3 +1398,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.
 - Rule or check that prevents it: `scripts/test-this-week-rail-photos.mjs` now locks the 22 Dec covers, including distinct Candlelight photos and the nighttime Selby cover.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
+- What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.
+- Real cause: the search API was busy. Category membership and exact file titles still answered, and the empty Lake Eola Park row is a duplicate of two rows that already have hosted photos.
+- Rule or check that prevents it: when Commons search is busy, read the venue category and known file titles before writing a skip. Do not fill a duplicate empty row when another row for the same place already has photos. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
