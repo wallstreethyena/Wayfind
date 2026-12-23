@@ -1369,6 +1369,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a route meant for assistants stays out of the middleware matcher, reads only cached owned data, and keeps its own wider limit in the route. `scripts/test-claude-connector.mjs` locks that, plus read only tools, no Google content and no partner links.
 - Status: NEW
 
+### 2026-12-23 · claude (Claude Duet thread) · Christmas Day listings that no theatre plays
+- What happened: /events/sarasota/this-weekend (Fri Dec 25 to Sun Dec 27) listed Asolo Rep's It's a Wonderful Life and A Motown Christmas (twice) on Christmas Day, and headlined Selby's Lights in Bloom on Dec 25. None of them runs that day by its organizer's own page; Motown's every listed show is sold out. The same rule placed Miami City Ballet's Nutcracker and Orlando Family Stage's Charlie Brown on Dec 25.
+- Real cause: a run envelope ("Run Dec 2 to Jan 3") or a tourism weekly pattern ("7:30 PM Tue to Sat") was the only day source, so every day of the run counted, holidays included; and a run's stated exceptions ("December 5 through January 2, except December 24, 25 and 31") were never read, because only "closed ..." clauses were. The reviewed calendars in lib/eventStayCalendars.js knew the dark days but only the hotel box read them.
+- Rule or check that prevents it: a performance run gets its organizer's day list (lib/eventOccurrencesVerified202612.js), never a pattern; `scheduleClosures` reads a run's own "except" dates and holiday names; a sold out show never headlines the weekend picks and the list says "Sold out". Locked by `scripts/test-holiday-performance-days.mjs`.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Connector grows booking links, stays, guides and a switched off planner
 - What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
@@ -1389,9 +1395,3 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
 - Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
 - Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
-
-### 2026-12-23 · claude (Claude Duet thread) · Christmas Day listings that no theatre plays
-- What happened: /events/sarasota/this-weekend (Fri Dec 25 to Sun Dec 27) listed Asolo Rep's It's a Wonderful Life and A Motown Christmas (twice) on Christmas Day, and headlined Selby's Lights in Bloom on Dec 25. None of them runs that day by its organizer's own page; Motown's every listed show is sold out. The same rule placed Miami City Ballet's Nutcracker and Orlando Family Stage's Charlie Brown on Dec 25.
-- Real cause: a run envelope ("Run Dec 2 to Jan 3") or a tourism weekly pattern ("7:30 PM Tue to Sat") was the only day source, so every day of the run counted, holidays included; and a run's stated exceptions ("December 5 through January 2, except December 24, 25 and 31") were never read, because only "closed ..." clauses were. The reviewed calendars in lib/eventStayCalendars.js knew the dark days but only the hotel box read them.
-- Rule or check that prevents it: a performance run gets its organizer's day list (lib/eventOccurrencesVerified202612.js), never a pattern; `scheduleClosures` reads a run's own "except" dates and holiday names; a sold out show never headlines the weekend picks and the list says "Sold out". Locked by `scripts/test-holiday-performance-days.mjs`.
-- Status: NEW
