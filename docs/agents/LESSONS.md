@@ -1357,6 +1357,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: check a new GraphQL field against the provider's reference for the exact type the query returns, and have the test assert the sent query, not only the mocked answer (`test-self-healing-truth-engine` now does both).
 - Status: FIXED
 
+### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector for Claude (claude/claude-connector)
+- What happened: built the public connector at /api/mcp. The usual API guard in middleware.js would have blocked it: it wants same-origin browser calls and counts 120 a minute per IP, but every Claude user arrives from one small Anthropic address range.
+- Real cause: the guard assumes one IP is one person. That is false for any assistant that calls us from its own servers.
+- Rule or check that prevents it: a route meant for assistants stays out of the middleware matcher, reads only cached owned data, and keeps its own wider limit in the route. `scripts/test-claude-connector.mjs` locks that, plus read only tools, no Google content and no partner links.
+- Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Connector grows booking links, stays, guides and a switched off planner
+- What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
+- Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
+- Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
+- Status: NEW
+
 ### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
 - What happened: Four homepage This week cards were blank, 404, cleared as a duplicate museum photo, or led with a daytime garden shot.
 - Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.
