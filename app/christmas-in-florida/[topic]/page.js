@@ -1,6 +1,8 @@
 import { SITE_URL } from "../../../lib/site";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import ShareButton from "../../components/ShareButton";
+import NewYearsNextStrip from "../../components/NewYearsNextStrip";
+import { loadNyeTicketPicks } from "../../../lib/nyeNextPicks.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
 import { ChristmasBrowseCard } from "../../components/ChristmasBrowse";
@@ -147,9 +149,12 @@ export default async function ChristmasTopicPage({ params }) {
   // offers its own towns as trip bases, every other topic the statewide list.
   const regionName = isRegion ? (topic.h1.match(/^Christmas Events in (.+) \d{4}$/) || [])[1] || null : null;
   const stayPicks = cityStayPicks({ surface: STAY_SURFACE, bases: christmasTopicStayBases(topic.slug), today });
+  const nyePicks = await loadNyeTicketPicks({ today, max: 3 });
   const listings = <div id="christmas-topic-listings" className="xt" data-christmas-topic={topic.slug}>
     <style dangerouslySetInnerHTML={styleHtml(CSS)} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+    {/* New Year's Eve is next (owner 2026-12-22): Dec 20 to Dec 31 only. */}
+    <NewYearsNextStrip picks={nyePicks} surface="christmas_topic_nye_next" />
     {cards.length ? <>
       {map ? <p className="xt-count" data-topic-stats>{topic.slug === "boat-parades"
           ? <>{map.total} {label(map.total, "boat parade")} in {map.cities} Florida {map.cities === 1 ? "town" : "towns"}.</>
