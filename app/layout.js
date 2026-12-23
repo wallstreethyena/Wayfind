@@ -7,6 +7,7 @@ import DocumentPosition from "./components/DocumentPosition";
 import "./links.css";
 import "./placeCardPhoto.css";
 import "./siteFooter.css";
+import "./belowFold.css";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
 import SeasonalSearchNav from "./components/SeasonalSearchNav";
