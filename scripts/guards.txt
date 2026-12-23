@@ -3218,3 +3218,5 @@ node scripts/test-hotel-exact-links.mjs
 node scripts/test-claude-connector.mjs
 # Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
 node scripts/test-card-photo-retina.mjs
+# December 23, 2026 Florida Trends pulse: verified event overlay, Jannus January dates, ended December rails.
+node scripts/test-florida-pulse-20261223.mjs

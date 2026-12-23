@@ -1368,3 +1368,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW
