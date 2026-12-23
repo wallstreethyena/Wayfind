@@ -1381,6 +1381,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: the shell's `afterFacts` slot is for a short next-step row; the row reuses the one memoized nearby read (no second catalog download, see #3707) and the page's own outing places. Locked by `scripts/test-event-tonight-nearby.mjs`.
 - Status: NEW
 
+### 2026-12-23 · claude.exe · Santa reasons and knows where you are
+- What happened: near Venice, the owner told Santa "I am not in parrish" and got a Parrish itinerary; the itinerary card stayed under every later message, tables lost the photo deck, and the booking form was a white box.
+- Real cause: word patterns read the message before the model did, and a city name inside a refusal counted as a request; the chat read the last saved town and never asked the phone; the plan card was drawn after the last message; the table finder had its own renderer; an iframe had no loading state.
+- Rule or check that prevents it: corrections and refusals go to the model first; one answer to "where are they" (`visitorSpot`); every chat card is a message in the thread; every list of places in the chat uses `RecDeck`. Locked by `scripts/test-santa-knows-where.mjs`.
+- Status: PROMOTED → scripts/test-santa-knows-where.mjs
+
 ### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
 - What happened: Four homepage This week cards were blank, 404, cleared as a duplicate museum photo, or led with a daytime garden shot.
 - Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.

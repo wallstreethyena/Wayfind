@@ -1303,7 +1303,7 @@ scripts/test-reserve-logic.mjs	0	CALL	blocks-ci-and-deploy	1	-	183	0	0	8ac39821a
 scripts/test-reserve-phone.mjs	0	RENDER	blocks-ci-and-deploy	1	-	104	0	0	36783503806d8e98153e2690d2be6e2eea4a237efdf9db752be95a5f4a3f6e4b
 scripts/test-reserve-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	f19a6fd8025b5fa57245b01cc0f759277085ee60e8472f78dd6969f894fa936a
 scripts/test-reserve-sms.mjs	0	CALL	blocks-ci-and-deploy	1	-	103	0	0	240c4e254277a267cb655c7c2ffe52db0160bb437d7a757295160b806613ce50
-scripts/test-reserve-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	268	0	0	7a8ad9ebc2d1ffcd3378a2d26359654db03f0ca064bf37476d14c7ab1296c3f7
+scripts/test-reserve-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	269	0	0	74f44060a3d565ea02a50ff349484aa2569e4c5b04f7f45ec305714aaa7607b7
 scripts/test-reserve-v2.mjs	0	CALL	blocks-ci-and-deploy	1	-	196	0	0	e98ce51a41387ccb3530f54c5b9d7266f1dc1fc0450b3448da7ef85b0025a553
 scripts/test-resolver-word-boundary.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	5a42f16bb1b72847758f21eef58dba011dcfa77ecdaa04f3eabe3088c3107fb1
 scripts/test-restaurant-editorial-dec10.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	8c8810f0008d8ef6d10653b206d88c2ee27e79e07e82503b686f121a2eace6da
@@ -1320,6 +1320,7 @@ scripts/test-santa-chat.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3d82acd2e5f
 scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3edf5e5f47ae6f879d7f54316bedfe8ea0c06ad5ea69a4267d3d89042cdc4
 scripts/test-santa-dock.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	5b5f8d769d77bb9259b6463f1db2a0a0867534e0f62afb809a2ec50a4cc8c359
 scripts/test-santa-fallback-fix.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e7096d1cb4b7f4fd74dfc37ee42c7190d2dd89a11ba52972633d8485babbd7b4
+scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	b04ea5d12f99c3cb7df19adb309f8f54dd023f815a287b95e251d5d72fe10dfc
 scripts/test-santa-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	a39c3be132f3536b9cd464d2d3d910aa3ba504ac7aab11fc7da53fa3135553d1
 scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d94879ad00f35511c901bed59aae7f03a76831f07d8949cbdb824700237fedf3
 scripts/test-santa-multi-part.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3de450c013a07e1d802957a618e8018d77cfa164781cb5f8d4b5605ca992d81b

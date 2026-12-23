@@ -488,27 +488,32 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   const goUrl = `/api/reserve/go?placeId=partner-1&date=${DAY}&time=19%3A00&party=4`;
   routes["POST /api/reserve/concierge"] = turn({ type: "handoff", url: goUrl, label: "Open Mario's on OpenTable", sentTime: "19:00" }, "Mario's books through OpenTable.");
   m = await mountC({ initialMessage: "x" });
-  const go = m.host.querySelector("[data-reserve-go]");
-  ok(!!go && go.tagName === "A" && go.getAttribute("href") === goUrl && go.getAttribute("target") === "_blank" && /noopener/.test(go.getAttribute("rel")) && go.textContent === "Open Mario's on OpenTable", "handoff card: link to card.url, target _blank, rel noopener, labelled card.label");
-  ok(/finish in the form above\. It is OpenTable's own form[^.]*\. Wayfind hasn't booked this yet\./.test(m.host.textContent) && !/Booked/.test(m.host.textContent) && !/booked at|You're booked/i.test(m.host.textContent), "handoff card never says Booked and carries the finish-on-OpenTable note");
+  // 2026-12-23 (owner: "a massive white box ... we cannot have people leave our app"): the card holds one button, and
+  // the form opens in a full screen panel over the chat. No bare frame in the thread and no link out of Wayfind.
+  const openForm = m.host.querySelector("[data-reserve-open-form]");
+  ok(!!openForm && !m.host.querySelector("iframe") && !m.host.querySelector("[data-reserve-go]"), "handoff card: one button, no empty frame in the thread and no link that leaves Wayfind");
+  ok(/Wayfind hasn't booked this yet\./.test(m.host.textContent) && !/Booked/.test(m.host.textContent) && !/booked at|You're booked/i.test(m.host.textContent), "handoff card never says Booked");
   ok(!/opentable\.com/i.test(m.host.innerHTML), "the client never builds an OpenTable address");
   // 2026-12-09 (owner: "Wayfind needs to find a way to book it", no API, no partner sign up): the restaurant's real
   // booking form opens inside the chat, through our own link, so the guest books without leaving Wayfind.
-  { const frame = m.host.querySelector("iframe[data-reserve-embed]");
+  { const sum = m.host.querySelector("[data-reserve-handoff-summary]"); ok(!!sum && /7:00 PM/.test(sum.textContent) && /4 people/.test(sum.textContent) && !m.host.querySelector("[data-reserve-handoff-rounded]"), "handoff card shows the day, time and party before the tap; no rounding note when the time is already a half hour"); }
+  await click(openForm);
+  const panel = document.querySelector("[data-reserve-panel]");
+  ok(!!panel && panel.getAttribute("role") === "dialog" && !!panel.querySelector("[data-reserve-panel-wait]") && !panel.querySelector("[data-reserve-go]"), "the panel says it is loading until the form arrives, with no link out");
+  { const frame = panel.querySelector("iframe[data-reserve-embed]");
     const box = frame ? String(frame.getAttribute("sandbox") || "").split(/\s+/) : [];
     ok(!!frame && frame.getAttribute("src") === goUrl && /Mario's|this restaurant/.test(frame.getAttribute("title") || ""), "handoff card: the booking form is embedded in the chat through the same Wayfind link");
     ok(["allow-scripts", "allow-forms", "allow-same-origin"].every((t) => box.includes(t)), "the embedded form may run and submit its own form");
     ok(box.length > 0 && !box.some((t) => /^allow-top-navigation/.test(t)) && ["allow-top-navigation"].every((t) => "allow-top-navigation allow-scripts".split(" ").includes(t)),
       "the embedded form is sandboxed and can never move the Wayfind page (control: the probe knows the token)");
     ok(frame.getAttribute("referrerpolicy") === "no-referrer", "the embedded form is not told which Wayfind page opened it");
-    ok(frame.compareDocumentPosition(go) & 4, "the form comes first; the open in a new tab link is the fallback under it"); }
-  { const sum = m.host.querySelector("[data-reserve-handoff-summary]"); ok(!!sum && /7:00 PM/.test(sum.textContent) && /4 people/.test(sum.textContent) && !m.host.querySelector("[data-reserve-handoff-rounded]"), "handoff card shows the day, time and party before the tap; no rounding note when the time is already a half hour"); }
-  ok(!m.host.querySelector("[data-reserve-handoff-opened]") && !/Opened on OpenTable/.test(m.host.textContent), "no 'opened' feedback before the tap");
-  go.addEventListener("click", (e) => e.preventDefault());
-  await click(go);
+    await act(async () => { frame.dispatchEvent(new window.Event("load")); });
+    ok(!panel.querySelector("[data-reserve-panel-wait]") && panel.getAttribute("data-reserve-panel") === "ready", "the loading screen leaves when the form arrives"); }
+  await click(panel.querySelector("[data-reserve-panel-close]"));
+  ok(!document.querySelector("[data-reserve-panel]"), "Done closes the panel and returns to the chat");
   const hand = JSON.parse(localStorage.getItem("wf_reserve_handoffs") || "[]");
-  ok(hand.length === 1 && hand[0].placeId === "partner-1" && hand[0].time === "19:00" && hand[0].party === 4, "tapping the handoff link logs it to wf_reserve_handoffs");
-  { const st = m.host.querySelector("[data-reserve-handoff-opened]"); ok(!!st && st.getAttribute("role") === "status" && st.textContent === "Opened on OpenTable. Saved to My reservations." && !/Booked/.test(m.host.textContent), "after the tap: a status line says it opened on OpenTable and was saved, never Booked"); }
+  ok(hand.length === 1 && hand[0].placeId === "partner-1" && hand[0].time === "19:00" && hand[0].party === 4, "opening the form logs it to wf_reserve_handoffs");
+  ok(/Saved to My reservations\./.test(m.host.textContent) && !/Booked/.test(m.host.textContent), "after the panel: saved, never Booked");
   await m.unmount();
 
   // (d1) handoff marked link only (embed false): the restaurant's own OpenTable page, found by the booking page finder.
@@ -618,7 +623,7 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   routes["POST /api/reserve/concierge"] = turn({ ...agentOffer, setup: "signin" });
   m = await mountC({ initialMessage: "Four people on Friday at seven." });
   const signInLink = q(m)('[data-reserve-card="signin"] a');
-  ok(signInLink?.getAttribute("href") === "/favorites" && q(m)('[data-reserve-go]')?.getAttribute("href") === handoff.url, "a standalone holiday page offers a real sign-in link and an exact direct booking option");
+  ok(signInLink?.getAttribute("href") === "/favorites" && q(m)('[data-reserve-open-form]') && !q(m)('[data-reserve-go]'), "a standalone holiday page offers a real sign-in link and an exact direct booking option");
   signInLink?.addEventListener("click", (event) => event.preventDefault());
   if (signInLink) await click(signInLink);
   const savedSlot = JSON.parse(sessionStorage.getItem("wf_reserve_pending_v1") || "null")?.prefill;

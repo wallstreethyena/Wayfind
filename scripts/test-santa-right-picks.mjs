@@ -98,7 +98,7 @@ const base = { nowMs: Date.parse("2026-12-12T17:00:00Z"), localHour: 12, origin:
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
   const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
   ok(/const craving = !similar && subject\.food \? askedCraving\(message\) : null;/.test(route), "the route reads the craving from the visitor's own words, for food asks only");
-  ok(/\.\.\.\(craving \? \[craving\.q\] : \[\]\)/.test(route) && /late: mods\.late, craving \}\)/.test(route) && /hoursFallback: ranked\.hoursFallback, craving \}\)/.test(route), "the craving reaches the search, the ranker and the plain reply");
+  ok(/\.\.\.\(craving \? \[craving\.q\] : \[\]\)/.test(route) && /late: mods\.late, craving, \.\.\.extra \}\)/.test(route) && /hoursFallback: ranked\.hoursFallback, craving \}\)/.test(route), "the craving reaches the search, the ranker and the plain reply");
   ok(/const closeFood = !similar && Boolean\(subject\.food\);/.test(route), "every food ask reads Wayfind's own nearby food rows, the ones that say what a place is");
 }
 
