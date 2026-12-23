@@ -104,7 +104,7 @@ const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 // With onPick (the Group Vote search) the card is a choice, not a link: its name is plain text, the hours line is
 // left out (search results carry no hours, and none are made up), and the one action is a clear button that picks it.
 function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, showStatus = false }) {
-  // A table pick names what its own tap does ("Check times on OpenTable"), so the label can come from the pick.
+  // A table pick names what its own tap does ("Check open times"), so the label can come from the pick.
   const pickLabel = typeof label === "function" ? label(p) : label;
   const front = slot === "front" || slot === "solo";
   const picking = typeof onPick === "function";

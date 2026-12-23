@@ -17,7 +17,7 @@ export function openPick(pick, prefill) {
 
 // What each pick can honestly do (owner 2026-11-14): book here, hand off to OpenTable, or no online route.
 const PATH_NOTE = { wayfind: "Book on Wayfind", opentable: "Book on OpenTable", none: "No online booking" };
-const SANTA_PATH_NOTE = { wayfind: "Book on Wayfind", opentable: "Check times on OpenTable", none: "See contact options" };
+const SANTA_PATH_NOTE = { wayfind: "Book on Wayfind", opentable: "Check open times", none: "See contact options" };
 
 const santaPath = (p, lookup) => (p.requestOnly ? "Request a table" : (p.path === "none" && lookup ? "Check for a table" : SANTA_PATH_NOTE[p.path] || "See options"));
 
@@ -34,7 +34,7 @@ export function tableDeckPicks(picks) {
   }));
 }
 
-export default function ReservePicks({ placeId, intent, point, area, title, exclude, onOpen, picks: given, onPick, santa = false, disabled = false }) {
+export default function ReservePicks({ placeId, intent, point, area, title, exclude, onOpen, picks: given, onPick, santa = false, disabled = false, onReady }) {
   // `picks` (from the concierge's alternatives card) skips the lookup; `onPick` keeps the tap inside the chat.
   const fixed = Array.isArray(given) ? given.filter((p) => p && p.placeId && p.name && p.placeId !== exclude).slice(0, 3) : null;
   const [state, setState] = useState(fixed ? { s: "ready", picks: fixed } : { s: "loading", picks: [] });
@@ -59,6 +59,9 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
     });
     return () => { stop = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The list arrives after its message, so the chat is told when there is something to scroll to.
+  const ready = state.s === "ready" && state.picks.length > 0;
+  useEffect(() => { if (ready && onReady) onReady(); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   if (state.s === "error") return null;
   const prefill = intent ? { date: intent.date || "", time: intent.time || "", partySize: intent.partySize || null } : null;
   return (
@@ -86,12 +89,12 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
         </div>
       ) : null}
       {santa && state.picks.length ? (() => {
-        const deck = tableDeckPicks(state.picks);
-        const pins = pinsWithDistance(deck, where || null);
+        const cards = tableDeckPicks(state.picks);
+        const pins = pinsWithDistance(cards, where || null);
         return (
-          <div data-reserve-picks-deck={deck.length}>
+          <div data-reserve-picks-deck={cards.length}>
             {pins.length ? <Suspense fallback={null}><PlannerPicksMap pins={pins} /></Suspense> : null}
-            <RecDeck picks={deck} disabled={disabled} showStatus pickLabel={(d) => santaPath(d.source, state.lookup)}
+            <RecDeck picks={cards} disabled={disabled} showStatus pickLabel={(d) => santaPath(d.source, state.lookup)}
               onPick={(d) => { const p = d.source; if (onOpen) onOpen(p); if (onPick) onPick(p); else openPick(p, prefill); }} />
           </div>
         );

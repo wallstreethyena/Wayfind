@@ -132,7 +132,7 @@ const { renderToStaticMarkup } = await import("react-dom/server");
 const picks = ["Fixture Grill", "Fixture Bistro"].map((name, i) => ({ placeId: "ChIJtable" + i, name, cuisines: ["seafood"], score: 9.4, path: "opentable" }));
 const textBoxes = (h) => h.split("data-reserve-pick=\"").length - 1;
 const html = renderToStaticMarkup(createElement(ReservePicks, { picks, santa: true, onPick() {} }));
-ok(/data-wf-rec-deck="2"/.test(html) && /Check times on OpenTable/.test(html) && textBoxes(html) === 0, "Santa's tables are the stacked deck, not text boxes");
+ok(/data-wf-rec-deck="2"/.test(html) && /Check open times/.test(html) && textBoxes(html) === 0, "Santa's tables are the stacked deck, not text boxes");
 ok(textBoxes(renderToStaticMarkup(createElement(ReservePicks, { picks, onPick() {} }))) === 2, "control: the probe finds the plain list where it is still used");
 
 console.log(`test-santa-knows-where: OK (${n} assertions; the owner's Venice conversation replayed on the real route, with a red proof)`);

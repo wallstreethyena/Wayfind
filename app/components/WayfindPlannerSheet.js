@@ -1468,6 +1468,13 @@ export default function WayfindPlannerSheet() {
     return m.text;
   };
 
+  // Table picks arrive after their message was scrolled to, so the newest deck is brought up when it lands.
+  const showLoadedDeck = (entry) => {
+    if (entry !== messagesRef.current.at(-1)) return;
+    const decks = bodyRef.current?.querySelectorAll("[data-reserve-picks-deck]") || [];
+    decks[decks.length - 1]?.closest(".wfp-tool")?.scrollIntoView({ block: "start" });
+  };
+
   const renderToolEntry = (m, idx) => {
     if (m.role === "plan") return planCard;
     if (m.role === "reserve") {
@@ -1496,6 +1503,7 @@ export default function WayfindPlannerSheet() {
             santa={m.santa === true}
             disabled={m.santa && santaDiscoveryRef.current?.entryKey !== m.k}
             onPick={(pick) => pickRestaurant(pick, m.santa ? m.intent : null, m.santa ? m.k : null)}
+            onReady={() => showLoadedDeck(m)}
           />
         </Suspense>
       );
