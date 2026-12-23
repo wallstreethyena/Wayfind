@@ -87,7 +87,7 @@ ok(href.startsWith("/api/commerce/go?provider=kiwitaxi&offer=miami-port-kiwitaxi
 // 3. Hotels.
 for (const p of CRUISE_PORTS) {
   const stay = stayNearbyLink({ surface: "cruise_port_stay", lat: p.lat, lng: p.lng, address: p.address, content: "port_x" });
-  ok(stay && stay.href.startsWith("/api/hotels/go?mode=area&surface=cruise_port_stay"), p.slug + ": hotel link is our own /api/hotels/go");
+  ok(stay && stay.href.startsWith("/hotels-nearby?") && stay.href.includes("from=cruise_port_stay"), p.slug + ": hotel link opens our own hotel cards");
 }
 
 // 4. Pages, sitemap, door.

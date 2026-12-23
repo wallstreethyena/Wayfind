@@ -1302,6 +1302,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3621 moved the rank tag ahead of the photo so it stayed inside a 900 character window that check-house-card.mjs searched, and the media stylesheet stretches the first child to fill the slot. The dark pages never carried the class the seasonal stylesheet clears.
 - Rule or check that prevents it: The photo is always the first child of the media slot, checked on the rendered card (check-card-photo-framing.mjs), and check-house-card.mjs renders RailCard instead of counting characters. A full page dark root must carry wf-xmas-canvas or own its theme (test-christmas-site-backdrop.mjs).
 
+### 2026-12-22 · claude (Claude Duet thread) · A snowman for the holidays, on both homepages
+- What happened: the owner asked for a snowman animation on gowayfind.com. The first local test showed none on "/" for a full minute although it was mounted in app/page.js.
+- Real cause: "/" has two forms. middleware.js rewrites a new visitor to app/start (the selling homepage), and only readers already in the app get app/page.js. Anything meant for "the home page" has to be mounted in both, plus /this-weekend, which mirrors app/start.
+- Rule or check that prevents it: a site-wide visual for the homepage mounts in app/page.js, app/start/page.js and app/this-weekend/page.js. `scripts/test-snowman-visit.mjs` asserts all three mounts plus the Christmas pages, the season (Dec 1 to Jan 1 ET), the spot probe (never over links, buttons, photos, words or the Santa dock, with a positive control), pointer-events:none and reduced motion; red-proved.
+- Status: NEW
+
+### 2026-12-23 · claude (Wayfind lane) · Attractions' own tickets, and pins lost to Google renames
+- What happened: 1,125 Florida attractions and tour pages with 300+ reviews had no booking button. 21 of the big ones sell their own ticket or trip on Viator or GetYourGuide, and 5 already had a verified partner pin that stopped showing because Google renamed the place (for example "Fun Spot America Orlando" became "Fun Spot America", "Mahaffey Theater" became "Duke Energy Center for the Arts - Mahaffey Theater").
+- Real cause: name-only pins break silently when Google's display name drifts, and no check compares pin aliases against today's inventory names.
+- Rule or check that prevents it: give every Florida pin a placeIds entry when you add it, and when hunting for new pins first list existing pins whose aliases match no wf_inventory name (fuzzy) and re-attach them by id after re-reading the partner page. A Tiqets page whose product turned into a bus bundle (Everglades Holiday Park) or shows no price stays unattached.
+- Status: NEW
+
 ### 2026-12-22 · claude (Wayfind lane) · Tour companies' own Viator products
 - What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
 - Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
@@ -1313,6 +1325,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `lib/clippDurableStore.js` read only `CJ_PERSONAL_ACCESS_TOKEN`; Wayfind's CJ token lives in `CJ_API_TOKEN` (what `lib/affiliateSales.js` reads first). The drone show is "Included with Admission" per kennedyspacecenter.com but had no mapping; the Disney shop's no-product decision passed its reviewBy date.
 - Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · hotel cards with exact links
+- What happened: the owner tapped "See hotels nearby" on an event page and landed on Expedia's "are you a human" page with no hotel chosen, while the hotel cards further down had no booking button (58 hotels statewide had one).
+- Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
+- Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
+- Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
 
 ### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
 - What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.

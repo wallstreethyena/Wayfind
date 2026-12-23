@@ -176,6 +176,7 @@ const EQUIVALENT = {
 // hand off (the item then opens inside the app shell, which has its own Share
 // on every card and sheet).
 const EXEMPT = {
+  "app/hotels-nearby/page.js": { kind: "internal", why: "noindex hotel cards for one visitor's point and night, opened from a hotel button; each card links to its own place page, which carries the standard share" },
   "app/plan-my-trip/page.js": { kind: "shell", why: "a permanent redirect to /plan-my-day (the owner's name for the planner, 2026-12-16); it renders nothing, and /plan-my-day carries the standard share" },
   "app/start/page.js": { kind: "shell", why: "the selling homepage served at / to arriving visitors (lib/homeRouting.js); every weekend tile, tip card and Christmas card links to its own event or place page, which carries the standard share" },
   "app/this-weekend/page.js": { kind: "shell", why: "the same selling homepage as app/start, at a linkable address for the This weekend button (lib/siteQuickNav.js); every tile and card links to its own event or place page, which carries the standard share" },

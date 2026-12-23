@@ -12,10 +12,10 @@
  *      point and dates; null (no box) with no place or no surface; an
  *      approximate point searches the written place instead.
  *   3. lib/hotelRedirect.stay22NearbyStayUrl: fixed host www.stay22.com
- *      /allez/roam, our aid, campaigns written with "_" only (Stay22 splits on
+ *      /allez/booking, our aid, campaigns written with "_" only (Stay22 splits on
  *      "-"), bad or over-long stays dropped, nothing at all without a place.
  *   4. app/api/hotels/go area mode, the REAL handler: a same-origin tap 302s to
- *      Stay22 roam with lat/lng/dates/campaign, with no verified-hotel record
+ *      Stay22 Booking.com with lat/lng/dates/campaign, with no verified-hotel record
  *      (an area is not a named hotel); bad input falls back to our own site;
  *      negative control: property mode for an unverified hotel still refuses.
  *   5. Every event template on disk (any app page under an events or
@@ -54,8 +54,10 @@ ok(stayNightLabel({ checkin: "2026-12-13", checkout: "2026-12-14" }) === "Sun, D
 
 /* 2. on-page link */
 let L = stayNearbyLink({ lat: 27.3364, lng: -82.5307, address: "Van Wezel, Sarasota, FL", start: "2026-12-13", today: T, surface: "event_page_stay", content: "evt123" });
-const lu = L && new URL(L.href, "https://www.gowayfind.com");
-ok(lu && lu.pathname === "/api/hotels/go", `the box links through our own go route (got ${L && L.href})`);
+const lu = L && new URL(L.partnerHref, "https://www.gowayfind.com");
+const lp = L && new URL(L.href, "https://www.gowayfind.com");
+ok(lp && lp.pathname === "/hotels-nearby" && lp.searchParams.get("near") === "Van Wezel" && lp.searchParams.get("checkin") === "2026-12-13" && lp.searchParams.get("checkout") === "2026-12-14" && lp.searchParams.get("from") === "event_page_stay", `the box opens our own hotel cards for that spot and night (got ${L && L.href})`);
+ok(lu && lu.pathname === "/api/hotels/go", `the area search stays on our own go route (got ${L && L.partnerHref})`);
 ok(lu && lu.searchParams.get("mode") === "area" && lu.searchParams.get("surface") === "event_page_stay" && lu.searchParams.get("content") === "evt123", "area mode carries surface and event id");
 ok(lu && lu.searchParams.get("lat") === "27.33640" && lu.searchParams.get("lng") === "-82.53070", "the event point rides along");
 ok(lu && lu.searchParams.get("checkin") === "2026-12-13" && lu.searchParams.get("checkout") === "2026-12-14", "the event night rides along");
@@ -63,14 +65,14 @@ ok(!/stay22\.com/.test(L.href), "no partner URL in the page HTML (commercial lin
 ok(stayNearbyLink({ surface: "event_page_stay", today: T }) === null, "no point and no place: no box");
 ok(stayNearbyLink({ lat: 27.3, lng: -82.5, address: "x" }) === null, "no surface: no box");
 L = stayNearbyLink({ lat: 27.3, lng: -82.5, address: "Downtown Sarasota, FL", approximate: true, surface: "florida_event_stay", today: T });
-const la = L && new URL(L.href, "https://x.test");
+const la = L && new URL(L.partnerHref, "https://x.test");
 ok(la && !la.searchParams.has("lat") && la.searchParams.get("address") === "Downtown Sarasota, FL", "an approximate point searches the written place");
 
 /* 3. Stay22 destination */
 ok(stay22CampaignValue("a6f1-22b3-44") === "a6f1_22b3_44", "campaign dashes become underscores");
 ok(stay22CampaignValue("bad tag!") === null, "an unsafe campaign is dropped");
 let u = new URL(stay22NearbyStayUrl({ lat: 27.3364, lng: -82.5307, checkin: "2026-12-13", checkout: "2026-12-14" }, ["event_page_stay", "0f1e2d3c-aaaa-bbbb-cccc-1234567890ab"]));
-ok(u.origin === "https://www.stay22.com" && u.pathname === "/allez/roam", `roam endpoint on the fixed host (got ${u.origin}${u.pathname})`);
+ok(u.origin === "https://www.stay22.com" && u.pathname === "/allez/booking", `Booking.com area endpoint (never Stay22 roam, which can pick Expedia and its human check) on the fixed host (got ${u.origin}${u.pathname})`);
 ok(u.searchParams.get("aid") === "wayfindllc", "our Stay22 aid");
 ok(u.searchParams.get("lat") === "27.33640" && u.searchParams.get("lng") === "-82.53070", "point");
 ok(u.searchParams.get("checkin") === "2026-12-13" && u.searchParams.get("checkout") === "2026-12-14" && u.searchParams.get("adults") === "2", "dates and guests");
@@ -95,9 +97,9 @@ const tapHeaders = {
   "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", "sec-fetch-user": "?1",
   referer: "https://www.gowayfind.com/florida-events/test", cookie: "wf_device=abc",
 };
-let res = await route.GET(new Request("https://www.gowayfind.com" + stayNearbyLink({ lat: 27.3364, lng: -82.5307, address: "Van Wezel, Sarasota, FL", start: "2026-12-13", today: T, surface: "event_page_stay", content: "evt123" }).href + "&click_id=0f1e2d3c-aaaa-bbbb-cccc-1234567890ab", { headers: tapHeaders }));
+let res = await route.GET(new Request("https://www.gowayfind.com" + stayNearbyLink({ lat: 27.3364, lng: -82.5307, address: "Van Wezel, Sarasota, FL", start: "2026-12-13", today: T, surface: "event_page_stay", content: "evt123" }).partnerHref + "&click_id=0f1e2d3c-aaaa-bbbb-cccc-1234567890ab", { headers: tapHeaders }));
 let loc = res.headers.get("location") || "";
-ok(res.status === 302 && loc.startsWith("https://www.stay22.com/allez/roam?"), `area tap reaches Stay22 roam (got ${res.status} ${loc})`);
+ok(res.status === 302 && loc.startsWith("https://www.stay22.com/allez/booking?"), `area tap reaches the Stay22 Booking.com area search (got ${res.status} ${loc})`);
 const lr = loc ? new URL(loc) : null;
 ok(lr && lr.searchParams.get("checkin") === "2026-12-13" && lr.searchParams.getAll("campaign").includes("event_page_stay") && lr.searchParams.getAll("campaign").includes("0f1e2d3c_aaaa_bbbb_cccc_1234567890ab"), "route forwards dates, surface and click id");
 res = await route.GET(new Request("https://www.gowayfind.com/api/hotels/go?mode=area&surface=event_page_stay", { headers: tapHeaders }));
@@ -176,7 +178,7 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(vacationHomesLink({ lat: 28.4, lng: -81.5 }) === null, "no surface, no link");
   ok(homesSurfaceFor("florida_event_stay") === "florida_event_homes" && homesSurfaceFor("event_page_stay_top") === "event_page_stay_top_homes", "homes surfaces are derived and dash-free");
   const o = stayOptions({ lat: 27.9506, lng: -82.4572, address: "Tampa, FL", surface: "city_page_stay", homesSurface: "city_page_homes" });
-  ok(o && o.hotels.href.startsWith("/api/hotels/go?") && o.homes && o.homes.href.startsWith("/api/commerce/go?"), "stayOptions gives both links");
+  ok(o && o.hotels.href.startsWith("/hotels-nearby?") && o.hotels.partnerHref.startsWith("/api/hotels/go?") && o.homes && o.homes.href.startsWith("/api/commerce/go?"), "stayOptions gives both links");
   ok(stayOptions({ surface: "city_page_stay" }) === null, "stayOptions: no place, no options");
   const picks = cityStayPicks({ surface: "nye_hub_stay", start: "2026-12-31", today: "2026-12-16" });
   ok(picks.length === STAY_CITY_BASES.length && picks.length >= 4, "every trip base gets options");
@@ -188,6 +190,44 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(nye.find((h) => h.id === "panhandle")?.homes?.market === "Panama City Beach", "the Panhandle area offers Panama City Beach homes");
   const nyeNc = nyeHotelLinks(["north-central"], { today: "2026-12-16", year: 2026 });
   ok(nyeNc.find((h) => h.id === "north-central") && !nyeNc.find((h) => h.id === "north-central").homes, "an area with no verified market offers hotels only");
+  ok(nye.find((h) => h.id === "orlando")?.homes?.href.includes("checkin=2026-12-31&checkout=2027-01-01"), "New Year's Vrbo homes carry the Dec 31 night too");
+  // 2026-12-22 (owner picked "Check the sales"): a Vrbo market page asks for
+  // dates before it shows a price. A tap that knows the night opens Vrbo's own
+  // search for that market and night; anything doubtful opens the market page.
+  {
+    const { vrboDatedSearchUrl } = await import(REPO + "lib/cjPartners.js");
+    const { VRBO_MARKET_LIST: VRBO_LIST_FOR_DATES } = await import(REPO + "lib/vrboMarkets.js");
+    const { resolveOffer } = await import(REPO + "lib/commerceProviders.js");
+    const { homesHrefWithDates } = await import(REPO + "lib/stayNearby.js");
+    const night = { checkin: "2027-01-08", checkout: "2027-01-09" };
+    const su = new URL(vrboDatedSearchUrl("vrbo-pensacola-beach", night, "2026-12-22") || "https://x.invalid");
+    ok(su.hostname === "www.vrbo.com" && su.pathname === "/search" && su.searchParams.get("destination") === "Pensacola Beach, Florida, United States of America" && su.searchParams.get("startDate") === "2027-01-08" && su.searchParams.get("endDate") === "2027-01-09" && su.searchParams.get("adults") === "2", `a dated Vrbo tap opens the market's search for that night (got ${su})`);
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2026-12-21", checkout: "2026-12-22" }, "2026-12-22") === null, "a past night from a cached page never reaches Vrbo");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-02-30", checkout: "2027-03-01" }, "2026-12-22") === null, "a date that is not on the calendar is refused");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-01-09", checkout: "2027-01-08" }, "2026-12-22") === null && vrboDatedSearchUrl("vrbo-orlando", { checkin: "2027-01-01", checkout: "2027-02-01" }, "2026-12-22") === null, "checkout must follow checkin, at most 14 nights");
+    ok(vrboDatedSearchUrl("vrbo-orlando", { checkin: "2029-01-01", checkout: "2029-01-02" }, "2026-12-22") === null, "a night more than 500 days out is refused");
+    ok(vrboDatedSearchUrl("not-a-market", night, "2026-12-22") === null && vrboDatedSearchUrl("vrbo-orlando", null, "2026-12-22") === null, "no verified market or no night, no search");
+    for (const m of VRBO_LIST_FOR_DATES) {
+      const u = new URL(vrboDatedSearchUrl(m.offerId, night, "2026-12-22"));
+      ok(u.searchParams.get("destination") === `${m.label}, Florida, United States of America`, `${m.offerId}: the search names only its own verified market`);
+    }
+    const dated = await resolveOffer("vrbo", "vrbo-tampa", { subId: "florida_event_homes", stay: night, today: "2026-12-22" });
+    const du = dated.dest && new URL(dated.dest);
+    const inner = du && new URL(du.searchParams.get("url"));
+    ok(du && du.hostname === "www.dpbolvw.net" && inner.pathname === "/search" && inner.searchParams.get("destination") === "Tampa, Florida, United States of America" && du.searchParams.get("sid") === "florida_event_homes", `the dated tap stays inside CJ tracking with its sub-id (got ${dated.dest})`);
+    const undated = await resolveOffer("vrbo", "vrbo-tampa", { subId: "x_homes", today: "2026-12-22" });
+    ok(new URL(new URL(undated.dest).searchParams.get("url")).pathname.startsWith("/vacation-rentals/"), "without a night the tap opens the verified market page");
+    const stale = await resolveOffer("vrbo", "vrbo-tampa", { subId: "x_homes", stay: { checkin: "2026-12-01", checkout: "2026-12-02" }, today: "2026-12-22" });
+    ok(new URL(new URL(stale.dest).searchParams.get("url")).pathname.startsWith("/vacation-rentals/"), "a past night falls back to the market page, never an error");
+    const ev = vacationHomesLink({ lat: 28.5384, lng: -81.3789, surface: "florida_event_homes", dates: night });
+    ok(ev && ev.href.includes("checkin=2027-01-08&checkout=2027-01-09"), "the event page's homes link carries the night");
+    const evOpts = stayOptions({ lat: 28.5384, lng: -81.3789, address: "Orlando, FL", start: "2027-01-08", today: "2026-12-22", surface: "florida_event_stay", homesSurface: "florida_event_homes" });
+    ok(evOpts && evOpts.homes && new URL(evOpts.homes.href, "https://x.test").searchParams.get("checkin") === new URL(evOpts.hotels.href, "https://x.test").searchParams.get("checkin"), "hotels and homes share one night");
+    ok(homesHrefWithDates(ev.href, { checkin: "2027-01-10", checkout: "2027-01-11" }).includes("checkin=2027-01-10&checkout=2027-01-11"), "a picked night moves the homes link too");
+    ok(homesHrefWithDates("/api/hotels/go?mode=area", night) === "/api/hotels/go?mode=area", "only a Vrbo commerce link is rewritten");
+    const route = readFileSync(REPO + "app/api/commerce/go/route.js", "utf8");
+    ok(/provider === "vrbo" && sp\.get\("checkin"\)/.test(route) && /stay \? \{ stay \}/.test(route), "the commerce route hands the night to the Vrbo resolver only");
+  }
 }
 /* 7. the stay options are on every page type that plans a trip */
 {
@@ -224,8 +264,8 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(PLACE_STAY_SURFACE === "place_page_stay" && PLACE_STAY_HOMES_SURFACE === "place_page_homes", "place stay surfaces are place_page_stay and place_page_homes");
   const park = { name: "Lummus Park", lat: 25.7822, lng: -80.1303, address: "1130 Ocean Dr, Miami Beach, FL 33139", types: ["park", "tourist_attraction"], primaryType: "park" };
   const o = placeStayOptions(park, { id: "lummus-park-miami-beach", city: "Miami Beach" });
-  const oq = o && new URLSearchParams(o.hotels.href.split("?")[1]);
-  ok(o && o.hotels.href.startsWith("/api/hotels/go?") && oq.get("mode") === "area" && oq.get("surface") === "place_page_stay" && oq.get("lat") === "25.78220" && oq.get("content") === "lummus-park-miami-beach", "a Florida park gets a hotel area link at its own point");
+  const oq = o && new URLSearchParams(o.hotels.partnerHref.split("?")[1]);
+  ok(o && o.hotels.partnerHref.startsWith("/api/hotels/go?") && oq.get("mode") === "area" && oq.get("surface") === "place_page_stay" && oq.get("lat") === "25.78220" && oq.get("content") === "lummus-park-miami-beach", "a Florida park gets a hotel area link at its own point");
   ok(o && o.homes && o.homes.href.startsWith("/api/commerce/go?provider=vrbo&") && /surface=place_page_homes/.test(o.homes.href), "a Florida park near a Vrbo market gets Vrbo homes");
   ok(placeStayOptions({ ...park, name: "Rreal Tacos", types: ["restaurant", "food"], primaryType: "mexican_restaurant" }) === null, "no stay box on a restaurant page");
   ok(placeStayOptions({ ...park, name: "Hilton Tampa Downtown", types: ["lodging", "hotel"], primaryType: "hotel" }) === null, "no stay box on a hotel's own page");
@@ -233,7 +273,7 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(placeStayOptions({ ...park, address: "1 Main St, Atlanta, GA 30303" }) === null, "no stay box outside Florida");
   ok(placeStayOptions({ ...park, lat: null }) === null, "no stay box without a map point");
   const noAddr = placeStayOptions({ ...park, address: undefined }, { id: "lummus-park-miami-beach" });
-  ok(noAddr && /lat=25\.78220/.test(noAddr.hotels.href), "a Florida place with no street address still gets the box by its point");
+  ok(noAddr && /lat=25\.7822/.test(noAddr.hotels.href) && /near=Lummus\+Park/.test(noAddr.hotels.href), "a Florida place with no street address still gets the box by its point");
   ok(placeStayOptions({ ...park, address: undefined, lat: 33.749, lng: -84.388 }) === null, "a point outside Florida with no address gets no box");
   const pp = strip(readFileSync(REPO + "lib/placePage.js", "utf8"));
   ok(/placeStayOptions\(p,/.test(pp) && /<StayNearbyBox[\s\S]{0,200}surface=\{PLACE_STAY_SURFACE\}[\s\S]{0,160}homes=\{stay\.homes\}/.test(pp), "place pages render the stay box with hotels and homes");
@@ -251,7 +291,7 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   const mk = guideStayAreaLink("best-hotels-near-magic-kingdom", { region: "Orlando" });
   ok(mk && mk.homes && /offer=vrbo-orlando/.test(mk.homes.href) && /content=best-hotels-near-magic-kingdom/.test(mk.homes.href), "a guide anchored in Orlando offers Orlando Vrbo homes");
   const rail = guideStayRailOptions("things-to-do-sarasota");
-  ok(rail && /offer=vrbo-sarasota/.test(rail.homes.href) && rail.hotels.href.startsWith("/api/hotels/go?"), "the Sarasota verified-hotel guide rail gets a Vrbo homes link");
+  ok(rail && /offer=vrbo-sarasota/.test(rail.homes.href) && rail.hotels.href.startsWith("/hotels-nearby?"), "the Sarasota verified-hotel guide rail gets a Vrbo homes link");
   ok(guideStayRailOptions("not-a-guide") === null, "no rail options for an unknown guide");
   const gs = strip(readFileSync(REPO + "app/components/GuideStays.js", "utf8"));
   ok(/homes=\{area\.homes\}/.test(gs) && /<StayNearbyStrip[\s\S]{0,120}homesHref=\{more\.homes\.href\}/.test(gs), "guide stays pass Vrbo homes to the box and the rail strip");
