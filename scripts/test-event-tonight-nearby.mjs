@@ -98,13 +98,32 @@ ok(pls.every((p) => /^\/p\//.test(p.href) && p.photo.src && p.score === "Wayfind
 ok(pls[2].line === "Cafe" && pls[0].line === "Dinner before the show", "an hours-unsure place never shows a before/after role");
 ok(!pls.some((p) => p.name === "No Page" || p.name === "Far Place"), "no place without a Wayfind page or beyond the fill distance");
 
+// 2b. Evening rows never offer a daytime stop (live 2026-12-23: a bakery under
+// "tonight" at Selby, "Breakfast before" and "Lunch before" at St. Augustine).
+{
+  const DAY = [
+    place({ id: "ChIJdayAAAAAAAAA1", name: "Morning Bakery", cat: "Cafe", outing: { timing: "after", slotLabel: "Something sweet after" } }),
+    place({ id: "ChIJdayAAAAAAAAA2", name: "Brunch House", outing: { timing: "before", slotKey: "breakfast_before", slotLabel: "Breakfast before" } }),
+    place({ id: "ChIJdayAAAAAAAAA3", name: "Lunch Counter", outing: { timing: "before", slotKey: "lunch_before", slotLabel: "Lunch before" } }),
+    place({ id: "ChIJdayAAAAAAAAA4", name: "Gelato Shop", cat: "Dessert" }),
+    place({ id: "ChIJdayAAAAAAAAA5", name: "Supper Club", outing: { timing: "before", slotKey: "dinner_before", slotLabel: "Dinner before" } }),
+  ];
+  const night = tonightPlacePicks(DAY, { need: 3, evening: true });
+  ok(night.length === 1 && night[0].name === "Supper Club", "an evening row offers no cafe, dessert, breakfast or lunch stop: " + night.map((p) => p.name).join(", "));
+  ok(tonightPlacePicks(DAY, { need: 5 }).length === 5, "control: a daytime row keeps them");
+  const row = eventTonightNearby({ rows: [], pairings: DAY, event: EVENT, at: AT, today: TODAY });
+  ok(row && row.heading === "More near here tonight" && row.picks.length === 1 && row.picks[0].name === "Supper Club", "the whole tonight row applies the evening rule");
+  const day = eventTonightNearby({ rows: [], pairings: DAY, event: { ...EVENT, start_time: "10:00", end_time: "14:00" }, at: AT, today: TODAY });
+  ok(day && day.heading === "More near here today" && day.picks.length === 3, "a daytime event keeps daytime stops");
+}
+
 // 3. The whole row.
 const full = eventTonightNearby({ rows: ROWS, pairings: PAIRINGS, event: EVENT, at: AT, today: TODAY, exclude: ["On The Shelf"] });
 ok(full && full.picks.length === EVENT_TONIGHT_MAX, "three picks when three are real");
 ok(full && JSON.stringify(full.picks.map((p) => p.kind)) === JSON.stringify(["event", "event", "place"]), "events first, two at most while a place fills the third");
 ok(full && full.heading === "More near here tonight" && full.more && full.more.href === "/this-weekend", "heading and the more-this-weekend link");
 const onlyPlaces = eventTonightNearby({ rows: [], pairings: PAIRINGS, event: EVENT, at: AT, today: TODAY });
-ok(onlyPlaces && onlyPlaces.picks.length === 3 && onlyPlaces.picks.every((p) => p.kind === "place"), "no events that night: places fill the row");
+ok(onlyPlaces && onlyPlaces.picks.length === 3 && onlyPlaces.picks.every((p) => p.kind === "place") && !onlyPlaces.picks.some((p) => p.name === "Unsure Hours"), "no events that night: evening places fill the row");
 const onlyEvents = eventTonightNearby({ rows: ROWS, pairings: [], event: EVENT, at: AT, today: TODAY, exclude: ["On The Shelf"] });
 ok(onlyEvents && onlyEvents.picks.length === 3 && onlyEvents.picks.every((p) => p.kind === "event"), "no places: events fill the row");
 const one = eventTonightNearby({ rows: [], pairings: PAIRINGS.slice(0, 1), event: EVENT, at: AT, today: TODAY });
