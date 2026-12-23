@@ -1451,3 +1451,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
 - Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
 - Status: NEW
+### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector published on the MCP Registry
+- What happened: the planned `/.well-known/mcp-registry-auth` domain proof could not work, because gowayfind.com 308-redirects to www (a Vercel domain setting, not in next.config.js) and the registry never follows redirects.
+- Real cause: the apex redirect lives in the Vercel project's domain settings, so a repo-only check (or a fetch tool that quietly follows redirects) says the apex answers directly when it does not. Read the domain's own redirect with the Vercel tools before relying on an apex URL.
+- Rule or check that prevents it: use the registry's DNS proof (TXT on gowayfind.com) for anything namespaced `com.gowayfind`; steps to publish an update are in `docs/connector/LISTINGS.md`.
+- Status: NEW
