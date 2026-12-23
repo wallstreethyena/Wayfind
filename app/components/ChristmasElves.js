@@ -137,7 +137,7 @@ export default function ChristmasElves() {
     let timer = 0;
     const later = (ms) => { timer = window.setTimeout(run, ms); };
     function run() {
-      if (document.hidden || document.querySelector("[role=dialog]")) return later(4000);
+      if (document.hidden || document.querySelector("[role=dialog],[data-wf-snowman]")) return later(4000);
       n.current += 1;
       const look = pick(SUITS);
       const band = document.querySelector(".xm-lights");

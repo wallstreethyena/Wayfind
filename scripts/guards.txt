@@ -288,6 +288,8 @@ node scripts/test-planner-book-actions.mjs
 node scripts/test-plan-stop-fit.mjs
 # Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
 node scripts/test-airport-pages.mjs
+# Florida cruise port guides: official facts only, every ride/car/hotel button tracked, sitemap + door from the Flying in box.
+node scripts/test-cruise-port-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -3141,6 +3143,7 @@ node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
 node scripts/test-ended-event-still-on.mjs
+node scripts/test-event-yearround-picks.mjs
 node scripts/test-site-quick-nav.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
 node scripts/test-opentable-links-dec11.mjs
@@ -3204,3 +3207,7 @@ node scripts/test-ai-consent.mjs
 node scripts/test-review-safety.mjs
 # Things to book near here on /places pages (owner 2026-12-22): ticketed events within reach in the next two weeks, the place's own click surface, read from the hub's shared hourly event list, never a live whole-catalog read.
 node scripts/test-place-nearby-tickets.mjs
+# The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
+node scripts/test-snowman-visit.mjs
+# Hotel buttons open Wayfind hotel cards and each card opens that exact hotel (owner 2026-12-22): the proven link list, the client key list, the real redirect, and no guessed hotel or place.
+node scripts/test-hotel-exact-links.mjs

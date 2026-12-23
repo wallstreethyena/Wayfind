@@ -5,6 +5,9 @@ import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
 import { ChristmasBrowseCard } from "../../components/ChristmasBrowse";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
+import StayCityPicks from "../../components/StayCityPicks.js";
+import { cityStayPicks, christmasTopicStayBases } from "../../../lib/stayCities.js";
+import { homesSurfaceFor } from "../../../lib/stayNearby.js";
 import { christmasTopPicks } from "../../../lib/christmasTickets.js";
 import { christmasTopicPageData } from "../../../lib/christmasTopicData.js";
 import {
@@ -116,6 +119,8 @@ function TopicMap({ map, label }) {
   </figure>;
 }
 
+const STAY_SURFACE = "christmas_topic_stay";
+
 export default async function ChristmasTopicPage({ params }) {
   const topic = christmasTopicPage(params.topic);
   // dynamicParams = false: an unknown topic is a 404 before this runs.
@@ -138,6 +143,10 @@ export default async function ChristmasTopicPage({ params }) {
   const shareUrl = SITE_URL + christmasTopicPath(topic.slug);
   const share = <ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} />;
   const updated = christmasTopicLongDate(today);
+  // 2026-12-22 (owner: hotel and Vrbo picks "in more places"): a region page
+  // offers its own towns as trip bases, every other topic the statewide list.
+  const regionName = isRegion ? (topic.h1.match(/^Christmas Events in (.+) \d{4}$/) || [])[1] || null : null;
+  const stayPicks = cityStayPicks({ surface: STAY_SURFACE, bases: christmasTopicStayBases(topic.slug), today });
   const listings = <div id="christmas-topic-listings" className="xt" data-christmas-topic={topic.slug}>
     <style dangerouslySetInnerHTML={styleHtml(CSS)} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
@@ -161,6 +170,9 @@ export default async function ChristmasTopicPage({ params }) {
       </section>)}
       {hasPartner ? <div className="xm-foot"><GuideCommissionLine /></div> : null}
     </> : <p className="xt-empty">No {topic.label.toLowerCase()} are listed right now. See <a href="/christmas-in-florida">everything on for Christmas in Florida</a>.</p>}
+    {stayPicks.length ? <StayCityPicks picks={stayPicks} surface={STAY_SURFACE} homesSurface={homesSurfaceFor(STAY_SURFACE)}
+      title={regionName ? `Where to stay in ${regionName} for Christmas` : "Where to stay for a Christmas trip"}
+      sub={regionName ? "Coming from out of town? Pick a base and book a hotel or a whole home close to the events." : "Seeing these in another town? Pick a base and book a hotel or a whole home close by."} /> : null}
     <nav className="xt-panel" aria-label="More Christmas in Florida">
       <h2>More Christmas in Florida</h2>
       <ul className="xt-pills">

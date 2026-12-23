@@ -56,6 +56,7 @@ export default function AirportRides({ airports = [], surface, title, sub, kicke
         ))}
       </ul>
       {showAll ? <p style={S.more}><a style={S.moreA} href="/airports">All Florida airports: rental cars, rides and getting around</a></p> : null}
+      {showAll ? <p style={S.more}><a style={S.moreA} href="/cruise-ports">Sailing from Florida? Cruise port guides: airport rides, parking and hotels</a></p> : null}
     </section>
   );
 }
