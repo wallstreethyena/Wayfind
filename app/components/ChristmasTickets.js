@@ -8,6 +8,7 @@ import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { useCommerceImpression } from "./useCommerceImpression.js";
 import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS } from "../../lib/christmasBackdrop.js";
 import ChristmasElves from "./ChristmasElves.js";
+import SnowmanVisitLoader from "./SnowmanVisitLoader.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
@@ -195,6 +196,8 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
       <ChristmasElves />
+      {/* The snowman (owner 2026-12-22): visits in season, never over words or buttons. */}
+      <SnowmanVisitLoader />
       <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">
