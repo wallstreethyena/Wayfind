@@ -1317,7 +1317,7 @@ scripts/test-santa-chat.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3d82acd2e5f
 scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3edf5e5f47ae6f879d7f54316bedfe8ea0c06ad5ea69a4267d3d89042cdc4
 scripts/test-santa-dock.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	5b5f8d769d77bb9259b6463f1db2a0a0867534e0f62afb809a2ec50a4cc8c359
 scripts/test-santa-fallback-fix.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e7096d1cb4b7f4fd74dfc37ee42c7190d2dd89a11ba52972633d8485babbd7b4
-scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	1	1	3f61c305aa9f17ba55c98e0d6a18f6683c67e85b711f7a144b379c733df48780
+scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	b04ea5d12f99c3cb7df19adb309f8f54dd023f815a287b95e251d5d72fe10dfc
 scripts/test-santa-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	a39c3be132f3536b9cd464d2d3d910aa3ba504ac7aab11fc7da53fa3135553d1
 scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d94879ad00f35511c901bed59aae7f03a76831f07d8949cbdb824700237fedf3
 scripts/test-santa-multi-part.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3de450c013a07e1d802957a618e8018d77cfa164781cb5f8d4b5605ca992d81b
