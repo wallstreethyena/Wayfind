@@ -9,6 +9,8 @@ import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts }
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, eventMoreIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX } from "../../../lib/eventNearbyPicks.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
+import EventTonightNearby from "../../components/EventTonightNearby.js";
+import { loadEventTonightNearby } from "../../../lib/eventTonightNearby.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
 import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
@@ -437,7 +439,8 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates() });
+  const partnerRates = await loadPartnerRates();
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: partnerRates });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
   const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
@@ -586,6 +589,21 @@ export default async function CuratedEventPage({ params }) {
   const showMore = !nearbyPicks.length && morePicks.length > 0;
   const shelfPicks = showMore ? morePicks : nearbyPicks;
   const nearbyPicksTop = !ticket && !tampaRnb;
+  // More near here tonight (owner, voice 2026-12-23): up to three real next
+  // steps for the event's next night, right under When and Where: events that
+  // night nearby first, then the outing places above (lib/eventTonightNearby.js).
+  // Not on a sold out page (it leads with Still happening near you instead).
+  // Nothing already in the ticket shelf repeats here. A failed read shows nothing.
+  const tonightRow = soldOut ? null : await loadEventTonightNearby({
+    event: {
+      city: e.city, name: e.event_name,
+      id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
+      start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
+      occurrence_dates: e.occurrence_dates, start_time: e.start_time, end_time: e.end_time,
+    },
+    at: mapPoint, today: siteTodayStr(), pairings, rates: partnerRates,
+    exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
+  });
   const nearbyPicksSection = (placement) => (
     <EventNearbyPicks picks={shelfPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
       {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})}
@@ -671,6 +689,7 @@ export default async function CuratedEventPage({ params }) {
           { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
         ]}
         scheduleNote={scheduleNote ? <p style={S.note}>{scheduleNote}</p> : null}
+        afterFacts={tonightRow ? <EventTonightNearby row={tonightRow} pageType="florida_event" slug={e.slug || params.slug} /> : null}
         story={<>
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
