@@ -4,7 +4,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 // Both event sources supply content to this shell. Reading order and action
 // spacing belong here, so a new event cannot invent another page layout.
-export default function EventDetailShell({ title, status, facts, quickAction, scheduleNote, story, similarHref, actions, note, media, credit, soldOut = false, afterTitle = null }) {
+export default function EventDetailShell({ title, status, facts, quickAction, scheduleNote, afterFacts = null, story, similarHref, actions, note, media, credit, soldOut = false, afterTitle = null }) {
   return (
     <section className="wf-event-hero" id="event-overview" data-event-section="Overview" aria-label="Event overview" tabIndex={-1}>
       <div className="wf-event-media" aria-label="Event photos" style={soldOut ? { position: "relative" } : undefined}>
@@ -30,6 +30,9 @@ export default function EventDetailShell({ title, status, facts, quickAction, sc
           ))}
         </dl>
         {scheduleNote ? <div className="wf-event-reason" id="event-schedule">{scheduleNote}</div> : null}
+        {/* Right under When and Where, before the longer story: the next step
+            for the same night ("More near here tonight", owner 2026-12-23). */}
+        {afterFacts}
         {story ? <div className="wf-event-reason">{story}</div> : null}
         {similarHref ? <a className="wf-event-similar" href={similarHref}>More like this <span aria-hidden="true">›</span></a> : null}
         <div className="wf-event-actions" id={quickAction ? undefined : "event-tickets"} data-event-section={quickAction ? undefined : "Tickets & sharing"} tabIndex={-1} aria-label="Plan this event">

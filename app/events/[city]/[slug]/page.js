@@ -56,6 +56,9 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
 import { loadEventNearbyPicks } from "../../../../lib/eventNearbyPicks.js";
+import EventTonightNearby from "../../../components/EventTonightNearby.js";
+import { loadEventTonightNearby } from "../../../../lib/eventTonightNearby.js";
+import { loadPartnerRates } from "../../../../lib/partnerRatesServer.js";
 import PlanWithFriends from "../../../components/PlanWithFriends.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
@@ -483,6 +486,18 @@ export default async function EventPage({ params }) {
   const nearbyPicks = !cancelled && Number.isFinite(lat) && Number.isFinite(lng)
     ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
     : [];
+  // More near here tonight (owner, voice 2026-12-23): up to three real next
+  // steps for the event's night, right under When and Where (lib/eventTonightNearby.js).
+  const tonightRow = cancelled ? null : await loadEventTonightNearby({
+    event: {
+      city: e.city, name: e.name, id: e.id, slug: params.slug,
+      start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate),
+      start_time: e.time || null, end_time: e.end_time || e.endTime || null,
+    },
+    at: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+    today: siteTodayStr(), pairings: picks, rates: await loadPartnerRates(),
+    exclude: (Array.isArray(nearbyPicks) ? nearbyPicks : []).map((p) => p && p.name).filter(Boolean),
+  });
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
@@ -539,6 +554,7 @@ export default async function EventPage({ params }) {
             { label: "Cost", value: show ? "Check Ticketmaster for current prices and availability." : e.price || "See the organiser for admission details" },
           ]}
           scheduleNote={show?.saleSchedule ? <><h2>Ticket sale dates</h2><p>December 2026. All times Eastern.</p><p>{show.saleSchedule}</p></> : null}
+          afterFacts={tonightRow ? <EventTonightNearby row={tonightRow} pageType="provider_event" slug={params.slug} /> : null}
           quickAction={!cancelled && external ? (
             <>
               {/* SEO audit 2026-11-27 (conversion): the one ticket button sits
