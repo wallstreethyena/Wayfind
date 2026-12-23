@@ -64,7 +64,11 @@ ok(/may be old/.test(conversationSystem("santa", { city: "Parrish", from: "saved
 
 // ── the real route, the owner's own conversation ──
 for (const k of ["ANTHROPIC_API_KEY", "LLM_API_KEY", "NEXT_PUBLIC_SUPABASE_URL", "UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) delete process.env[k];
-Object.assign(process.env, { OPENAI_API_KEY: "sk-test-not-real-0000000000000000000000000000", OPENAI_MONTHLY_REQUEST_CAP: "50", WAYFIND_GATE: "open", SUPABASE_URL: "https://stub.supabase.test", SUPABASE_SERVICE_ROLE_KEY: "stub-service-key" });
+process.env.OPENAI_API_KEY = "sk-test-not-real-0000000000000000000000000000";
+process.env.OPENAI_MONTHLY_REQUEST_CAP = "50";
+process.env.WAYFIND_GATE = "open";
+process.env.SUPABASE_URL = "https://stub.supabase.test";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
 let answer = null, sent = [];
 globalThis.fetch = async (url, init) => {
   const u = String(url?.url || url);
