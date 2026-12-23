@@ -64,7 +64,7 @@ for (const c of cards) {
 ok(nyeExperiences({ region: "orlando" }).every((c) => c.region === "orlando"), "an area page shows only its area's experiences");
 ok(nyeExperiences({ topic: "fireworks" }).length >= 2, "the fireworks page offers fireworks experiences");
 const hotels = nyeHotelLinks(["tampa-bay", "florida-keys", "nowhere"], { today: "2026-12-16" });
-ok(hotels.length === 2 && hotels.every((h) => h.href.startsWith("/api/hotels/go?mode=area&surface=nye_hotels") && h.href.includes("checkin=2026-12-31") && h.href.includes("checkout=2027-01-01")), "hotel buttons search the night of Dec 31 through /api/hotels/go");
+ok(hotels.length === 2 && hotels.every((h) => h.href.startsWith("/hotels-nearby?") && h.href.includes("from=nye_hotels") && h.href.includes("checkin=2026-12-31") && h.href.includes("checkout=2027-01-01")), "hotel buttons open our hotel cards for the night of Dec 31");
 ok(nyeHotelLinks(["tampa-bay"], { today: "2027-01-02" }).length === 0, "after the night has passed there is no Dec 31 hotel button");
 
 // 5. Theme park admission.
