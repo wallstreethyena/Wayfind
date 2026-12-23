@@ -82,7 +82,7 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   // 2026-09-23: a real verified hotel id, because the tracked hotel route now
   // requires a booking-verification record. An invented id returns null and
   // this assertion would stop testing the route it names.
-  const hotel = { id: "wfh-days-inn-bradenton-near-the-gulf-27469", name: "Test Inn", address: "1 Main, Orlando, FL", types: ["lodging", "hotel"] };
+  const hotel = { id: "wfh-jw-marriott-marquis-miami-25771", name: "Test Inn", address: "1 Main, Orlando, FL", types: ["lodging", "hotel"] };
   const t = bookingTargets(hotel, "hotels", null, "Orlando, FL");
   const rawHotel = hotelUrl(hotel);
   ok(rawHotel && /booking\.com/i.test(rawHotel),
@@ -107,7 +107,9 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   // card id the link carries, because this URL is shareable. Every positive
   // case below therefore names a REAL verified hotel; the unverified case is
   // asserted explicitly further down.
-  const q = new URLSearchParams({ name: "ROOST Tampa", address: "Tampa, FL", click_id: "wf-hotel-test-123", url: "https://evil.example", content: "wfh-days-inn-bradenton-near-the-gulf-27469" });
+  // 2026-12-22: it is one still booked by name search; hotels with their own page
+  // on file are covered by scripts/test-hotel-exact-links.mjs.
+  const q = new URLSearchParams({ name: "ROOST Tampa", address: "Tampa, FL", click_id: "wf-hotel-test-123", url: "https://evil.example", content: "wfh-jw-marriott-marquis-miami-25771" });
   const call = (query, ua = "Mozilla/5.0") => GET(new Request("https://www.gowayfind.com/api/hotels/go?" + query, { headers: { "user-agent": ua } }));
   const response = await call(q);
   const destination = new URL(response.headers.get("location"));
@@ -118,10 +120,10 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   ok(booking.origin === "https://www.booking.com" && booking.searchParams.get("ss") === "ROOST Tampa, Tampa, FL", "hotel location survives; hostile destination input is ignored");
   ok(booking.searchParams.get("latitude") === null && booking.searchParams.get("dest_type") === null,
     "no lat/lng in the request → no coordinate params on the outbound Booking.com URL");
-  for (const bad of ["name=Hotel&content=wfh-days-inn-bradenton-near-the-gulf-27469",
-                     "name=Hotel&address=Tampa&lat=91&lng=0&content=wfh-days-inn-bradenton-near-the-gulf-27469",
-                     "name=Hotel&address=Tampa&lng=0&content=wfh-days-inn-bradenton-near-the-gulf-27469",
-                     "name=Hotel&address=Tampa&lat=27.5&content=wfh-days-inn-bradenton-near-the-gulf-27469"]) {
+  for (const bad of ["name=Hotel&content=wfh-jw-marriott-marquis-miami-25771",
+                     "name=Hotel&address=Tampa&lat=91&lng=0&content=wfh-jw-marriott-marquis-miami-25771",
+                     "name=Hotel&address=Tampa&lng=0&content=wfh-jw-marriott-marquis-miami-25771",
+                     "name=Hotel&address=Tampa&lat=27.5&content=wfh-jw-marriott-marquis-miami-25771"]) {
     ok((await call(bad)).headers.get("location") === "https://www.gowayfind.com/?go=hotels", "invalid hotel data never leaves for a provider");
   }
   ok((await call(q, "Googlebot")).headers.get("location") === "https://www.gowayfind.com/?go=hotels", "crawlers do not create affiliate clicks");
@@ -139,7 +141,7 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   const qll = new URLSearchParams({
     name: "Hampton Inn & Suites", address: "309 10th St W, Bradenton",
     click_id: "wf-hotel-test-latlng", lat: "27.497049", lng: "-82.571662",
-    content: "wfh-days-inn-bradenton-near-the-gulf-27469",
+    content: "wfh-jw-marriott-marquis-miami-25771",
   });
   const withCoords = await call(qll);
   const destCoords = new URL(withCoords.headers.get("location"));
@@ -184,7 +186,7 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   // hotel rather than an invented id. An invented id would now return null
   // and these lat/lng assertions would be testing nothing.
   const hotelPlace = {
-    id: "wfh-days-inn-bradenton-near-the-gulf-27469",
+    id: "wfh-jw-marriott-marquis-miami-25771",
     name: "Days Inn Bradenton - Near the Gulf",
     address: "3506 1st Street West, Bradenton",
     types: ["lodging", "hotel"],

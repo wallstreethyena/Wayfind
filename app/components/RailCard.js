@@ -598,7 +598,7 @@ export default function RailCard({
   // If a stored photo_ref goes stale, retry the SAME venue through the stable
   // place-id resolver before giving up to the monogram. Caller-supplied event
   // fallbacks still win. Internal slugs are refused by ownedPlacePhotoSrc.
-  const samePlacePhoto = place?.id ? photoSrcFilter(ownedPlacePhotoSrc(place.id, 640)) : "";
+  const samePlacePhoto = place?.id ? photoSrcFilter(ownedPlacePhotoSrc(place.id, 1200)) : "";
   const resolvedPhotoFallback = photoSrcFilter(photoFallback) || (samePlacePhoto && samePlacePhoto !== shownPhoto ? samePlacePhoto : "");
   // The credited lane (/api/photo, CardPhoto) shows its own credit only after
   // its exact image painted; the card adds no "©" there (live 2026-10-14: the
@@ -646,6 +646,7 @@ export default function RailCard({
       data-guide-id={variant === "guide" && guideId ? guideId : undefined}
       data-guide-matched-id={variant === "guide" && guideId && guideMatchedId ? guideMatchedId : undefined}
       className={`wf-place-card wf-rail-card${fallCardClass(place && place.id, siteDay)}${spooky ? " wf-spooky-card" : ""}${trendPulseClass(place)}${awardWinnerClass(shownAward)}${variant === "guide" ? " wf-guide-card" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${ReserveSlot ? " has-cta" : ""}${className ? " " + className : ""}`}
+      data-rank={rank || undefined}
       role={separateActions ? undefined : "button"}
       tabIndex={separateActions ? -1 : 0}
       onPointerDown={tapIntent.onPointerDown}
@@ -681,7 +682,6 @@ export default function RailCard({
         : when ? <div className="wf-place-card-score"><RailWhenBadge {...when} /></div> : null}
       <div className="wf-place-card-layout">
         <div className="wf-place-card-media">
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           {/* GUARD-HONESTY 2026-09-07 — on a second (or only) failure this
               swaps to the monogram instead of the old `visibility:hidden`,
               which left the fully-sized media box painting nothing. Keyed
@@ -705,6 +705,9 @@ export default function RailCard({
               />
             : placeholder ? <EventPlaceholderTile tile={placeholder} />
               : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}</>}
+          {/* After the photo, never before it: the media stylesheet stretches the
+              FIRST child to fill the slot (scripts/check-card-photo-framing.mjs).
+              Owner 2026-12-23: the rank number no longer sits on the photo. */}
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line

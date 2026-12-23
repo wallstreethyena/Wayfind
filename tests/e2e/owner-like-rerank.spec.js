@@ -35,7 +35,7 @@ const PLACES = [
 async function cardOrder(page) {
   return page.$$eval("[data-wf-position-key^='place-']", (els) => els.map((el) => {
     const id = el.getAttribute("data-wf-position-key").slice(6);
-    const rank = (el.querySelector(".wf-place-card-rank") || {}).textContent || "";
+    const rank = el.getAttribute("data-rank") || "";
     // The badge prints the number then "/10"; a whole number may print as "9".
     const score = ((el.querySelector(".wf-place-card-score") || {}).textContent || "").match(/(\d+(?:\.\d)?)\s*\/\s*10/);
     return { id, rank: rank.trim(), score: score ? Number(score[1]).toFixed(1) : null };

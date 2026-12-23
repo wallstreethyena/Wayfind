@@ -64,6 +64,9 @@ const STANDARD = {
   // 2026-12-16: Florida airport arrival hub and airport pages, own ShareButton.
   "app/airports/page.js": "app/airports/page.js",
   "app/airports/[slug]/page.js": "app/airports/[slug]/page.js",
+  // 2026-12-22: Florida cruise port hub and port pages, own ShareButton.
+  "app/cruise-ports/page.js": "app/cruise-ports/page.js",
+  "app/cruise-ports/[slug]/page.js": "app/cruise-ports/[slug]/page.js",
   "app/grand-openings/[slug]/page.js": "app/grand-openings/[slug]/page.js",
   "app/compare/page.js": "app/compare/page.js",
   "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",
@@ -96,6 +99,8 @@ const STANDARD = {
   "app/reports/page.js": "app/reports/page.js",
   "app/badge/page.js": "app/badge/page.js",
   "app/embed/page.js": "app/embed/page.js",
+  "app/connect/page.js": "app/connect/page.js",
+  "app/how-it-works/page.js": "app/how-it-works/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
   "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/reports/florida-free-things-to-do-index-2027/page.js": "app/reports/florida-free-things-to-do-index-2027/page.js",
@@ -117,6 +122,8 @@ const STANDARD = {
   "app/beaches/page.js": "app/components/CategoryHub.js",
   "app/florida-events/[slug]/page.js": "app/florida-events/[slug]/page.js",
   "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js": "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js",
+  // 2026-12-23: Florida events in January roundup, own ShareButton.
+  "app/florida-events/january/page.js": "app/florida-events/january/page.js",
   "app/guides/page.js": "app/guides/page.js",
   // 2026-09-23: the archive of guides that already happened, a list page like /guides.
   "app/guides/past/page.js": "app/guides/past/page.js",
@@ -173,6 +180,7 @@ const EQUIVALENT = {
 // hand off (the item then opens inside the app shell, which has its own Share
 // on every card and sheet).
 const EXEMPT = {
+  "app/hotels-nearby/page.js": { kind: "internal", why: "noindex hotel cards for one visitor's point and night, opened from a hotel button; each card links to its own place page, which carries the standard share" },
   "app/plan-my-trip/page.js": { kind: "shell", why: "a permanent redirect to /plan-my-day (the owner's name for the planner, 2026-12-16); it renders nothing, and /plan-my-day carries the standard share" },
   "app/start/page.js": { kind: "shell", why: "the selling homepage served at / to arriving visitors (lib/homeRouting.js); every weekend tile, tip card and Christmas card links to its own event or place page, which carries the standard share" },
   "app/this-weekend/page.js": { kind: "shell", why: "the same selling homepage as app/start, at a linkable address for the This weekend button (lib/siteQuickNav.js); every tile and card links to its own event or place page, which carries the standard share" },

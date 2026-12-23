@@ -1491,7 +1491,7 @@ const eq = (a, b, msg) => {
 {
   const { evaluateClippOfferFreshness } = await import("../lib/commerceHealth.js");
   const { ingestClippOfferEvidence, resetClippRuntimeEvidence } = await import("../lib/clippOffers.js");
-  const { produceClippOfferEvidence, runClippDurableSweep } = await import("../lib/clippDurableStore.js");
+  const { produceClippOfferEvidence, runClippDurableSweep, cjTokenFromEnv, CLIPP_CJ_PRODUCTS_QUERY } = await import("../lib/clippDurableStore.js");
   const { COUPONS, UT_AUDIT_EXPIRY, resolveLiveCoupon, couponIsLive } = await import("../lib/coupons.js");
   const { GET: getHealth } = await import("../app/api/offers/health/route.js");
   const { GET: getRedirect } = await import("../app/api/commerce/go/route.js");
@@ -1620,6 +1620,33 @@ const eq = (a, b, msg) => {
       missingCompany.ok === false && missingCompany.mode === "cj_graphql_config_missing",
       "produceClippOfferEvidence fails loudly when CJ_PERSONAL_ACCESS_TOKEN is set without CJ_PUBLISHER_COMPANY_ID"
     );
+
+    // Wayfind's CJ token is stored as CJ_API_TOKEN (the sales importer reads it).
+    // Read from a passed env object, never the parent shell (hermetic).
+    eq(cjTokenFromEnv({ CJ_API_TOKEN: "api-tok" }), "api-tok", "cjTokenFromEnv reads CJ_API_TOKEN when CJ_PERSONAL_ACCESS_TOKEN is unset");
+    eq(cjTokenFromEnv({ CJ_PERSONAL_ACCESS_TOKEN: "pat-tok", CJ_API_TOKEN: "api-tok" }), "pat-tok", "cjTokenFromEnv prefers CJ_PERSONAL_ACCESS_TOKEN when both are set");
+    eq(cjTokenFromEnv({}), "", "cjTokenFromEnv is empty with neither name set");
+    // 2026-12-23: CJ rejected the Clipp query (HTTP 400) because it selected
+    // `availability` on the Product interface; it exists only on Shopping.
+    ok(CLIPP_CJ_PRODUCTS_QUERY.includes("... on Shopping { availability }"), "Clipp CJ query reads availability through the Shopping fragment");
+    ok(!CLIPP_CJ_PRODUCTS_QUERY.replace("... on Shopping { availability }", "").includes("availability"), "Clipp CJ query selects no availability field on the Product interface");
+    {
+      let sentQuery = "";
+      const rejected = await produceClippOfferEvidence({
+        cjAccessToken: "test-cj-token",
+        cjPublisherCompanyId: "7654321",
+        fetchImpl: async (_url, init) => {
+          sentQuery = JSON.parse(String(init?.body || "{}")).query || "";
+          return new Response(
+            JSON.stringify({ errors: [{ message: "Validation error: Field 'availability' in type 'Product' is undefined" }] }),
+            { status: 400, headers: { "content-type": "application/json" } }
+          );
+        },
+      });
+      eq(sentQuery, CLIPP_CJ_PRODUCTS_QUERY, "Clipp producer sends the shared CJ query");
+      ok(rejected.ok === false && rejected.mode === "cj_graphql_error" && rejected.httpStatus === 400, "CJ HTTP 400 still fails closed");
+      ok(String(rejected.error || "").startsWith("http_400: Validation error"), "CJ HTTP 400 keeps CJ's reason for the pulse note");
+    }
 
     const sweepFail = await runClippDurableSweep({
       cjAccessToken: "test-cj-token",

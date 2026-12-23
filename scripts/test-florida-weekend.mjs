@@ -48,6 +48,11 @@ const model = FW.floridaWeekendModel({ range, cities, free: [], today: "2026-12-
 ok(model.cities.map((c) => c.key).join() === "orlando,miami,sarasota", "city order or filler wrong: " + model.cities.map((c) => c.key).join());
 const orl = model.cities[0].picks.map((p) => p.slug || p.detailsHref.split("/").pop());
 ok(!orl.includes("o2") && !orl.includes("o3") && !orl.includes("o5"), "a photo-less, cancelled or past pick was shown: " + orl.join());
+const endedRun = FW.floridaWeekendModel({ range, cities: [{ key: "orlando", name: "Orlando", picks: [pick("ended", { day: "2026-12-05", endDate: "2026-12-02" }), pick("live")] }], free: [], today: "2026-12-04" });
+ok(!endedRun.cities[0].picks.some((p) => p.detailsHref.endsWith("/ended")), "a pick whose end date is before today stayed on the weekend list");
+ok(endedRun.cities[0].picks.some((p) => p.detailsHref.endsWith("/live")), "POSITIVE CONTROL: a live pick stayed after the ended run was dropped");
+const endedFree = FW.floridaWeekendModel({ range, cities: [], free: [{ name: "Old free", href: "/florida-events/old-free", day: "2026-12-05", endDate: "2026-12-02", city: "Tampa" }, { name: "Live free", href: "/florida-events/live-free", day: "2026-12-05", endDate: "2026-12-31", city: "Tampa" }], today: "2026-12-04" });
+ok(!endedFree.free.some((f) => f.href.endsWith("/old-free")) && endedFree.free.some((f) => f.href.endsWith("/live-free")), "the free list kept an event whose end date is before today");
 ok(orl.includes("o1") && orl.includes("o4"), "a live or sold out pick was dropped: " + orl.join());
 ok(orl.length === FW.MAX_PICKS_PER_CITY, "Orlando not capped at " + FW.MAX_PICKS_PER_CITY + ": " + orl.length);
 const soldOut = model.cities[0].picks.find((p) => p.detailsHref.endsWith("/o4"));

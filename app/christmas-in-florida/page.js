@@ -29,6 +29,8 @@ import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks, christmasRegionLinks } from "../../lib/christmasTopicPages.js";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
+import NewYearsNextStrip from "../components/NewYearsNextStrip";
+import { loadNyeTicketPicks } from "../../lib/nyeNextPicks.js";
 import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
@@ -202,6 +204,7 @@ export default async function Page() {
   const featured = (await Promise.all(SOCIAL_AD_FEATURE_IDS.map((id) => christmasFeaturePickServable(listings, id, today)))).filter(Boolean);
   const tourRows = listings.filter((c) => c && c.kind === "tour" && c.tourRow).map((c) => c.tourRow);
   const topPicks = [...featured, ...christmasTopPicks(tickets, undefined, { extraRows: tourRows }).filter((r) => !featured.some((f) => f.id === r.id))];
+  const nyePicks = await loadNyeTicketPicks({ today, max: 3 });
   const creatorPosts = seasonalCreatorVideos("christmas");
   const creatorCovers = await creatorCoversFor(creatorPosts.filter((p) => !christmasCreatorPoster(p.key)).map((p) => p.placeId));
   return <>
@@ -214,6 +217,9 @@ export default async function Page() {
       {/* Plan this with friends (owner 2026-12-11): opens Group Vote. It sits
           above the listing cards and changes none of the standard pieces. */}
       <PlanWithFriends surface="christmas_in_florida" title="Going with friends? Let the group pick." sub="Pick a few Christmas spots, send one link to your group text, and everyone votes on the place and the night. Friends vote without an account." style={{ margin: "0 0 22px" }} />
+      {/* New Year's Eve is next (owner 2026-12-22): Dec 20 to Dec 31 only, one
+          card above the listings that changes none of the standard pieces. */}
+      <NewYearsNextStrip picks={nyePicks} surface="christmas_hub_nye_next" />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
       <HolidayPromoSlot surface="christmas-in-florida" today={today} />
       {/* Where to stay (owner 2026-12-16): hotels and Vrbo homes for the main
