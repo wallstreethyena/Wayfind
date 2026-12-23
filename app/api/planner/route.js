@@ -23,7 +23,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
-import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity } from "../../../lib/plannerParse.js";
+import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, ruledOutCity } from "../../../lib/plannerParse.js";
 import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
@@ -89,12 +89,12 @@ import {
 } from "../../../lib/plannerLocalInventory.js";
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
-import { classifySantaMessage } from "../../../lib/santaIntent.js";
+import { classifySantaMessage, TRIP_WORDS } from "../../../lib/santaIntent.js";
 import { markBookableCandidates, attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
 import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
-  parseConversationAnswer, conversationFallback,
+  parseConversationAnswer, conversationFallback, isCorrection,
 } from "../../../lib/plannerConversation.js";
 import {
   normalizePlannerVoice,
@@ -594,7 +594,7 @@ async function selectOuting(prompt, options, deadline) {
   } finally { controller.abort(); }
 }
 
-async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, selector = false, signal } = {}) {
+async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, selector = false, signal, outputTokens = null } = {}) {
   if (voice !== "santa") {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
@@ -633,7 +633,8 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, s
       body: {
         messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }],
         reasoning_effort: selector ? "none" : maxTokens >= 1000 ? "medium" : "low",
-        max_completion_tokens: maxTokens >= 1000 ? 2000 : 512,
+        // Thinking is billed as output. A reasoning turn with too little room comes back empty, so it names its own.
+        max_completion_tokens: outputTokens || (maxTokens >= 1000 ? 2000 : 512),
         ...(json ? { response_format: { type: "json_object" } } : {}),
       },
     }, { sku: SANTA_PLANNER_SKU, cap, timeoutMs: 12_000 });
@@ -1033,6 +1034,9 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
   };
 }
 
+// Words about the mood of a place. Few places carry them, so they rank a pick but never empty an answer.
+const MOOD_FACETS = new Set(["cozy", "quiet"]);
+
 async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown = [] }) {
   // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
   // when and the weather, which every part shares.
@@ -1136,9 +1140,39 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .map((c) => withVerifiedHours(c, nowMs))
     .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, dayWindow).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
-  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving });
+  const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
+  let rankedRaw = rankWith(candidates);
+  // Never a dead end (owner 2026-12-23: "Cozy indoor things to do" at 7:53 AM answered "I couldn't find..." and stopped).
+  // First the same ask later today, then without the mood words, which few places carry. Never a closed place as open.
+  let eased = null;
+  if (!rankedRaw.picks.length && !similar && !dates.length && !future && when.when === "now") {
+    const laterToday = { dayWindowStrict: false, dayWindow: sameDayPlannerWindow({
+      raw: "today", destination: area, dates: { days: [localDate], startDate: localDate, endDate: localDate },
+    }, localDate, nowMs) };
+    const firm = facets.filter((id) => !MOOD_FACETS.has(id));
+    const dropped = facets.filter((id) => MOOD_FACETS.has(id));
+    const tries = [
+      ...(laterToday.dayWindow ? [{ later: true, extra: laterToday, pool: candidates }] : []),
+    ];
+    if (dropped.length) {
+      const rows = firm.length ? await searchExperienceCatalog(area, { facets: firm, similar: null, topic: "" }) : [];
+      const wider = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }], { destination: area, maxRadiusKm: 40, today: localDate })
+        .filter((c) => voice !== "santa" || !hasRestrictedVisit(c)).map((c) => withVerifiedHours(c, nowMs));
+      const pool = [...new Map([...candidates, ...wider].map((c) => [c.id, c])).values()];
+      tries.push({ dropped, extra: { facets: firm }, pool });
+      if (laterToday.dayWindow) tries.push({ later: true, dropped, extra: { ...laterToday, facets: firm }, pool });
+    }
+    for (const attempt of tries) {
+      const next = rankWith(attempt.pool, attempt.extra);
+      if (next.picks.length) { rankedRaw = next; eased = attempt; break; }
+    }
+  }
+  const easedNote = eased ? [
+    eased.dropped ? `Nothing on Wayfind near ${area.name || "you"} is marked ${eased.dropped.map((id) => experienceFacet(id)?.label.toLowerCase()).filter(Boolean).join(" or ")} right now, so I went with the closest fit.` : "",
+    eased.later ? "These open later today." : "",
+  ].filter(Boolean).join(" ") + " " : "";
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
+  const reply = easedNote + recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -1350,6 +1384,9 @@ export async function POST(req) {
   const requestedCity = (santaHost && draftCity) || body?.contextCity || draftCity || homeCity;
   const pageCity = typeof requestedCity === "string" ? requestedCity.slice(0, 80) : null;
   const point = sanitizePoint(body && body.point);
+  // How the chat knows where they are ("phone" is live GPS), and a town they said they are not in.
+  const locatedBy = ["phone", "picked", "saved"].includes(body?.locatedBy) ? body.locatedBy : null;
+  const ruledOut = ruledOutCity(message) || (typeof body?.ruledOut === "string" ? parsePlannerCity(body.ruledOut.slice(0, 80))?.name : null) || null;
   const activeTrip = sanitizeActiveTrip(body && body.activeTrip);
   const seedPlace = body && body.seedPlace && typeof body.seedPlace === "object" ? body.seedPlace : null;
   const savedPlaces = Array.isArray(body && body.savedPlaces) ? body.savedPlaces.slice(0, 20) : [];
@@ -1461,14 +1498,18 @@ export async function POST(req) {
   const explicitPlan = readAsk(requestText).kind === "plan";
   const parts = !budgetTurn && !reference && routed.kind !== "reserve" && !explicitPlan && ask.kind !== "other"
     && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message)) ? splitAsk(requestText) : null;
-  if (parts) {
+  // A correction or a refusal ("I am not in parrish", "no tacos", "too far") is read by the model with the whole thread,
+  // before any word pattern can turn the city or dish they just refused into a request for it (owner 2026-12-23).
+  const correction = santaHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
+    && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message));
+  if (parts && !correction) {
     return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }), message));
   }
-  if (!budgetTurn && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
+  if (!budgetTurn && !correction && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
     return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown }), message));
   }
 
-  if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn)) {
+  if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn && !correction)) {
     return okJson({
       mode: "reserve",
       voice,
@@ -1490,7 +1531,7 @@ export async function POST(req) {
   const messageDates = parsePlannerDates(message, today);
   const namesWhen = Boolean(messageDates.explicit || messageDates.dayCount || (messageDates.days || []).length)
     || /\b(?:tonight|today|tomorrow|this\s+(?:morning|afternoon|evening|weekend|week)|right\s+now)\b/i.test(message);
-  const conversationTurn = isConversationTurn({
+  const talkTurn = isConversationTurn({
     askKind: ask.kind,
     routedKind: routed.kind,
     message,
@@ -1501,6 +1542,11 @@ export async function POST(req) {
     hasDraft: hasRawDraft && !replanningDate,
     editsDraft: asksToEditPlan(message),
   });
+  // Santa builds a trip only from words that ask for one. A message that merely holds a town, a day or a time is read by
+  // the model first; with the model down it keeps the old path (owner 2026-12-23: "make it reason").
+  const judged = santaHost && !talkTurn && !correction && !dateOnlyReply && !budgetTurn && !activeTrip && !hasRawDraft
+    && routed.kind !== "reserve" && !explicitPlan && !TRIP_WORDS.test(message) && !messageDates.dayCount;
+  const conversationTurn = talkTurn || correction || judged;
   // Resolves the reply for a conversation turn, or null when the visitor does want the plan path below.
   const converse = async (draft = null) => {
     const area = parsePlannerCity(contextCity || "") || parsePlannerCity(homeCity || "");
@@ -1524,7 +1570,7 @@ export async function POST(req) {
     } else {
       const weather = located ? await fetchCurrentWeather(located) : null;
       const result = await askPlannerModel({
-        system: conversationSystem(voice, { city: talkCity, clock, daysToChristmas }, { hasDraft: Boolean(draft) }),
+        system: conversationSystem(voice, { city: talkCity, clock, daysToChristmas, from: talkCity && homeCity && talkCity === parsePlannerCity(homeCity)?.name ? locatedBy : null, ruledOut }, { hasDraft: Boolean(draft) }),
         user: conversationUser({
           today, dayPart, weather,
           draft: draftForConversation(draft),
@@ -1532,7 +1578,7 @@ export async function POST(req) {
           message,
         }),
       // json: false on purpose: the reply may be the JSON the prompt asks for or plain words, and the parser reads both.
-      }, { voice, maxTokens: 400, json: false });
+      }, { voice, maxTokens: 400, outputTokens: 1200, json: false });
       if (result.ok) {
         answer = parseConversationAnswer(result.text);
         // A line the host already said in this chat is never sent twice.
@@ -1552,6 +1598,7 @@ export async function POST(req) {
     if (!answer) {
       // No model: a polite plan request still gets its plan; every other turn gets a hand written line, never a plan.
       if (ask.kind === "plan" && /^(?:can|could|would|will)\b/i.test(message)) return null;
+      if (judged) return null;
       return talk(conversationFallback(voice, message, hostSaid), "deterministic");
     }
     if (answer.action === "plan") return null;
