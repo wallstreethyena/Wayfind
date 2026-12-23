@@ -2976,6 +2976,8 @@ node scripts/test-jollywood-ticket-status.mjs
 node scripts/test-openai-copy-features.mjs
 # 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.
 node scripts/test-valentines.mjs
+# 2026-12-23 Florida events in January (/january-in-florida): trusted curated rows in the coming January only, date order, own ticket actions, noindex and no sitemap row while thin.
+node scripts/test-january-in-florida.mjs
 
 # 2026-11-27 Live Trips (real-time group itineraries, offline-first): the one reducer +
 # HLC last-writer-wins + fractional order keys, 8 randomized 4-device convergence runs

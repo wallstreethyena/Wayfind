@@ -1349,3 +1349,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Insider-tip cards requested 384/480 Supabase copies of 1280px vault files; place-card rails requested w=384 for a 268px-tall cover crop. Winter Wonder Lights asked `/api/photo`, which 404s, instead of a hosted gallery photo. PR 3732 already fixed `/_next/image` on production.
 - Rule or check that prevents it: `scripts/test-card-photo-retina.mjs` locks 1200/75 card delivery and the Winter Wonder Lights gallery cover.
 - Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Florida events in January (claude/january-in-florida)
+- What happened: asked for more free Google visitors fast. Search Console (Nov 26 to Dec 22) showed nearly every query near page one was a December parade or light show ending this week; the New Year's pages already had their region links, recrawls and titles. About 220 verified Florida events start in January 2027 and no page gathered them.
+- Real cause: seasonal pages exist for named holidays only; the month after New Year's, when searches turn to "Florida events January" and "things to do in Florida in January", had no landing page.
+- Rule or check that prevents it: `/january-in-florida` (lib/floridaMonthEvents.js) lists only trusted curated rows in the coming January, in date order, with each event's own ticket action, noindex and no sitemap row below 25 starting events; locked by `scripts/test-january-in-florida.mjs` (red-proved on the trust gate and on ticket ordering). Before building a seasonal page, check the next month's real demand, not only the next holiday.
+- Status: NEW
