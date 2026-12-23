@@ -392,7 +392,15 @@ export function pastListedEvents(html, today) {
       const still = parseDateLabel(through[1], today);
       if (still && still.end >= today) continue;
     }
-    for (const phrase of blob.match(DATE_PHRASE) || []) push({ href, name, label: phrase });
+    // A card can name a start day and a later day. The listing is over only
+    // when the latest date on that card is before today.
+    let latest = null;
+    for (const phrase of blob.match(DATE_PHRASE) || []) {
+      const range = parseDateLabel(phrase, today);
+      if (!range) continue;
+      if (!latest || range.end > latest.end) latest = range;
+    }
+    if (latest) push({ href, name, label: latest.label });
   }
 
   for (const block of String(html || "").matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {

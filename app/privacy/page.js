@@ -18,7 +18,7 @@ export default function Privacy() {
     <div style={S.page} className="wf-page-canvas">
       <div style={S.wrap}>
         <h1 style={S.h1}>Privacy &amp; Disclosures</h1>
-        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 16, 2026</div>
+        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 23, 2026</div>
 
         <h2 style={S.h2}>What Wayfind is</h2>
         <p style={S.p}>Wayfind is an AI Local Decision Engine for Florida, founded in Sarasota and Tampa Bay. It picks the right thing to do near you. You can use most of it without an account. WAYFIND LLC is the data controller for the personal information described here.</p>
@@ -28,6 +28,8 @@ export default function Privacy() {
         <p style={S.p}>If you sign up for the weekly email: your email address, the area you picked, and when and where you agreed to get it. Every email has a one click unsubscribe.</p>
         <p style={S.p}>If you use features: places you save, like, or write tips about, and coupons you keep. Your search location is used to find nearby places and power results. Preferences for signed-out visitors (saved spots, likes, settings) are stored on your own device and never leave it unless you sign in.</p>
         <p style={S.p}>If you post a tip, review or photo on a place page, it is public, shown with the name you post under. Before it goes up, its text and photos are checked by OpenAI&rsquo;s moderation service. Anyone can report a post; a reported post is hidden while we review it, and you can block a member so you no longer see their posts.</p>
+
+        <p style={S.p}>If you use Wayfind inside an AI assistant such as Claude: the assistant sends us only the inputs a lookup needs, such as a city, dates or a keyword. We use them to answer that one request and do not store them. We count which lookup ran and whether it worked, without the question, the city or who asked. We never receive your conversation. The assistant&rsquo;s own provider has its own privacy policy. More on <a style={S.a} href="/connect">the connector page</a>.</p>
 
         <h2 style={S.h2}>How long we keep it</h2>
         <p style={S.li}>&bull; <b>Account data</b> (email, saved places, tips): kept while your account exists; deleted when your account is deleted.</p>
