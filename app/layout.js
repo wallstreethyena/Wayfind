@@ -458,6 +458,7 @@ export default function RootLayout({ children }) {
             </nav>
             <nav className="wf-footer-company" aria-label="About Wayfind">
               <a href="/about">About</a>
+              <a href="/how-it-works">How Wayfind works</a>
               <a href="/how-wayfind-ranks">How we rank</a>
               <a href="/editorial-policy">Editorial policy</a>
               <a href="/reports">Data reports</a>
