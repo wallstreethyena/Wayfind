@@ -22,3 +22,4 @@
 .list b { color: #fff; }
 .fine { font-size: 13.5px; color: #94A3B8; margin: 28px 0 0; }
 @media (min-width: 640px) { .tools > div { display: grid; grid-template-columns: 160px 1fr; gap: 16px; } .tools dd { margin: 0; } }
+.inline { padding: 1px 6px; border-radius: 6px; background: #161B22; border: 1px solid #30363D; color: #fff; font-size: 14px; overflow-wrap: anywhere; }

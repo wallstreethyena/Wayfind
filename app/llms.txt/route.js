@@ -24,6 +24,8 @@ import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH } from "../../lib/lightsI
 import { FREE_INDEX_CSV_PATH, FREE_INDEX_JSON_PATH, FREE_INDEX_PATH, FREE_INDEX_TITLE } from "../../lib/freeThingsIndex2027.js";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
 import { EMBED_HUB_PATH } from "../../lib/trustEmbed.js";
+import { TOOL_LIST } from "../../lib/connectorTools.js";
+import { CONNECTOR_URL } from "../../lib/connectorCard.js";
 
 export const revalidate = 3600;
 
@@ -114,6 +116,15 @@ ${comparisons.join("\n")}
 ## Guides
 
 ${guides.join("\n")}
+
+## Use Wayfind from an AI assistant
+
+Wayfind runs a free, read only MCP connector (no sign in) at
+${CONNECTOR_URL} (Streamable HTTP). Any assistant that
+supports remote MCP connectors, such as Claude, can add it. Tools:
+${TOOL_LIST.map((t) => t.name).join(", ")}.
+Setup and privacy: ${SITE_URL}/connect. Machine-readable card:
+${SITE_URL}/.well-known/mcp.json
 
 ## Machine-readable
 

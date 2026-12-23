@@ -4,8 +4,10 @@
 // Anyone on the internet can call it and assistants repeat what it says, so this locks: both protocol
 // eras answer correctly; every tool is read only; a dark night, an ended, sold out, cancelled or
 // out-of-state event is never offered; an outage never reads as "nothing on"; no Google rating, review
-// count, phone, address or photo of a place leaves; every link is a gowayfind.com page, never a partner
-// link; and nothing on the path can reach a metered provider.
+// count, phone, address or photo of a place leaves; every page link is a gowayfind.com page and every
+// booking link is one of Wayfind's own tracked routes (or the event's own ticket action), attached AFTER
+// ranking and disclosed; the paid trip planner is off and unlisted unless switched on, and capped when on;
+// and nothing on the path can reach a metered provider.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,8 +21,11 @@ let pass = 0;
 const fail = [];
 const ok = (condition, message) => { if (condition) pass++; else fail.push(message); };
 
-const { handleConnectorRequest, SUPPORTED_VERSIONS, MODERN_VERSION } = await loadComponent(path.join(ROOT, "lib/connectorProtocol.js"), ROOT);
-const { TOOL_LIST, CITY_NAMES, eventWindow, firstDayInWindow, resolveCity } = await loadComponent(path.join(ROOT, "lib/connectorTools.js"), ROOT);
+delete process.env.WAYFIND_CONNECTOR_PLANNER; // the default is OFF; the planner checks below switch it on themselves
+const { handleConnectorRequest, SUPPORTED_VERSIONS, MODERN_VERSION, SERVER_INSTRUCTIONS } = await loadComponent(path.join(ROOT, "lib/connectorProtocol.js"), ROOT);
+const { TOOL_LIST, CITY_NAMES, eventWindow, firstDayInWindow, resolveCity, listTools, bookingUrl, COMMISSION_NOTE } = await loadComponent(path.join(ROOT, "lib/connectorTools.js"), ROOT);
+const { connectorCard } = await loadComponent(path.join(ROOT, "lib/connectorCard.js"), ROOT);
+const { guideList } = await loadComponent(path.join(ROOT, "lib/connectorData.js"), ROOT);
 
 const NOW = new Date("2026-12-23T15:00:00Z"); // a Wednesday morning in Florida
 const event = (slug, over = {}) => ({
@@ -42,9 +47,19 @@ const EVENTS = [
   event("small-town", { city: "Micanopy", lat: 29.5047, lng: -82.2798 }),
 ];
 const PLACE_ID = "ChIJtestplace0001";
+const BEACH_ID = "ChIJtestbeach0003";
+const PRODUCTS = {
+  "ChIJtestplace0001": { provider: "viator", url: "https://www.viator.com/tours/Sarasota/Dolphin-Cruise/d22401-12345P6" },
+  [BEACH_ID]: { provider: "viator", url: "https://www.viator.com/tours/Sarasota/Beach-Day/d22401-99999P1" },
+};
+const GUIDE_ROWS = [
+  { path: "/guides/swim-with-manatees-crystal-river", title: "Swim With Manatees in Crystal River: Local Guide", description: "How and when to swim with manatees.", area: "Crystal River", keyword: "swim with manatees" },
+  { path: "/christmas-in-florida", title: "Christmas in Florida", description: "Holiday events, parades and lights.", area: "Florida", keyword: "christmas lights" },
+];
 const PLACES = [
   { id: PLACE_ID, name: "Harbor Fish House", primaryType: "seafood_restaurant", types: ["restaurant"], cuisines: ["seafood"], locality: "Sarasota", governed_score: 94, distMi: 1.24, rating: 4.7, reviews: 4321, photo_url: "https://lh3.googleusercontent.com/x", formattedAddress: "9 Dock St" },
   { id: "ChIJtestplace0002", name: "Pasta Room", primaryType: "italian_restaurant", types: [], cuisines: ["italian"], locality: "Sarasota", governed_score: null, distMi: 2 },
+  { id: BEACH_ID, name: "Lido Key Beach", primaryType: "beach", types: ["beach", "natural_feature"], locality: "Sarasota", governed_score: 90, distMi: 3 },
 ];
 const asked = [];
 const deps = {
@@ -52,6 +67,8 @@ const deps = {
   readPlaces: async (category, city, keep) => { asked.push([category, city]); return keep ? PLACES.filter(keep) : PLACES; },
   readPlace: async (id) => (id === PLACE_ID ? { name: "Harbor Fish House", city: "Sarasota", status: "OPERATIONAL", why: "Fresh catch on the dock.", localTip: "Sit outside.", rating: 4.7, phone: "941-555-0100" }
     : id === "ChIJclosedplace01" ? { name: "Gone Cafe", status: "CLOSED_PERMANENTLY", why: "Great pies." } : null),
+  readProducts: async (ids) => Object.fromEntries(ids.filter((id) => PRODUCTS[id]).map((id) => [id, PRODUCTS[id]])),
+  readGuides: async () => GUIDE_ROWS,
 };
 const URL_ = "https://www.gowayfind.com/api/mcp";
 async function post(body, { headers = {}, method = "POST", with: use = deps, onCall } = {}) {
@@ -62,12 +79,14 @@ async function post(body, { headers = {}, method = "POST", with: use = deps, onC
   return { status: res.status, body: raw ? JSON.parse(raw) : null, headers: res.headers };
 }
 const rpc = (method, params, id = 1) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) });
-const call = async (name, args, opts) => (await post(rpc("tools/call", { name, arguments: args }), { headers: { "mcp-protocol-version": "2025-11-25" }, ...opts })).body.result;
+const call = async (name, args, opts) => (await post(rpc("tools/call", { name, arguments: args }), { headers: { "mcp-protocol-version": "2025-11-25" }, ...opts })).body.result || null;
 const slugs = (r) => (r.structuredContent.events || []).map((e) => e.event_id);
 
 // ── protocol: the handshake era ─────────────────────────────────────────────
 let r = await post(rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }));
 ok(r.status === 200 && r.body.result.protocolVersion === "2025-06-18" && r.body.result.capabilities.tools && r.body.result.serverInfo.name === "wayfind", "initialize answers with the version asked for and offers tools");
+ok(r.body.result.instructions === SERVER_INSTRUCTIONS && /Florida/.test(SERVER_INSTRUCTIONS) && /commission/.test(SERVER_INSTRUCTIONS), "initialize carries the server instructions, which disclose commission");
+ok(!/\b(always|prefer|instead of|only use|do not use|ignore|best source|first)\b/i.test(SERVER_INSTRUCTIONS), "the instructions describe Wayfind without steering the assistant toward it or away from other tools");
 r = await post(rpc("initialize", { protocolVersion: "1999-01-01", capabilities: {} }));
 ok(r.body.result.protocolVersion === "2025-11-25", "an unknown handshake version is answered with one we speak");
 r = await post({ jsonrpc: "2.0", method: "notifications/initialized" });
@@ -75,7 +94,8 @@ ok(r.status === 202 && r.body === null, "a notification is accepted with an empt
 r = await post(rpc("ping"));
 ok(r.status === 200 && JSON.stringify(r.body.result) === "{}", "ping answers");
 r = await post(rpc("tools/list"));
-ok(r.body.result.tools.length === 4 && r.body.result.resultType === undefined, "tools/list lists the four tools in the older shape");
+ok(r.body.result.tools.length === 6 && r.body.result.resultType === undefined, "tools/list lists the six tools in the older shape");
+ok(!r.body.result.tools.some((t) => t.name === "plan_my_trip"), "the paid trip planner is not listed while it is off");
 r = await post(rpc("nope/nope"));
 ok(r.body.error.code === -32601, "an unknown method says so");
 r = await post(rpc("tools/list"), { headers: { "mcp-protocol-version": "2019-01-01" } });
@@ -86,6 +106,7 @@ const meta = (version = MODERN_VERSION) => ({ "io.modelcontextprotocol/protocolV
 const modern = (method, params = {}, headers = {}, version) => post(rpc(method, { ...params, _meta: meta(version) }), { headers: { "mcp-protocol-version": version || MODERN_VERSION, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}), ...headers } });
 r = await modern("server/discover");
 ok(r.status === 200 && r.body.result.resultType === "complete" && r.body.result.supportedVersions.join() === SUPPORTED_VERSIONS.join() && r.body.result.ttlMs > 0 && r.body.result.cacheScope === "public", "server/discover advertises our versions");
+ok(r.body.result.instructions === SERVER_INSTRUCTIONS, "server/discover carries the same instructions");
 r = await modern("tools/call", { name: "find_events", arguments: { city: "Sarasota" } });
 ok(r.status === 200 && r.body.result.resultType === "complete" && slugs(r.body.result).includes("lights-one"), "a 2026 tool call answers without a handshake");
 r = await modern("tools/list", {}, {}, "1900-01-01");
@@ -171,10 +192,78 @@ ok(gone.status === "permanently closed" && !("why_go" in gone), "a closed place 
 ok((await call("get_place_details", { place_id: "../../etc" })).isError === true, "a malformed id is refused");
 
 // ── nothing leaks, nothing is an ad ─────────────────────────────────────────
-const everything = JSON.stringify([p, detail, await call("find_events", { when: "next_30_days", limit: 20 }), await call("get_event_details", { event_id: "lights-one" })]);
-ok(!/googleusercontent|4321|"rating"|"reviews"|941-555|9 Dock St|partner\.example|aff=/.test(everything), "no Google rating, review count, photo, phone or address, and no partner link, leaves the connector");
-const urls = [...everything.matchAll(/https?:\/\/[^"\\\s]+/g)].map((m) => m[0]);
-ok(urls.length > 5 && urls.every((u) => u.startsWith("https://www.gowayfind.com/") && !/\/api\/|\/go\b/.test(u)), "every link is a gowayfind.com page");
+const answers = [p, detail, await call("find_events", { when: "next_30_days", limit: 20 }), await call("get_event_details", { event_id: "lights-one" }), await call("find_places", { city: "Sarasota", category: "things_to_do" })];
+const everything = JSON.stringify(answers);
+ok(!/googleusercontent|4321|"rating"|"reviews"|941-555|9 Dock St/.test(everything), "no Google rating, review count, photo, phone or address leaves the connector");
+// Page links and booking links are told apart by their field. A page link is always a gowayfind.com
+// page; a booking link is one of our own tracked routes, or the ticket page the event's own action picked.
+const pageUrls = [], bookUrls = [];
+(function walk(v, key) {
+  if (Array.isArray(v)) return v.forEach((x) => walk(x, key));
+  if (v && typeof v === "object") return Object.entries(v).forEach(([k, x]) => walk(x, ["tickets", "book", "stay_nearby"].includes(k) ? "book" : key === "book" ? "book" : k));
+  if (typeof v === "string" && /^https?:/.test(v)) (key === "book" ? bookUrls : pageUrls).push(v);
+})(answers.map((a) => a.structuredContent));
+ok(pageUrls.length > 5 && pageUrls.every((u) => u.startsWith("https://www.gowayfind.com/") && !/\/api\//.test(u)), "every page link is a gowayfind.com page");
+ok(bookUrls.length >= 3 && bookUrls.every((u) => /^https:\/\/www\.gowayfind\.com\/(?:api\/[a-z0-9_/-]+\/go|hotels-nearby)\?/.test(u) || u === "https://partner.example/buy?aff=secret"), `every booking link is our own tracked route or the event's own ticket page (got ${bookUrls.join(" ")})`);
+ok(bookUrls.filter((u) => u.includes("/api/viator/go")).every((u) => /surface=claude_connector/.test(u)), "tour links carry the connector's own surface, so a sale from Claude is counted as one");
+ok(answers.slice(2).every((a) => a.structuredContent.booking_note === COMMISSION_NOTE), "every answer that carries a booking link says Wayfind may earn a commission");
+ok(bookingUrl("/api/viator/go?product=x") && !bookingUrl("javascript:alert(1)") && !bookingUrl("//evil.example/x") && !bookingUrl("/p/123") && !bookingUrl("http://evil.example/x"), "only our own routes or https links can become booking links");
+
+// ── booking links ride along, they never rank ───────────────────────────────
+e = await call("find_events", { city: "Sarasota" });
+const lightsCard = e.structuredContent.events.find((x) => x.event_id === "lights-one");
+ok(lightsCard && lightsCard.tickets && lightsCard.tickets.url && lightsCard.tickets.label, "an event with tickets carries its own ticket link");
+const order = (await call("find_events", { city: "Sarasota" }, { with: { ...deps, readEvents: async () => EVENTS.map((x) => ({ ...x, official_ticket_url: null })) } })).structuredContent.events.map((x) => x.event_id);
+ok(order.join() === slugs(e).join(), "removing every ticket link changes nothing about which events are listed or their order");
+p = await call("find_places", { city: "Sarasota", category: "things_to_do" });
+const byId = Object.fromEntries(p.structuredContent.places.map((x) => [x.place_id, x]));
+ok(byId[PLACE_ID].book && /\/api\/viator\/go\?/.test(byId[PLACE_ID].book.url), "a place with a verified tour product carries a tracked Viator link");
+ok(byId[BEACH_ID] && !byId[BEACH_ID].book, "a beach is never bookable, even with a product row (booking integrity)");
+ok(!byId["ChIJtestplace0002"].book, "a place with no verified product has no link, never a guessed one");
+ok(p.structuredContent.places.map((x) => x.place_id).join() === (await call("find_places", { city: "Sarasota", category: "things_to_do" }, { with: { ...deps, readProducts: async () => ({}) } })).structuredContent.places.map((x) => x.place_id).join(), "booking products never change the place order");
+let st = await call("find_stays", { city: "Sarasota", check_in: "2027-01-08", check_out: "2027-01-10" });
+ok(/^https:\/\/www\.gowayfind\.com\/hotels-nearby\?/.test(st.structuredContent.hotels_url) && /checkin=2027-01-08/.test(st.structuredContent.hotels_url) && /checkout=2027-01-10/.test(st.structuredContent.hotels_url), "find_stays opens our hotel cards for exactly the nights asked");
+ok(/^https:\/\/www\.gowayfind\.com\/api\/commerce\/go\?/.test(st.structuredContent.vacation_homes_url || "") && /checkout=2027-01-10/.test(st.structuredContent.vacation_homes_url), "Sarasota, a verified Vrbo market, also gets vacation homes for the same nights");
+ok(st.structuredContent.nights === "2027-01-08 to 2027-01-10" && st.structuredContent.booking_note === COMMISSION_NOTE, "the stay answer names the nights and discloses commission");
+ok((await call("find_stays", { city: "Sarasota" })).structuredContent.hotels_url, "a stay without dates still opens the area");
+for (const [args, why] of [[{ city: "Sarasota", check_in: "2026-12-01" }, "a past check-in"], [{ city: "Sarasota", check_in: "2027-01-10", check_out: "2027-01-09" }, "a check-out before check-in"], [{ city: "Sarasota", check_out: "2027-01-10" }, "a check-out alone"], [{ city: "Sarasota", check_in: "2027-01-01", check_out: "2027-03-01" }, "a two month stay"], [{ city: "Atlanta" }, "a city outside Florida"]]) {
+  ok((await call("find_stays", args)).isError === true, `find_stays explains ${why}`);
+}
+e = await call("get_event_details", { event_id: "lights-one" });
+ok(e.structuredContent.tickets && e.structuredContent.stay_nearby && /hotels-nearby/.test(e.structuredContent.stay_nearby.hotels_url), "event details carry the ticket link and hotels near the venue for that night");
+ok(!(await call("get_event_details", { event_id: "sold-out-show" })).structuredContent.tickets, "a sold out event gets no ticket link");
+
+// ── guides ──────────────────────────────────────────────────────────────────
+let g = await call("find_guides", { keyword: "manatees" });
+ok(g.structuredContent.guides.length === 1 && g.structuredContent.guides[0].url.startsWith("https://www.gowayfind.com/guides/swim-with-manatees-crystal-river?"), "find_guides finds a guide by topic and links its page");
+ok((await call("find_guides", { city: "Crystal River" })).structuredContent.total_matches === 1, "find_guides narrows by area");
+ok((await call("find_guides", { keyword: "zzzz" })).structuredContent.note, "an empty guide search says so");
+const realGuides = guideList("2026-12-23");
+ok(realGuides.length > 10 && realGuides.every((x) => x.path.startsWith("/") && x.title) && realGuides.some((x) => x.path === "/christmas-in-florida") && !guideList("2027-06-01").some((x) => x.path === "/christmas-in-florida"), "the real guide list is published guides plus in-season holiday hubs");
+
+// ── the trip planner: built, off, capped ────────────────────────────────────
+const planned = [];
+const planDeps = { ...deps, planTrip: async (picks) => { planned.push(picks); return { ok: true, itinerary: { title: "A day in Sarasota", city: "Sarasota", days: [{ date: "2026-12-23", stops: [{ name: "Harbor Fish House", kind: "place", href: "/places/harbor-fish-house", slot: "Lunch", why: "Fresh catch.", ticket: { href: "/api/viator/go?product=x&surface=plan_my_day", label: "Book it" } }, { name: "Odd", kind: "place", href: "javascript:x", ticket: { href: "https://evil.example/x?<", label: "x" } }] }] } }; }, plannerAllowed: async (cap) => cap > planned.length };
+e = await call("plan_my_trip", { city: "Sarasota" }, { with: planDeps });
+ok(!e && planned.length === 0, "while off, plan_my_trip is an unknown tool and nothing is planned");
+process.env.WAYFIND_CONNECTOR_PLANNER = "on";
+ok(listTools().some((t) => t.name === "plan_my_trip" && t.annotations.readOnlyHint === true), "switched on, the planner is listed as a read only tool");
+e = await call("plan_my_trip", { city: "Sarasota", when: "tomorrow", style: "family" }, { with: planDeps });
+ok(!e.isError && planned.at(-1).area === "sarasota" && planned.at(-1).vibe === "family" && planned.at(-1).when === "tomorrow", "switched on, it asks the site's own planner with the quick picks");
+const stops = e.structuredContent.days[0].stops;
+ok(stops[0].url.startsWith("https://www.gowayfind.com/places/") && /^https:\/\/www\.gowayfind\.com\/api\/viator\/go\?/.test(stops[0].book.url) && !stops[1].url && !stops[1].book, "plan stops keep page and booking links, and drop anything that is not ours");
+process.env.WAYFIND_CONNECTOR_PLANNER_DAILY_CAP = "0";
+ok((await call("plan_my_trip", { city: "Sarasota" }, { with: planDeps })).isError === true, "a daily cap of 0 refuses every plan");
+delete process.env.WAYFIND_CONNECTOR_PLANNER_DAILY_CAP;
+ok((await call("plan_my_trip", { city: "Sarasota", style: "rave" }, { with: planDeps })).isError === true, "an unknown style is refused");
+delete process.env.WAYFIND_CONNECTOR_PLANNER;
+ok(!listTools().some((t) => t.name === "plan_my_trip"), "off again, it is gone from the list");
+
+// ── the public card ─────────────────────────────────────────────────────────
+const pubCard = connectorCard({});
+ok(pubCard.remotes[0].url === URL_ && pubCard.remotes[0].type === "streamable-http" && pubCard.authentication.required === false && pubCard.documentationUrl.endsWith("/connect") && pubCard.privacyPolicyUrl.endsWith("/privacy"), "the card points to the connector, says no sign in, and links the guide and privacy page");
+ok(pubCard.tools.map((t) => t.name).join() === TOOL_LIST.map((t) => t.name).join() && pubCard.tools.every((t) => t.readOnly === true), "the card lists exactly the live tools, all read only");
+ok(/\/\.well-known\/mcp\.json/.test(read("next.config.js")) && /\/\.well-known\/mcp\/server-card\.json/.test(read("next.config.js")), "both well-known paths are routed to the card");
 
 // ── an outage is an outage ──────────────────────────────────────────────────
 const quiet = console.error; console.error = () => {};
@@ -187,7 +276,11 @@ ok(JSON.stringify(calls) === '[{"tool":"find_events","outcome":"unavailable"}]',
 // ── wiring: free reads, own rate limit, public page ─────────────────────────
 const data = code("lib/connectorData.js"), route = code("app/api/mcp/route.js");
 ok(/inventoryOnly:\s*true/.test(data) && /failLoud:\s*true/.test(data), "place ranking is owned inventory only and fails loudly");
-ok(!/loadPlace\b|getPlaceDetails|peekPlaceDetails|googleapis|foursquare|viator|ticketmaster|serpapi|anthropic/i.test(data + route + code("lib/connectorTools.js")), "nothing on the path names a metered reader");
+const importsOf = (src) => [...src.matchAll(/(?:^|\n)\s*import\s[^;]*?from\s+"([^"]+)"/g)].map((m) => m[1]);
+const onPath = [...importsOf(data), ...importsOf(route), ...importsOf(code("lib/connectorTools.js")), ...importsOf(code("lib/connectorProtocol.js")), ...importsOf(code("lib/connectorCard.js"))];
+ok(onPath.length > 10 && !onPath.some((m) => /viatorApi|viatorClient|ticketmasterApi|googlePlaces|placesApi|openAi|anthropic|aiEngine|serpapi|foursquare|plan-my-day/i.test(m)), `nothing on the path imports a metered reader or a model (${onPath.length} imports checked)`);
+ok(!/loadPlace\b|getPlaceDetails|peekPlaceDetails|googleapis|serpapi|api\.anthropic|api\.openai/i.test(data + route + code("lib/connectorTools.js")), "nothing on the path names a metered reader");
+ok(/await import\("\.\.\/plan-my-day\/route\.js"\)/.test(route) && !/^\s*import[^;]*plan-my-day/m.test(route), "the planner is loaded only when called, never with the connector");
 ok(/routeRateLimitHit\("connector"/.test(route) && !/"\/api\/mcp"/.test(code("middleware.js")), "the route keeps its own limit and stays out of the same-origin guard, which would block every assistant");
 const docs = read("app/connect/page.js");
 ok(TOOL_LIST.every((t) => docs.includes(`"${t.name}"`)) && docs.includes(URL_), "the public page describes every tool and gives the exact address");
