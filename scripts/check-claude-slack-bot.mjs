@@ -144,7 +144,7 @@ const vercel = JSON.parse(read("vercel.json"));
 ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack"), "daily cron must be registered in vercel.json");
 const manifest = JSON.parse(read("ops/slack/claude-bot-manifest.json"));
 const scopes = manifest.oauth_config.scopes.bot.slice().sort().join(",");
-ok(scopes === "app_mentions:read,channels:history,chat:write", "Slack app must ask for exactly read-channel, post and mention scopes: " + scopes);
+ok(scopes === "app_mentions:read,channels:history,chat:write,groups:history", "Slack app must ask for exactly read-channel (public + private, for the private #ai-agent-handoffs), post and mention scopes: " + scopes);
 ok(!manifest.oauth_config.scopes.user, "Slack app must request no user scopes (never act as a person)");
 
 if (fails) { console.error(`check-claude-slack-bot: ${fails} failure(s)`); process.exit(1); }
