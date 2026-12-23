@@ -1373,6 +1373,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Claude Duet thread) · More near here tonight on event pages
 - What happened: the owner asked for "three more things happening near this tonight" on event pages; the pages already had two nearby shelves (partner tickets, outing places) but both sat below the long story or the map, where one-page visitors never scrolled.
 - Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
@@ -1389,6 +1391,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
 - Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
 - Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
+- What happened: Four homepage This week cards were blank, 404, cleared as a duplicate museum photo, or led with a daytime garden shot.
+- Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.
+- Rule or check that prevents it: `scripts/test-this-week-rail-photos.mjs` now locks the 22 Dec covers, including distinct Candlelight photos and the nighttime Selby cover.
 - Status: NEW
 
 ### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
