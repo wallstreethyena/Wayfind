@@ -15,6 +15,7 @@ import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 // Owner 2026-11-17: "make it look more like the Viator card" and "too long from top to bottom":
 // every card the same shape, the photo on top at full width (16:9, never a cropped portrait
@@ -175,9 +176,9 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
                 {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
-                {photo.license ? <> · {photo.licenseUrl
-                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
-                  : photo.license}</> : null}
+                {publicPhotoLicense(photo.license) ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{publicPhotoLicense(photo.license)}</PhotoCreditLink>
+                  : publicPhotoLicense(photo.license)}</> : null}
                 {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}

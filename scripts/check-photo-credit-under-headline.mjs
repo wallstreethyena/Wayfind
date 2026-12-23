@@ -30,7 +30,10 @@ const code = ts.transpileModule(readFileSync(abs("app/components/PhotoCredit.js"
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
 }).outputText;
 const mod = { exports: {} };
-vm.runInNewContext(code, { module: mod, exports: mod.exports, require }, { filename: abs("app/components/PhotoCredit.js") });
+// PhotoCredit's own relative imports (lib/publicPhotoLicense.js) resolve from its folder.
+const componentRequire = createRequire(abs("app/components/PhotoCredit.js"));
+const vmRequire = (id) => (id.startsWith(".") ? componentRequire(id) : require(id));
+vm.runInNewContext(code, { module: mod, exports: mod.exports, require: vmRequire }, { filename: abs("app/components/PhotoCredit.js") });
 const PhotoCredit = mod.exports.default;
 
 const credit = { source: "google", name: "Sarasota Fairgrounds", uri: "https://maps.google.com/contrib/1", mapsUri: "https://maps.google.com/?cid=1" };

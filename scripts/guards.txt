@@ -3214,3 +3214,4 @@ node scripts/test-snowman-visit.mjs
 node scripts/test-hotel-exact-links.mjs
 # Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
 node scripts/test-card-photo-retina.mjs
+node scripts/test-public-photo-license.mjs
