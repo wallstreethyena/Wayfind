@@ -13,6 +13,7 @@ import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere.js";
 import { safeUrl } from "../../../lib/links.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
+import EventRelatedPicks from "../../components/EventRelatedPicks.js";
 import { EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, endedStillOnIntro } from "../../../lib/eventNearbyPicks.js";
 
 const S = {
@@ -122,7 +123,7 @@ function paradePlace(item) {
 // live options near it (lib/eventNearbyPicks.js endedEventStillOn): real
 // photos, their own dates, and each one's ticket button (partner first, then
 // the official page). page.js hands them in; none found means no section.
-export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [] }) {
+export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null }) {
   const outing = nextLocalOuting(e, upcoming);
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
@@ -199,6 +200,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
     {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
         by page.js preset to this event's area. */}
     {signup}
+    <EventRelatedPicks picks={related} city={e.city} />
     <aside
       aria-label="Event organizer updates"
       data-event-organizer-door=""

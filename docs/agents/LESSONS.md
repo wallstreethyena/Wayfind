@@ -1440,3 +1440,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Selby NYE Gala sold out, Asolo dark on Dec 25, related picks
+- What happened: Selby's organizer page says the New Year's Eve Gala is sold out, while Wayfind still offered Get tickets on the NYE hub, Sarasota area page, dinners topic and `/florida-events/selby-nye-gala-2026`. Asolo's Dec 25 listing was already corrected on main by the verified day list.
+- Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
+- Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
+- Status: NEW
