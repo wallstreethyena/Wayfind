@@ -1463,3 +1463,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
+- Status: NEW
