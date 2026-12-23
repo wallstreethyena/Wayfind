@@ -3207,3 +3207,5 @@ node scripts/test-review-safety.mjs
 node scripts/test-place-nearby-tickets.mjs
 # The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
 node scripts/test-snowman-visit.mjs
+# Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
+node scripts/test-card-photo-retina.mjs

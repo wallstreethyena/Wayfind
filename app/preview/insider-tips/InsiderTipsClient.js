@@ -80,8 +80,8 @@ function Heart({ on }) {
 }
 
 function TipCard({ c, saved, onSave, onBroken }) {
-  const optPhoto = optimizeStartPhotoSrc(c.photo, { width: 480, quality: 65 });
-  const photoSrcSet = responsiveStartPhotoSrcSet(c.photo, [384, 480], { quality: 65 });
+  const optPhoto = optimizeStartPhotoSrc(c.photo, { width: 1200, quality: 75 });
+  const photoSrcSet = responsiveStartPhotoSrcSet(c.photo, [828, 1080, 1200], { quality: 75 });
   const [useRaw, setUseRaw] = useState(false);
   const photoSrc = useRaw ? c.photo : optPhoto;
   const onPhotoError = () => {
@@ -104,8 +104,8 @@ function TipCard({ c, saved, onSave, onBroken }) {
             loading="lazy"
             fetchpriority="low"
             decoding="async"
-            width="480"
-            height="360"
+            width="1200"
+            height="800"
             onError={onPhotoError}
           />
           {c.town ? <span className="it-place">{Icon.place}{c.town}</span> : null}
@@ -147,7 +147,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
   const affiliate = t.cta.kind === "affiliate";
   const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
-  const optPhoto = optimizeStartPhotoSrc(t.photo, { width: 384, quality: 72 });
+  const optPhoto = optimizeStartPhotoSrc(t.photo, { width: 1200, quality: 75 });
   const [useRaw, setUseRaw] = useState(false);
   const photoSrc = useRaw ? t.photo : optPhoto;
   const isLcp = index === 0;
@@ -158,7 +158,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const head = (
     <>
       <div className="it-tmedia">
-        <img className="it-tphoto" src={photoSrc} alt={t.title} loading={index < 2 ? "eager" : "lazy"} fetchpriority={isLcp ? "high" : "low"} decoding="async" width="384" height="240" onError={onPhotoError} />
+        <img className="it-tphoto" src={photoSrc} alt={t.title} loading={index < 2 ? "eager" : "lazy"} fetchpriority={isLcp ? "high" : "low"} decoding="async" width="1200" height="750" onError={onPhotoError} />
         {t.topRated ? <span className="it-tbadge">{Icon.award}Top rated on Wayfind</span> : null}
         {t.urgency ? <span className="it-turgent">{t.urgency}</span> : null}
       </div>
