@@ -1401,7 +1401,7 @@
   "owner": "Revenue QA"
  },
  "scripts/test-january-in-florida.mjs": {
-  "protects": "The Florida events in January page (/january-in-florida, lib/floridaMonthEvents.js): only curated rows running in the coming January that pass the /florida-events trust gates, date order never moved by a ticket button, each event's own ticket action (none when sold out), no invented price or free claim, the real MLK and New Year's Day dates, and noindex with no sitemap row while January holds fewer than 25 starting events.",
+  "protects": "The Florida events in January page (/florida-events/january, lib/floridaMonthEvents.js): only curated rows running in the coming January that pass the /florida-events trust gates, date order never moved by a ticket button, each event's own ticket action (none when sold out), no invented price or free claim, the real MLK and New Year's Day dates, and noindex with no sitemap row while January holds fewer than 25 starting events.",
   "blastRadius": {
    "category": "revenue",
    "detail": "2026-12-23: the January page carries event ticket buttons and is built to rank for January searches. A wrong window or date shows the wrong month under Wayfind's name, a ticket on a sold out event sends buyers nowhere, and a thin January a year out is a low-quality page offered to Google."

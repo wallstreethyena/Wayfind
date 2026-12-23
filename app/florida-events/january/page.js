@@ -1,19 +1,19 @@
-import { SITE_URL } from "../../lib/site";
-import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
-import ShareButton from "../components/ShareButton";
-import NewYearsEveListings, { NyeListingNote } from "../components/NewYearsEveListings";
-import { ValentinesFaq } from "../components/ValentinesListings";
-import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
-import { pageShareUrl } from "../../lib/pageShareUrl";
-import { siteTodayStr } from "../../lib/siteTime.js";
-import { januaryPageModel } from "../../lib/floridaMonthEventsData";
+import { SITE_URL } from "../../../lib/site";
+import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
+import ShareButton from "../../components/ShareButton";
+import NewYearsEveListings, { NyeListingNote } from "../../components/NewYearsEveListings";
+import { ValentinesFaq } from "../../components/ValentinesListings";
+import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
+import { pageShareUrl } from "../../../lib/pageShareUrl";
+import { siteTodayStr } from "../../../lib/siteTime.js";
+import { januaryPageModel } from "../../../lib/floridaMonthEventsData";
 import {
   JANUARY_PATH, JANUARY_SURFACE, januaryDescription, januaryFaq, januaryFaqSchema, januaryKeyDates,
   januaryQuickSummary, januarySearchTitle, januaryTableRows, januaryTitle, januaryYear,
-} from "../../lib/floridaMonthEvents";
-import styles from "../guides/guides.module.css";
+} from "../../../lib/floridaMonthEvents";
+import styles from "../../guides/guides.module.css";
 
-// /january-in-florida (SEO engine 2026-12-23, lib/floridaMonthEvents.js): every
+// /florida-events/january (SEO engine 2026-12-23, lib/floridaMonthEvents.js): every
 // verified Florida event in the coming January, by area, with each event's own
 // ticket button. Per request from the hourly cached curated list: a build-time
 // read is a deliberate skip and must never be served.
@@ -53,7 +53,7 @@ export default async function Page() {
   const y = model.year ?? januaryYear(siteTodayStr());
   const title = januaryTitle(y);
   const description = januaryDescription(model);
-  const hero = guideContextPhoto("january-in-florida", { name: title }, { title, region: "Florida", contextLocations: ["Tampa"] }, { topic: "city-tampa" });
+  const hero = guideContextPhoto("florida-events-january", { name: title }, { title, region: "Florida", contextLocations: ["Tampa"] }, { topic: "city-tampa" });
   const faq = januaryFaq(model);
   const tableRows = januaryTableRows(model);
   const keyDates = januaryKeyDates(model);
@@ -91,7 +91,7 @@ export default async function Page() {
         <p>Every date below was checked against the organizer&rsquo;s own site. Pick your part of Florida, then open an event for times, parking and tickets.</p>
       </>}
       jumpHref="#jan-listings" jumpLabel="See January events"
-      actions={<ShareButton url={pageShareUrl(JANUARY_PATH)} title={title} text={description} tone="dark" event="page_share" meta={{ surface: JANUARY_SURFACE }} />}
+      actions={<ShareButton url={pageShareUrl("/florida-events/january")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: JANUARY_SURFACE }} />}
     >
       <div data-january-hub="">
         {tableRows.length ? (

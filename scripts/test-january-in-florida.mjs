@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Locks /january-in-florida (lib/floridaMonthEvents.js, SEO engine 2026-12-23).
+// Locks /florida-events/january (lib/floridaMonthEvents.js, SEO engine 2026-12-23).
 // Real data only: curated rows running at least one day of the coming January
 // that pass the /florida-events trust gates, sorted by date (never by
 // commission), each event's own ticket action, no invented price or free claim,
@@ -139,7 +139,7 @@ ok(table.length === 2 && table.every((r) => r.href === "#nye-" + r.id), "the are
 ok(januaryContentUpdated(m) === "2026-12-20T10:00:00Z" && januaryContentUpdated({ events: [] }) === null, "the sitemap date is the newest fact check, never invented");
 
 // Wiring: the page, the sitemap and the links in.
-const page = readFileSync(new URL("../app/january-in-florida/page.js", import.meta.url), "utf8");
+const page = readFileSync(new URL("../app/florida-events/january/page.js", import.meta.url), "utf8");
 ok(/export const dynamic\s*=\s*"force-dynamic"/.test(page) && /model\.indexable/.test(page) && /index: false/.test(page), "the page renders per request and is noindex while thin");
 ok(/januaryFaqSchema\(/.test(page) && /"BreadcrumbList"/.test(page) && /"ItemList"/.test(page), "the page carries breadcrumb, FAQ and list markup");
 ok(!/"@type":\s*"Event"/.test(page), "event markup stays on each event page");
