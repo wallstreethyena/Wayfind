@@ -1338,6 +1338,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
 - Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
 
+### 2026-12-23 · cursor (Wayfind lane) · improvement loop
+- What happened: after the city landing rails shipped, the next scan no longer saw those `/things-to-do` pages, but the backlog still listed them as open, so the picker would have chosen already fixed pages.
+- Real cause: `mergeFindings` refreshes a row only when the scan finds it again. A missing finding stays open.
+- Rule or check that prevents it: after a complete scan, drop an open scan row whose page was read and whose finding is gone. A card is past only when its latest date is before today.
+- Status: NEW
+
 ### 2026-12-23 · cursor (Wayfind lane) · Homepage photos, rank badges, blank lights cards
 - What happened: Phone screenshots showed pixelated homepage photos (including South Pointe Park), rank numbers on carousel photos, and a blank Winter Wonder Lights card.
 - Real cause: Insider-tip cards requested 384/480 Supabase copies of 1280px vault files; place-card rails requested w=384 for a 268px-tall cover crop. Winter Wonder Lights asked `/api/photo`, which 404s, instead of a hosted gallery photo. PR 3732 already fixed `/_next/image` on production.
