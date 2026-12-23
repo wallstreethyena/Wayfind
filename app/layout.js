@@ -7,6 +7,7 @@ import DocumentPosition from "./components/DocumentPosition";
 import "./links.css";
 import "./placeCardPhoto.css";
 import "./siteFooter.css";
+import "./belowFold.css";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
 import SeasonalSearchNav from "./components/SeasonalSearchNav";
@@ -463,6 +464,7 @@ export default function RootLayout({ children }) {
               <a href="/badge">Venue badge</a>
               <a href="/partners">Partners</a>
               <a href="/press">Press</a>
+              <a href="/connect">Use Wayfind in Claude</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
               <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>

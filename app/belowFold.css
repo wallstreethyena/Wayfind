@@ -1,0 +1,39 @@
+/* app/belowFold.css — skip rendering of below-the-fold sections until they near the screen
+ * (2026-12-23, dashboard "LCP is failing": field p75 2.9s desktop / 2.6s mobile).
+ *
+ * Measured on /florida-events/* (most Google phone visits): the main photo was preloaded and
+ * downloaded by ~0.9s, but nothing painted until ~2.3-2.6s because the first frame had to lay
+ * out the ENTIRE long page at once (one ~1s Layout task on a 4x-throttled phone: map card,
+ * nearby rails, stays, FAQ, footer). content-visibility:auto lets the browser lay out and paint
+ * only what is on (or near) the screen; the rest renders as the visitor scrolls. Lab, mobile,
+ * 1.6 Mbps / 4x CPU, median of 6: LCP 2.75s -> 1.82s, long tasks 4.2s -> 2.8s. Photos are
+ * untouched (same files, same sizes, same quality).
+ *
+ * Rules that keep this invisible (checked with element positions and full-page pixel diffs at
+ * 393px and 1280px on a live and an ended event page):
+ *  - Only sections BELOW the hero. Never the hero, its photo rail, the booking box or the h1:
+ *    those are the LCP candidates and must paint in the first frame.
+ *  - Containment stops child margins collapsing through the element, so a wrapper whose child
+ *    carries the margins (the weekend-picks slot) gets the rule on its CHILD, not on itself.
+ *  - overflow-clip-margin keeps the map card's soft drop shadow from being clipped.
+ *  - `auto` in contain-intrinsic-size remembers the real height once a section has rendered,
+ *    so scrolling back up never jumps. The px values are measured phone heights (rounded).
+ * scripts/check-below-fold-cv.mjs locks all of this.
+ */
+.wf-event-experience .wfw,
+.wf-event-experience [data-weekend-picks-slot] > *,
+.wf-event-experience .wf-nearby-picks,
+.wf-event-experience .wf-faq,
+.wf-site-footer {
+  content-visibility: auto;
+  overflow-clip-margin: 96px;
+}
+.wf-event-experience .wfw { contain-intrinsic-size: auto 2800px; }
+.wf-event-experience [data-weekend-picks-slot] > * { contain-intrinsic-size: auto 640px; }
+.wf-event-experience .wf-nearby-picks { contain-intrinsic-size: auto 620px; }
+.wf-event-experience .wf-faq { contain-intrinsic-size: auto 480px; }
+.wf-site-footer { contain-intrinsic-size: auto 2000px; }
+@media (min-width: 690px) {
+  .wf-event-experience .wfw { contain-intrinsic-size: auto 2400px; }
+  .wf-site-footer { contain-intrinsic-size: auto 950px; }
+}
