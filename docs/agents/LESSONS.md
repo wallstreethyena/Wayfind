@@ -1280,6 +1280,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · cursor (Wayfind lane) · seasonal page photos
+- What happened: New Year's fireworks cards were still using a cloudy beach, a parking-lot aerial, or no photo, and Calle Ocho and Ultra were wearing a South Beach stand-in.
+- Real cause: the seasonal bindings accept any licensed photo of the city, so a dull or neighboring picture satisfied the credit check without matching the card.
+- Rule or check that prevents it: for a named venue or festival, require the cover to show that place (or a past edition of that event) and reject a watermark, a product shot, or a neighboring beach before it can be the cover.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · cruise port guides
 - What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
 - Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
@@ -1399,9 +1405,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `scripts/test-this-week-rail-photos.mjs` now locks the 22 Dec covers, including distinct Candlelight photos and the nighttime Selby cover.
 - Status: NEW
 
+### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
+- What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.
+- Real cause: the search API was busy. Category membership and exact file titles still answered, and the empty Lake Eola Park row is a duplicate of two rows that already have hosted photos.
+- Rule or check that prevents it: when Commons search is busy, read the venue category and known file titles before writing a skip. Do not fill a duplicate empty row when another row for the same place already has photos. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
 ### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
 - What happened: The first photo pass kept official venue pictures that still showed a STOP sign, restaurant wall posters, and patio stop signs.
 - Real cause: an official high resolution photo can still fail the no text rule, and a Christmas gallery swap also has to update the reviewed venue photo lock in test-christmas-tickets.
 - Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
 - Status: NEW
+
 
