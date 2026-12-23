@@ -3023,6 +3023,7 @@ node scripts/test-florida-hub-links.mjs
 node scripts/test-event-ticket-first-screen.mjs
 # Insider-tips homepage mockup (2026-11-27, noindex preview): AI rewrites never add facts; capped Gemini lane; fallbacks; guard wiring.
 node scripts/test-insider-tips-preview.mjs
+node scripts/test-nye-next-picks.mjs
 node scripts/test-guide-map-pin-reveal.mjs
 # 2026-11-27 re-engagement PR 1: anon id + return banner + email-this-itinerary. Email lives
 # server-side only (booleans on the client); unsubscribe GET never mutates; RLS service-only.
