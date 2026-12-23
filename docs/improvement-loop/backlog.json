@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T11:35:42.034Z",
+  "updatedAt": "2026-12-22T11:33:12.494Z",
   "candidates": [
     {
       "id": "rails-b0d6bc5a668a",
@@ -18,7 +18,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21",
@@ -40,7 +40,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -61,7 +61,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -82,7 +82,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -103,7 +103,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -146,7 +146,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -167,7 +167,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -188,7 +188,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -209,7 +209,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -230,7 +230,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -251,7 +251,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -272,7 +272,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -293,7 +293,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -314,7 +314,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -335,7 +335,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -356,7 +356,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -377,7 +377,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -398,7 +398,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -419,7 +419,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -506,7 +506,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-da434628fae3",
@@ -527,7 +527,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-518688b9701b",
@@ -548,7 +548,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-cdc908c88954",
@@ -569,7 +569,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-8e5cccbd126a",
@@ -590,7 +590,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-3cce009594d8",
@@ -608,10 +608,11 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
-      "pr": null,
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3724",
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22",
+      "shippedOn": "2026-12-23"
     },
     {
       "id": "rails-b1be63531cef",
@@ -632,7 +633,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-591ca65552be",
@@ -653,7 +654,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-3fb9a821447c",
@@ -674,7 +675,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "rails-4fc05b4f34dd",
@@ -695,7 +696,7 @@
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "slow-70fb231409e8",
@@ -759,7 +760,7 @@
       "status": "needs_gabe",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-21"
+      "lastSeen": "2026-12-22"
     },
     {
       "id": "copy-best-5b0e19ecc63a",
@@ -782,6 +783,50 @@
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21",
       "shippedOn": "2026-12-21"
+    },
+    {
+      "id": "placeholder-05d15526f377",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/greenville-sc",
+      "place": "",
+      "problem": "2 photo placeholder or initials signals on this page (monogram 2, unavailable 0, fallback image 0, placeholder text 0).",
+      "proposedFix": "Show the place's own photo, or a honest fallback that is not initials standing in for a picture. Do not borrow another place's photo.",
+      "expectedMetric": "cards on this page whose media is initials or a photo placeholder",
+      "expectedEffect": "That count is 0, or each remaining card is an intentional non-photo tile.",
+      "scoreInputs": {
+        "impact": 4,
+        "confidence": 0.8,
+        "effort": 2
+      },
+      "category": "broken_or_placeholder_image",
+      "ruleKey": "placeholder",
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3723",
+      "foundAt": "2026-12-22",
+      "lastSeen": "2026-12-22",
+      "shippedOn": "2026-12-23"
+    },
+    {
+      "id": "past-listed-97139f071f3b",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/florida/this-weekend",
+      "place": "",
+      "problem": "1 listed event ended before 2026-12-22: Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02).",
+      "proposedFix": "Stop listing events after their end date. Keep the event URL if something still links to it, but take it off current lists.",
+      "expectedMetric": "count of events on this page whose end date is before today (US Eastern)",
+      "expectedEffect": "The count on this page is 0.",
+      "scoreInputs": {
+        "impact": 5,
+        "confidence": 0.85,
+        "effort": 2
+      },
+      "category": "expired_or_past_event",
+      "ruleKey": "past-listed",
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3722",
+      "foundAt": "2026-12-22",
+      "lastSeen": "2026-12-22",
+      "shippedOn": "2026-12-23"
     }
   ]
 }

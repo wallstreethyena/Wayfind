@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scannedAt": "2026-12-21T11:35:42.035Z",
+  "scannedAt": "2026-12-22T11:33:12.496Z",
   "origin": "https://www.gowayfind.com",
-  "today": "2026-12-21",
-  "sitemapUrlCount": 2443,
+  "today": "2026-12-22",
+  "sitemapUrlCount": 2441,
   "complete": true,
   "stoppedReason": null,
-  "durationMs": 1194437,
+  "durationMs": 1570512,
   "limits": {
     "concurrency": 2,
     "minIntervalMs": 250,
@@ -23,213 +23,33 @@
   },
   "fetched": {
     "get": 402,
-    "head": 2041,
+    "head": 2039,
     "images": 40,
     "outbound": 30,
     "extraInternal": 30
   },
   "slowSuppressed": 0,
-  "added": 0,
-  "updated": 34,
+  "added": 2,
+  "updated": 11,
   "findings": [
     {
-      "id": "rails-b0d6bc5a668a",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
+      "id": "placeholder-05d15526f377",
+      "category": "broken_or_placeholder_image",
+      "ruleKey": "placeholder",
       "page": "https://www.gowayfind.com/greenville-sc",
       "place": "",
-      "problem": "/greenville-sc does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": "https://github.com/wallstreethyena/Wayfind/pull/3639"
-    },
-    {
-      "id": "rails-115c818133fc",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/parrish",
-      "place": "",
-      "problem": "/things-to-do/parrish does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
+      "problem": "2 photo placeholder or initials signals on this page (monogram 2, unavailable 0, fallback image 0, placeholder text 0).",
+      "evidence": "{\"count\":2,\"monograms\":2,\"unavailable\":0,\"fallbackSrc\":0,\"words\":0}",
       "blockedBy": ""
     },
     {
-      "id": "rails-6fcd20f10d81",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/ellenton",
+      "id": "past-listed-97139f071f3b",
+      "category": "expired_or_past_event",
+      "ruleKey": "past-listed",
+      "page": "https://www.gowayfind.com/florida/this-weekend",
       "place": "",
-      "problem": "/things-to-do/ellenton does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-57f532df7bd2",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/palmetto",
-      "place": "",
-      "problem": "/things-to-do/palmetto does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-68c1d8478ec3",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/bradenton",
-      "place": "",
-      "problem": "/things-to-do/bradenton does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-098329c41d11",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/sarasota",
-      "place": "",
-      "problem": "/things-to-do/sarasota does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-e9cd29f9d74b",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/lakewood-ranch",
-      "place": "",
-      "problem": "/things-to-do/lakewood-ranch does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-a1ab10b1c9ca",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/anna-maria-island",
-      "place": "",
-      "problem": "/things-to-do/anna-maria-island does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-a2094d6e16c4",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/cortez",
-      "place": "",
-      "problem": "/things-to-do/cortez does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-54e2a1364d52",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/longboat-key",
-      "place": "",
-      "problem": "/things-to-do/longboat-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-2d0096be8303",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/siesta-key",
-      "place": "",
-      "problem": "/things-to-do/siesta-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-acc6daa3b6a5",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/venice",
-      "place": "",
-      "problem": "/things-to-do/venice does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-301d3c60e964",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/miami",
-      "place": "",
-      "problem": "/things-to-do/miami does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-e83293ee8399",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/st-petersburg",
-      "place": "",
-      "problem": "/things-to-do/st-petersburg does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-fb40471aad5b",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/naples",
-      "place": "",
-      "problem": "/things-to-do/naples does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-dc9e1080c3e5",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/fort-myers",
-      "place": "",
-      "problem": "/things-to-do/fort-myers does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-47e93f6e9ae3",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/jacksonville",
-      "place": "",
-      "problem": "/things-to-do/jacksonville does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-1f8e2fab7a98",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/clearwater",
-      "place": "",
-      "problem": "/things-to-do/clearwater does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-ab357f644596",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/crystal-river",
-      "place": "",
-      "problem": "/things-to-do/crystal-river does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-24a2de66d892",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/things-to-do/gainesville",
-      "place": "",
-      "problem": "/things-to-do/gainesville does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
+      "problem": "1 listed event ended before 2026-12-22: Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02).",
+      "evidence": "Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02)",
       "blockedBy": ""
     },
     {
@@ -293,16 +113,6 @@
       "blockedBy": ""
     },
     {
-      "id": "rails-591ca65552be",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/longboat-key",
-      "place": "",
-      "problem": "/florida/longboat-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
       "id": "rails-b1be63531cef",
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
@@ -313,12 +123,12 @@
       "blockedBy": ""
     },
     {
-      "id": "rails-4fc05b4f34dd",
+      "id": "rails-591ca65552be",
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/venice",
+      "page": "https://www.gowayfind.com/florida/longboat-key",
       "place": "",
-      "problem": "/florida/venice does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
+      "problem": "/florida/longboat-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
       "evidence": "missing shared rail markers",
       "blockedBy": ""
     },
@@ -333,33 +143,23 @@
       "blockedBy": ""
     },
     {
-      "id": "slow-70fb231409e8",
-      "category": "page_404_or_slow",
-      "ruleKey": "slow",
-      "page": "https://www.gowayfind.com/events/anna-maria-island/this-weekend",
+      "id": "rails-4fc05b4f34dd",
+      "category": "layout_ux_inconsistency",
+      "ruleKey": "rails",
+      "page": "https://www.gowayfind.com/florida/venice",
       "place": "",
-      "problem": "This URL took 4006 ms to read, over the 4000 ms lead threshold.",
-      "evidence": "4006 ms",
+      "problem": "/florida/venice does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
+      "evidence": "missing shared rail markers",
       "blockedBy": ""
     },
     {
       "id": "copy-best-5b0e19ecc63a",
       "category": "copy_rule_violation",
       "ruleKey": "copy-best",
-      "page": "https://www.gowayfind.com/things-to-do/orlando",
+      "page": "https://www.gowayfind.com/florida-events",
       "place": "",
-      "problem": "402 pages show the word best in body copy. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/florida-events, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/guides, https://www.gowayfind.com/restaurants/miami, https://www.gowayfind.com/restaurants/parrish. Excerpt: s New Year's Valentine's Spring Break ‹ Back to Wayfind The best things to do in Orlando, FL Plan a day in Orlando → Bookable highlights nea.",
-      "evidence": "s New Year's Valentine's Spring Break ‹ Back to Wayfind The best things to do in Orlando, FL Plan a day in Orlando → Bookable highlights nea",
-      "blockedBy": ""
-    },
-    {
-      "id": "copy-right-now-4feeca13c6f2",
-      "category": "copy_rule_violation",
-      "ruleKey": "copy-right-now",
-      "page": "https://www.gowayfind.com/about",
-      "place": "",
-      "problem": "23 pages show right now in visible text. Examples: https://www.gowayfind.com/about, https://www.gowayfind.com/guides/anna-maria-island-day-trip, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/de-soto-national-memorial-bradenton, https://www.gowayfind.com/guides/sarasota-half-price-dining, https://www.gowayfind.com/guides/sarasota-rainy-day, https://www.gowayfind.com/guides/seaworld-orlando-christmas-celebration-2026, https://www.gowayfind.com/guides/siesta-key-vs-lido-key. Excerpt: wer one question honestly: what's actually worth your time, right now? Wayfind is an AI Local Decision Engine for Florida, founded in Saraso.",
-      "evidence": "wer one question honestly: what's actually worth your time, right now? Wayfind is an AI Local Decision Engine for Florida, founded in Saraso",
+      "problem": "187 pages show the word best in body copy. Examples: https://www.gowayfind.com/florida-events, https://www.gowayfind.com/guides, https://www.gowayfind.com/valentines-day-in-florida, https://www.gowayfind.com/best-beaches/manatee-sarasota, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/st-pete-restaurants, https://www.gowayfind.com/restaurants/parrish. Excerpt: nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north.",
+      "evidence": "nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north",
       "blockedBy": ""
     },
     {
