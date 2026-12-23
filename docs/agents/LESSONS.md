@@ -1451,3 +1451,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
 - Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW
