@@ -1356,3 +1356,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Fix: `CLIPP_CJ_PRODUCTS_QUERY` reads it through `... on Shopping { availability }`; a non-OK CJ answer now keeps CJ's first error message in the pulse note.
 - Rule or check that prevents it: check a new GraphQL field against the provider's reference for the exact type the query returns, and have the test assert the sent query, not only the mocked answer (`test-self-healing-truth-engine` now does both).
 - Status: FIXED
+
+### 2026-12-23 · cursor (Wayfind lane) · Florida First Day Hikes and strawberry U-pick guides
+- What happened: two new seasonal guides needed official 2027 hike pages and current farm pages, plus photos that already lived in the vault or on the farm's own site.
+- Real cause: the statewide First Day Hikes roundup omitted Tampa Bay parks that still have their own official event pages, and a rejected wf_place_photo row is not proof that the venue has no usable photograph.
+- Rule or check that prevents it: verify each park on its own Florida State Parks event page, not only the roundup; when the vault has no free photo, check the venue website before leaving a pick in a photo gap.
+- Status: NEW
