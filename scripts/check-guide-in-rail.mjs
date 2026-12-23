@@ -62,8 +62,8 @@ ok(!/data-guide-rail/.test(none), "NEGATIVE: a rail with no matched guide render
   const { mergePagedItems } = await import("../lib/railPage.js");
   const RailCard = (await loadComponent(path.join(ROOT, "app/components/RailCard.js"), ROOT)).default;
   const H = await loadComponent(path.join(ROOT, "scripts/lib/guideCollectionHarness.js"), ROOT);
-  const tileOrder = (markup) => [...markup.matchAll(/data-guide-rail="[^"]*"|data-test-rank="(\d+)"/g)].map((m) => (m[1] ? m[1] : "G"));
-  const rankCards = (rows) => rows.map((row, index) => React.createElement("div", { key: row.id, "data-test-rank": index + 1 }, React.createElement(RailCard, { title: row.id, rank: index + 1, photo: "/x.webp", place: { id: row.id, name: row.id } })));
+  const tileOrder = (markup) => [...markup.matchAll(/data-guide-rail="[^"]*"|data-rank="(\d+)"/g)].map((m) => (m[1] ? m[1] : "G"));
+  const rankCards = (rows) => rows.map((row, index) => React.createElement(RailCard, { key: row.id, title: row.id, rank: index + 1, photo: "/x.webp", place: { id: row.id, name: row.id } }));
   const rowsOf = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ id: "row-" + (from + i) }));
   const slot = (rows, gd = g) => renderToStaticMarkup(React.createElement("div", { className: "wf-rail" }, React.createElement(H.RailGuideSlot, { railId: "r", guide: gd }, rankCards(rows))));
   // (a) 0, 1, 2 cards: the guide goes last, exactly once.

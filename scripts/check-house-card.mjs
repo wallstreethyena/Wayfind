@@ -5,8 +5,9 @@
 //   REJECT — compact row: 96×96 thumb, yellow rank circle next to the title,
 //            gold "BEST FOOD PICK" trophy chip.
 //   REQUIRE — Tonight's Move / DaypartRail house card: tall media column,
-//            rank ON the photo, orange category eyebrow, dark
+//            orange category eyebrow, dark
 //            "TOP {CATEGORY} PICK" chip with the rank number in a circle.
+// Owner 2026-12-23: the rank number no longer sits on the photo.
 //
 // Owner (2026-08-26), live Parrish / Family → Rainy day: the green WAYFIND
 // score chip in the title row crowded the name and the TOP {CATEGORY} PICK
@@ -14,8 +15,8 @@
 // verbatim): "the score goes in the top right hand corner of the card, not
 // in front of the image." REQUIRE — v8.62: score overlay is a direct child
 // of the CARD (rendered BEFORE .wf-place-card-layout, anchored top-right by
-// css.js), never a child of the media, never in the title row. Rank stays
-// on the photo. A title-row or on-photo score fails the build.
+// css.js), never a child of the media, never in the title row. A title-row
+// or on-photo score fails the build. Rank stays off the photo.
 //
 // This is not documentation. It CALLS the award helper and RENDERS
 // IconicPlaceCard (jsxLoad), then scans every place-card renderer for the
@@ -81,6 +82,7 @@ ok(!html.includes("🏆"), "rank-1 house card must not emit a trophy glyph");
 const mediaNumber = (markup) => /<span\b[^>]*>\s*#?\d{1,3}\s*<\/span>/.test(markup.slice(markup.indexOf("wf-place-card-media"), markup.indexOf("wf-place-card-content")));
 ok(mediaNumber('<div class="wf-place-card-media"><img><span class="x" aria-label="Rank 2">2</span></div><div class="wf-place-card-content">'), "positive control: the probe sees a number drawn on the photo");
 ok(!mediaNumber(html) && !html.includes("wf-place-card-rank"), "the house card draws no number on the photo");
+ok(html.includes('data-rank="1"'), "rank stays on the card as data-rank, never drawn");
 ok(html.includes("wf-place-card-media"),
   "positive control: house card wraps the photo in wf-place-card-media");
 ok(html.includes("wf-place-card-score") && html.includes("wayfind-score-badge"),
@@ -105,6 +107,8 @@ ok(html.includes("wf-place-card-score") && html.includes("wayfind-score-badge"),
   // layout wrapper opens, so nothing (media, title-row, layout) precedes it.
   ok(hostOf("wf-place-card-score") === "card",
     "score overlay is a child of the CARD (top-right corner), not of the media or the title row (got host=" + hostOf("wf-place-card-score") + ")");
+  ok(hostOf("wf-place-card-rank") === "absent",
+    "rank overlay is gone from the photo (got host=" + hostOf("wf-place-card-rank") + ")");
   const titleOpen = html.indexOf("wf-place-card-title-row");
   ok(titleOpen >= 0, "positive control: title-row still exists so the absence check is not vacuous");
   const titleSlice = html.slice(titleOpen, html.indexOf("wf-place-card-meta", titleOpen));
@@ -175,7 +179,7 @@ for (const f of AWARD_SITES) {
     for (const m of rows) {
       ok(!/wf-place-card-score/.test(m[0]), f + " title-row must not hold wf-place-card-score");
       ok(!/WayfindScoreBadge/.test(m[0]), f + " title-row must not render WayfindScoreBadge");
-      ok(!/wf-place-card-rank/.test(m[0]), f + " title-row must not hold the rank overlay");
+      ok(!/wf-place-card-rank/.test(m[0]), f + " title-row must not hold a rank overlay");
     }
     // v8.62 — the score node renders BEFORE the layout wrapper opens (a
     // direct child of .wf-place-card), so in source order the score class

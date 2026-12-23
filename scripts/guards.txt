@@ -3023,6 +3023,7 @@ node scripts/test-florida-hub-links.mjs
 node scripts/test-event-ticket-first-screen.mjs
 # Insider-tips homepage mockup (2026-11-27, noindex preview): AI rewrites never add facts; capped Gemini lane; fallbacks; guard wiring.
 node scripts/test-insider-tips-preview.mjs
+node scripts/test-nye-next-picks.mjs
 node scripts/test-guide-map-pin-reveal.mjs
 # 2026-11-27 re-engagement PR 1: anon id + return banner + email-this-itinerary. Email lives
 # server-side only (booleans on the client); unsubscribe GET never mutates; RLS service-only.
@@ -3183,6 +3184,8 @@ node scripts/test-bm4-idle-fallback.mjs
 node scripts/test-improvement-loop.mjs
 # 2026-12-21 improvement pick: Sarasota things-to-do renders the shared rail markers.
 node scripts/test-landing-shared-rails.mjs
+# 2026-12-22 improvement pick: Florida town hubs render the shared rail markers.
+node scripts/test-florida-town-shared-rails.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
@@ -3207,3 +3210,7 @@ node scripts/test-review-safety.mjs
 node scripts/test-place-nearby-tickets.mjs
 # The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
 node scripts/test-snowman-visit.mjs
+# Hotel buttons open Wayfind hotel cards and each card opens that exact hotel (owner 2026-12-22): the proven link list, the client key list, the real redirect, and no guessed hotel or place.
+node scripts/test-hotel-exact-links.mjs
+# Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
+node scripts/test-card-photo-retina.mjs

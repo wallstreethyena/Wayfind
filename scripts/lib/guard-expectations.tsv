@@ -268,7 +268,7 @@ scripts/check-hotel-booking-verified.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue Q
 scripts/check-hotel-image-provider-terms.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	d291d7410ee86938c9e652698d221e94899eb595d7e44491b9477477945a05ae
 scripts/check-hotel-library-quality.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	66d26a4ffb3390e47b922a9305f551f6dfb05400539e0ba2ad84b006367b0f44
 scripts/check-hours.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	8c029612bf872e6a12427c987a3b8dc0bfdd918b7b63d7455302d0890e936de7
-scripts/check-house-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	1bc62de0b91d0588fb629159fbe11b6a2759bd5422526fbc2b15ddb939cafe6a
+scripts/check-house-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	64	0	0	a7285aadde91c40782dc43582a6d9feac97f02cd23fadaeb5b2fd5d7ccf3e2f9
 scripts/check-hub-conversion.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	33	0	0	cb1c76fc5114a5e74d67837a2f9fc296ff7c94e9b459be9ad3a2c084e2433072
 scripts/check-hub-place-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	ebb0c56bdc5f7dadbe465e33742ba8c5b73c1a17f52660a64f7ea4d92764d25f
 scripts/check-hydration-style.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Qwen (Engineering)	0	1	0	7cc77511745d58e7015420132af3cb56c602b9221de3d9d47803aa95537b451a
@@ -556,7 +556,7 @@ scripts/test-ai-itinerary-planner.mjs	0	RENDER	blocks-ci-and-deploy	1	-	196	0	0	
 scripts/test-airport-pages.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	34	0	0	782020f40ba716a85bf56ebb1f9013e1c6e806c2b43f08a185fffacc63740e37
 scripts/test-analytics-attribution-meta.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	346c0a79c94fdb93509d27d97948b971c4fb400bb3fb05ccd9f2f8febdaa39d1
 scripts/test-analytics-write-suppression.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	80ca8962f5280349833df026eb8704f60d8fe597fc7d940af85f5335b5097e55
-scripts/test-analytics.mjs	0	CALL	blocks-ci-and-deploy	1	-	139	0	0	e5aad00f12fb53777c8a2b92b2f7bb1f8a03437bc6584c0b83f2d1e75f042980
+scripts/test-analytics.mjs	0	CALL	blocks-ci-and-deploy	1	-	146	0	0	ad69e34b9cafcca51f3966a471c234b43d5a34e1b239bae5701b62c1230b9a73
 scripts/test-anthropic-grant-refund.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	e7441423d1013d2eb5d2abc487b249367d4219b1df631b1f6cdfc702767204d1
 scripts/test-api-guard.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	827451799f082607e15128c3f96a3d423505ddb5ea92067631221d43bfa1cdb3
 scripts/test-app-rating.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	5b4dc84cbd73a12c5c66af3e8f9048c363058a2ab5b4305956bd33ec217931eb
@@ -650,6 +650,7 @@ scripts/test-card-booking.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	31	0	0	
 scripts/test-card-chips-deterministic.mjs	0	RENDER	blocks-ci-and-deploy	1	-	20	0	0	faa512378c123860334fb7ea02a75be949b43eb464f4e557513f4b5a246643c4
 scripts/test-card-gate.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	7c476a8608b09aaedb74c99b5c9e166df9a6ffd6d52c150398428ef04c910439
 scripts/test-card-photo-fallback.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	55d80affaf3b26e8c42e5956f160c98052a11df8ce79631a57b56d465ca207a1
+scripts/test-card-photo-retina.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	5d8ec70704b89266ff92619ed095f7c8fa06c0a3d1d1e7dd79c27375e0615d2d
 scripts/test-card-photo-viewer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	103	0	0	44ebd62b513a3e4183fa85000b79682d6afdcc3beb510b1a68d8f121f83ab122
 scripts/test-card-store-coherence.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	beecd02d00e38744089602b4c26f4781e5acd97f43a98aaa58e1507f7424de92
 scripts/test-card-tap-tracking.mjs	0	RENDER	blocks-ci-and-deploy	1	-	11	0	0	30e932f8c2514e47db21dcd29ecb40e4ef321827d57a7d133f08dd6b522065f0
@@ -790,11 +791,11 @@ scripts/test-event-alerts.mjs	0	RENDER	blocks-ci-and-deploy	1	-	126	0	0	af6e9e4c
 scripts/test-event-apple-maps.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	c16f35d3ad23651f5ac74f27a0a11b771bdcb375f2114f1545f3ffb7834475c3
 scripts/test-event-category-art.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	ff1c72c1fd4c33c33d27f5d61c9e3b5bda68bde4c308866c704d96129bbce03a
 scripts/test-event-driving-route.mjs	0	RENDER	blocks-ci-and-deploy	1	-	10	0	0	bc84c6949752d1c61dc6290009a5daf12783c1bd8e8bfebf5c87f2618be88558
-scripts/test-event-experience.mjs	0	RENDER	blocks-ci-and-deploy	1	-	121	0	0	4700b6d4a33200c729351b1268d6bd61c3f81160a8dd2b6c2bcb2f14b6b183a4
+scripts/test-event-experience.mjs	0	RENDER	blocks-ci-and-deploy	1	-	120	0	0	7f7235f562e77e9152ee7c7558e5f4f4ec967235ced8956a40ceff566f10d186
 scripts/test-event-hero-credited-photo.mjs	0	RENDER	blocks-ci-and-deploy	1	-	90	0	0	14fe151230ea3fd67d3531b8d2f1374fb25e0e3dc7c4ac651d51a0d6c4e0eecd
 scripts/test-event-hero-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	b331c0bbdb5e0259a55e8f2ed6a693d0dd4fafb5fea59aaf53b69d2a24c39289
 scripts/test-event-mobile-repair.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f135c76c61c0bef452e306a6b37e5318bc387478fc36b5d476b3932dab1f5808
-scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	c9ebe2c85c82d95a1a27e87193d9d36deeb4bb7d0f5fd88adbc3e293dabcf316
+scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	2b6ce4d3f4eb60bfe8650796dd7d62c0d851daad94919d28db7d2b9424b4b29d
 scripts/test-event-nearby-isr-safe.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	b0dab6cbce64a87f0f83af7211a4a288d705aa41272049f7e4a295df73a9a042
 scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	3bf4eedbf1f28b4f015e7dead168241cfcc899672a2ed6c569e2696e439c2e89
 scripts/test-event-page-standards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	0a395bc0c9a1368e90d123ee5a06dd9ecde195bfe726bbba5bdb4eb4023fa65a
@@ -845,7 +846,7 @@ scripts/test-explore-menu.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	1	1	9ec2c6187ff
 scripts/test-extra-miles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	87	0	0	1754a4ca0a6172aead1096a165e4ff007e800f0e280ac7ec4be22620589f4dc7
 scripts/test-fall-additions-2026-10-06.mjs	0	CALL	blocks-ci-and-deploy	1	-	65	0	0	3a36a48fe08a70809e2c9117f9cb1760068f05305755b6e954409fd5caa68c51
 scripts/test-fall-cache-completeness.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	9b12ae4a8cd119d51b0ae0ff3cc586cbaa61348f8461c6fbaa53064415f3c128
-scripts/test-fall-card-integration.mjs	0	RENDER	blocks-ci-and-deploy	1	-	17	0	0	d3ae8fb07eae8307e3fcd449fbd87aef6fbc652ce34defcf6cdc3c0729dd58c7
+scripts/test-fall-card-integration.mjs	0	RENDER	blocks-ci-and-deploy	1	-	18	0	0	089b5579785e834ff4c7e6e21914727587874bf7b0d9be4ec7504fca1b0c84cb
 scripts/test-fall-destination-stays.mjs	0	RENDER	blocks-ci-and-deploy	1	-	60	0	0	515178ece202665dfa61d3969dc1042a581cd9e0d21ecf15a7a5cf97176764e5
 scripts/test-fall-discovery-report.mjs	0	CALL	blocks-ci-and-deploy	1	-	4	0	0	85d86782cc80ab88d387391fef8aa36a0812db41511128eb0ca06f41344fe9f1
 scripts/test-fall-farm-food-gap-2026-10-07.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	5f704f024266072c06901f004e91be43c48c84744a498394204e753da67055f7
@@ -872,8 +873,9 @@ scripts/test-first-screen.mjs	0	RENDER	blocks-ci-and-deploy	1	-	63	0	0	a25c771d9
 scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6bb29c934f7ce5d96324eb0bd9e0f3af318105bd35be674a4f95ddbcc0571cb8
 scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	66	0	0	9baa170649a3abcc28dd5b02b8beb74f68941c6bcd5e5e1a084a57775b3edc9a
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
+scripts/test-florida-town-shared-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	54c5e287161aba1e89b81823c4b612d2d04b141fd7db8eb378814ccf86dfd6c8
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
-scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	67	0	0	c6bdcaa606503e16afdbf7dac9da18beef0fa400f868d4b9afc568ee505de748
+scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	72	0	0	1f13550d6b046659e4ec6a6219f692d83ea67e0708efedabbab661701d99d966
 scripts/test-font-fallback-metrics.mjs	0	RENDER	blocks-ci-and-deploy	1	-	36	0	0	ab3c6388b7011c4aae7aa80845880774146f6c4d79514404892a19483520d612
 scripts/test-food-collections.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	1	1	86f674794a4b46339eb78febe81c394edff63e9309cf2f73d6e1df7f3c836378
 scripts/test-foursquare.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	a75abeb9d27794756c16c5c5e896132b7f2b8d05d8bff80436ae1d5848ba9df5
@@ -988,6 +990,7 @@ scripts/test-home-speed-wave2.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	7208d
 scripts/test-host-confident-voice.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	292d7f12c9e38b44b25b2fe465fb3c4c906a5cdaa66d93360c41e79412d2a4ec
 scripts/test-hotel-card-cta.mjs	0	RENDER	blocks-ci-and-deploy	1	-	28	0	0	f615f69b91b217cb4cebdd884b4391d7e400cc27be368594101a67d02969574d
 scripts/test-hotel-cta-impression.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	5caafc813520845839c8cbc998d1ff1719ea120e3fa0dcc7b70f4564f4b99306
+scripts/test-hotel-exact-links.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	29	0	0	301787c6c092c2fed6f27c7faeb2ce97266c2881866923ce41e533ac4d7b2864
 scripts/test-hotel-image-resolver.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	35	0	0	3aa0e750af74b8deee3f16f6580f13205d240942e7c10985d5aaf3488d7f85c0
 scripts/test-house-card-photo.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	2ad4a866acba6fa3520517283f64059f9366e58a6535cfc0c555b0f467a31083
 scripts/test-human-traffic-reserve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	71	0	0	41be316b19bd38425aad35135aeb6ce50072ffc66f8a626f6df5bb0fe44f87b0
@@ -998,13 +1001,13 @@ scripts/test-image-health-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38	0	0	b1
 scripts/test-image-health.mjs	0	RENDER	blocks-ci-and-deploy	1	-	71	0	0	bc0b0d902a08d5224b74007dc1160afb313769677a4b014f8fea532d47cb388d
 scripts/test-image-publication-gate.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	645e8903dc5c05ac839ba0715e0193447a2e63169ad8cca8b12c4c0e50cbba3d
 scripts/test-image-score.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	24	1	0	54b58d2f15300f2d6902703a73cefc646485fe29d92e1ef86b89907e234066b3
-scripts/test-improvement-loop.mjs	0	CALL	blocks-ci-and-deploy	1	-	88	0	0	bfc57c4de4d8e8b2dd462057fa8f3ad080bd62a592590faf8c7e2ddc2e8ca0f2
+scripts/test-improvement-loop.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	2f503c10f60d587887338fce34ef53d74619549871f8dfe2f6b0cc934e6ec937
 scripts/test-independent-coords-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	ee79b7d51c623f291c5c9f661a2ab3a43d0a1b908321c17e5a6b7222755e709d
 scripts/test-indexnow.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	f3f94e377baecdd7bcb8c40981d94a6253644a22f13486dd75101d583aa76bca
 scripts/test-insider-tips-preview.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	820300b75ac23673228b53d2bb7c88a9ce7eedfc00889109e4e49a01f70bf814
 scripts/test-instagram-plays-in-wayfind.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	2accedcfbe3db41db3968abbd0b86489c4765916899d177b1b33ff04c58a188e
 scripts/test-intent-composition.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	d7625b1da6451ca20ece21e7b512b8f6c334a078836fe7f935545f3249bae999
-scripts/test-intent-header-clarity.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	733eb9df463b7e7dc682fdd685426d17bb2179e2f059507dea43d1d83a52bcfc
+scripts/test-intent-header-clarity.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	413814823329ff6b1f15f417fddb27b2fb681f367deae811a8786a3fe52fe078
 scripts/test-intent-location-fallback.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	2e1c1577f3998b363943395163414e6b8387551f0ee29f197b059cf079c569e8
 scripts/test-intent-pages.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	a72e2345722073e2988fdbbcaaf34991fc11c13b7cdb321f21bb3439fbfe7259
 scripts/test-intl-cache.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	5b0a244c74a2e9162785d1741a6dd23a55c785e8f583e2b625bed49940ed6824
@@ -1119,6 +1122,7 @@ scripts/test-noresult-telemetry.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	11	1	0
 scripts/test-nov18-alerts.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	318c4d2804f4c5acc65ce4bd12122593b85b311209d37149274bf5db1a601a57
 scripts/test-now-context.mjs	0	CALL	blocks-ci-and-deploy	1	-	112	0	0	7420951e91d1935bff339778edbe28440162a3164688d078f961868488a40458
 scripts/test-npm-audit-allowlist.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	14841c36312a4ca0c0673de867e1a4fc655a82f3fdd3dbade18f30f1f8275af2
+scripts/test-nye-next-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	29	0	0	9f95de7594a4c58f4c2d8d652afced0595f08c2c726f11f3460c361eb065c03e
 scripts/test-official-event-covers.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	f530f2af6b70d81cfb950e2a2fe04fb588993f00ca66d4a627dff548f6092676
 scripts/test-og-bodies.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	2114f3fa9f73d293aaf33c9cd9424f9a62979830d9198314afc20a472f7b24e8
 scripts/test-og-every-path.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	5ee8da6146bd4eb5588f12bc6f1535173fba64f0fe481e453069569352205ca7
@@ -1400,7 +1404,7 @@ scripts/test-spring-break.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	b8
 scripts/test-staged-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	dccde4348eab604c2ae56e12ee2bc9036cce58f4ca741ec38afa77c7e0bf7ac7
 scripts/test-stale-tab.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	4e023919ebef1c7dd7c381ffd5a90f727cb1d140b689851b280ca4da768ad44f
 scripts/test-start-area-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	a82340d88e37cb4ced8666b8a588dc4c7ce9e788cb1898fe7fa531bdae229e35
-scripts/test-stay-nearby-box.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	116	0	0	f7a5b7c75d875aee6589f6aba92c839d467322583f6cf637f87894b09723c11b
+scripts/test-stay-nearby-box.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	117	0	0	7ec7a7f63fe13466fd4e1b47084db2be4a8d547f30063a805bd5ba0f30f07417
 scripts/test-stored-photo-cdn.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	3837d2f600753e9394ad0809c02771799c00a5c8c41e9623e6e4e0c71cf4d545
 scripts/test-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0bd51a90d78dfccb5c782bc89065890d9d38cdbab8bdc8ce5d71f595b7adfcd2
 scripts/test-subfilters.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	24	1	0	28f2c7b49c2e57431923eb46b32a52b5112502d168f94531a93a79a127325bf0

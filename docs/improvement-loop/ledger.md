@@ -67,3 +67,34 @@ Needs Gabe (not a pick):
 - `copy-best-search-0a1a4e5f44ae` status needs_gabe
   Page: https://www.gowayfind.com/beaches/anna-maria-island
   Problem: 94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.
+## 2026-12-22
+
+Picks:
+
+1. `past-listed-97139f071f3b` score 2.125
+   Page: https://www.gowayfind.com/florida/this-weekend
+   Problem: 1 listed event ended before 2026-12-22: Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02).
+   Expected metric: count of events on this page whose end date is before today (US Eastern)
+   Expected effect: The count on this page is 0.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3722
+
+2. `placeholder-05d15526f377` score 1.600
+   Page: https://www.gowayfind.com/greenville-sc
+   Problem: 2 photo placeholder or initials signals on this page (monogram 2, unavailable 0, fallback image 0, placeholder text 0).
+   Expected metric: cards on this page whose media is initials or a photo placeholder
+   Expected effect: That count is 0, or each remaining card is an intentional non-photo tile.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3723
+
+3. `rails-3cce009594d8` score 0.450
+   Page: https://www.gowayfind.com/florida/anna-maria-island
+   Problem: /florida/anna-maria-island does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).
+   Expected metric: market pages whose HTML renders the shared rail markers
+   Expected effect: This page renders wf-rail, wf-rail-heading, and data-rail.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3724
+
+Measure when a shipped fix is 3 to 7 days old. Append the measured effect and the lesson under a new heading. Do not rewrite this section.
+
+Needs Gabe (not a pick):
+- `copy-best-search-0a1a4e5f44ae` status needs_gabe
+  Page: https://www.gowayfind.com/beaches/anna-maria-island
+  Problem: 94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.

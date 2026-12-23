@@ -276,11 +276,11 @@ const photoUrl = (p) => {
   // no fallback may fetch it uncredited: the card shows its monogram.
   if (p && p.photoWithheld) return null;
   if (typeof p?.photo === "string" && /^\/api\/photo\/stored\/[A-Za-z0-9_-]+(?:[?#]|$)/.test(p.photo)) return p.photo;
-  if (p && p.photoNoSpend) return p.photo || ownedPlacePhotoSrc(p.place_id || p.id, 640, true) || null;
+  if (p && p.photoNoSpend) return p.photo || ownedPlacePhotoSrc(p.place_id || p.id, 1200, true) || null;
   const ref = p && (p.photoRef || p.photo_ref);
-  if (hasPlacePhotoRef(ref)) return "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=640";
+  if (hasPlacePhotoRef(ref)) return "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=1200";
   if (p && typeof p.photo === "string" && p.photo) return p.photo;
-  return ownedPlacePhotoSrc(p && (p.place_id || p.id), 640) || null;
+  return ownedPlacePhotoSrc(p && (p.place_id || p.id), 1200) || null;
 };
 
 // v8.29 — the ticket glyph. Drawn, not an emoji: 🎟️ is a different picture on
@@ -459,7 +459,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   if (!place) return null;
   const primaryPhoto = photoSrcFilter(photoUrl(place));
   const retrySrc = creditedRetry.id === place.id ? creditedRetry.src : "";
-  const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 640, !!place.photoNoSpend));
+  const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 1200, !!place.photoNoSpend));
   const samePlacePhotoFallback = stablePlacePhoto && stablePlacePhoto !== primaryPhoto ? stablePlacePhoto : "";
   const expTags = experienceTags(place, CARD_CHIP_CAP);
   const placeWhere = storedPlaceHeader(place);
@@ -592,7 +592,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
     <li ref={cardRef} data-iconic-place-card data-card-opens-detail data-place-id={place.id}
       onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel}
-      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}${noMedia ? " is-no-media" : ""}`} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
+      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}${noMedia ? " is-no-media" : ""}`} data-rank={rank || undefined} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
       {/* v8.62 (owner, 2026-08-26, live): the Wayfind Score sits in the top
           right corner of the CARD, never on the photo. Direct child of
           .wf-place-card so the shared css.js rule anchors it to the card. */}

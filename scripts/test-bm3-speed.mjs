@@ -597,8 +597,8 @@ function withDom(url, fn) {
     flushSync(() => root.render(e(ThisWeekEvents, { events })));
     const imgs = [...host.querySelectorAll("img")];
     ok(imgs.length === 2, `ThisWeekEvents rendered 2 event images (got ${imgs.length})`);
-    ok(imgs[0].getAttribute("src") === "/_next/image?url=%2Fevents%2Fchristmas%2Fwinterfest.jpg&w=384&q=72",
-      `ThisWeekEvents routes /events/ raster through /_next/image w=384 q=72 (got ${imgs[0]?.getAttribute("src")})`);
+    ok(imgs[0].getAttribute("src") === "/_next/image?url=%2Fevents%2Fchristmas%2Fwinterfest.jpg&w=1200&q=75",
+      `ThisWeekEvents routes /events/ raster through /_next/image w=1200 q=75 (got ${imgs[0]?.getAttribute("src")})`);
     ok(imgs.every((i) => i.getAttribute("loading") === "lazy" && (i.getAttribute("fetchpriority") || "").toLowerCase() === "low"),
       "ThisWeekEvents keeps lazy + fetchpriority='low' on all strip photos");
     const section = host.querySelector("section");

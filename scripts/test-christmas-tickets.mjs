@@ -978,7 +978,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       for (const search of ["?date=2026-12-15", "?date=2026-12-12&date=2026-12-17", "?date=2026-12-06", "?date=invalid&lat=1&surface=other&click_id=fake"]) {
         window.history.replaceState({}, "", detailHref + search);
         await act(async () => window.dispatchEvent(new window.PopStateEvent("popstate")));
-        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.01800" && hotel().get("surface") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
+        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.0180" && hotel().get("from") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
       }
     } finally {
       if (mounted) await act(async () => mounted.unmount());

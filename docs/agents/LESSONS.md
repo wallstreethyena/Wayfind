@@ -1331,3 +1331,27 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the first report was read as a sizing bug, so the badge was shrunk and a check was added that REQUIRED it. The event credit repeated the event name, "via Wikimedia Commons" and the licence twice.
 - Rule or check that prevents it: no number on any picture (check-house-card.mjs renders the cards); one short credit through lib/shortPhotoCredit.js at the bottom of the picture (check-photo-credit-under-headline.mjs, test-event-hero-credited-photo.mjs in Chromium). When the owner asks "what is this on my pictures", ask whether it should exist before resizing it.
 - Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · Taps with no page, and New Year's after Christmas (claude/owned-tap-page)
+- What happened: 143 of 173 counted partner taps (Dec 11 to 21) had no page recorded, 85 of them Vrbo and hotel buttons on event pages. Separately, with Christmas ending Dec 25, the homepage and Christmas pages still led with Christmas only.
+- Real cause: CommerceClickBeacon stamped click_id and page only on links it owns; buttons with their own tap handler (data-commerce-owner, StayNearbyBox, StayNearbyStrip) were skipped entirely, so their page was never added.
+- Rule or check that prevents it: an owned joinable link still gets `page` added in the capture phase (planPartnerClick pageHref), never a click_id, so the owner's handler keeps minting its own (scripts/test-analytics.mjs, red-proved). New Year's ticket picks lead the selling homepage and sit above the Christmas listings Dec 20 to Dec 31 only (lib/nyeNextPicks.js, scripts/test-nye-next-picks.mjs, red-proved on the window and the photo rule). /search and /favorites have near zero engagement by design: they are hand-off pages to the app, not something to fix.
+- Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · hotel cards with exact links
+- What happened: the owner tapped "See hotels nearby" on an event page and landed on Expedia's "are you a human" page with no hotel chosen, while the hotel cards further down had no booking button (58 hotels statewide had one).
+- Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
+- Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
+- Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
+
+### 2026-12-23 · cursor (Wayfind lane) · improvement loop
+- What happened: after the city landing rails shipped, the next scan no longer saw those `/things-to-do` pages, but the backlog still listed them as open, so the picker would have chosen already fixed pages.
+- Real cause: `mergeFindings` refreshes a row only when the scan finds it again. A missing finding stays open.
+- Rule or check that prevents it: after a complete scan, drop an open scan row whose page was read and whose finding is gone. A card is past only when its latest date is before today.
+- Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Homepage photos, rank badges, blank lights cards
+- What happened: Phone screenshots showed pixelated homepage photos (including South Pointe Park), rank numbers on carousel photos, and a blank Winter Wonder Lights card.
+- Real cause: Insider-tip cards requested 384/480 Supabase copies of 1280px vault files; place-card rails requested w=384 for a 268px-tall cover crop. Winter Wonder Lights asked `/api/photo`, which 404s, instead of a hosted gallery photo. PR 3732 already fixed `/_next/image` on production.
+- Rule or check that prevents it: `scripts/test-card-photo-retina.mjs` locks 1200/75 card delivery and the Winter Wonder Lights gallery cover.
+- Status: NEW

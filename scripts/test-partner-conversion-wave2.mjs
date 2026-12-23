@@ -53,8 +53,10 @@ const strip = (s) =>
   // Every unlocked guide routes through /api/hotels/go in area mode with surface + content, never raw Stay22/Booking.
   let allValidHrefs = true;
   for (const [slug, area] of unlocked) {
-    const u = new URL(area.href, "https://www.gowayfind.com");
+    const u = new URL(area.partnerHref, "https://www.gowayfind.com");
+    const page = new URL(area.href, "https://www.gowayfind.com");
     if (
+      !["/hotels-nearby", "/api/hotels/go"].includes(page.pathname) ||
       u.pathname !== "/api/hotels/go" ||
       u.searchParams.get("mode") !== "area" ||
       u.searchParams.get("surface") !== GUIDE_STAY_NEARBY_SURFACE ||
@@ -110,7 +112,7 @@ const strip = (s) =>
   ok(guideStayAreaLink("", GUIDES["things-to-do-orlando-not-theme-parks"]) === null && guideStayAreaLink("unknown-slug", null) === null, "empty slug or missing guide fails closed to null");
   ok(railPlacementCode("guide_stay_nearby") === "hotels", "railPlacementCode classifies guide_stay_nearby as hotels");
 
-  // Live /api/hotels/go handler 302s a guide_stay_nearby tap to Stay22 Allez Roam with surface + dash-free click_id.
+  // Live /api/hotels/go handler 302s a guide_stay_nearby tap to Stay22 Booking.com with surface + dash-free click_id.
   const hotelsRoute = await import("../app/api/hotels/go/route.js");
   const tapHeaders = {
     "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
@@ -122,14 +124,14 @@ const strip = (s) =>
     cookie: "wf_device=dev_guide_tap_1",
   };
   const res = await hotelsRoute.GET(
-    new Request("https://www.gowayfind.com" + mk.href + "&click_id=11223344-aaaa-bbbb-cccc-556677889900", { headers: tapHeaders }),
+    new Request("https://www.gowayfind.com" + mk.partnerHref + "&click_id=11223344-aaaa-bbbb-cccc-556677889900", { headers: tapHeaders }),
   );
   const loc = res.headers.get("location") || "";
   const lu = loc ? new URL(loc) : null;
-  ok(res.status === 302 && lu && lu.origin === "https://www.stay22.com" && lu.pathname === "/allez/roam", `guide_stay_nearby tap 302s to Stay22 Allez Roam (got ${res.status} ${loc})`);
-  ok(lu && lu.searchParams.get("aid") === "wayfindllc" && lu.searchParams.get("address") === "Magic Kingdom, Orlando, FL", `Stay22 Roam carries aid + Magic Kingdom address (got ${loc})`);
+  ok(res.status === 302 && lu && lu.origin === "https://www.stay22.com" && lu.pathname === "/allez/booking", `guide_stay_nearby tap 302s to Stay22 Booking.com (got ${res.status} ${loc})`);
+  ok(lu && lu.searchParams.get("aid") === "wayfindllc" && lu.searchParams.get("address") === "Magic Kingdom, Orlando, FL", `Stay22 carries aid + Magic Kingdom address (got ${loc})`);
   const camps = lu ? lu.searchParams.getAll("campaign") : [];
-  ok(camps.includes("guide_stay_nearby") && camps.includes("11223344_aaaa_bbbb_cccc_556677889900"), `Stay22 Roam carries guide_stay_nearby + dash-free click_id campaigns (got ${camps.join(",")})`);
+  ok(camps.includes("guide_stay_nearby") && camps.includes("11223344_aaaa_bbbb_cccc_556677889900"), `Stay22 carries guide_stay_nearby + dash-free click_id campaigns (got ${camps.join(",")})`);
 
   // Rendered StayNearbyBox honesty: undated guide render omits "with your dates filled in"; dated event render keeps it.
   const { default: StayNearbyBox } = await loadComponent(path.join(REPO, "app/components/StayNearbyBox.js"), REPO);

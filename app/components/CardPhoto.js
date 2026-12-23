@@ -15,7 +15,7 @@ const creditLine = { color: "rgba(255,255,255,.6)", textShadow: "0 1px 2px rgba(
 const LOCAL_CARD_RASTER_RX = /^\/place-photos\/[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
 const optimizeCardLocalSrc = (s, compact) => (
   typeof s === "string" && LOCAL_CARD_RASTER_RX.test(s)
-    ? `/_next/image?url=${encodeURIComponent(s)}&w=${compact ? 384 : 640}&q=75`
+    ? `/_next/image?url=${encodeURIComponent(s)}&w=1200&q=75`
     : s
 );
 const stop = (e) => e.stopPropagation();
@@ -118,7 +118,7 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
   const visible = !!photo && failed !== request;
   const rawSrc = blocked ? null : (request ? (!visible && failed === request ? missSrc : null) : src);
   const localOptSrc = rawSrc && optimizeLocal ? optimizeCardLocalSrc(rawSrc, compact) : rawSrc;
-  const optRawSrc = localOptSrc === rawSrc && optimizePartner ? optimizePartnerThumbSrc(rawSrc, { width: 384, quality: 70 }) : localOptSrc;
+  const optRawSrc = localOptSrc === rawSrc && optimizePartner ? optimizePartnerThumbSrc(rawSrc, { width: 1200, quality: 75 }) : localOptSrc;
   const activeRawSrc = rawSrc && rawOptFallback !== rawSrc ? optRawSrc : rawSrc;
   const rawImage = useRef(null);
   const handledRawError = useRef(null);

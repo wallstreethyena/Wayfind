@@ -67,14 +67,14 @@ const ok = (cond, msg) => {
       lng: -80.1892,
     },
     {
-      id: "ChIJMdTE7yAf24gRwuFSZ2wo87w",
-      name: "LaPlaya Beach & Golf Resort",
+      id: "ChIJg-jF3Ihqw4gRNJ0QhK4Ywsg",
+      name: "Lido Beach Resort",
       category: "hotels",
       primaryType: "resort_hotel",
       types: ["resort_hotel", "hotel", "lodging", "point_of_interest"],
-      locality: "Naples",
-      lat: 26.2654,
-      lng: -81.8256,
+      locality: "Sarasota",
+      lat: 27.3101,
+      lng: -82.5773,
     },
   ];
 

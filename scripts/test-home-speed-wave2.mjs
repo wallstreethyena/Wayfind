@@ -240,10 +240,10 @@ function contrastRatio(a, b) {
   // Image sizing & priority
   const tPhotos = [...doc.querySelectorAll("img.it-tphoto")];
   ok(tPhotos.length === 3, `rendered 3 SellTile images (got ${tPhotos.length})`);
-  ok(tPhotos[0].getAttribute("src") === `/_next/image?url=${encodeURIComponent(sellTileLocal)}&w=384&q=72`,
-    "SellTile #0 requests right-sized 384w q=72 image for 284px tile");
-  ok(tPhotos[0].getAttribute("width") === "384" && tPhotos[0].getAttribute("height") === "240",
-    "SellTile #0 carries explicit 384x240 dimensions matching 16:10 aspect");
+  ok(tPhotos[0].getAttribute("src") === `/_next/image?url=${encodeURIComponent(sellTileLocal)}&w=1200&q=75`,
+    "SellTile #0 requests a retina 1200w q=75 image for the phone tile");
+  ok(tPhotos[0].getAttribute("width") === "1200" && tPhotos[0].getAttribute("height") === "750",
+    "SellTile #0 carries explicit 1200x750 dimensions matching 16:10 aspect");
   ok(tPhotos[0].getAttribute("loading") === "eager" && (tPhotos[0].getAttribute("fetchpriority") || "").toLowerCase() === "high",
     "SellTile #0 keeps eager + fetchpriority=high for LCP");
   ok(tPhotos[2].getAttribute("loading") === "lazy" && (tPhotos[2].getAttribute("fetchpriority") || "").toLowerCase() === "low",
@@ -251,10 +251,10 @@ function contrastRatio(a, b) {
 
   const tipPhotos = [...doc.querySelectorAll("img.it-photo")];
   ok(tipPhotos.length === 2, `rendered 2 TipCard images (got ${tipPhotos.length})`);
-  ok(tipPhotos[0].getAttribute("src").includes("width=480") && tipPhotos[0].getAttribute("src").includes("quality=65"),
-    "TipCard Supabase photo downsizes to width=480 quality=65");
-  ok((tipPhotos[0].getAttribute("srcset") || "").includes("384w") && (tipPhotos[0].getAttribute("srcset") || "").includes("480w"),
-    "TipCard Supabase photo ships responsive 384w/480w srcset");
+  ok(tipPhotos[0].getAttribute("src").includes("width=1200") && tipPhotos[0].getAttribute("src").includes("quality=75"),
+    "TipCard Supabase photo requests width=1200 quality=75 for a retina phone card");
+  ok((tipPhotos[0].getAttribute("srcset") || "").includes("828w") && (tipPhotos[0].getAttribute("srcset") || "").includes("1200w"),
+    "TipCard Supabase photo ships responsive 828w/1080w/1200w srcset");
   ok(!!tipPhotos[0].getAttribute("sizes") && tipPhotos[0].getAttribute("loading") === "lazy" && (tipPhotos[0].getAttribute("fetchpriority") || "").toLowerCase() === "low",
     "TipCard photo ships sizes, loading=lazy, and fetchpriority=low");
 
@@ -350,7 +350,7 @@ function contrastRatio(a, b) {
     const sellImg = hostB.querySelector("img.it-tphoto");
     const tipImg = hostB.querySelector("img.it-photo");
     ok(sellImg.getAttribute("src").startsWith("/_next/image?url="), "SellTile starts on optimized /_next/image src");
-    ok(tipImg.getAttribute("src").includes("width=480"), "TipCard starts on resized width=480 Supabase src");
+    ok(tipImg.getAttribute("src").includes("width=1200"), "TipCard starts on resized width=1200 Supabase src");
     flushSync(() => {
       sellImg.dispatchEvent(new dom.window.Event("error"));
       tipImg.dispatchEvent(new dom.window.Event("error"));
@@ -408,8 +408,8 @@ function contrastRatio(a, b) {
     const xmasImgs = [...hostC.querySelectorAll("[data-rail^='christmas-intent-'] img")];
     const localRailImgs = xmasImgs.filter((img) => (img.getAttribute("data-fallback") || "").startsWith("/place-photos/"));
     ok(localRailImgs.length >= 25, `ChristmasIntentRails rendered optimized local photos across rails + tours (got ${localRailImgs.length})`);
-    ok(localRailImgs.every((img) => img.getAttribute("src").startsWith("/_next/image?url=") && img.getAttribute("src").includes("&w=384&q=60")),
-      "every local static photo in ChristmasIntentRails & TourRail routes through /_next/image w=384 q=60 (the 96px shelf slot) with raw data-fallback");
+    ok(localRailImgs.every((img) => img.getAttribute("src").startsWith("/_next/image?url=") && img.getAttribute("src").includes("&w=1200&q=75")),
+      "every local static photo in ChristmasIntentRails & TourRail routes through /_next/image w=1200 q=75 (retina tall slot) with raw data-fallback");
     ok(!xmasImgs.some((img) => (img.getAttribute("src") || "").startsWith("/place-photos/")),
       "zero raw unoptimized /place-photos/*.jpg srcs remain in ChristmasIntentRails");
 

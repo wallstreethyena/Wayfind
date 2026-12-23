@@ -392,6 +392,13 @@ one production chunk was swept.
   nightlife, closed or out-of-state place), every `/christmas-in-florida/<topic>` page carries trip-base
   picks (region pages use their own towns, `lib/stayCities.christmasTopicStayBases`), and guide stay
   sections add Vrbo homes beside hotels (`lib/guideStays.js`).
+  Since 2026-12-22 (owner: "i want the place card on Wayfind with deep links ... globally") a hotel
+  button never leaves Wayfind first: `stayNearbyLink().href` opens `/hotels-nearby`, our own hotel
+  cards for that point and night, and each card's Check rates opens THAT hotel's page
+  (`lib/hotelBookingLinksData.js`, by Google place id). The partner area search is `partnerHref`,
+  offered last on that page, and goes to Booking.com, never Stay22 roam (it can pick Expedia's human
+  check). Add a hotel only with proof it is the same property, then run
+  `node scripts/gen-hotel-link-keys.mjs`. Locked by `scripts/test-hotel-exact-links.mjs`.
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
