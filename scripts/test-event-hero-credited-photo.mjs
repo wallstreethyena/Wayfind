@@ -75,15 +75,15 @@ const credMod = await loadComponent(path.join(REPO, "app/components/EventHeroPho
   const noProvider = render(credit({}));
   eq(noProvider, "", "a credit with no photo provider renders nothing");
   const owned = render(createElement(EventHeroPhotoProvider, { src: "/events/a.jpg" }, credit({ attr: "Photo Co", attrHref: "https://example.com/p" })));
-  ok(/Venue photo · The Haunting is not pictured\./.test(owned) && /Photo Co/.test(owned), "an owned venue photo keeps the honest venue note and the stored photoAttr in the server HTML");
+  ok(/Venue photo: /.test(owned) && /Photo Co/.test(owned) && !/not pictured/.test(owned), "an owned venue photo keeps the honest venue note and the stored photoAttr in the server HTML");
   const registry = render(createElement(EventHeroPhotoProvider, { src: "/events/a.jpg" }, credit({ registryCredit: "Studio X", registryCreditHref: "https://example.com/x", isVenue: false })));
-  ok(/Photos: .*Studio X.*shared with Wayfind for this listing\./.test(registry) && /rel="nofollow noopener"/.test(registry), "the consent-gated registry credit is unchanged for owned photos");
+  ok(/Photos: .*Studio X/.test(registry) && !/shared with Wayfind/.test(registry) && /rel="nofollow noopener"/.test(registry), "the consent-gated registry credit stays, in short form");
   const notVenue = render(createElement(EventHeroPhotoProvider, { src: "/events/a.jpg" }, credit({ isVenue: false })));
   eq(notVenue, "", "an event (not venue) photo with no registry credit prints no venue note");
   // Owner 2026-11-06: a licensed photo OF the event (lib/licensedEventCovers.js,
   // kind "event") must still show its credit, which also names the past edition.
   const eventLicensed = render(createElement(EventHeroPhotoProvider, { src: "/events/a.jpg" }, credit({ isVenue: false, attr: "2014 Homecoming show · U.S. Navy photo · Public domain", attrHref: "https://commons.wikimedia.org/wiki/File:X.jpg" })));
-  ok(/Photo: .*2014 Homecoming show · U\.S\. Navy photo · Public domain.*\./.test(eventLicensed) && /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:X\.jpg"/.test(eventLicensed) && !/Venue photo/.test(eventLicensed), "a licensed event photo shows its credit (with the edition it shows) and no venue note");
+  ok(/Photo: .*2014 Homecoming show · U\.S\. Navy photo · Public domain/.test(eventLicensed) && /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:X\.jpg"/.test(eventLicensed) && !/Venue photo/.test(eventLicensed), "a licensed event photo shows its credit (with the edition it shows) and no venue note");
   const eventLicensedPending = render(createElement(EventHeroPhotoProvider, { src: GOOGLE_SRC }, credit({ isVenue: false, attr: "Navy" })));
   eq(eventLicensedPending, "", "a licensed event photo credit still waits until a photo is visible");
 }
@@ -245,7 +245,7 @@ const MODULES = {
   // The shell mounts its real photo-rail controls (counter, dots, tap-to-enlarge viewer) since 2026-11-16.
   PortraitAwareImg: "app/components/PortraitAwareImg.js", portraitPhoto: "lib/portraitPhoto.js",
   EventPhotoRailControls: "app/components/EventPhotoRailControls.js", PhotoRailIndicators: "app/components/PhotoRailIndicators.js", PhotoLightbox: "app/components/PhotoLightbox.js",
-  PhotoCreditLink: "app/components/PhotoCreditLink.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js",
+  PhotoCreditLink: "app/components/PhotoCreditLink.js", shortPhotoCredit: "lib/shortPhotoCredit.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js",
   // The shell draws a SOLD OUT stamp over sold out events (2026-11-20).
   SoldOutStamp: "app/components/SoldOutStamp.js",
   EventHeroPhotoContext: "app/components/EventHeroPhotoContext.js", EventPlacePhoto: "app/components/EventPlacePhoto.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js",
@@ -342,8 +342,8 @@ try {
     eq(bare, [], "ZERO bare /api/photo image requests (the broken-icon request the bug made)");
     ok(asked.ChIJEvtHeroGoogle01 === 1, `one credited request (${asked.ChIJEvtHeroGoogle01})`);
     ok(s.credit && s.creditAfterBox === true && s.creditInsideBox === false, "the caption sits AFTER the photo box in the DOM, not inside it");
-    ok(s.creditPosition === "static" && /rgba\(0, 0, 0, 0\)|transparent/.test(s.creditBg), `the caption is not overlaid on the picture and has no black background (${s.creditPosition} / ${s.creditBg})`);
-    ok(/Venue photo · The Haunting is not pictured\./.test(s.creditText), "the honest venue note is kept");
+    ok(/Venue photo: /.test(s.creditText) && /rgba\(0, 0, 0, 0\)|transparent/.test(s.creditBg), `the credit is one line with no black background (${s.creditPosition} / ${s.creditBg})`);
+    ok(!/not pictured/.test(s.creditText), "the long venue sentence is gone (owner, 2026-12-22)");
     const links = Object.fromEntries(s.links.map((l) => [l[0], l]));
     ok(links["Jordan Lee"] && links["Jordan Lee"][1] === "https://maps.google.com/contrib/123" && links["Jordan Lee"][2] === "_blank", "the author is a link (new tab), as the card viewer shows it");
     ok(/Sam Ortiz/.test(s.creditText) && !links["Sam Ortiz"], "an author with no profile link is plain text");
@@ -445,8 +445,7 @@ try {
     ok(s.clicks === 0 && s.dialog === 1 && s.nested >= 1, `control: without inLink the viewer swallows the deal click and a credit <a> nests in the link (${JSON.stringify(s)})`);
     await page.keyboard.press("Escape");
   }
-  // 7. Production shell AND stylesheet: the old fixture omitted both and
-  // could not see the absolute, 9.5px ellipsized credit shipped on phones.
+  // 7. Production shell AND stylesheet: one short line on the picture (owner, 2026-12-22, global).
   const fullAttr = "2014 Homecoming show · U.S. Navy photo by MC2 Andrea Perez · Public domain";
   const attributionLayout = async (id) => page.evaluate(async (i) => {
     const c = document.getElementById(i), credit = c.querySelector('[data-event-hero-credit]');
@@ -461,12 +460,12 @@ try {
     while(walker.nextNode()) {const text=walker.currentNode;if(text.parentElement.closest('span[style*="clip"]'))continue;const r=document.createRange();r.selectNodeContents(text);rects.push(...r.getClientRects());}
     return {width:innerWidth,loaded:image.complete&&image.naturalWidth>0,position:s.position,fontSize:parseFloat(s.fontSize),lineHeight:parseFloat(s.lineHeight),
       whiteSpace:s.whiteSpace,overflow:s.overflow,textOverflow:s.textOverflow,text:credit.textContent,
-      below:cr.top>=rr.bottom-1,contained:rects.length>0&&rects.every(r=>r.left>=cr.left-1&&r.right<=cr.right+1&&r.top>=cr.top-1&&r.bottom<=cr.bottom+1),
+      onPhoto:cr.bottom<=rr.bottom+1&&cr.bottom>=rr.bottom-20&&cr.left>=rr.left&&cr.right<=rr.right,height:cr.height,contained:rects.length>0&&rects.every(r=>r.left>=cr.left-1&&r.right<=cr.right+1&&r.top>=cr.top-1&&r.bottom<=cr.bottom+1),
       fits:credit.scrollWidth<=credit.clientWidth+1&&credit.scrollHeight<=credit.clientHeight+1,
       contrast:Math.min(contrast(s.color),...[...credit.querySelectorAll('a')].map(a=>contrast(getComputedStyle(a).color))),
       pageFits:document.documentElement.scrollWidth<=innerWidth+1};
   },id);
-  const readable = s => s.position==='static'&&s.below&&s.fontSize>=13&&s.lineHeight>=s.fontSize*1.4&&s.whiteSpace==='normal'&&s.overflow==='visible'&&s.textOverflow!=='ellipsis'&&s.contained&&s.fits&&s.contrast>=4.5&&s.pageFits;
+  const short = s => s.position==='absolute'&&s.onPhoto&&s.height<=14&&s.fontSize<=10&&s.whiteSpace==='nowrap'&&s.textOverflow==='ellipsis'&&s.pageFits;
   for(const width of [390,454,1280]) {
     await page.setViewportSize({width,height:900});
     const id = await page.evaluate(attr=>window.__mountRealShell('/owned/credit-real.webp',attr),fullAttr);
@@ -474,15 +473,13 @@ try {
     const layout=await attributionLayout(id);
     ok(layout.width===width&&layout.loaded,`real WebP decoded in achieved ${width}px viewport`);
     ok(layout.text.includes(fullAttr),`${width}px retains the complete source, edition and photographer credit`);
-    ok(layout.position==='static'&&layout.below,`${width}px attribution is in normal flow below the complete rail`);
-    ok(layout.contained&&layout.fits&&layout.pageFits,`${width}px full attribution fits without clipping or horizontal page overflow (${JSON.stringify(layout)})`);
-    ok(readable(layout),`${width}px attribution and source link have readable type and >=4.5 contrast (${JSON.stringify(layout)})`);
-    // Inject the actual historical failure. The SAME geometry/readability
+    ok(short(layout),`${width}px attribution is one short line at the bottom of the picture (${JSON.stringify(layout)})`);
+    // Inject the rejected paragraph under the photo. The SAME geometry
     // predicate must reject it, then pass again after removing the mutation.
-    await page.evaluate(i=>{const style=document.createElement('style');style.id='credit-css-mutant';style.textContent='#'+i+' .wf-event-media [data-event-hero-credit]{position:absolute!important;bottom:6px;left:6px;right:8px;font-size:9.5px!important;line-height:12px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:rgba(255,255,255,.6)!important}';document.head.appendChild(style);},id);
-    ok(!readable(await attributionLayout(id)),`${width}px historical overlaid/ellipsized CSS fails the live contract`);
+    await page.evaluate(i=>{const style=document.createElement('style');style.id='credit-css-mutant';style.textContent='#'+i+' .wf-event-media [data-event-hero-credit]{position:static!important;padding:12px 24px 16px!important;font-size:13px!important;line-height:1.5!important;white-space:normal!important}';document.head.appendChild(style);},id);
+    ok(!short(await attributionLayout(id)),`${width}px old paragraph under the photo fails the live contract`);
     await page.evaluate(()=>document.getElementById('credit-css-mutant').remove());
-    ok(readable(await attributionLayout(id)),`${width}px restored production CSS passes again`);
+    ok(short(await attributionLayout(id)),`${width}px restored production CSS passes again`);
     await page.evaluate(i=>document.getElementById(i).remove(),id);
   }
   ok(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join(" | ")})`);

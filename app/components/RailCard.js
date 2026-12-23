@@ -39,6 +39,7 @@
 // is invented to fill a slot — an event does not get a fabricated score, it gets
 // the `when` badge in the same box, which is a fact it really carries. That is
 // the same never-fabricate rule the rest of this codebase runs on.
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventPhotoCredit } from "../../lib/eventImageProvenance.js";
 import ExperienceVideoAction from "./ExperienceVideoAction";
 import useEventClock from "./useEventClock.js";
@@ -706,7 +707,6 @@ export default function RailCard({
               : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}</>}
           {/* After the photo, never before it: the media stylesheet stretches the
               FIRST child to fill the slot (scripts/check-card-photo-framing.mjs). */}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line
@@ -723,8 +723,8 @@ export default function RailCard({
                     title={"Photo: " + photoAttr}
                     aria-label={"Photo credit: " + photoAttr + " (new tab)"}
                     onClick={(e) => e.stopPropagation()}
-                  >{photoAttr}</a>
-                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+                  >{shortPhotoCredit(photoAttr, { linked: true })}</a>
+                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{shortPhotoCredit(photoAttr)}</span>)
               : null)
             : null}
         </div>

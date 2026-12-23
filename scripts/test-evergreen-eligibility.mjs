@@ -74,7 +74,7 @@ async function renderPair(cat, slug, inventoryRows) {
     return { html: renderToStaticMarkup(el), notFound: false, error: null };
   } catch (e) { return { html: "", notFound: isNotFound(e), error: e }; }
 }
-const cardsIn = (html) => (html.match(/class="wf-place-card-rank"/g) || []).length;
+const cardsIn = (html) => (html.match(/class="wf-place-card-layout"/g) || []).length;
 
 // ── 1. Counting: what the page renders, distinct ─────────────────────────────
 {

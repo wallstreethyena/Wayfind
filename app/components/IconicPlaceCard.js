@@ -1,4 +1,5 @@
 "use client";
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { usePlaceDistance } from "./PlaceDistance.js";
 import { formatDistanceMiles } from "../../lib/deviceDistance.js";
 
@@ -330,6 +331,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   // "Photo unavailable" monogram. The text, rank and actions stay. Opt in only:
   // every other surface keeps the labelled fallback.
   hideMissingPhoto = false,
+  mapNumbered = false,
   // Event stays can supply a verified booking action. Event plans can also
   // supply a detail action for cards without booking and venue-based facts.
   cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
@@ -638,7 +640,6 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
               />
             )
             : placeFallback}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={award} />
           {/* Same on-photo credit line as RailCard.js. */}
           {photoAttr && primaryPhoto
@@ -651,15 +652,16 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                     title={"Photo: " + photoAttr}
                     aria-label={"Photo credit: " + photoAttr + " (new tab)"}
                     onClick={(e) => e.stopPropagation()}
-                  >{photoAttr}</a>
-                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+                  >{shortPhotoCredit(photoAttr, { linked: true })}</a>
+                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{shortPhotoCredit(photoAttr)}</span>)
             : null}
         </div>}
         <div className="wf-place-card-content" style={{ position: "relative" }}>
           <div className="wf-place-card-title-row" style={{ display: "flex", alignItems: "flex-start" }}>
             <div className="wf-place-card-heading">
-              {/* No image box (hideMissingPhoto): the map pin number moves into the heading. */}
-              {noMedia && rank ? <span className="wf-place-card-listno" aria-label={"Rank " + rank}>{rank}</span> : null}
+              {/* Cards listed beside a numbered map keep their pin number here, in the
+                  heading, never on the photo (owner, 2026-12-22). */}
+              {(noMedia || mapNumbered) && rank ? <span className="wf-place-card-listno" aria-label={"Rank " + rank}>{rank}</span> : null}
               <span className="wf-place-card-category">{category}</span>
               <AwardListRank award={award} rank={rank} />
               <a className="wf-place-card-name" href={cardHref} onClick={onOpen ? (e) => { e.preventDefault(); e.stopPropagation(); onOpen(place); } : undefined} style={{ display: "block", color: "#F8F5EE", textDecoration: "none" }}>{place.name}</a>

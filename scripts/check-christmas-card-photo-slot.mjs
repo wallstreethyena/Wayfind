@@ -18,6 +18,7 @@
 //      network failure and an undecodable image: each ends in the tile
 //      (data-photo-fallback="unavailable", the Christmas glyph), no <img>, no
 //      credit. A good Google photo replaces the tile (positive control).
+import { shortPhotoCredit } from "../lib/shortPhotoCredit.js";
 import { readFileSync, readdirSync as readdirSyncFs } from "node:fs";
 import path from "node:path";
 import { mock } from "node:test";
@@ -111,8 +112,8 @@ for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
         if (!image) ok(/data-event-tile/.test(slot) && slot.includes(tile.label) && !/<img/.test(slot), `${where2}: the designed event tile, no image`);
         else ok(/<img[^>]+src="/.test(slot) && slot.includes(image.replace(/&/g, "&amp;")), `${where2}: the photo renders in the slot`);
         const credit = /<p class="xm-credit"[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] || "";
-        if (image && attr) ok(credit.includes(attr), `${where2}: a licensed photo keeps its required credit`);
-        else if (image && image.startsWith("/api/photo")) ok(credit.includes("Photo from Google Maps"), `${where2}: a Google photo says so`);
+        if (image && attr) ok(credit.includes(shortPhotoCredit(attr)), `${where2}: a licensed photo keeps its required credit`);
+        else if (image && image.startsWith("/api/photo")) ok(credit.includes("Google Maps"), `${where2}: a Google photo says so`);
         else ok(!/[A-Za-z]/.test(credit.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, "")), `${where2}: no credit without a photo`);
         continue;
       }

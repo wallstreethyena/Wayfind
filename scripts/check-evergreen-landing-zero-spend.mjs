@@ -210,7 +210,7 @@ const render = async (c, s, city) => {
     const city = landing.landingPair(c, s).city;
     calls = [];
     const html = await render(c, s, city);
-    const cards = (html.match(/class="wf-place-card-rank"/g) || []).length;
+    const cards = (html.match(/class="wf-place-card-layout"/g) || []).length;
     totalCards += cards;
     ok(cards >= 8, `${k}: fixture renders >= 8 ranked cards (got ${cards}) — the photo assertions below need real cards to mean anything`);
     ok(paid().length === 0, `${k}: full page render made ${paid().length} googleapis/ledger call(s): ${paid().map((x) => x.kind + ":" + (x.sku || x.u)).join(", ")}`);

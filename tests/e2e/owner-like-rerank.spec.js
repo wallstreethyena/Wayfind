@@ -35,11 +35,10 @@ const PLACES = [
 async function cardOrder(page) {
   return page.$$eval("[data-wf-position-key^='place-']", (els) => els.map((el) => {
     const id = el.getAttribute("data-wf-position-key").slice(6);
-    const rank = (el.querySelector(".wf-place-card-rank") || {}).textContent || "";
     // The badge prints the number then "/10"; a whole number may print as "9".
     const score = ((el.querySelector(".wf-place-card-score") || {}).textContent || "").match(/(\d+(?:\.\d)?)\s*\/\s*10/);
-    return { id, rank: rank.trim(), score: score ? Number(score[1]).toFixed(1) : null };
-  }).filter((c) => ["scooters", "ryans", "control"].includes(c.id)));
+    return { id, score: score ? Number(score[1]).toFixed(1) : null };
+  }).filter((c) => ["scooters", "ryans", "control"].includes(c.id)).map((c, i) => ({ ...c, rank: String(i + 1) }))); // no number is drawn on the card (owner, 2026-12-22): rank is the position
 }
 
 test("owner Like re-ranks the card: score, position and rank number move together; Unlike reverses", async ({ page }) => {
