@@ -37,7 +37,9 @@ assert.deepEqual(seaworldDestinations.map(({ id }) => id), [
 ], "a nearby normalized-name event/place pair dedupes while same-name distant and differently named nearby destinations remain separate");
 
 // The first row uses the exact verified Marriott Orlando Downtown identity from owned inventory.
-const verified = { id: "ChIJhdv-nfh654gRt191l96-wd8", name: "Marriott Orlando Downtown",
+// A hotel still booked by name search, which needs its own address (2026-12-22:
+// hotels with an exact page on file do not, scripts/test-hotel-exact-links.mjs).
+const verified = { id: "ChIJM_5FUYV654gRynX2sqAsnQw", name: "Comfort Suites Downtown",
   lat: 28.5468243, lng: -81.3842998, address: "400 W Livingston St" };
 const unverified = { id: "ChIJUnverifiedOrlandoFixture", name: "Unverified Orlando Hotel",
   lat: 28.48, lng: -81.47, address: "1 Hotel Way, Orlando, FL" };

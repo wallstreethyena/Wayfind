@@ -1308,6 +1308,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a site-wide visual for the homepage mounts in app/page.js, app/start/page.js and app/this-weekend/page.js. `scripts/test-snowman-visit.mjs` asserts all three mounts plus the Christmas pages, the season (Dec 1 to Jan 1 ET), the spot probe (never over links, buttons, photos, words or the Santa dock, with a positive control), pointer-events:none and reduced motion; red-proved.
 - Status: NEW
 
+### 2026-12-23 · claude (Wayfind lane) · Attractions' own tickets, and pins lost to Google renames
+- What happened: 1,125 Florida attractions and tour pages with 300+ reviews had no booking button. 21 of the big ones sell their own ticket or trip on Viator or GetYourGuide, and 5 already had a verified partner pin that stopped showing because Google renamed the place (for example "Fun Spot America Orlando" became "Fun Spot America", "Mahaffey Theater" became "Duke Energy Center for the Arts - Mahaffey Theater").
+- Real cause: name-only pins break silently when Google's display name drifts, and no check compares pin aliases against today's inventory names.
+- Rule or check that prevents it: give every Florida pin a placeIds entry when you add it, and when hunting for new pins first list existing pins whose aliases match no wf_inventory name (fuzzy) and re-attach them by id after re-reading the partner page. A Tiqets page whose product turned into a bus bundle (Everglades Holiday Park) or shows no price stays unattached.
+- Status: NEW
+
 ### 2026-12-22 · claude (Wayfind lane) · Tour companies' own Viator products
 - What happened: 49 well reviewed Florida tour companies had a Wayfind place page with only an Official site button, although 25 of them sell their own tour on Viator. The automatic place-product view could not find them because Viator titles rarely contain the company name.
 - Real cause: pins were found by matching product titles to place names, and the operator's name only appears on the product page's "Supplied by" line. Half the codes were also outside the nightly per-destination wf_experiences slice.
@@ -1325,3 +1331,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: CommerceClickBeacon stamped click_id and page only on links it owns; buttons with their own tap handler (data-commerce-owner, StayNearbyBox, StayNearbyStrip) were skipped entirely, so their page was never added.
 - Rule or check that prevents it: an owned joinable link still gets `page` added in the capture phase (planPartnerClick pageHref), never a click_id, so the owner's handler keeps minting its own (scripts/test-analytics.mjs, red-proved). New Year's ticket picks lead the selling homepage and sit above the Christmas listings Dec 20 to Dec 31 only (lib/nyeNextPicks.js, scripts/test-nye-next-picks.mjs, red-proved on the window and the photo rule). /search and /favorites have near zero engagement by design: they are hand-off pages to the app, not something to fix.
 - Status: NEW
+
+### 2026-12-22 · claude.exe (Wayfind lane) · hotel cards with exact links
+- What happened: the owner tapped "See hotels nearby" on an event page and landed on Expedia's "are you a human" page with no hotel chosen, while the hotel cards further down had no booking button (58 hotels statewide had one).
+- Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
+- Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
+- Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
