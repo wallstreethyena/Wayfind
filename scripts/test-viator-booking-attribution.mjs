@@ -44,6 +44,10 @@ import {
   buildUnparseableViatorEvent,
   redactViatorRawBookingSample,
   syncViatorBookings,
+  persistViatorPartnerReportAmounts,
+  fetchViatorBookingsPage,
+  VIATOR_AFFILIATE_FEED_START,
+  VIATOR_BOOKINGS_PAGE_SIZE,
 } from "../lib/viatorBookings.js";
 import {
   GOOGLE_ADS_API_VERSION,
@@ -779,8 +783,10 @@ function ok(cond, msg) {
       normOfficial.currency_explicit === true &&
       normOfficial.provider_modified_at === "2022-04-07T13:25:00.000Z" &&
       normOfficial.acknowledge_by === "2022-04-08T09:22:48.000Z" &&
-      normOfficial.original_booking_at === null,
-    `official Viator /bookings/modified-since sample normalizes bookingRef, transactionRef, partnerBookingRef, bookedItem, cancellation.refundDetails.currencyCode, lastUpdated, and acknowledgeBy accurately (${JSON.stringify(normOfficial)})`,
+      normOfficial.original_booking_at === null &&
+      normOfficial.gross_booking_value === 120 &&
+      normOfficial.currency === "AUD",
+    `official Viator /bookings/modified-since sample normalizes bookingRef, transactionRef, partnerBookingRef, bookedItem, cancellation.refundDetails.itemPrice/currencyCode, lastUpdated, and acknowledgeBy accurately (${JSON.stringify(normOfficial)})`,
   );
 
   // Verify redactViatorRawBookingSample preserves structural fields and hashes/redacts identifiers
@@ -1064,6 +1070,17 @@ function ok(cond, msg) {
       const sp = new URL(u).searchParams;
       const epochFilter = (sp.get("sync_epoch") || "").replace(/^eq\./, "");
       const ownerFilter = (sp.get("lease_owner") || "").replace(/^eq\./, "");
+      if (Object.prototype.hasOwnProperty.call(b, "history_caught_up")) {
+        await db.query(
+          `UPDATE public.wf_viator_sync_state
+              SET history_caught_up = $1
+            WHERE id = 1
+              AND ($2::text = '' OR sync_epoch = $2::bigint)
+              AND ($3::text = '' OR lease_owner = $3::text)`,
+          [b.history_caught_up === true, epochFilter, ownerFilter],
+        );
+        return new Response("", { status: 204 });
+      }
       await db.query(
         `UPDATE public.wf_viator_sync_state
             SET last_error = $1,
@@ -1888,6 +1905,273 @@ function ok(cond, msg) {
         alreadyRetractedRes.adjustment_state === ADJUSTMENT_STATES.RETRACTED_COUNT_AND_VALUE &&
         alreadyRetractedRes.response_summary?.idempotent_retraction_recovery === true,
       `CONVERSION_ALREADY_RETRACTED on adjustment retry is treated as idempotent success without duplicate financial reporting (${JSON.stringify(alreadyRetractedRes)})`,
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 10. History replay + cursor progression + booking amount persistence
+  // -------------------------------------------------------------------------
+  {
+    await db.exec(
+      fs.readFileSync(
+        path.join(REPO, "supabase/migrations/20261223180000_wf_viator_history_catchup.sql"),
+        "utf8",
+      ),
+    );
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS public.wf_affiliate_commissions (
+        network text,
+        action_id text,
+        sale_amount_usd numeric(12,2),
+        commission_usd numeric(12,2),
+        currency text,
+        state text
+      );
+    `);
+
+    const historyGets = [];
+    const historyBaseFetch = pgliteRestFetch;
+    const historyFetch = async (url, init = {}) => {
+      const u = String(url);
+      const method = (init.method || "GET").toUpperCase();
+      if (u.startsWith("https://api.viator.com/partner/bookings/modified-since")) {
+        historyGets.push(u);
+        const parsed = new URL(u);
+        const cursor = parsed.searchParams.get("cursor");
+        const modifiedSince = parsed.searchParams.get("modified-since");
+        const count = parsed.searchParams.get("count");
+        if (count) {
+          ok(
+            Number(count) <= VIATOR_BOOKINGS_PAGE_SIZE,
+            `modified-since count stays within Viator's 1..${VIATOR_BOOKINGS_PAGE_SIZE} page size (got ${count})`,
+          );
+        }
+        if (!cursor && !modifiedSince) {
+          return new Response(
+            JSON.stringify({
+              bookings: [
+                {
+                  bookingRef: "BR-1460333831",
+                  transactionRef: "TX-HIST-1",
+                  eventType: "CONFIRMATION",
+                  partnerBookingRef: "1460333831",
+                  lastUpdated: "2026-10-28T01:26:01Z",
+                  bookedItem: { productCode: "111111P1", travelDate: "2026-10-28" },
+                },
+              ],
+              nextCursor: "hist_cursor_page_2",
+            }),
+            { status: 200 },
+          );
+        }
+        if (cursor === "hist_cursor_page_2") {
+          return new Response(
+            JSON.stringify({
+              bookings: [
+                {
+                  bookingRef: "BR-1460569209",
+                  transactionRef: "TX-HIST-2",
+                  eventType: "CONFIRMATION",
+                  partnerBookingRef: "1460569209",
+                  lastUpdated: "2026-10-28T23:23:13Z",
+                  bookedItem: { productCode: "222222P2", travelDate: "2026-10-30" },
+                  grossBookingValue: 66.0,
+                  estimatedCommission: 5.28,
+                  currencyCode: "USD",
+                  bookingDate: "2026-10-28T23:23:13Z",
+                },
+                {
+                  bookingRef: "BR-1460387381",
+                  transactionRef: "TX-HIST-3",
+                  eventType: "AMENDMENT",
+                  partnerBookingRef: "1460387381",
+                  lastUpdated: "2026-11-14T04:42:48.797Z",
+                  bookedItem: { productCode: "203023P2", travelDate: "2026-12-23" },
+                  campaignValue: "wf-g-things-to-do-sarasota-rail-136885p1",
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        if (cursor === "hist_cursor_page_2_done") {
+          return new Response(JSON.stringify({ bookings: [] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ message: `unexpected history cursor ${cursor}` }), {
+          status: 500,
+        });
+      }
+      if (u.includes("/rest/v1/wf_viator_sync_state") && method === "GET") {
+        const r = await db.query(
+          `SELECT next_cursor, modified_since_watermark, sync_epoch, lease_owner, lease_expires_at, history_caught_up FROM public.wf_viator_sync_state WHERE id = 1`,
+        );
+        return new Response(JSON.stringify(r.rows), { status: 200 });
+      }
+      if (u.includes("/rest/v1/wf_affiliate_commissions") && method === "GET") {
+        const r = await db.query(
+          `SELECT action_id, sale_amount_usd, commission_usd, currency, state FROM public.wf_affiliate_commissions WHERE network = 'viator'`,
+        );
+        return new Response(JSON.stringify(r.rows), { status: 200 });
+      }
+      if (u.includes("/rest/v1/wf_viator_bookings") && method === "GET") {
+        const r = await db.query(
+          `SELECT booking_ref, status, gross_booking_value, estimated_commission, confirmed_commission, currency FROM public.wf_viator_bookings`,
+        );
+        return new Response(JSON.stringify(r.rows), { status: 200 });
+      }
+      if (u.includes("/rest/v1/wf_viator_bookings") && method === "PATCH") {
+        const b = JSON.parse(init.body);
+        const ref = (new URL(u).searchParams.get("booking_ref") || "").replace(/^eq\./, "");
+        await db.query(
+          `UPDATE public.wf_viator_bookings
+              SET gross_booking_value = COALESCE($2::numeric, gross_booking_value),
+                  estimated_commission = COALESCE($3::numeric, estimated_commission),
+                  currency = COALESCE($4::text, currency)
+            WHERE booking_ref = $1`,
+          [
+            ref,
+            b.gross_booking_value ?? null,
+            b.estimated_commission ?? null,
+            b.currency ?? null,
+          ],
+        );
+        return new Response("", { status: 204 });
+      }
+      return historyBaseFetch(url, init);
+    };
+
+    await db.query(
+      `UPDATE public.wf_viator_sync_state
+          SET next_cursor = NULL,
+              history_caught_up = false,
+              lease_owner = NULL,
+              lease_expires_at = '2026-11-04T22:32:45.485437+00:00'::timestamptz
+        WHERE id = 1`,
+    );
+    await db.query(
+      `INSERT INTO public.wf_affiliate_commissions (network, action_id, sale_amount_usd, commission_usd, currency, state)
+       VALUES
+         ('viator', 'BR-1460333831', 170.00, 13.60, 'USD', 'approved'),
+         ('viator', 'BR-1460387381', 115.00, 9.20, 'USD', 'pending'),
+         ('viator', 'BR-1460569209', 66.00, 5.28, 'USD', 'approved')`,
+    );
+
+    const historySync = await syncViatorBookings(
+      {
+        apiKey: "viator_test_key",
+        sb: { url: "https://viator-attr-test.supabase.co", key: "test_key" },
+        workerId: "worker_history_replay",
+        maxPages: 5,
+        now: new Date("2026-12-23T16:15:00Z"),
+      },
+      { fetch: historyFetch },
+    );
+    const historyState = (
+      await db.query(
+        `SELECT next_cursor, history_caught_up FROM public.wf_viator_sync_state WHERE id = 1`,
+      )
+    ).rows[0];
+    const replayed = (
+      await db.query(
+        `SELECT booking_ref, status, gross_booking_value, estimated_commission, currency
+           FROM public.wf_viator_bookings
+          WHERE booking_ref IN ('BR-1460333831', 'BR-1460387381', 'BR-1460569209')
+          ORDER BY booking_ref`,
+      )
+    ).rows;
+    const firstHistoryUrl = historyGets[0] ? new URL(historyGets[0]) : null;
+    const secondHistoryUrl = historyGets[1] ? new URL(historyGets[1]) : null;
+    ok(
+      historySync.ok === true &&
+        historySync.query_mode === "history_replay" &&
+        historySync.pages_processed === 2 &&
+        firstHistoryUrl &&
+        !firstHistoryUrl.searchParams.get("cursor") &&
+        !firstHistoryUrl.searchParams.get("modified-since") &&
+        secondHistoryUrl &&
+        secondHistoryUrl.searchParams.get("cursor") === "hist_cursor_page_2" &&
+        historyState.history_caught_up === true &&
+        historyState.next_cursor === "hist_cursor_page_2",
+      `history replay starts with neither cursor nor modified-since, advances to page 2, then keeps the last cursor (${JSON.stringify({ historySync, historyState, historyGets })})`,
+    );
+    const byRef = Object.fromEntries(replayed.map((r) => [r.booking_ref, r]));
+    ok(
+      byRef["BR-1460569209"] &&
+        Number(byRef["BR-1460569209"].gross_booking_value) === 66 &&
+        Number(byRef["BR-1460569209"].estimated_commission) === 5.28 &&
+        byRef["BR-1460569209"].currency === "USD",
+      `feed confirmation amounts persist on wf_viator_bookings (${JSON.stringify(byRef["BR-1460569209"])})`,
+    );
+    ok(
+      byRef["BR-1460333831"] &&
+        Number(byRef["BR-1460333831"].gross_booking_value) === 170 &&
+        Number(byRef["BR-1460333831"].estimated_commission) === 13.6 &&
+        byRef["BR-1460333831"].currency === "USD" &&
+        byRef["BR-1460387381"] &&
+        Number(byRef["BR-1460387381"].gross_booking_value) === 115 &&
+        Number(byRef["BR-1460387381"].estimated_commission) === 9.2,
+      `partner-report amounts fill bookings whose modified-since events omitted price (${JSON.stringify(replayed)})`,
+    );
+
+    const followGets = [];
+    const followSync = await syncViatorBookings(
+      {
+        apiKey: "viator_test_key",
+        sb: { url: "https://viator-attr-test.supabase.co", key: "test_key" },
+        workerId: "worker_history_follow",
+        now: new Date("2026-12-23T20:15:00Z"),
+      },
+      {
+        fetch: async (url, init) => {
+          const u = String(url);
+          if (u.startsWith("https://api.viator.com/partner/bookings/modified-since")) {
+            followGets.push(u);
+            return new Response(JSON.stringify({ bookings: [] }), { status: 200 });
+          }
+          return historyFetch(url, init);
+        },
+      },
+    );
+    const followUrl = followGets[0] ? new URL(followGets[0]) : null;
+    ok(
+      followSync.ok === true &&
+        followSync.query_mode === "cursor" &&
+        followUrl &&
+        followUrl.searchParams.get("cursor") === "hist_cursor_page_2" &&
+        !followUrl.searchParams.get("modified-since"),
+      `after history catch-up the next poll continues from the stored cursor (${JSON.stringify({ followSync, followGets })})`,
+    );
+
+    const capped = await fetchViatorBookingsPage(
+      { apiKey: "viator_test_key", count: 500 },
+      {
+        fetch: async (url) => {
+          const parsed = new URL(String(url));
+          ok(
+            parsed.searchParams.get("count") === String(VIATOR_BOOKINGS_PAGE_SIZE),
+            `fetchViatorBookingsPage caps count at ${VIATOR_BOOKINGS_PAGE_SIZE}`,
+          );
+          ok(
+            !parsed.searchParams.get("modified-since") && !parsed.searchParams.get("cursor"),
+            "a count-only probe omits modified-since so it can read affiliate history",
+          );
+          return new Response(JSON.stringify({ bookings: [] }), { status: 200 });
+        },
+      },
+    );
+    ok(capped.ok === true, "capped history probe succeeds");
+    ok(
+      VIATOR_AFFILIATE_FEED_START === "2025-09-01T06:00:00.000Z",
+      "affiliate feed start matches Viator's documented September 2025 history window",
+    );
+
+    const persistOnly = await persistViatorPartnerReportAmounts(
+      { url: "https://viator-attr-test.supabase.co", key: "test_key" },
+      { fetch: historyFetch },
+    );
+    ok(
+      persistOnly.ok === true,
+      `persistViatorPartnerReportAmounts is idempotent once amounts are stored (${JSON.stringify(persistOnly)})`,
     );
   }
 
