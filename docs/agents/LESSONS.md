@@ -1473,3 +1473,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: landing inventory, place-index, and popularity reads used `cache: "no-store"`, which opts an ISR route into dynamic rendering. Superblue still runs through 2027-03-31; the scanner read a nearby 2026-12-17 date.
 - Rule or check that prevents it: ISR landing callers pass `next.revalidate`; sitemap reads stay `no-store`. Locked by `scripts/test-landing-inventory-ssg.mjs`, `scripts/test-landing-place-index-cache.mjs`, and `scripts/check-trend-signal.mjs`. Confirm a past-listed date against the event's own end date before shipping a drop.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
+- What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
+- Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
+- Rule or check that prevents it: First ingest and any history replay must omit both `cursor` and `modified-since`; `scripts/test-viator-booking-attribution.mjs` now locks cursor progression and amount persistence. Do not restore pruned place URLs without reversing that quality rule.
+- Status: NEW
+

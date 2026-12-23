@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
+  },
+  {
+    "file": "supabase/migrations/20261223180000_wf_viator_history_catchup.sql",
+    "sha256": "583f910ec28983ef96bb69d83e9cdedcbe8e000a51152d8227d189621f22ecf9",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3782 (Viator booking history replay)",
+    "reason": "NOT APPLIED. Adds wf_viator_sync_state.history_caught_up and clears next_cursor so the next cron can replay Viator affiliate booking history. Additive column, no booking-row rewrite. Apply exact merged bytes after the matching code is live, then record the receipt. This pull request does not apply the migration or mutate production."
   }
 ]
