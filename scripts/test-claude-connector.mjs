@@ -94,7 +94,8 @@ ok(r.status === 202 && r.body === null, "a notification is accepted with an empt
 r = await post(rpc("ping"));
 ok(r.status === 200 && JSON.stringify(r.body.result) === "{}", "ping answers");
 r = await post(rpc("tools/list"));
-ok(r.body.result.tools.length === 6 && r.body.result.resultType === undefined, "tools/list lists the six tools in the older shape");
+ok(r.body.result.tools.length === 7 && r.body.result.resultType === undefined, "tools/list lists the seven tools in the older shape");
+ok(r.body.result.tools.some((t) => t.name === "find_things_to_do") && r.body.result.tools.some((t) => t.name === "find_events") && r.body.result.tools.some((t) => t.name === "get_place_details"), "the starter tools cover things to do, events and one place");
 ok(!r.body.result.tools.some((t) => t.name === "plan_my_trip"), "the paid trip planner is not listed while it is off");
 r = await post(rpc("nope/nope"));
 ok(r.body.error.code === -32601, "an unknown method says so");
@@ -120,11 +121,23 @@ ok(r.status === 404 && r.body.error.code === -32601, "an unknown 2026 method is 
 
 // ── transport ───────────────────────────────────────────────────────────────
 r = await post(null, { method: "GET" });
-ok(r.status === 405 && r.headers.get("allow") === "POST", "GET is 405 (no stream offered)");
+ok(r.status === 405 && r.headers.get("allow") === "POST, OPTIONS", "GET is 405 (no stream offered)");
 r = await post(rpc("ping"), { headers: { origin: "https://evil.example" } });
 ok(r.status === 403, "a foreign browser origin is refused");
 r = await post(rpc("ping"), { headers: { origin: "https://claude.ai" } });
-ok(r.status === 200, "claude.ai is an allowed origin");
+ok(r.status === 200 && r.headers.get("access-control-allow-origin") === "https://claude.ai", "claude.ai is an allowed origin and gets CORS");
+r = await post(rpc("ping"), { headers: { origin: "https://chatgpt.com" } });
+ok(r.status === 200 && r.headers.get("access-control-allow-origin") === "https://chatgpt.com", "chatgpt.com is an allowed origin");
+r = await post(rpc("ping"), { headers: { origin: "https://chat.openai.com" } });
+ok(r.status === 200, "chat.openai.com is an allowed origin");
+r = await post(rpc("ping"), { headers: { origin: "https://grok.com" } });
+ok(r.status === 200 && r.headers.get("access-control-allow-origin") === "https://grok.com", "grok.com is an allowed origin");
+r = await post(rpc("ping"), { headers: { origin: "https://x.com" } });
+ok(r.status === 200, "x.com is an allowed origin");
+r = await post(null, { method: "OPTIONS", headers: { origin: "https://chatgpt.com" } });
+ok(r.status === 204 && r.headers.get("access-control-allow-origin") === "https://chatgpt.com" && /POST/.test(r.headers.get("access-control-allow-methods") || ""), "ChatGPT preflight is answered");
+r = await post(null, { method: "OPTIONS", headers: { origin: "https://evil.example" } });
+ok(r.status === 403, "a foreign preflight is refused");
 r = await post("{nope");
 ok(r.status === 400 && r.body.error.code === -32700, "broken JSON is a parse error");
 r = await post([rpc("ping")]);
@@ -185,6 +198,12 @@ ok(p.structuredContent.places[0].wayfind_score === 9.4 && !("wayfind_score" in p
 ok((await call("find_places", { city: "Tampa", category: "restaurants", keyword: "seafood" })).structuredContent.places.length === 1, "a keyword narrows by type");
 ok((await call("find_places", { city: "Honolulu", category: "beaches" })).isError === true && !CITY_NAMES.includes("Honolulu") && resolveCity("Tampa, Florida").slug === "tampa", "only Florida cities are offered");
 ok((await call("find_places", { city: "Tampa", category: "constructor" })).isError === true, "an unknown category is refused");
+p = await call("find_things_to_do", { city: "Sarasota" });
+ok(p.structuredContent.category === "things_to_do" && p.structuredContent.places[0].url.startsWith("https://www.gowayfind.com/"), "things to do defaults to attractions and links to Wayfind");
+ok((await call("find_things_to_do", { city: "Sarasota", vibe: "food" })).structuredContent.category === "restaurants", "a food vibe reads the restaurant ranking");
+ok((await call("find_things_to_do", { city: "Sarasota", vibe: "casino" })).isError === true, "an unknown vibe is refused");
+e = await call("find_things_to_do", { city: "Sarasota", date: "2026-12-26" });
+ok(Array.isArray(e.structuredContent.events) && e.structuredContent.events.some((row) => row.event_id === "lights-one"), "a date adds events happening that day");
 const detail = await call("get_place_details", { place_id: PLACE_ID });
 ok(detail.structuredContent.local_tip === "Sit outside." && detail.structuredContent.why_go, "place details carry our own notes");
 const gone = (await call("get_place_details", { place_id: "ChIJclosedplace01" })).structuredContent;
@@ -284,7 +303,8 @@ ok(/await import\("\.\.\/plan-my-day\/route\.js"\)/.test(route) && !/^\s*import[
 ok(/routeRateLimitHit\("connector"/.test(route) && !/"\/api\/mcp"/.test(code("middleware.js")), "the route keeps its own limit and stays out of the same-origin guard, which would block every assistant");
 const docs = read("app/connect/page.js");
 ok(TOOL_LIST.every((t) => docs.includes(`"${t.name}"`)) && docs.includes(URL_), "the public page describes every tool and gives the exact address");
-ok(/"\/connect"/.test(code("app/sitemap.js")) && read("app/llms.txt/route.js").includes("/connect") && read("app/privacy/page.js").includes('href="/connect"'), "the page is in the sitemap and llms.txt, and the privacy page covers the connector");
+ok(/"\/connect"/.test(code("app/sitemap.js")) && /"\/support"/.test(code("app/sitemap.js")) && read("app/llms.txt/route.js").includes("/connect") && read("app/privacy/page.js").includes('href="/connect"'), "the page is in the sitemap and llms.txt, and the privacy page covers the connector");
+ok(read("app/support/page.js").includes("hello@gowayfind.com") && read("app/support/page.js").includes("privacy@gowayfind.com") && read("app/privacy/page.js").includes("ChatGPT") && read("app/connect/page.js").includes("Grok"), "support contacts are public, and privacy and connect name ChatGPT and Grok");
 
 if (fail.length) {
   console.error(`test-claude-connector: ${fail.length} FAILED, ${pass} passed`);

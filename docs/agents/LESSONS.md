@@ -1463,3 +1463,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
+- What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
+- Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
+- Rule or check that prevents it: a public MCP allowlist names every assistant origin it claims to serve, answers OPTIONS, and the follow-up is rebuilt on current main. `scripts/test-claude-connector.mjs` locks ChatGPT and Grok origins plus find_things_to_do.
+- Status: NEW

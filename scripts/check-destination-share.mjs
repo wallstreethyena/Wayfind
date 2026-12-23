@@ -213,6 +213,7 @@ const EXEMPT = {
   "app/ask/page.js": { kind: "invite", why: "invite reply page: its primary action already IS a native share of the reply" },
   "app/about/page.js": { kind: "policy", why: "company page, not a destination" },
   "app/privacy/page.js": { kind: "policy", why: "legal page (privacy policy), not a destination" },
+  "app/support/page.js": { kind: "policy", why: "support contact page, not a destination" },
   "app/terms/page.js": { kind: "policy", why: "legal page (terms of use), not a destination" },
   "app/editorial-policy/page.js": { kind: "policy", why: "editorial policy page, not a destination" },
   "app/booking-agent/page.js": { kind: "policy", why: "notice describing the supervised booking agent and how a site can ask us to stop; noindex and not in the nav, not a destination to share" },
