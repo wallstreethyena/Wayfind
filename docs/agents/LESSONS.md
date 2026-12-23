@@ -1344,6 +1344,19 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: after a complete scan, drop an open scan row whose page was read and whose finding is gone. A card is past only when its latest date is before today.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Homepage photos, rank badges, blank lights cards
+- What happened: Phone screenshots showed pixelated homepage photos (including South Pointe Park), rank numbers on carousel photos, and a blank Winter Wonder Lights card.
+- Real cause: Insider-tip cards requested 384/480 Supabase copies of 1280px vault files; place-card rails requested w=384 for a 268px-tall cover crop. Winter Wonder Lights asked `/api/photo`, which 404s, instead of a hosted gallery photo. PR 3732 already fixed `/_next/image` on production.
+- Rule or check that prevents it: `scripts/test-card-photo-retina.mjs` locks 1200/75 card delivery and the Winter Wonder Lights gallery cover.
+- Status: NEW
+
+### 2026-12-23 · claude (Claude Duet thread) · Clipp's CJ query asked for a field CJ only has on shop products
+- What happened: after #3729 let Clipp's offer check reach CJ, the first run (`verify-offers:clipp`, Dec 23 08:00 UTC) failed 39 of 39 with `cj_graphql_error error=http_400`, and the note gave no reason because the 400 body was thrown away.
+- Real cause: the query selected `availability` on what `products` returns, the `Product` interface. Per CJ's Product Feed API reference, `availability` exists only on the `Shopping` type, so CJ rejected the whole query. The test mock answered any query, so the shape was never checked.
+- Fix: `CLIPP_CJ_PRODUCTS_QUERY` reads it through `... on Shopping { availability }`; a non-OK CJ answer now keeps CJ's first error message in the pulse note.
+- Rule or check that prevents it: check a new GraphQL field against the provider's reference for the exact type the query returns, and have the test assert the sent query, not only the mocked answer (`test-self-healing-truth-engine` now does both).
+- Status: FIXED
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector for Claude (claude/claude-connector)
 - What happened: built the public connector at /api/mcp. The usual API guard in middleware.js would have blocked it: it wants same-origin browser calls and counts 120 a minute per IP, but every Claude user arrives from one small Anthropic address range.
 - Real cause: the guard assumes one IP is one person. That is false for any assistant that calls us from its own servers.

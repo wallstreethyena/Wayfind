@@ -288,8 +288,8 @@ const ok = (cond, msg) => {
     ok(twImgs.length === 2, `ThisWeekEvents rendered 2 card images (got ${twImgs.length})`);
     const gSrc = twImgs[0]?.getAttribute("src") || "";
     const pSrc = twImgs[1]?.getAttribute("src") || "";
-    ok(gSrc === `/_next/image?url=${encodeURIComponent(guideImgRaw)}&w=384&q=72`, `ThisWeekEvents routes /guides/ hub photo through /_next/image w=384 (got ${gSrc})`);
-    ok(pSrc === `/_next/image?url=${encodeURIComponent(placeImgRaw)}&w=384&q=75`, `ThisWeekEvents routes /place-photos/ card through compact /_next/image w=384 (got ${pSrc})`);
+    ok(gSrc === `/_next/image?url=${encodeURIComponent(guideImgRaw)}&w=1200&q=75`, `ThisWeekEvents routes /guides/ hub photo through /_next/image w=1200 (got ${gSrc})`);
+    ok(pSrc === `/_next/image?url=${encodeURIComponent(placeImgRaw)}&w=1200&q=75`, `ThisWeekEvents routes /place-photos/ card through compact /_next/image w=1200 (got ${pSrc})`);
     flushSync(() => { twImgs[0].dispatchEvent(new dom.window.Event("error", { bubbles: false })); });
     const gFallbackSrc = hostB.querySelectorAll("img")[0]?.getAttribute("src") || "";
     ok(gFallbackSrc === guideImgRaw, `ThisWeekEvents /guides/ photo falls back to raw src on optimizer error (got ${gFallbackSrc})`);

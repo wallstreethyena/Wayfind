@@ -389,7 +389,7 @@ assert.equal(photoCount(html),1);assert.match(html,/class="wf-event-photo wf-eve
 // it opened showed initials. A row with no hero_image but an exact place_id
 // must render the card's exact URL, not the monogram.
 const ANANDA='ChIJScJ5bQAZw4gRjNIj9iS5bus';
-const cardUrl='/api/photo?place='+ANANDA+'&g=2&w=640';
+const cardUrl='/api/photo?place='+ANANDA+'&g=2&w=1200';
 curated={...curated,event_id:'ananda-farm-fall-festival-2026',place_id:ANANDA,hero_image:null};
 html=renderToStaticMarkup(await local({params:{slug:'fixture'}}));
 assert.ok(html.includes('src="'+cardUrl.replaceAll('&','&amp;')+'"'),'venue-photo rung: page renders the same /api/photo?place= URL the rail card shows');

@@ -3214,3 +3214,5 @@ node scripts/test-snowman-visit.mjs
 node scripts/test-hotel-exact-links.mjs
 # The public Wayfind connector for Claude (owner 2026-12-23): both protocol eras, read only tools, no ended, sold out or dark night event, an outage never reads as nothing on, no Google content or partner link leaves, no metered reader on the path.
 node scripts/test-claude-connector.mjs
+# Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
+node scripts/test-card-photo-retina.mjs
