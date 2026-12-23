@@ -1,13 +1,28 @@
 {
   "slug": "florida-manatee-season-2026",
-  "picks": {},
-  "gaps": {
+  "picks": {
     "Three Sisters Springs": {
-      "reason": "google-only",
+      "src": "/guides/picks/florida-manatee-season-2026/three-sisters-springs.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Clear turquoise water at Three Sisters Springs in Crystal River, with cypress trees along the bank and kayakers on the spring run",
+      "caption": "Three Sisters Springs in Crystal River, with clear water and cypress trees along the bank.",
+      "credit": "CityofCrystalRiver",
+      "creditHref": "https://commons.wikimedia.org/wiki/File:Three_Sister_Springs.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Three_Sister_Springs.jpg",
+      "author": "CityofCrystalRiver",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display. The adaptation is released under the same licence.",
+      "sourceKind": "commons",
       "placeId": "ChIJjZq3rbFB6IgRb6e1zyAKbg4",
-      "needsPermissionFrom": null,
-      "note": "No licensed photo is filed under this guide's own entry. The page reuses the reviewed, credited licensed photo of this same place (same Google place id) from another guide via lib/guidePickPhotos.js guidePhotoForPlace; no Google photo is stored or cached (#1697)."
-    },
+      "verification": "Downloaded the Commons original Three Sister Springs.jpg, native 3936x2624, uploaded by CityofCrystalRiver. Live Commons licence checked: CC BY-SA 4.0. Viewed the resized JPEG: the clear spring run, cypress banks and small distant kayakers. The kayakers are background figures, not the subject.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-23"
+    }
+  },
+  "gaps": {
     "Blue Spring State Park": {
       "reason": "google-only",
       "placeId": "ChIJyYEUav8P54gRatuv_zQzm20",

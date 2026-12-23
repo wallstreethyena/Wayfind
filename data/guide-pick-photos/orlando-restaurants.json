@@ -40,15 +40,29 @@
       "verification": "Viewed the JPEG: a plated sashimi dish with cucumber, radish and yellow sauce dots in a dark bowl, with no logos. The photo is on the East Colonial menu page at kabookisushi.com/east-colonial/menu, the exact branch at 3122 E Colonial Dr, Orlando, not the Sand Lake room. Gabe authorized venue website photos, credited to the restaurant, for restaurant guide picks on 23 November 2026.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-12-04"
+    },
+    "Kaya": {
+      "width": 1280,
+      "height": 853,
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-23",
+      "src": "/guides/picks/orlando-restaurants/kaya-dining-room.jpg",
+      "alt": "A banquette table inside Kaya in Orlando, with patterned upholstery, a small flower vase and framed family photographs on the wall",
+      "caption": "A dining table and family photographs inside Kaya in Orlando.",
+      "credit": "Kaya",
+      "sourceUrl": "https://www.kayaorlando.com/",
+      "author": "Kaya",
+      "placeId": "ChIJ3YuEdVp754gRoWwBx528kNc",
+      "verification": "Downloaded Kaya_05.jpg from the official Kaya Orlando site, native 2403x3600. Cropped a horizontal band of the dining room. Viewed the JPEG: banquette seating, set plates and framed family photographs on the restaurant wall. No people in the crop. Owner authorized venue website photos for restaurant guide picks on 23 November 2026.",
+      "licenseUrl": "https://www.kayaorlando.com/",
+      "creditHref": "https://www.kayaorlando.com/"
     }
   },
   "gaps": {
-    "Kaya": {
-      "reason": "google-only",
-      "placeId": "ChIJ3YuEdVp754gRoWwBx528kNc",
-      "needsPermissionFrom": "Kaya",
-      "note": "Restaurant pass (2026-09-23): Checked 25 Commons candidates for 'Kaya', all noise (Burkina Faso market-town photos, a Turkish carnation flower, Dutch 2025 election-list PDFs, a Singapore 'Kaya Toast' shop), none the Orlando restaurant. pass3-reuse.json's 'Kaya' entry is a false Kaya->Kayak match to a Sarasota mangrove-tunnel photo, correctly ignored per the brief. Openverse queries 'Kaya restaurant Orlando' and 'Kaya Filipino Orlando' returned zero results; this small, newer Filipino restaurant has no CC-licensed photo online."
-    },
     "DOMU": {
       "reason": "no-verified-source",
       "placeId": "ChIJYb7ys7N654gRxvFvaVDAB0c",

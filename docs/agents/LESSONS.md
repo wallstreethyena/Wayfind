@@ -1479,3 +1479,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Daily picture intent sweep
+- What happened: Columbia Restaurant on the St Armands guide received its own patio photo, and `scripts/check-guide-neutral-fallback.mjs` failed because that pick was the control for a dining card with no exact photo.
+- Real cause: the control named a specific gap pick. Filling that gap made the control false even though the neutral fallback rule was unchanged.
+- Rule or check that prevents it: when a gap pick gains its own photo, move the control to another dining pick that still has none, and keep the same assertions. After pull request 3742 merged, Deck the Chairs can lead with the official event photos already hosted in the additions gallery, while the reviewed Seawalk Pavilion venue photo stays later in the rail so `scripts/test-christmas-tickets.mjs` still finds it.
+- Status: NEW

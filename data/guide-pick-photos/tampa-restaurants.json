@@ -120,6 +120,26 @@
       "verification": "Commons title Tampa FL Tampa Heights HD01; description Tampa Heights Historic District; closest-feature fallback since no licensed photo of Rocca exists (Commons 'Rocca' results are Italian fortresses) Live Commons licence checked: CC BY-SA 3.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
+    },
+    "OLIVIA": {
+      "width": 1280,
+      "height": 853,
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-23",
+      "src": "/guides/picks/tampa-restaurants/olivia-dining-room.jpg",
+      "alt": "Globe chandeliers hanging from the dark slatted ceiling inside OLIVIA in Tampa, with windows and pendant lamps beyond",
+      "caption": "Globe chandeliers in the dining room at OLIVIA in Tampa.",
+      "credit": "OLIVIA",
+      "sourceUrl": "https://www.oliviafl.com/tampa/",
+      "author": "OLIVIA",
+      "placeId": "ChIJh4m6DH7DwogRcwo9evYZIhg",
+      "verification": "The Tampa location page at oliviafl.com/tampa uses this photograph as its primary image, file olivia-tampa-fine-dining-italian-restaurant.jpg, native 2059x1374. Viewed the resized JPEG: the restaurant's globe chandeliers and dining room interior, with no people. Owner authorized venue website photos for restaurant guide picks on 23 November 2026.",
+      "licenseUrl": "https://www.oliviafl.com/tampa/",
+      "creditHref": "https://www.oliviafl.com/tampa/"
     }
   },
   "gaps": {
@@ -134,12 +154,6 @@
       "placeId": "ChIJ5crCip3EwogRQnhkbw_Ir6U",
       "needsPermissionFrom": "On Swann",
       "note": "Restaurant pass (2026-09-23): All 6 Commons candidates for 'On Swann' are unrelated photos of Swann Street/Lane in Hull, England (flytipping, rubbish, street art), a name collision, plus an unrelated 1957 Green Book PDF. Openverse search for 'On Swann restaurant Tampa Hyde Park' returned 0 results. No verified photo found."
-    },
-    "OLIVIA": {
-      "reason": "google-only",
-      "placeId": "ChIJh4m6DH7DwogRcwo9evYZIhg",
-      "needsPermissionFrom": "OLIVIA",
-      "note": "Restaurant pass (2026-09-23): All 24 Commons candidates for 'OLIVIA' are unrelated — people named Olivia (Newton-John, Chow, Holt, Gorman), Olivia Tower in Gdańsk, a Manila plaza, a daylily-adjacent PDF — not this Tampa restaurant. Openverse search for 'OLIVIA restaurant Tampa SoHo' returned 0 results. No verified photo found."
     },
     "Lucky Tigre": {
       "reason": "google-only",
