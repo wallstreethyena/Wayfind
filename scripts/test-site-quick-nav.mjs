@@ -179,7 +179,7 @@ const ownFever = more.concat(control).filter((p) => p.cta && /^https:\/\/fever\.
 ok(ownFever.every((p) => subOf(p.cta.href) !== "christmas_tickets"), "no shelf Fever link keeps the Christmas page's label (" + ownFever.length + ")");
 
 const page = read("app/florida-events/[slug]/page.js");
-ok(/const morePicks = mapPoint && !soldOut && !nearbyPicks\.length/.test(page), "the event page loads more picks only with a point, not sold out, and an empty partner shelf");
+ok(/const morePicks = mapPoint && !soldOut && nearbyPicks\.length < EVENT_SHELF_MIN/.test(page), "the event page loads more picks only with a point, not sold out, and a thin partner shelf");
 ok(/surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX/.test(page), "it loads them with the more surface and limit");
 ok(/picks=\{shelfPicks\}/.test(page) && /showMore \? \{ heading: EVENT_MORE_HEADING, surface: EVENT_MORE_SURFACE/.test(page), "the shelf shows them under the more heading and surface");
 ok(/!nearbyPicksTop && shelfPicks\.length/.test(page), "the lower shelf position draws them too");

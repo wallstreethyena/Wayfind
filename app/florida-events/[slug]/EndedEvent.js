@@ -187,9 +187,6 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
       Also in {e.city} on {outing.day}{" · "}
       <a href={outing.href} style={{ ...S.itemLink, textDecoration: "underline", textUnderlineOffset: 3 }}>{outing.name}</a>
     </p> : null}
-    {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
-        by page.js preset to this event's area. */}
-    {signup}
     {nextUp.length ? <section aria-label={`Upcoming events in ${e.city}`}>
       <h2 style={S.h2}>{stillOnRows.length ? `Also on next in ${e.city}` : `On next in ${e.city}`}</h2>
       <ul style={S.list}>
@@ -199,6 +196,9 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
         </li>)}
       </ul>
     </section> : null}
+    {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
+        by page.js preset to this event's area. */}
+    {signup}
     <aside
       aria-label="Event organizer updates"
       data-event-organizer-door=""

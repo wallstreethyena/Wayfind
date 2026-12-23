@@ -7,7 +7,7 @@ import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/e
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, eventMoreIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX } from "../../../lib/eventNearbyPicks.js";
+import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, eventMoreIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX, EVENT_SHELF_MIN } from "../../../lib/eventNearbyPicks.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import EventTonightNearby from "../../components/EventTonightNearby.js";
 import { loadEventTonightNearby } from "../../../lib/eventTonightNearby.js";
@@ -98,6 +98,7 @@ import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
 import PlanWithFriends from "../../components/PlanWithFriends.js";
+import EventNextSteps from "../../components/EventNextSteps.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
 import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
@@ -576,18 +577,19 @@ export default async function CuratedEventPage({ params }) {
     }, mapPoint, siteTodayStr())
     : [];
   // More to do near here (owner 2026-12-18, drop-off study): a live page whose
-  // partner shelf is empty shows the ended page's options instead (Christmas
+  // partner shelf holds fewer than EVENT_SHELF_MIN picks shows the ended page's options instead (Christmas
   // ticket rows partner first, else the official ticket page, then database
   // events), next two weeks, same distance, its own heading and click surface
   // (lib/eventNearbyPicks.js; locked by scripts/test-site-quick-nav.mjs).
-  const morePicks = mapPoint && !soldOut && !nearbyPicks.length
+  const morePicks = mapPoint && !soldOut && nearbyPicks.length < EVENT_SHELF_MIN
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
     }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
     : [];
-  const showMore = !nearbyPicks.length && morePicks.length > 0;
+  const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;
   const nearbyPicksTop = !ticket && !tampaRnb;
+  const hasPlanningTips = !!(e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing);
   // More near here tonight (owner, voice 2026-12-23): up to three real next
   // steps for the event's next night, right under When and Where: events that
   // night nearby first, then the outing places above (lib/eventTonightNearby.js).
@@ -790,36 +792,9 @@ export default async function CuratedEventPage({ params }) {
             tone="dark"
             event="event_share"
             meta={{ slug: params.slug, event_id: e.event_id || null, city: e.city || null, placement: "hero" }}
-            invite={{
-              name: e.event_name,
-              city: e.city || "",
-              placeId: e.place_id || "",
-              category: e.category || "",
-              when: (e.season_undated || e.christmas_watchlist)
-                ? ""
-                : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
-                    ? occurrenceDatesFor(e)[0]
-                    : (e.start_date ? String(e.start_date).slice(0, 10) : "")),
-              eventDate: (e.season_undated || e.christmas_watchlist)
-                ? ""
-                : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
-                    ? occurrenceDatesFor(e).join(",")
-                    : (e.start_date ? (e.end_date && e.end_date !== e.start_date ? `${String(e.start_date).slice(0, 10)}..${String(e.end_date).slice(0, 10)}` : String(e.start_date).slice(0, 10)) : "")),
-              geo: mapPoint && Number.isFinite(mapPoint.lat) && Number.isFinite(mapPoint.lng) ? `${mapPoint.lat},${mapPoint.lng}` : "",
-              surface: "event",
-              label: "Ask someone",
-            }}
           />
         </div>
       </div>
-
-      {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue
-          when Wayfind owns it, else the picker already searching the venue. */}
-      <PlanWithFriends surface="florida_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || "")) ? e.place_id : ""} name={e.venue || ""} searchName={e.venue || ""} />
-
-      {/* Get alerts (owner 2026-12-04, the event page standard): an email only
-          when tickets, dates or availability really change. */}
-      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} hasAdmissionDetails={e.hasAdmissionDetails} />
 
         </>}
         note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}
@@ -909,18 +884,35 @@ export default async function CuratedEventPage({ params }) {
           </CreatorVideoRail>
         </section>
       ) : null}
-      {/* Weekly email signup (owner 2026-11-27), preset to this event's area.
-          2026-12-16 (owner, voice call: "yeah i love that", "whatever you
-          recommend"): moved up again, from after the map and nearby picks to
-          right under the ticket picks and the event's own buttons, before the
-          map. The Dec 12 spot sat several phone screens down and took no
-          sign-ups in four days. The card names the area ("Weekend picks for
-          Sarasota & Bradenton") and asks for the email only; the area is
-          already picked and can be changed. Source "event_top" so sign-ups
-          from this spot are counted apart from "event_mid". */}
-      <div style={{ maxWidth: 820, margin: "8px auto 34px" }} data-weekend-picks-slot="event">
-        <NewsletterSignup source="event_top" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading={weekendPicksHeading(regionForEvent(e))} style={{ padding: 0 }} />
-      </div>
+      {/* Reading order (owner 2026-12-23, lib/eventPageFlow.js): the event's own
+          tips, then more to do nearby, then the map. Every ask waits for
+          <EventNextSteps> at the end of the page. */}
+      {hasPlanningTips ? (
+        <section id="event-planning" className="wf-event-content" data-event-section="Planning tips" tabIndex={-1} aria-label="Planning tips" style={{ margin: "0 auto 34px" }}>
+          {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
+          {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
+          {e.parking_tip ? (<>
+            <h2 style={S.h2}>Getting there</h2>
+            <p style={S.p}>{e.parking_tip}</p>
+            {e.parking_links?.map(({ label, url }) => {
+              const href = safeUrl(url);
+              return href ? <p key={href} style={S.p}><a style={S.link} href={href} target="_blank" rel="noopener noreferrer">{label}</a></p> : null;
+            })}
+          </>) : null}
+          {e.fun_fact ? (<><h2 style={S.h2}>One thing worth knowing</h2><p style={S.p}>{e.fun_fact}</p></>) : null}
+          {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
+              to match the map pins). The editorial pairing sentence stays here as
+              the outing note it always was. */}
+          {e.pairing ? (<>
+            <h2 style={S.h2}>Make it an outing</h2>
+            <p style={S.p}>
+              {e.pairing}
+              {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
+            </p>
+          </>) : null}
+        </section>
+      ) : null}
+      {!nearbyPicksTop && shelfPicks.length ? <div id="event-more-nearby" data-event-section="More to do" tabIndex={-1} style={{ maxWidth: 820, margin: "0 auto 30px" }}>{nearbyPicksSection("before_where")}</div> : null}
       </>}
       where={(
       <EventWhere
@@ -948,32 +940,8 @@ export default async function CuratedEventPage({ params }) {
           Nearby picks are temporarily unavailable.
         </p>
       ) : null}
-      {!nearbyPicksTop && shelfPicks.length ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
       </>}
-      contentId="event-planning"
-      contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
       >
-      {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
-      {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
-      {e.parking_tip ? (<>
-        <h2 style={S.h2}>Getting there</h2>
-        <p style={S.p}>{e.parking_tip}</p>
-        {e.parking_links?.map(({ label, url }) => {
-          const href = safeUrl(url);
-          return href ? <p key={href} style={S.p}><a style={S.link} href={href} target="_blank" rel="noopener noreferrer">{label}</a></p> : null;
-        })}
-      </>) : null}
-      {e.fun_fact ? (<><h2 style={S.h2}>One thing worth knowing</h2><p style={S.p}>{e.fun_fact}</p></>) : null}
-      {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
-          to match the map pins). The editorial pairing sentence stays here as
-          the outing note it always was. */}
-      {e.pairing ? (<>
-        <h2 style={S.h2}>Make it an outing</h2>
-        <p style={S.p}>
-          {e.pairing}
-          {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
-        </p>
-      </>) : null}
 
       {/* 2026-12-04: an event a weekend itinerary is built around links to it
           (lib/weekendItineraries.js), and the itinerary links back here. */}
@@ -1023,16 +991,14 @@ export default async function CuratedEventPage({ params }) {
         </p>
       ) : null}
 
-      {/* Log your visit (2026-11-25): members log an event they went to, for points and badges.
-          Low on the page, after the facts, so a card that appears after hydration moves nothing a reader is looking at. */}
-      <EventLogVisit eventId={e.event_id || ""} eventName={e.event_name || ""} />
-
       <EventFaq items={faq} name={e.short_title || e.event_name} pageUrl={shareUrl} />
 
+      <EventNextSteps>
       <section style={S.shareEnd}>
         <p style={S.shareAsk}>
           Going? Send it to whoever you&rsquo;d go with. They&rsquo;ll get the dates, the hours and where to park.
         </p>
+        <div style={S.actionsRow}>
         <ShareButton
           url={shareUrl}
           title={eventTitleWithYear(e.event_name, e.year)}
@@ -1041,9 +1007,48 @@ export default async function CuratedEventPage({ params }) {
           tone="solid"
           event="event_share"
           meta={{ slug: params.slug, event_id: e.event_id || null, city: e.city || null, placement: "page_end" }}
+          invite={{
+            name: e.event_name,
+            city: e.city || "",
+            placeId: e.place_id || "",
+            category: e.category || "",
+            when: (e.season_undated || e.christmas_watchlist)
+              ? ""
+              : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
+                  ? occurrenceDatesFor(e)[0]
+                  : (e.start_date ? String(e.start_date).slice(0, 10) : "")),
+            eventDate: (e.season_undated || e.christmas_watchlist)
+              ? ""
+              : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
+                  ? occurrenceDatesFor(e).join(",")
+                  : (e.start_date ? (e.end_date && e.end_date !== e.start_date ? `${String(e.start_date).slice(0, 10)}..${String(e.end_date).slice(0, 10)}` : String(e.start_date).slice(0, 10)) : "")),
+            geo: mapPoint && Number.isFinite(mapPoint.lat) && Number.isFinite(mapPoint.lng) ? `${mapPoint.lat},${mapPoint.lng}` : "",
+            surface: "event",
+            label: "Ask someone",
+          }}
         />
+        </div>
       </section>
 
+      {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue
+          when Wayfind owns it, else the picker already searching the venue. */}
+      <PlanWithFriends surface="florida_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || "")) ? e.place_id : ""} name={e.venue || ""} searchName={e.venue || ""} />
+
+      {/* Get alerts (owner 2026-12-04, the event page standard): an email only
+          when tickets, dates or availability really change. */}
+      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} hasAdmissionDetails={e.hasAdmissionDetails} />
+
+      {/* Weekly email signup, preset to this event's area. 2026-12-23 (owner):
+          moved from above the map to the end of the page; source "event_end"
+          so sign-ups from this spot are counted apart from "event_top". */}
+      <div style={{ maxWidth: 820, margin: "18px auto 0" }} data-weekend-picks-slot="event">
+        <NewsletterSignup source="event_end" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading={weekendPicksHeading(regionForEvent(e))} style={{ padding: 0 }} />
+      </div>
+
+      {/* Log your visit (2026-11-25): members log an event they went to, for points and badges.
+          Low on the page, after the facts, so a card that appears after hydration moves nothing a reader is looking at. */}
+      <EventLogVisit eventId={e.event_id || ""} eventName={e.event_name || ""} />
+      </EventNextSteps>
 
       <aside
         aria-label="Event organizer updates"

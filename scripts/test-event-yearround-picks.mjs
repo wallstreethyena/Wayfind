@@ -92,7 +92,9 @@ const catalogue = yearRoundTourListings([
   row({ product_code: "44444P1", dest_id: "666", title: "Tampa Historic Golf Cart Tour", reviews: 700, categories: ["historical"] }),
 ], { today: JAN });
 const SARASOTA_EVENT = { id: "x-sar", city: "Sarasota", start_date: JAN, end_date: JAN };
-const sar = eventNearbyPicks([], { event: SARASOTA_EVENT, at: { lat: 27.3364, lng: -82.5307 }, today: JAN, yearRound: catalogue });
+const sar = eventNearbyPicks([], { event: SARASOTA_EVENT, at: { lat: 27.3364, lng: -82.5307 }, today: JAN, yearRound: catalogue, max: 3 });
+const sarFull = eventNearbyPicks([], { event: SARASOTA_EVENT, at: { lat: 27.3364, lng: -82.5307 }, today: JAN, yearRound: catalogue });
+ok(sarFull.length === 4 && JSON.stringify(sarFull.slice(0, 3).map((p) => p.id)) === JSON.stringify(sar.map((p) => p.id)), "the full shelf (owner 2026-12-23) adds a second kayak tour only after one of each kind");
 ok(sar.length === 3, "a January Sarasota event gets 3 tours (got " + sar.length + ")");
 ok(sar.every((p) => p.id.startsWith(YEAR_ROUND_TOUR_ID_PREFIX)), "the fill is year round tours");
 ok(sar.every((p) => /Sarasota|Siesta/.test(p.name)), "never a tour across Tampa Bay: " + sar.map((p) => p.name).join(" | "));

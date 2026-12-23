@@ -66,7 +66,7 @@ const milesBetween = (a, b) => {
 const TAMPA = { lat: 27.9476, lng: -82.4616 };
 const parade = { id: "test-tampa-parade-2026", slug: "test-tampa-parade-2026", start_date: "2026-12-12", end_date: "2026-12-12" };
 const picks = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById });
-ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to 3 picks (" + picks.length + ")");
+ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to " + EVENT_NEARBY_MAX + " picks (" + picks.length + ")");
 ok(picks.every((p) => p.cta && p.cta.kind === "affiliate" && GO.test(p.cta.href)), "every pick books through one of our own /go routes (an approved partner)");
 ok(picks.every((p) => surfaceOf(p.cta.href) === EVENT_NEARBY_SURFACE), "every pick carries the event page surface, so its taps count apart from the Christmas page");
 ok(picks.every((p) => !/https?:\/\//.test(p.cta.href)), "no partner URL reaches the page");
@@ -94,8 +94,8 @@ ok(picks.filter((p) => p.id.startsWith("viator-tour-")).length <= 2 && picks.som
 // A far ticket never jumps ahead of tours that start in town (St. Augustine:
 // the only dated partner ticket is about 37 mi away).
 const STAUG = { lat: 29.8921, lng: -81.3110 };
-const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById });
-ok(staug.length === EVENT_NEARBY_MAX && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
+const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById, max: 3 });
+ok(staug.length === 3 && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
 
 // Tampa Bay: straight-line miles alone put both St. Petersburg tours on
 // Palma Sola's page. A dated Tampa ticket must not fill the gap, either.
