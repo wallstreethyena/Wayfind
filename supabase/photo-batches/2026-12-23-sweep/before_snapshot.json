@@ -1,0 +1,21 @@
+{
+  "read_at": "Dec 23 2026",
+  "method": "Read only SQL on wf_inventory. Van Wezel had empty photos and photo_gallery arrays. Calusa Nature Center and The Shorely had no photos key and no photo_gallery key. photo_url was empty on all three.",
+  "cards": {
+    "ChIJew4bcA9Aw4gR3bU-SA7qAgU": {
+      "photos": [],
+      "photo_gallery": [],
+      "photo_url_written": false
+    },
+    "ChIJocBMRq9r24gR8FeYXS2uNvk": {
+      "photos": null,
+      "photo_gallery": null,
+      "photo_url_written": false
+    },
+    "ChIJ1zIbt3sB2YgR_8jyaGTRxJg": {
+      "photos": null,
+      "photo_gallery": null,
+      "photo_url_written": false
+    }
+  }
+}
