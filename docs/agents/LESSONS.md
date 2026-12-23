@@ -1356,3 +1356,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Fix: `CLIPP_CJ_PRODUCTS_QUERY` reads it through `... on Shopping { availability }`; a non-OK CJ answer now keeps CJ's first error message in the pulse note.
 - Rule or check that prevents it: check a new GraphQL field against the provider's reference for the exact type the query returns, and have the test assert the sent query, not only the mocked answer (`test-self-healing-truth-engine` now does both).
 - Status: FIXED
+
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
+- Status: NEW
