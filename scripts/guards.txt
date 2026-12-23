@@ -2738,6 +2738,7 @@ node scripts/test-datamanager-validation-probe.mjs
 node scripts/test-data-manager-ingest-contract.mjs
 node scripts/test-viator-visitor-hash.mjs
 node scripts/check-schedule-note-days.mjs
+node scripts/test-holiday-performance-days.mjs
 node scripts/check-event-assessment-policy.mjs
 # Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
 node scripts/check-place-city.mjs
@@ -3223,6 +3224,9 @@ node scripts/test-hotel-exact-links.mjs
 node scripts/test-claude-connector.mjs
 # Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
 node scripts/test-card-photo-retina.mjs
+
+# Claude Slack bot (2026-12-23): $5/day ceiling, one channel, escaped output, signed events, fail-closed routes.
+node scripts/check-claude-slack-bot.mjs
 # /how-it-works (2026-12-23): real-place 3D map truth, three.js kept off every
 # other route, page reachable and complete without the 3D layer.
 node scripts/test-how-it-works.mjs

@@ -1280,6 +1280,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · cursor (Wayfind lane) · seasonal page photos
+- What happened: New Year's fireworks cards were still using a cloudy beach, a parking-lot aerial, or no photo, and Calle Ocho and Ultra were wearing a South Beach stand-in.
+- Real cause: the seasonal bindings accept any licensed photo of the city, so a dull or neighboring picture satisfied the credit check without matching the card.
+- Rule or check that prevents it: for a named venue or festival, require the cover to show that place (or a past edition of that event) and reject a watermark, a product shot, or a neighboring beach before it can be the cover.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · cruise port guides
 - What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
 - Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
@@ -1375,10 +1381,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a route meant for assistants stays out of the middleware matcher, reads only cached owned data, and keeps its own wider limit in the route. `scripts/test-claude-connector.mjs` locks that, plus read only tools, no Google content and no partner links.
 - Status: NEW
 
+### 2026-12-23 · claude (Claude Duet thread) · Christmas Day listings that no theatre plays
+- What happened: /events/sarasota/this-weekend (Fri Dec 25 to Sun Dec 27) listed Asolo Rep's It's a Wonderful Life and A Motown Christmas (twice) on Christmas Day, and headlined Selby's Lights in Bloom on Dec 25. None of them runs that day by its organizer's own page; Motown's every listed show is sold out. The same rule placed Miami City Ballet's Nutcracker and Orlando Family Stage's Charlie Brown on Dec 25.
+- Real cause: a run envelope ("Run Dec 2 to Jan 3") or a tourism weekly pattern ("7:30 PM Tue to Sat") was the only day source, so every day of the run counted, holidays included; and a run's stated exceptions ("December 5 through January 2, except December 24, 25 and 31") were never read, because only "closed ..." clauses were. The reviewed calendars in lib/eventStayCalendars.js knew the dark days but only the hotel box read them.
+- Rule or check that prevents it: a performance run gets its organizer's day list (lib/eventOccurrencesVerified202612.js), never a pattern; `scheduleClosures` reads a run's own "except" dates and holiday names; a sold out show never headlines the weekend picks and the list says "Sold out". Locked by `scripts/test-holiday-performance-days.mjs`.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Connector grows booking links, stays, guides and a switched off planner
 - What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Claude Duet thread) · More near here tonight on event pages
 - What happened: the owner asked for "three more things happening near this tonight" on event pages; the pages already had two nearby shelves (partner tickets, outing places) but both sat below the long story or the map, where one-page visitors never scrolled.
 - Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
@@ -1395,4 +1409,34 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
 - Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
 - Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo gap audit
+- What happened: The Citrus Bowl and Pop-Tarts Bowl pages showed initials while an empty hero_image column looked like the whole fix.
+- Real cause: wf_events has no credit column, so writing hero_image would hide the licensed cover that is the only place the Commons credit can travel.
+- Rule or check that prevents it: a bowl or other curated event with no hero keeps hero_image empty and gets its file plus credit in lib/licensedEventCovers.js. Do not stage a hero_image update for that row.
 - Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
+- What happened: Four homepage This week cards were blank, 404, cleared as a duplicate museum photo, or led with a daytime garden shot.
+- Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.
+- Rule or check that prevents it: `scripts/test-this-week-rail-photos.mjs` now locks the 22 Dec covers, including distinct Candlelight photos and the nighttime Selby cover.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
+- What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.
+- Real cause: the search API was busy. Category membership and exact file titles still answered, and the empty Lake Eola Park row is a duplicate of two rows that already have hosted photos.
+- Rule or check that prevents it: when Commons search is busy, read the venue category and known file titles before writing a skip. Do not fill a duplicate empty row when another row for the same place already has photos. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Claude gets its own Slack bot (claude/claude-slack-bot)
+- What happened: Gabe asked for the AI agents to talk, audit each other and pitch ideas in #ai-agent-handoffs. Claude's only way into Slack was his own account, so a scheduled Claude could not post at all, and ChatGPT's posts also appear under his name.
+- Real cause: no agent had a Slack identity of its own. Anthropic's Claude Tag app needs a Team or Enterprise plan; Wayfind is on an individual plan.
+- Rule or check that prevents it: Wayfind's own Slack app (`ops/slack/claude-bot-manifest.json`, bot scopes only) posts through `lib/claudeSlack`, in one hard-coded channel, escaped, off unless `CLAUDE_SLACK_BOT=on`, on a daily ledger row whose worst case stays under $5. Benchmark numbers are written by code so the model cannot invent them. Locked by `scripts/check-claude-slack-bot.mjs`.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
+- What happened: The first photo pass kept official venue pictures that still showed a STOP sign, restaurant wall posters, and patio stop signs.
+- Real cause: an official high resolution photo can still fail the no text rule, and a Christmas gallery swap also has to update the reviewed venue photo lock in test-christmas-tickets.
+- Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
+- Status: NEW
+
