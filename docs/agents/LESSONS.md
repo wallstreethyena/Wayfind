@@ -1368,3 +1368,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
 - Status: NEW
+
+### 2026-12-23 · claude.exe · Santa reasons and knows where you are
+- What happened: near Venice, the owner told Santa "I am not in parrish" and got a Parrish itinerary; the itinerary card stayed under every later message, tables lost the photo deck, and the booking form was a white box.
+- Real cause: word patterns read the message before the model did, and a city name inside a refusal counted as a request; the chat read the last saved town and never asked the phone; the plan card was drawn after the last message; the table finder had its own renderer; an iframe had no loading state.
+- Rule or check that prevents it: corrections and refusals go to the model first; one answer to "where are they" (`visitorSpot`); every chat card is a message in the thread; every list of places in the chat uses `RecDeck`. Locked by `scripts/test-santa-knows-where.mjs`.
+- Status: PROMOTED → scripts/test-santa-knows-where.mjs

@@ -3,9 +3,13 @@ import { priceLabel } from "../../lib/price.js";
 // Up to three "pick" chips from POST /api/reserve/find. Used three ways: similar places inside the reserve sheet
 // (placeId mode), and table picks for a request typed to Santa or Boo (intent mode). A tap reopens the Reserve sheet for
 // that place, prefilled with the day, time and party. Lazy: the sheet and the companion import it on demand.
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { C } from "./kit";
 import { reserveFind } from "../../lib/reserveClientApi.js";
+import { RecDeck } from "./PlannerRecs.js";
+import { pinsWithDistance } from "../../lib/plannerPicksMap.js";
+
+const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
 
 export function openPick(pick, prefill) {
   return import("./ReserveSheet.js").then((m) => m.showReserveSheet({ id: pick.placeId, name: pick.name }, { surface: "reserve_picks", prefill: prefill || null }));
@@ -14,6 +18,21 @@ export function openPick(pick, prefill) {
 // What each pick can honestly do (owner 2026-11-14): book here, hand off to OpenTable, or no online route.
 const PATH_NOTE = { wayfind: "Book on Wayfind", opentable: "Book on OpenTable", none: "No online booking" };
 const SANTA_PATH_NOTE = { wayfind: "Book on Wayfind", opentable: "Check times on OpenTable", none: "See contact options" };
+
+const santaPath = (p, lookup) => (p.requestOnly ? "Request a table" : (p.path === "none" && lookup ? "Check for a table" : SANTA_PATH_NOTE[p.path] || "See options"));
+
+// Table picks are the same swipe deck and map as every other answer in the chat (owner 2026-12-23: "What happened to
+// the stacked cards i asked for?"). The table finder drew its own plain text boxes, so asking for a table lost them.
+export function tableDeckPicks(picks) {
+  return picks.map((p) => ({
+    id: p.placeId, name: p.name, href: "/p/" + encodeURIComponent(p.placeId), isFood: true,
+    city: p.locality || null,
+    type: [Array.isArray(p.cuisines) && p.cuisines[0] ? p.cuisines[0].charAt(0).toUpperCase() + p.cuisines[0].slice(1) : "Restaurant", priceLabel(p.priceLevel)].filter(Boolean).join(" "),
+    distanceMi: Number.isFinite(p.distanceMi) ? p.distanceMi : null,
+    status: p.status || "unknown", statusLabel: p.statusLabel || null, take: p.detail || null,
+    score: Number.isFinite(p.score) ? p.score : null, photo: null, lat: p.lat, lng: p.lng, source: p,
+  }));
+}
 
 export default function ReservePicks({ placeId, intent, point, area, title, exclude, onOpen, picks: given, onPick, santa = false, disabled = false }) {
   // `picks` (from the concierge's alternatives card) skips the lookup; `onPick` keeps the tap inside the chat.
@@ -66,24 +85,29 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
           {state.lookup ? "Tap one and I'll look for its online booking page." : "Tap one for its phone number and website."}
         </div>
       ) : null}
-      <div style={{ display: "grid", gap: 8 }}>
-        {state.picks.map((p, index) => {
-          const firstPick = santa && index === 0;
-          const path = santa ? (p.requestOnly ? "Request a table on Wayfind" : (p.path === "none" && state.lookup ? "Check for online booking" : SANTA_PATH_NOTE[p.path])) : PATH_NOTE[p.path];
-          const reasons = santa && Array.isArray(p.reasons) ? p.reasons.join(" · ") : "";
+      {santa && state.picks.length ? (() => {
+        const deck = tableDeckPicks(state.picks);
+        const pins = pinsWithDistance(deck, where || null);
+        return (
+          <div data-reserve-picks-deck={deck.length}>
+            {pins.length ? <Suspense fallback={null}><PlannerPicksMap pins={pins} /></Suspense> : null}
+            <RecDeck picks={deck} disabled={disabled} showStatus pickLabel={(d) => santaPath(d.source, state.lookup)}
+              onPick={(d) => { const p = d.source; if (onOpen) onOpen(p); if (onPick) onPick(p); else openPick(p, prefill); }} />
+          </div>
+        );
+      })() : null}
+      {santa ? null : <div style={{ display: "grid", gap: 8 }}>
+        {state.picks.map((p) => {
+          const path = PATH_NOTE[p.path];
           return (
             <button key={p.placeId} type="button" data-reserve-pick={p.placeId} disabled={disabled} onClick={() => { if (onOpen) onOpen(p); if (onPick) onPick(p); else openPick(p, prefill); }}
-              style={{ width: "100%", minHeight: 52, padding: firstPick ? "12px 14px" : "8px 14px", textAlign: "left", background: firstPick ? "#34232A" : C.card, border: `1px solid ${firstPick ? "#A3775D" : C.border}`, borderRadius: 14, color: C.text, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.68 : 1, fontFamily: "inherit", boxSizing: "border-box" }}>
-              {firstPick ? <span style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 800, color: "#FFDCB8" }}>Santa’s first pick</span> : null}
-              <span style={{ display: "block", fontSize: firstPick ? 17 : 15, fontWeight: 800, overflowWrap: "anywhere" }}>{p.name}</span>
-              <span style={{ display: "block", fontSize: 12.5, color: C.muted, overflowWrap: "anywhere" }}>{[p.locality, Array.isArray(p.cuisines) ? p.cuisines.slice(0, 2).join(", ") : "", santa ? priceLabel(p.priceLevel) : path].filter(Boolean).join(" · ")}</span>
-              {santa && p.detail ? <span style={{ display: "block", marginTop: 5, fontSize: 13, lineHeight: 1.4, color: C.light }}>{p.detail}</span> : null}
-              {reasons ? <span style={{ display: "block", marginTop: 5, fontSize: 13, lineHeight: 1.4, color: C.light }}>{reasons}</span> : null}
-              {santa && path ? <span style={{ display: "block", marginTop: 5, fontSize: 13, fontWeight: 750, color: firstPick ? "#FFDCB8" : C.light }}>{path}</span> : null}
+              style={{ width: "100%", minHeight: 52, padding: "8px 14px", textAlign: "left", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, color: C.text, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.68 : 1, fontFamily: "inherit", boxSizing: "border-box" }}>
+              <span style={{ display: "block", fontSize: 15, fontWeight: 800, overflowWrap: "anywhere" }}>{p.name}</span>
+              <span style={{ display: "block", fontSize: 12.5, color: C.muted, overflowWrap: "anywhere" }}>{[p.locality, Array.isArray(p.cuisines) ? p.cuisines.slice(0, 2).join(", ") : "", path].filter(Boolean).join(" · ")}</span>
             </button>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }
