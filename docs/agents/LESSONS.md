@@ -1337,3 +1337,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
 - Rule or check that prevents it: hotel buttons open `/hotels-nearby` (our cards) and each card opens its own hotel by place id; `scripts/test-hotel-exact-links.mjs` runs the real redirect. A fuzzy partner match is only ever a candidate: keep it when the property name and town agree.
 - Status: PROMOTED → CLAUDE.md, scripts/test-hotel-exact-links.mjs
+
+### 2026-12-23 · cursor (Wayfind lane) · improvement loop
+- What happened: after the city landing rails shipped, the next scan no longer saw those `/things-to-do` pages, but the backlog still listed them as open, so the picker would have chosen already fixed pages.
+- Real cause: `mergeFindings` refreshes a row only when the scan finds it again. A missing finding stays open.
+- Rule or check that prevents it: after a complete scan, drop an open scan row whose page was read and whose finding is gone. A card is past only when its latest date is before today.
+- Status: NEW
