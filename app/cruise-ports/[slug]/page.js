@@ -83,7 +83,7 @@ export default function Page({ params }) {
   const surface = "cruise_port_page";
   const content = "port_" + p.slug.replace(/-/g, "_");
   const shareUrl = SITE_URL + cruisePortPath(p);
-  const stay = stayNearbyLink({ surface: "cruise_port_stay", lat: p.lat, lng: p.lng, address: p.address, content });
+  const stay = stayNearbyLink({ surface: "cruise_port_stay", lat: p.lat, lng: p.lng, near: p.name, address: p.address, content });
   const carAirport = airportByCode(p.car.code);
   const others = CRUISE_PORTS.filter((x) => x.slug !== p.slug);
   const ld = {

@@ -237,11 +237,10 @@ today='2026-12-05';
  };
  const verify=(html,id,start,end)=>{
   const href=html.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
-  assert.ok(href?.startsWith('/api/hotels/go?'),id+' has a local area link');
+  assert.ok(href?.startsWith('/hotels-nearby?'),id+' opens our hotel cards');
   const q=new URL(href,'https://www.gowayfind.com').searchParams;
-  assert.equal(q.get('mode'),'area');
-  assert.equal(q.get('surface'),'florida_event_stay');
-  assert.equal(q.get('content'),id);
+  assert.equal(q.get('from'),'florida_event_stay');
+  assert.ok(q.get('near'),'the hotel cards page names the town');
   assert.equal(q.has('click_id'),false);
   assert.equal(q.get('checkin'),start);
   assert.equal(q.get('checkout'),end);
