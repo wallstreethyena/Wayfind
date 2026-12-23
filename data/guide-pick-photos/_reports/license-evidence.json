@@ -3,14 +3,14 @@
   "verifiedAt": "2026-12-01",
   "rule": "Every photo added by the guide pick-photo pipeline, re-checked at its source. commercialUse is true only for CC0, public domain, CC BY and CC BY-SA (2.0, 2.5, 3.0, 4.0), or a venue website photo owner-authorized on 23 November 2026 for restaurant guide picks; NC and ND never pass.",
   "summary": {
-    "files": 445,
-    "usages": 478,
-    "verified": 445,
+    "files": 449,
+    "usages": 484,
+    "verified": 449,
     "needsReview": [],
     "authorDiffers": [],
     "byLicence": {
-      "venue website photo, owner authorized Nov 23 2026 for guide picks": 30,
-      "CC BY-SA 4.0": 100,
+      "venue website photo, owner authorized Nov 23 2026 for guide picks": 33,
+      "CC BY-SA 4.0": 101,
       "CC BY-SA 3.0": 85,
       "CC BY 4.0": 24,
       "CC BY 3.0": 22,
@@ -13660,6 +13660,140 @@
       "authorMatchesCredit": true,
       "status": "verified",
       "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    }
+,
+    {
+      "src": "/guides/picks/florida-manatee-season-2026/three-sisters-springs.jpg",
+      "usedBy": [
+        {
+          "slug": "florida-manatee-season-2026",
+          "role": "pick",
+          "pick": "Three Sisters Springs"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Three_Sister_Springs.jpg",
+        "title": "Three Sister Springs",
+        "author": "CityofCrystalRiver",
+        "dateTaken": "2019-10-20",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "wayfind": {
+        "credit": "CityofCrystalRiver",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Three_Sister_Springs.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modificationNotice": "Resized and cropped for display. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/orlando-restaurants/kaya-dining-room.jpg",
+      "usedBy": [
+        {
+          "slug": "orlando-restaurants",
+          "role": "pick",
+          "pick": "Kaya"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.kayaorlando.com/",
+        "title": "Kaya",
+        "author": "Kaya",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.kayaorlando.com/"
+      },
+      "wayfind": {
+        "credit": "Kaya",
+        "creditHref": "https://www.kayaorlando.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.kayaorlando.com/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/st-armands-circle-restaurants/columbia-restaurant-dining-patio.jpg",
+      "usedBy": [
+        {
+          "slug": "gulf-coast-brunch-and-date-night",
+          "role": "pick",
+          "pick": "Columbia Restaurant"
+        },
+        {
+          "slug": "sarasota-restaurants",
+          "role": "pick",
+          "pick": "Columbia Restaurant"
+        },
+        {
+          "slug": "st-armands-circle-restaurants",
+          "role": "pick",
+          "pick": "Columbia Restaurant"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+        "title": "Columbia Restaurant",
+        "author": "Columbia Restaurant",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota"
+      },
+      "wayfind": {
+        "credit": "Columbia Restaurant",
+        "creditHref": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/tampa-restaurants/olivia-dining-room.jpg",
+      "usedBy": [
+        {
+          "slug": "tampa-restaurants",
+          "role": "pick",
+          "pick": "OLIVIA"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.oliviafl.com/tampa/",
+        "title": "OLIVIA",
+        "author": "OLIVIA",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.oliviafl.com/tampa/"
+      },
+      "wayfind": {
+        "credit": "OLIVIA",
+        "creditHref": "https://www.oliviafl.com/tampa/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.oliviafl.com/tampa/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
       "verificationMethod": "owner-authorized-venue-website-photo"
     }
   ]

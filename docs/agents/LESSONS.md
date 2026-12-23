@@ -1463,3 +1463,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Daily picture intent sweep
+- What happened: Columbia Restaurant on the St Armands guide received its own patio photo, and `scripts/check-guide-neutral-fallback.mjs` failed because that pick was the control for a dining card with no exact photo.
+- Real cause: the control named a specific gap pick. Filling that gap made the control false even though the neutral fallback rule was unchanged.
+- Rule or check that prevents it: when a gap pick gains its own photo, move the control to another dining pick that still has none, and keep the same assertions. After pull request 3742 merged, Deck the Chairs can lead with the official event photos already hosted in the additions gallery, while the reviewed Seawalk Pavilion venue photo stays later in the rail so `scripts/test-christmas-tickets.mjs` still finds it.
+- Status: NEW
