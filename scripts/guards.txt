@@ -2978,6 +2978,8 @@ node scripts/test-jollywood-ticket-status.mjs
 node scripts/test-openai-copy-features.mjs
 # 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.
 node scripts/test-valentines.mjs
+# 2026-12-23 Florida events in January (/florida-events/january): trusted curated rows in the coming January only, date order, own ticket actions, noindex and no sitemap row while thin.
+node scripts/test-january-in-florida.mjs
 
 # 2026-11-27 Live Trips (real-time group itineraries, offline-first): the one reducer +
 # HLC last-writer-wins + fractional order keys, 8 randomized 4-device convergence runs
@@ -3142,6 +3144,8 @@ node scripts/test-partner-conversion-wave2.mjs
 node scripts/test-seo-wave2-graph.mjs
 # Things to book nearby on every event page (owner 2026-12-11): three approved-partner picks by distance, free events say free, our /go routes only.
 node scripts/test-event-nearby-picks.mjs
+# "More near here tonight" on every live event page (owner, voice 2026-12-23).
+node scripts/test-event-tonight-nearby.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs

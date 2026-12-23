@@ -1350,6 +1350,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `scripts/test-card-photo-retina.mjs` locks 1200/75 card delivery and the Winter Wonder Lights gallery cover.
 - Status: NEW
 
+### 2026-12-23 · claude.exe (Wayfind lane) · Florida events in January (claude/florida-events/january)
+- What happened: asked for more free Google visitors fast. Search Console (Nov 26 to Dec 22) showed nearly every query near page one was a December parade or light show ending this week; the New Year's pages already had their region links, recrawls and titles. About 220 verified Florida events start in January 2027 and no page gathered them.
+- Real cause: seasonal pages exist for named holidays only; the month after New Year's, when searches turn to "Florida events January" and "things to do in Florida in January", had no landing page.
+- Rule or check that prevents it: `/florida-events/january` (lib/floridaMonthEvents.js) lists only trusted curated rows in the coming January, in date order, with each event's own ticket action, noindex and no sitemap row below 25 starting events; locked by `scripts/test-january-in-florida.mjs` (red-proved on the trust gate and on ticket ordering). Before building a seasonal page, check the next month's real demand, not only the next holiday.
+- Status: NEW
+
 ### 2026-12-23 · claude (Claude Duet thread) · Clipp's CJ query asked for a field CJ only has on shop products
 - What happened: after #3729 let Clipp's offer check reach CJ, the first run (`verify-offers:clipp`, Dec 23 08:00 UTC) failed 39 of 39 with `cj_graphql_error error=http_400`, and the note gave no reason because the 400 body was thrown away.
 - Real cause: the query selected `availability` on what `products` returns, the `Product` interface. Per CJ's Product Feed API reference, `availability` exists only on the `Shopping` type, so CJ rejected the whole query. The test mock answered any query, so the shape was never checked.
@@ -1367,6 +1373,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
+### 2026-12-23 · claude.exe (Claude Duet thread) · More near here tonight on event pages
+- What happened: the owner asked for "three more things happening near this tonight" on event pages; the pages already had two nearby shelves (partner tickets, outing places) but both sat below the long story or the map, where one-page visitors never scrolled.
+- Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
+- Rule or check that prevents it: the shell's `afterFacts` slot is for a short next-step row; the row reuses the one memoized nearby read (no second catalog download, see #3707) and the page's own outing places. Locked by `scripts/test-event-tonight-nearby.mjs`.
 - Status: NEW
 
 ### 2026-12-23 · claude.exe (Wayfind lane) · /how-it-works, a 3D explainer built from real places
