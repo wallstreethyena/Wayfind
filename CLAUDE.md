@@ -411,6 +411,14 @@ one production chunk was swept.
   unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
   New events get both automatically; the event coverage routines add researched FAQ rows for new
   events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Event pages give first, ask last (owner standard 2026-12-23, global)**: "we're asking them to do
+  things too soon ... adding as much value as you can possibly provide." Every event template reads:
+  the event (photos, tickets, facts, why go), planning tips, more to do near here with tickets, the
+  map with places and stays, the FAQ, then `<EventNextSteps>`, the only place for an ask (Group Vote,
+  Get alerts, weekly email, log a visit, the closing share). Never put a signup above it. Nearby
+  shelves are full, not three cards: `fillOutingSlots(..., { topUp: true })` fills the map shelf up
+  to 12 from what is nearby, and a partner shelf under `EVENT_SHELF_MIN` shows the wider list.
+  Order: `lib/eventPageFlow.js`. Locked by `scripts/test-event-page-flow.mjs`.
 - **Still happening near you (owner rule 2026-12-16, global)**: a page people find for an event
   that has ended, been cancelled or postponed (event truth system), or sold out (confirmed by the
   authoritative source only; missing partner inventory is never "sold out") is never a dead end.
@@ -428,7 +436,7 @@ one production chunk was swept.
   row above `<main>`: "This weekend" first (opens `/this-weekend`, the same selling page a fresh
   visitor gets at "/", canonical "/"), then each holiday ticket page until its day has passed
   (`lib/siteQuickNav.js`). Add a new season there, never a second menu. A live event page whose
-  partner shelf is empty shows "More to do near here, with tickets" from the same builder as Still
+  partner shelf is thin shows "More to do near here, with tickets" from the same builder as Still
   happening near you, with its own surface `event_more_nearby`. Measure taps by `element_click` on
   `data-wf-quick-nav` and by that surface. Locked by `scripts/test-site-quick-nav.mjs`.
 - **Best-paying partner wins a duplicate (owner rule 2026-12-18, global)**: "As long as it's not

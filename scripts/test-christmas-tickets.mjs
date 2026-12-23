@@ -59,8 +59,10 @@ for (const photo of JSON.parse(read("docs/curation/christmas-venue-photos-2026-1
       "a repaired photo gets a fresh content-addressed URL for returning browsers: " + photo.local_path);
   }
   for (const id of photo.event_ids) {
-    ok(christmasStaticPhotos(id).some((p) => p.src === photo.local_path && p.context === "venue"),
-      "the event gallery serves its reviewed venue photo URL: " + id);
+    const served = christmasStaticPhotos(id).some((p) => p.src === photo.local_path && (photo.context === "event" || p.context === "venue"));
+    ok(served, photo.context === "event"
+      ? "the event gallery serves its reviewed event photo URL: " + id
+      : "the event gallery serves its reviewed venue photo URL: " + id);
   }
 }
 

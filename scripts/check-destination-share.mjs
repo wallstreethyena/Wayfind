@@ -99,6 +99,8 @@ const STANDARD = {
   "app/reports/page.js": "app/reports/page.js",
   "app/badge/page.js": "app/badge/page.js",
   "app/embed/page.js": "app/embed/page.js",
+  "app/connect/page.js": "app/connect/page.js",
+  "app/how-it-works/page.js": "app/how-it-works/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
   "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/reports/florida-free-things-to-do-index-2027/page.js": "app/reports/florida-free-things-to-do-index-2027/page.js",
@@ -120,6 +122,8 @@ const STANDARD = {
   "app/beaches/page.js": "app/components/CategoryHub.js",
   "app/florida-events/[slug]/page.js": "app/florida-events/[slug]/page.js",
   "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js": "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js",
+  // 2026-12-23: Florida events in January roundup, own ShareButton.
+  "app/florida-events/january/page.js": "app/florida-events/january/page.js",
   "app/guides/page.js": "app/guides/page.js",
   // 2026-09-23: the archive of guides that already happened, a list page like /guides.
   "app/guides/past/page.js": "app/guides/past/page.js",

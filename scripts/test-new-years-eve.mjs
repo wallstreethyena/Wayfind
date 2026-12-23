@@ -47,7 +47,9 @@ ok(tampa.price === "Free" && tampa.fireworks === true, "Free only from is_free; 
 const k = m.all.find((c) => c.id === "x3");
 ok(k.when === "Thu, Dec 31 · Time not announced yet", "no start time reads 'Time not announced yet', never a guess");
 ok(k.price === "From $27", "a price floor reads From $27");
-ok(m.all.every((c) => !/sold out/i.test(JSON.stringify(c))), "nothing is labeled sold out");
+ok(m.all.filter((c) => c.id !== "selby-gardens-nye-gala-2026").every((c) => !/sold out/i.test(JSON.stringify(c))),
+  "sold out is labeled only for the Selby gala, whose organizer page says so");
+ok(m.all.find((c) => c.id === "selby-gardens-nye-gala-2026")?.soldOut === true, "the Selby gala is marked sold out");
 ok(tampa.detailHref === "/florida-events/nye-test-2026", "a curated card links its Wayfind event page");
 ok(tampa.jsonLd && tampa.jsonLd["@type"] === "Event" && /^2026-12-31T20:00:00-05:00$/.test(tampa.jsonLd.startDate), "curated Event schema carries the Eastern offset");
 
@@ -84,7 +86,8 @@ for (const e of NYE_RESEARCHED_2026) {
   ok(/^https:\/\//.test(e.officialUrl), e.id + " has the organizer page it was confirmed on");
   ok(!!nyeRegionForCity(e.city), e.id + " city " + e.city + " maps to a region");
   ok(e.time === null || /^\d{2}:\d{2}$/.test(e.time), e.id + " time is the page's own or null");
-  ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
+  if (e.id === "selby-gardens-nye-gala-2026") ok(e.soldOut === true && /sold out/i.test(e.price || ""), e.id + " is sold out on the organizer page");
+  else ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
 }
 // Owner 2026-12-16 (maximize New Year's partner sales): a listing with no
 // organizer ticket link that is included with park admission sells the park's
