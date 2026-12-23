@@ -5,6 +5,7 @@
 // exactly as the registry builds them (never built here), honest prices, a
 // dash free page, no empty photo slot, and an order that never reads the
 // partner or the commission.
+import { shortPhotoCredit } from "../lib/shortPhotoCredit.js";
 import { isFeverUrl, isFeverImpactLink, unwrapFeverImpactLink } from "../lib/affiliates.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import assert from "node:assert/strict";
@@ -1116,7 +1117,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     ok((h.match(/class="xm-buy"/g) || []).length <= 1, card.id + ": at most one main button");
     ok(!DASH.test(v) && !/[–—]/.test(v), card.id + ": rendered copy is dash free");
     ok(!/Directions/i.test(h), card.id + ": no Directions button");
-    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(card.photoAttr), card.id + ": a licensed photo keeps its credit");
+    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(text(shortPhotoCredit(card.photoAttr, { linked: /^https:\/\//.test(card.photoAttrHref || "") }))), card.id + ": a licensed photo keeps its credit");
     if (card.kind !== "place") ok(/\$\d|Free|Sold out|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
   }
   ok(drawn > 400, "rendered the whole browse through the one card (" + drawn + " cards)");

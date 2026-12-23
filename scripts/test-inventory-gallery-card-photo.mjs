@@ -303,6 +303,7 @@ const hostPolicy = compile("../lib/imageHostPolicy.js");
 const placePhoto = compile("../lib/placePhoto.js");
 const answers = compile("../lib/photoAnswers.js");
 const helper = compile("../lib/cardPhotoRequest.js");
+const shortCredit = compile("../lib/shortPhotoCredit.js");
 const component = compile("../app/components/CardPhoto.js");
 const recovery = compile("../app/components/cardPhotoRecovery.js");
 const creditLink = compile("../app/components/PhotoCreditLink.js");
@@ -355,7 +356,7 @@ try {
   await page.addScriptTag({ path: new URL("../node_modules/react/umd/react.development.js", import.meta.url).pathname });
   await page.addScriptTag({ path: new URL("../node_modules/react-dom/umd/react-dom.development.js", import.meta.url).pathname });
   await page.addScriptTag({
-    content: `window.partnerImageModule={};(function(exports){${partnerImage}})(partnerImageModule);window.hostPolicy={};(function(exports){${hostPolicy}})(hostPolicy);window.placePhotoMod={};(function(exports,require){${placePhoto}})(placePhotoMod,id=>hostPolicy);window.photoAnswers={};(function(exports,require){${answers}})(photoAnswers,id=>placePhotoMod);window.photoHelpers={};(function(exports,require){${helper}})(photoHelpers,id=>id.includes('placePhoto')?placePhotoMod:photoAnswers);window.creditLinkModule={};(function(exports){${creditLink}})(creditLinkModule);window.tileModule={};(function(exports,require){${tile}})(tileModule,id=>React);window.photoModule={};(function(exports,require){${component}})(photoModule,id=>id==='react'?React:id==='react-dom'?ReactDOM:id==='./PhotoCreditLink.js'?creditLinkModule:id==='./PhotoFallbackTile.js'?tileModule:id==='../../lib/partnerImageUrl.js'?partnerImageModule:id==='../../lib/photoAnswers.js'?photoAnswers:id.includes('imageHostPolicy')?hostPolicy:photoHelpers);window.__cardPhotoRecovery={};(function(exports,require){${recovery}})(__cardPhotoRecovery,id=>id.indexOf('photoAnswers')>=0?photoAnswers:photoHelpers);window.root=ReactDOM.createRoot(document.getElementById('box'));`,
+    content: `window.partnerImageModule={};(function(exports){${partnerImage}})(partnerImageModule);window.hostPolicy={};(function(exports){${hostPolicy}})(hostPolicy);window.placePhotoMod={};(function(exports,require){${placePhoto}})(placePhotoMod,id=>hostPolicy);window.photoAnswers={};(function(exports,require){${answers}})(photoAnswers,id=>placePhotoMod);window.photoHelpers={};(function(exports,require){${helper}})(photoHelpers,id=>id.includes('placePhoto')?placePhotoMod:photoAnswers);window.creditLinkModule={};(function(exports){${creditLink}})(creditLinkModule);window.tileModule={};(function(exports,require){${tile}})(tileModule,id=>React);window.shortCreditModule={};(function(exports){${shortCredit}})(shortCreditModule);window.photoModule={};(function(exports,require){${component}})(photoModule,id=>id==='react'?React:id==='react-dom'?ReactDOM:id==='./PhotoCreditLink.js'?creditLinkModule:id==='./PhotoFallbackTile.js'?tileModule:id==='../../lib/partnerImageUrl.js'?partnerImageModule:id==='../../lib/photoAnswers.js'?photoAnswers:id.includes('shortPhotoCredit')?shortCreditModule:id.includes('imageHostPolicy')?hostPolicy:photoHelpers);window.__cardPhotoRecovery={};(function(exports,require){${recovery}})(__cardPhotoRecovery,id=>id.indexOf('photoAnswers')>=0?photoAnswers:photoHelpers);window.root=ReactDOM.createRoot(document.getElementById('box'));`,
   });
 
   // 4a. Venue-permitted photo renders loaded <img> + readable venue credit line
@@ -369,7 +370,7 @@ try {
     return { nw: img?.naturalWidth || 0, text: a?.textContent || "", href: a?.getAttribute("href") || "" };
   });
   ok(venueCredit.nw > 0, "venue photo decodes with naturalWidth > 0");
-  ok(venueCredit.text.includes("Photo: Tartini Pizzeria & Spaghetteria"), `venue credit text is readable (${venueCredit.text})`);
+  ok(venueCredit.text.includes("Tartini Pizzeria & Spaghetteria"), `venue credit text is readable (${venueCredit.text})`);
   assert.equal(venueCredit.href, "https://tartinipizzeria.com/");
   pass++;
 
@@ -382,7 +383,7 @@ try {
     const a = document.querySelector("[data-card-photo-credit] a");
     return { text: a?.textContent || "", href: a?.getAttribute("href") || "" };
   });
-  ok(ccCredit.text.includes("Jane Doe (CC BY-SA 4.0)"), `CC license is formatted onto credit (${ccCredit.text})`);
+  ok(ccCredit.text.includes("Jane Doe · CC BY-SA 4.0"), `CC license is formatted onto credit (${ccCredit.text})`);
   assert.equal(ccCredit.href, "https://commons.wikimedia.org/wiki/File:FL_Tampa_MOSI04.jpg");
   pass++;
 
@@ -397,7 +398,7 @@ try {
     portalText: document.querySelector("[data-linked-photo-credit]")?.textContent || "",
   }));
   assert.equal(linked.nested, 0, "inLink nests 0 interactive controls inside <a>");
-  ok(linked.portalText.includes("Jane Doe (CC BY-SA 4.0)"), "inLink portal shows formatted CC credit");
+  ok(linked.portalText.includes("Jane Doe · CC BY-SA 4.0"), "inLink portal shows formatted CC credit");
   pass++;
 
   // 4d. Unavailable-photo place falls back cleanly to Photo unavailable tile with zero stray credit

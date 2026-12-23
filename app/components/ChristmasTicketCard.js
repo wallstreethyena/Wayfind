@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventActionFields } from "../../lib/shareContext.js";
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
@@ -174,7 +175,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
-                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
+                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{shortPhotoCredit(photo.credit, { linked: true })}</PhotoCreditLink> : shortPhotoCredit(photo.credit)}
                 {photo.license ? <> · {photo.licenseUrl
                   ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
                   : photo.license}</> : null}

@@ -150,7 +150,7 @@ catch (e) {
 }
 const compile = (file) => ts.transpileModule(readFileSync(path.join(REPO, file), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const MODULES = {
-  imageHostPolicy: "lib/imageHostPolicy.js", startImageUrl: "lib/startImageUrl.js", eventGridVenuePhoto: "lib/eventGridVenuePhoto.js", placePhoto: "lib/placePhoto.js", photoAnswers: "lib/photoAnswers.js", cardPhotoRequest: "lib/cardPhotoRequest.js",
+  imageHostPolicy: "lib/imageHostPolicy.js", startImageUrl: "lib/startImageUrl.js", eventGridVenuePhoto: "lib/eventGridVenuePhoto.js", placePhoto: "lib/placePhoto.js", photoAnswers: "lib/photoAnswers.js", cardPhotoRequest: "lib/cardPhotoRequest.js", shortPhotoCredit: "lib/shortPhotoCredit.js",
   partnerImageUrl: "lib/partnerImageUrl.js",
   PhotoCreditLink: "app/components/PhotoCreditLink.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js", SafeImg: "app/components/SafeImg.js",
 };

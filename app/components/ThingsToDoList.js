@@ -199,7 +199,6 @@ export function Card({ r, first, rank, city, blurb, beachSignal, onOpenPlace, on
           {r.image_url && imgFailed !== r.image_url
             ? <img src={r.image_url} alt="" loading="lazy" onError={() => setImgFailed(r.image_url)} style={{ objectFit: "cover" }} />
             : <PlaceCardPhotoFallback name={r.title} />}
-         
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>
           <div className="wf-place-card-title-row">

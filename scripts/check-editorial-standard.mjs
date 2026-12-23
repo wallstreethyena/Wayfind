@@ -107,7 +107,9 @@ ok(/ticket price is not posted/.test(river.find((f) => f.label === "Cost").value
 const Mod = await loadComponent(path.join(ROOT, "app/components/EditorialStandard.js"), ROOT);
 const EditorialStandard = Mod.default;
 const photograph = { src: "/guides/fixture.jpg", alt: "Fixture", credit: "Fixture Source", creditHref: "https://example.org/author", license: { label: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }, caption: "The venue.", modificationNotice: "Cropped to fit." };
-const creditMarkup = renderToStaticMarkup(React.createElement(Mod.EditorialHeroCredit, { image: photograph }));
+const mediaMarkup = renderToStaticMarkup(React.createElement(Mod.EditorialHeroMedia, { image: photograph }));
+const creditMarkup = mediaMarkup + renderToStaticMarkup(React.createElement(Mod.EditorialHeroCredit, { image: photograph }));
+ok(/class="wf-event-photo-credit"[^>]*data-editorial-credit=""/.test(mediaMarkup), "the credit sits on the hero photo itself (owner, 2026-12-22)");
 ok(creditMarkup.includes(photograph.creditHref) && creditMarkup.includes(photograph.license.url) && creditMarkup.includes(photograph.modificationNotice), "the shared hero keeps photographer, license link and modification notice");
 ok(!renderToStaticMarkup(React.createElement(Mod.EditorialHeroMedia, { image: { src: "/api/photo?ref=fixture", source: "google" } })), "an uncredited Google photo cannot enter the shared hero");
 const good = renderToStaticMarkup(React.createElement(EditorialStandard, {

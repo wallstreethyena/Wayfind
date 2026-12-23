@@ -167,9 +167,9 @@ for (const id of VENUE_COVERS_2026_12_07) {
   assert.equal(photos.length, 1, id);
   publicFile(photos[0].src);
   const pageCredit = eventRailPhotoCredit(photos[0]);
-  assert.ok(pageCredit && /Photo: .+ via Wikimedia Commons$/.test(pageCredit.text), id + " page credit " + JSON.stringify(pageCredit));
+  assert.ok(pageCredit && /^(?:Venue photo|Photo): \S/.test(pageCredit.text) && /^https:\/\/commons\.wikimedia\.org\//.test(pageCredit.href), id + " page credit " + JSON.stringify(pageCredit));
   assert.doesNotMatch(pageCredit.text, /@/, id + " credit has an email");
-  assert.doesNotMatch(pageCredit.text, /[-–—]/, id + " credit has a dash");
+  assert.doesNotMatch(pageCredit.text.replace(/CC BY-SA/g, ""), /[-–—]/, id + " credit has a dash");
   const card = await searchCard(row);
   assert.equal(card.photo, photos[0].src, id + " search card is blank or not the stored cover");
   assert.equal(card.photoAttr, pageCredit.text, id + " search credit");
