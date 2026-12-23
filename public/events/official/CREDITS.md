@@ -14,3 +14,6 @@ Every file is a 1280x853 JPEG of at most 200KB. Registry: lib/officialEventCover
 | `sunset-on-the-river-julian-lane-lawn.jpg` | Julian B. Lane Riverfront Park lawn, river and skyline | Photo: Sunset On The River | https://sunsetotr.com/ |
 | `sunset-on-the-river-julian-lane-river.jpg` | Julian B. Lane Riverfront Park from the river | Photo: Sunset On The River | https://sunsetotr.com/ |
 | `sunset-on-the-river-julian-lane-green.jpg` | The park's great lawn | Photo: Sunset On The River | https://sunsetotr.com/ |
+| `nights-of-lights-miami-fair-expo.jpg` | JOY light letters at Nights of Lights Miami | Photo: Nights of Lights Miami | https://nightsoflightsmiami.com/ |
+| `wonderland-circus-sarasota-tent.jpg` | Wonderland Circus big top at night in Sarasota | Photo: Wonderland Circus | https://wonderlandcircus.com/the-show |
+| `st-pete-indie-flea-market-crowd.jpg` | Handmade quilts at the St. Pete Indie Flea | Photo: Indie Flea | https://theindieflea.com/st-pete-indie-flea-2026-fall-winter-series |

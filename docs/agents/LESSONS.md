@@ -1463,3 +1463,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave3
+- What happened: a Commons file page named Gatorfan252525 as the Hard Rock Stadium photographer, while an earlier note had a different credit.
+- Real cause: the credit was copied from a prior summary instead of the file page metadata.
+- Rule or check that prevents it: read Artist and LicenseShortName from the Commons file page before writing a licensed cover credit. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+

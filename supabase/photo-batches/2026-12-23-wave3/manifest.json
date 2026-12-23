@@ -1,0 +1,332 @@
+{
+  "batch": "batch-2026-12-23-wave3",
+  "note": "Verified photo wave 23 Dec 2026 for empty core-market place cards and upcoming Florida events. Wikimedia Commons or the venue or organizer website only. Place photos are 1280x853 JPEGs. photo_url is not written. SQL is not applied.",
+  "skipped": {
+    "wfadd_urban_roast_west_palm_beach": "Urban Roast West Palm Beach: the holiday dining-room photo is published on the chain homepage that also covers Penn Quarter and the Wharf, and it is not labeled as the West Palm Beach room.",
+    "utc-wonderland-circus-2026": "Already has a hosted event gallery. The empty Sarasota row filled here is wonderland-circus-sarasota-2026.",
+    "citrus-bowl-orlando-2027": "Covered by open draft PR 3718.",
+    "pop-tarts-bowl-orlando-2026": "Covered by open draft PR 3718.",
+    "slavas-snowshow-fort-lauderdale-2026": "Commons photos found for the Broward Center showed a wreath or a tree, not the building.",
+    "charlie-and-the-chocolate-factory-slow-burn-fort-lauderdale-2026": "Same Broward Center gap as Slava's Snowshow."
+  },
+  "places": {
+    "wfadd_anthonys_runway_84_fort_lauderdale": {
+      "name": "Anthony's Runway 84",
+      "category": "restaurants",
+      "locality": "Fort Lauderdale",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.runway84.com/",
+          "author": "Anthony's Runway 84",
+          "title": "Dining room at Anthony's Runway 84",
+          "attribution_url": "https://www.runway84.com/",
+          "attribution_text": "Photo: Anthony's Runway 84",
+          "original_url": "https://www.runway84.com/app/uploads/2025/10/Bigtime-Design-Runway-84_06-1500x942.webp",
+          "rights_note": "Official photograph of the dining room at Anthony's Runway 84 in Fort Lauderdale.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/wfadd_anthonys_runway_84_fort_lauderdale/w3_c1e7f0219bd3757c.jpg",
+          "bytes": 197261,
+          "phash": "c1e7f0219bd3757c",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "wfadd_anthonys_runway_84_fort_lauderdale/w3_c1e7f0219bd3757c.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.runway84.com/",
+          "author": "Anthony's Runway 84",
+          "title": "Lounge and bar at Anthony's Runway 84",
+          "attribution_url": "https://www.runway84.com/",
+          "attribution_text": "Photo: Anthony's Runway 84",
+          "original_url": "https://www.runway84.com/app/uploads/2025/10/Bigtime-Design-Runway-84_13-1-1500x942.webp",
+          "rights_note": "Official photograph of the lounge and bar at Anthony's Runway 84 in Fort Lauderdale.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/wfadd_anthonys_runway_84_fort_lauderdale/w3_31aeafcd49eb6969.jpg",
+          "bytes": 196740,
+          "phash": "31aeafcd49eb6969",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "wfadd_anthonys_runway_84_fort_lauderdale/w3_31aeafcd49eb6969.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.runway84.com/",
+          "author": "Anthony's Runway 84",
+          "title": "Bar at Anthony's Runway 84",
+          "attribution_url": "https://www.runway84.com/",
+          "attribution_text": "Photo: Anthony's Runway 84",
+          "original_url": "https://www.runway84.com/app/uploads/2025/10/Bigtime-Design-Runway-84_16B-1-1500x942.webp",
+          "rights_note": "Official photograph of the bar at Anthony's Runway 84 in Fort Lauderdale.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/wfadd_anthonys_runway_84_fort_lauderdale/w3_783fbc981b73269e.jpg",
+          "bytes": 199508,
+          "phash": "783fbc981b73269e",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "wfadd_anthonys_runway_84_fort_lauderdale/w3_783fbc981b73269e.jpg"
+        }
+      ]
+    },
+    "ChIJeScTbwa32YgRwfibKQG-Bxg": {
+      "name": "Niño Gordo",
+      "category": "restaurants",
+      "locality": "Miami",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://niniogordo.us/",
+          "author": "Niño Gordo",
+          "title": "Red lantern dining room at Niño Gordo, Miami",
+          "attribution_url": "https://niniogordo.us/",
+          "attribution_text": "Photo: Niño Gordo",
+          "original_url": "https://niniogordo.us/wp-content/uploads/2025/05/Nino-slide-6-scaled.webp",
+          "rights_note": "Official photograph of the red lantern dining room at Niño Gordo in Miami.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJeScTbwa32YgRwfibKQG-Bxg/w3_948488eaabeae3b9.jpg",
+          "bytes": 195203,
+          "phash": "948488eaabeae3b9",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJeScTbwa32YgRwfibKQG-Bxg/w3_948488eaabeae3b9.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://niniogordo.us/",
+          "author": "Niño Gordo",
+          "title": "Lantern room and mirrored wall at Niño Gordo, Miami",
+          "attribution_url": "https://niniogordo.us/",
+          "attribution_text": "Photo: Niño Gordo",
+          "original_url": "https://niniogordo.us/wp-content/uploads/2025/05/Nino-slide-7-scaled.webp",
+          "rights_note": "Official photograph of the lantern dining room and mirrored wall at Niño Gordo in Miami.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJeScTbwa32YgRwfibKQG-Bxg/w3_1f1e5d7876359979.jpg",
+          "bytes": 199548,
+          "phash": "1f1e5d7876359979",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJeScTbwa32YgRwfibKQG-Bxg/w3_1f1e5d7876359979.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://niniogordo.us/",
+          "author": "Niño Gordo",
+          "title": "Gold mirrored dining room at Niño Gordo, Miami",
+          "attribution_url": "https://niniogordo.us/",
+          "attribution_text": "Photo: Niño Gordo",
+          "original_url": "https://niniogordo.us/wp-content/uploads/2026/06/NINOGORDO-INTERIOR-7920_compressed1.webp",
+          "rights_note": "Official photograph of the gold mirrored dining room at Niño Gordo in Miami.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJeScTbwa32YgRwfibKQG-Bxg/w3_1596a569a3a67c3e.jpg",
+          "bytes": 196172,
+          "phash": "1596a569a3a67c3e",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJeScTbwa32YgRwfibKQG-Bxg/w3_1596a569a3a67c3e.jpg"
+        }
+      ]
+    },
+    "ChIJo_QCg1-r2YgR68lZFkEcwBI": {
+      "name": "ETARU",
+      "category": "restaurants",
+      "locality": "Hallandale Beach",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://etarurestaurant.us/locations/hallandale/",
+          "author": "ETARU",
+          "title": "Waterfront terrace at ETARU Hallandale Beach",
+          "attribution_url": "https://etarurestaurant.us/locations/hallandale/",
+          "attribution_text": "Photo: ETARU",
+          "original_url": "https://etarurestaurant.us/wp-content/uploads/2020/01/Etaru_Spaces_021118_7201_A.jpg",
+          "rights_note": "Official photograph of the waterfront terrace at ETARU in Hallandale Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_d2d7c6d5b696a467.jpg",
+          "bytes": 199120,
+          "phash": "d2d7c6d5b696a467",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_d2d7c6d5b696a467.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://etarurestaurant.us/",
+          "author": "ETARU",
+          "title": "Sashimi platter at ETARU Hallandale Beach",
+          "attribution_url": "https://etarurestaurant.us/",
+          "attribution_text": "Photo: ETARU",
+          "original_url": "https://etarurestaurant.us/wp-content/uploads/2020/01/heroBlockImage-optimised.jpg",
+          "rights_note": "Official photograph of a sashimi platter served at ETARU in Hallandale Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_9cae8b178f87c626.jpg",
+          "bytes": 198985,
+          "phash": "9cae8b178f87c626",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_9cae8b178f87c626.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://etarurestaurant.us/",
+          "author": "ETARU",
+          "title": "Table spread at ETARU Hallandale Beach",
+          "attribution_url": "https://etarurestaurant.us/",
+          "attribution_text": "Photo: ETARU",
+          "original_url": "https://etarurestaurant.us/wp-content/uploads/2026/10/sunset-socials-etaru.jpg",
+          "rights_note": "Official photograph of a table spread at ETARU in Hallandale Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_a03231c9c589a5e3.jpg",
+          "bytes": 198956,
+          "phash": "a03231c9c589a5e3",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJo_QCg1-r2YgR68lZFkEcwBI/w3_a03231c9c589a5e3.jpg"
+        }
+      ]
+    },
+    "ChIJw0TRvEat2YgROpFgeN-2rc4": {
+      "name": "Signor Sassi",
+      "category": "restaurants",
+      "locality": "Hallandale Beach",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://signorsassiusa.com/",
+          "author": "Signor Sassi",
+          "title": "Dining room at Signor Sassi, Hallandale Beach",
+          "attribution_url": "https://signorsassiusa.com/",
+          "attribution_text": "Photo: Signor Sassi",
+          "original_url": "https://signorsassiusa.com/wp-content/uploads/2026/04/Signor-sassi-betuful-decor-style.webp",
+          "rights_note": "Official photograph of the dining room at Signor Sassi in Hallandale Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJw0TRvEat2YgROpFgeN-2rc4/w3_f3e71459a5074b74.jpg",
+          "bytes": 199629,
+          "phash": "f3e71459a5074b74",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJw0TRvEat2YgROpFgeN-2rc4/w3_f3e71459a5074b74.jpg"
+        },
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://signorsassiusa.com/",
+          "author": "Signor Sassi",
+          "title": "Bar at Signor Sassi, Hallandale Beach",
+          "attribution_url": "https://signorsassiusa.com/",
+          "attribution_text": "Photo: Signor Sassi",
+          "original_url": "https://signorsassiusa.com/wp-content/uploads/2026/03/bar-at-sigor-sassi.webp",
+          "rights_note": "Official photograph of the bar at Signor Sassi in Hallandale Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJw0TRvEat2YgROpFgeN-2rc4/w3_612355555d768794.jpg",
+          "bytes": 196430,
+          "phash": "612355555d768794",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJw0TRvEat2YgROpFgeN-2rc4/w3_612355555d768794.jpg"
+        }
+      ]
+    },
+    "ChIJ9fWNyY_DwogRm-LWv0s5VF4": {
+      "name": "Forbici Modern Italian",
+      "category": "restaurants",
+      "locality": "Tampa",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.eatforbici.com/forbici-tampa",
+          "author": "Forbici Modern Italian",
+          "title": "Forbici Modern Italian exterior in Hyde Park, Tampa",
+          "attribution_url": "https://www.eatforbici.com/forbici-tampa",
+          "attribution_text": "Photo: Forbici Modern Italian",
+          "original_url": "https://popmenucloud.com/hbplsgjr/c1885b1b-ba45-4fe0-b2ed-f71330a550f0.jpg",
+          "rights_note": "Official photograph of the Forbici Modern Italian building in Hyde Park Village, Tampa.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJ9fWNyY_DwogRm-LWv0s5VF4/w3_1f4542d94d4f1339.jpg",
+          "bytes": 198712,
+          "phash": "1f4542d94d4f1339",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJ9fWNyY_DwogRm-LWv0s5VF4/w3_1f4542d94d4f1339.jpg"
+        }
+      ]
+    },
+    "ChIJCSwptQKt2YgRYw-RZ3Xkl-8": {
+      "name": "Lentrecote",
+      "category": "restaurants",
+      "locality": "Sunny Isles Beach",
+      "photos": [
+        {
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.lentrecoteusa.com/our-story/",
+          "author": "Lentrecote",
+          "title": "Lentrecote storefront on Collins Avenue, Sunny Isles Beach",
+          "attribution_url": "https://www.lentrecoteusa.com/our-story/",
+          "attribution_text": "Photo: Lentrecote",
+          "original_url": "https://www.lentrecoteusa.com/our-story/img/storefront-collins-ave.webp",
+          "rights_note": "Official photograph of the Lentrecote storefront on Collins Avenue, Sunny Isles Beach.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave3/ChIJCSwptQKt2YgRYw-RZ3Xkl-8/w3_d88cbed6c6c28b0f.jpg",
+          "bytes": 195408,
+          "phash": "d88cbed6c6c28b0f",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "file": "ChIJCSwptQKt2YgRYw-RZ3Xkl-8/w3_d88cbed6c6c28b0f.jpg"
+        }
+      ]
+    }
+  },
+  "events": {
+    "official": {
+      "nights-of-lights-miami-fair-expo.jpg": {
+        "bytes": 199707,
+        "shows": "JOY light letters at Nights of Lights Miami"
+      },
+      "wonderland-circus-sarasota-tent.jpg": {
+        "bytes": 198655,
+        "shows": "Wonderland Circus tent at night in Sarasota"
+      },
+      "st-pete-indie-flea-market-crowd.jpg": {
+        "bytes": 199462,
+        "shows": "Handmade quilts on a rack at St. Pete Indie Flea"
+      }
+    },
+    "licensed": {
+      "the-countdown-miami-bayfront-park.webp": 196706,
+      "hard-rock-stadium-miami-gardens.webp": 205586,
+      "hard-rock-stadium-orange-bowl.webp": 158280,
+      "third-street-south-naples-christmas.webp": 114270,
+      "roser-church-anna-maria-flea-market.webp": 159544,
+      "loandepot-park-miami-monster-jam.webp": 191110,
+      "beaux-arts-festival-lake-osceola-um.webp": 175942,
+      "hard-rock-live-hollywood-guitar-hotel.webp": 186488,
+      "seminole-hard-rock-hollywood-casino.webp": 198790,
+      "esplanade-park-fort-lauderdale.webp": 194932,
+      "ringling-courtyard-forks-and-corks.webp": 198572
+    }
+  }
+}
