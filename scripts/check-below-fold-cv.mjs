@@ -2,6 +2,8 @@
 // only skip BELOW-the-fold sections. Putting it on the hero, its photo rail, the booking box, the
 // h1 or a page wrapper would delay the very paint it exists to speed up (LCP), and putting it on a
 // wrapper whose child carries the margins shifts the layout (margins stop collapsing).
+// STRUCTURAL-ONLY: the subject is a CSS file, which Node cannot import or render; the guard parses
+// app/belowFold.css and app/layout.js as text. Layout and paint were measured in a real browser.
 import { readFileSync } from "node:fs";
 
 let n = 0, bad = 0;
