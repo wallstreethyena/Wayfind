@@ -977,6 +977,7 @@ scripts/test-hero-impression-rendered.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0
 scripts/test-hero-people-free.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	d6e815af9682ea0248e2f02d05a9803fb9a75532ecd24a5260ea265b8f5fa369
 scripts/test-holiday-discovery-2026-11-06.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	103040486a96ba0a4bf1d343690a30dd168d1d20e01d412fbebeb4cc08988124
 scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	5fb2f5becd1fe1f6fdbd46faba1b18f98a05585ee61177abcfe0d67d40e4a061
+scripts/test-holiday-performance-days.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	dd468d305425c38e1113d5e1f785fc3838022ce8a929343bc114c347e9f02576
 scripts/test-holiday-promos.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	4774a0a184042e9f01483bea98325b971b027baace907c2a2c9499f44bd8dc42
 scripts/test-holiday-report.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	ef3361c97a3861bf54ba763280565eb472fba276918cb74a6fa74d002e4d4531
 scripts/test-holiday-shelf-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	1196046333b855441dd961bd37111594f75386f35f45c26d19ed3cd4ac61dcea
