@@ -3225,3 +3225,5 @@ node scripts/test-card-photo-retina.mjs
 # /how-it-works (2026-12-23): real-place 3D map truth, three.js kept off every
 # other route, page reachable and complete without the 3D layer.
 node scripts/test-how-it-works.mjs
+# Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
+node scripts/test-santa-knows-where.mjs
