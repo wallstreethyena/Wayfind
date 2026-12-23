@@ -1332,6 +1332,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an owned joinable link still gets `page` added in the capture phase (planPartnerClick pageHref), never a click_id, so the owner's handler keeps minting its own (scripts/test-analytics.mjs, red-proved). New Year's ticket picks lead the selling homepage and sit above the Christmas listings Dec 20 to Dec 31 only (lib/nyeNextPicks.js, scripts/test-nye-next-picks.mjs, red-proved on the window and the photo rule). /search and /favorites have near zero engagement by design: they are hand-off pages to the app, not something to fix.
 - Status: NEW
 
+### 2026-12-23 · claude.exe (Wayfind lane) · Event pages give first, ask last, and fuller nearby shelves (claude/event-page-value-first)
+- What happened: the owner found Group Vote, Get alerts and the weekly email in the middle of an event page, above the map and every pick, and only 3 nearby places on a downtown Punta Gorda event.
+- Real cause: each owner ask added its box to the shell's `actions` slot with no page wide order. The outing engine stopped as soon as 3 before/after picks existed, so its overflow pass never ran (51 of 151 sampled live events showed under 8 places; 7 after the fix). A second cause remains: 4,433 active Florida food, attraction and nightlife rows have no Google rating, and an unrated row can never show. The monthly free enterprise refresh orders by review count, so unrated rows always come last.
+- Rule or check that prevents it: `lib/eventPageFlow.js` order, locked on every template by `scripts/test-event-page-flow.mjs` (red-proved on a signup above the map and on the shelf without its top up). Measure a shelf on live rows across many events, not one page.
+- Status: PROMOTED → CLAUDE.md, scripts/test-event-page-flow.mjs
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · hotel cards with exact links
 - What happened: the owner tapped "See hotels nearby" on an event page and landed on Expedia's "are you a human" page with no hotel chosen, while the hotel cards further down had no booking button (58 hotels statewide had one).
 - Real cause: the button used Stay22's roam endpoint, which picks the partner per visitor, and the hotel gate only trusted a name search that rarely named the property. Stay22's documented `hotelname` lookup answers with the hotel's own page, so 431 hotels could be proven; the same pass found one old "verified" hotel now resolving to a shop.
@@ -1385,8 +1391,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: corrections and refusals go to the model first; one answer to "where are they" (`visitorSpot`); every chat card is a message in the thread; every list of places in the chat uses `RecDeck`. Locked by `scripts/test-santa-knows-where.mjs`.
 - Status: PROMOTED → scripts/test-santa-knows-where.mjs
 
-### 2026-12-23 · claude.exe (Wayfind lane) · Event pages give first, ask last, and fuller nearby shelves (claude/event-page-value-first)
-- What happened: the owner found Group Vote, Get alerts and the weekly email in the middle of an event page, above the map and every pick, and only 3 nearby places on a downtown Punta Gorda event.
-- Real cause: each owner ask added its box to the shell's `actions` slot with no page wide order. The outing engine stopped as soon as 3 before/after picks existed, so its overflow pass never ran (51 of 151 sampled live events showed under 8 places; 7 after the fix). A second cause remains: 4,433 active Florida food, attraction and nightlife rows have no Google rating, and an unrated row can never show. The monthly free enterprise refresh orders by review count, so unrated rows always come last.
-- Rule or check that prevents it: `lib/eventPageFlow.js` order, locked on every template by `scripts/test-event-page-flow.mjs` (red-proved on a signup above the map and on the shelf without its top up). Measure a shelf on live rows across many events, not one page.
-- Status: PROMOTED → CLAUDE.md, scripts/test-event-page-flow.mjs
+### 2026-12-23 · claude.exe (Wayfind lane) · /how-it-works, a 3D explainer built from real places
+- What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
+- Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
+- Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
+- Status: NEW
