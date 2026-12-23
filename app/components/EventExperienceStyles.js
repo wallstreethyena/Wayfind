@@ -121,6 +121,24 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience .wfev-you:before{animation:none}
 @media(max-width:800px){.wf-event-wrap{padding:20px 20px 48px}.wf-event-hero{grid-template-columns:1fr;gap:18px;margin:20px 0 30px}.wf-event-photo{flex-basis:216px;width:216px;height:384px}.wf-event-hero .wf-event-photo{height:auto;aspect-ratio:3/2;width:100%;flex-basis:100%;max-height:min(72vh,660px)}.wf-event-booking{padding:24px}.wf-event-fact{grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:14px}.wf-event-booking h1{font-size:36px!important}.wf-event-experience .wfw-head{padding:22px}.wf-event-experience .wfw-map{padding:0 8px 8px}.wf-event-experience .wfev-h{height:420px}.wf-event-content{margin-top:30px}.wf-event-experience .wfw-foot{padding:0 14px 8px}.wf-event-brand{flex-wrap:wrap}.wf-event-experience .wfw-btn{white-space:normal;line-height:1.4}}
 @media(max-width:380px){.wf-event-wrap{padding:16px 14px 40px}.wf-event-booking{padding:18px}.wf-event-booking h1{font-size:30px!important}.wf-event-fact{grid-template-columns:1fr;gap:2px}}
+/* Phone event pages (2026-12-22): most visitors land here from Google on a phone.
+   One compact header row and a tighter title bring the price and the ticket button
+   up toward the first screen. Event pages only; guides keep their own header. */
+@media(max-width:640px){
+.wf-event-experience:not([data-editorial-guide]) .wf-event-wrap{padding-top:12px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand{flex-wrap:nowrap!important;gap:10px;margin-bottom:12px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>a:first-child{flex:0 0 auto;display:inline-flex}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand img{width:100px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div{flex:1 1 auto;min-width:0;flex-wrap:nowrap!important;justify-content:flex-end;margin-bottom:0!important}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav{flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav::-webkit-scrollbar{display:none}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav>a,.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>:not(nav){flex:0 0 auto;white-space:nowrap}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-section-nav{margin-bottom:10px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-hero{margin:12px 0 26px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-booking{padding:20px 20px 22px}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-booking h1{font-size:clamp(26px,7.6vw,31px)!important;line-height:1.1!important;letter-spacing:-.6px;margin:8px 0 14px!important;text-wrap:balance}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-quick{margin-top:14px}
+}
 @media(prefers-reduced-motion:reduce){.wf-event-experience *{scroll-behavior:auto!important;transition:none!important}}
 `;
 export default function EventExperienceStyles(){return <style dangerouslySetInnerHTML={styleHtml(EVENT_EXPERIENCE_CSS)} />;}

@@ -44,7 +44,7 @@ export default function PlanTripBook({ tripBook, tone = "dark", compact = false 
             <p style={title}>Hotels near your plan</p>
             <p style={sub}>{nightsLine(stay)}</p>
           </div>
-          <a href={stay.href} target="_blank" rel="sponsored nofollow noopener" data-plan-book="stay" style={button}>{stay.label || "Find hotels"}</a>
+          <a href={/^\/hotels-nearby\?/.test(stay.pageHref || "") ? stay.pageHref : stay.href} target="_blank" rel="sponsored nofollow noopener" data-plan-book="stay" style={button}>{stay.label || "Find hotels"}</a>
         </div>
       ) : null}
       {car ? (

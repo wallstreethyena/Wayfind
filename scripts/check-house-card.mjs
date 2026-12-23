@@ -211,8 +211,15 @@ for (const f of AWARD_SITES) {
         ok(inMedia(html), f + " rank overlay must be a child of wf-place-card-media (RENDERED, " + label + ")");
       }
     } else {
-      ok(/wf-place-card-media[\s\S]{0,900}wf-place-card-rank/.test(src),
-        f + " rank overlay must be a child of wf-place-card-media");
+      // Rendered, not a character window: the old {0,900} window pushed the tag
+      // ahead of the photo (#3621), where it was stretched over the picture.
+      const Rail = (await loadComponent(new URL("../app/components/RailCard.js", import.meta.url).pathname, new URL("..", import.meta.url).pathname)).default;
+      for (const photo of ["/api/photo?place=x&g=2&w=640", null]) {
+        const html = renderToStaticMarkup(React.createElement(Rail, { title: "Rank Probe", photo, href: "/p/x", rank: 3 }));
+        const at = html.indexOf('class="wf-place-card-rank"');
+        ok(at > html.indexOf("wf-place-card-media") && at < html.indexOf("wf-place-card-content") && html.includes("wf-place-card-media"),
+          f + " rank overlay must be a child of wf-place-card-media (RENDERED, " + (photo ? "with a photo" : "monogram") + ")");
+      }
     }
   }
 }

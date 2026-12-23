@@ -117,6 +117,21 @@ for (const [label, props] of [["plain RailCard", placeProps], ["RailCard given a
   const got = cardPhotoFit(renderToStaticMarkup(h(RailCard, props)));
   check(got.fit === "cover", `${label}: photo renders object-fit ${JSON.stringify(got.fit)}, want cover`);
 }
+// Owner, 2026-12-22 ("what is this on top of the pictures"): #3621 moved the
+// rank tag ahead of the photo, so the first-child rule stretched the tag over
+// the whole picture on every ranked RailCard. The photo is the first child.
+export function mediaLead(html) {
+  const first = new JSDOM(html).window.document.querySelector(".wf-place-card-media")?.firstElementChild;
+  return first ? (first.classList.contains("wf-place-card-rank") ? "rank" : "photo") : "none";
+}
+const slides = [{ src: "/a.jpg" }, { src: "/b.jpg" }];
+for (const [label, props] of [["photo", placeProps], ["no photo", { ...placeProps, photo: null, photoAttr: null }], ["photo slides", { ...placeProps, photoSlides: slides }]]) {
+  const html = renderToStaticMarkup(h(RailCard, { ...props, rank: 11 }));
+  check(html.includes("wf-place-card-rank"), `ranked RailCard (${label}): the rank tag still renders`);
+  check(mediaLead(html) === "photo", `ranked RailCard (${label}): the rank tag must come after the photo, or it is stretched over the picture`);
+}
+assert.equal(mediaLead('<div class="wf-place-card-media"><span class="wf-place-card-rank">1</span><img></div>'), "rank", "positive control: mediaLead catches a leading rank tag");
+check(/\.wf-place-card-media>\.wf-place-card-rank\{width:34px!important;height:34px!important;min-height:0!important\}/.test(WF_PLACE_CARD_CSS), "WF_PLACE_CARD_CSS: the rank tag keeps its own small size even as a first child");
 // Positive control for cardPhotoFit: a letterboxed slot is read as contain.
 assert.equal(cardPhotoFit('<div class="wf-place-card-media"><img style="object-fit:contain"><span class="wf-place-card-photo-attr">x</span></div>').fit, "contain", "positive control: cardPhotoFit reads contain");
 
