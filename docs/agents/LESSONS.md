@@ -1378,3 +1378,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
 - Rule or check that prevents it: the shell's `afterFacts` slot is for a short next-step row; the row reuses the one memoized nearby read (no second catalog download, see #3707) and the page's own outing places. Locked by `scripts/test-event-tonight-nearby.mjs`.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Florida First Day Hikes and strawberry U-pick guides
+- What happened: two new seasonal guides needed official 2027 hike pages and current farm pages, plus photos that already lived in the vault or on the farm's own site.
+- Real cause: the statewide First Day Hikes roundup omitted Tampa Bay parks that still have their own official event pages, and a rejected wf_place_photo row is not proof that the venue has no usable photograph.
+- Rule or check that prevents it: verify each park on its own Florida State Parks event page, not only the roundup; when the vault has no free photo, check the venue website before leaving a pick in a photo gap.
+- Status: NEW
