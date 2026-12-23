@@ -7,6 +7,7 @@ import { greenvillePhotos } from "../../lib/greenvillePhotos.js";
 import { eventPlaceholder } from "../../lib/eventPlaceholder.js";
 import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 const POSTER_CATEGORIES = {
   today: ["attractions", "family"],
@@ -21,7 +22,7 @@ const POSTER_CATEGORIES = {
 function pickCard(pick, { holiday, anchor, index }) {
   const slides = greenvillePhotos(pick.id);
   const cover = slides[0] || null;
-  const credit = cover ? [cover.credit, cover.license].filter(Boolean).join(", ") : undefined;
+  const credit = cover ? [cover.credit, publicPhotoLicense(cover.license)].filter(Boolean).join(", ") : undefined;
   const maps = greenvilleGoogleMaps(pick);
   const chips = [];
   if (maps) chips.push({ key: "maps", label: "Google Maps", href: maps });

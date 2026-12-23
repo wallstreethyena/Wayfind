@@ -9,6 +9,7 @@ import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
 import { upgradePartnerImageUrl, optimizePartnerThumbSrc } from "../../lib/partnerImageUrl.js";
 import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { MAX_ATTEMPTS, RETRY_DELAY_MS, peekPlacePhoto, photoAnswerStatus } from "../../lib/photoAnswers.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 const control = { background: "#101820", color: "#fff", border: "1px solid #64748b", borderRadius: 6, cursor: "pointer", pointerEvents: "auto" };
 const creditLine = { color: "rgba(255,255,255,.6)", textShadow: "0 1px 2px rgba(0,0,0,.65)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "Roboto, sans-serif", fontSize: 9.5, lineHeight: "12px", fontWeight: 500 };
@@ -51,7 +52,7 @@ function PhotoViewer({ photo, alt, close }) {
           {safe(a.photoUri) ? <img src={a.photoUri} alt="" width={32} height={32} style={{ borderRadius: "50%" }} /> : null}
           {a.name ? <PhotoCreditLink href={safe(a.uri)} rel="noreferrer" style={{ color: "#fff" }}>{a.name}</PhotoCreditLink> : null}
         </div>)}
-        {photo.source === "google" ? <PhotoCreditLink href={safe(c.mapsUri)} rel="noreferrer" translate="no" style={{ display: "inline-block", color: "#fff", fontFamily: creditLine.fontFamily, fontSize: 14, fontWeight: 400 }}>Google Maps</PhotoCreditLink> : c.license ? <div>{c.license}</div> : null}
+        {photo.source === "google" ? <PhotoCreditLink href={safe(c.mapsUri)} rel="noreferrer" translate="no" style={{ display: "inline-block", color: "#fff", fontFamily: creditLine.fontFamily, fontSize: 14, fontWeight: 400 }}>Google Maps</PhotoCreditLink> : publicPhotoLicense(c.license) ? <div>{publicPhotoLicense(c.license)}</div> : null}
       </div>
     </dialog>, document.body,
   );

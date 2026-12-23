@@ -245,7 +245,7 @@ const MODULES = {
   // The shell mounts its real photo-rail controls (counter, dots, tap-to-enlarge viewer) since 2026-11-16.
   PortraitAwareImg: "app/components/PortraitAwareImg.js", portraitPhoto: "lib/portraitPhoto.js",
   EventPhotoRailControls: "app/components/EventPhotoRailControls.js", PhotoRailIndicators: "app/components/PhotoRailIndicators.js", PhotoLightbox: "app/components/PhotoLightbox.js",
-  PhotoCreditLink: "app/components/PhotoCreditLink.js", shortPhotoCredit: "lib/shortPhotoCredit.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js",
+  PhotoCreditLink: "app/components/PhotoCreditLink.js", shortPhotoCredit: "lib/shortPhotoCredit.js", publicPhotoLicense: "lib/publicPhotoLicense.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js",
   // The shell draws a SOLD OUT stamp over sold out events (2026-11-20).
   SoldOutStamp: "app/components/SoldOutStamp.js",
   EventHeroPhotoContext: "app/components/EventHeroPhotoContext.js", EventPlacePhoto: "app/components/EventPlacePhoto.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js",
