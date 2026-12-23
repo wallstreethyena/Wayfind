@@ -439,8 +439,7 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const partnerRates = await loadPartnerRates();
-  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: partnerRates });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates() });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
   const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
@@ -601,7 +600,7 @@ export default async function CuratedEventPage({ params }) {
       start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
       occurrence_dates: e.occurrence_dates, start_time: e.start_time, end_time: e.end_time,
     },
-    at: mapPoint, today: siteTodayStr(), pairings, rates: partnerRates,
+    at: mapPoint, today: siteTodayStr(), pairings, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
   });
   const nearbyPicksSection = (placement) => (
