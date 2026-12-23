@@ -14,3 +14,6 @@ Every file is a 1280x853 JPEG of at most 200KB. Registry: lib/officialEventCover
 | `sunset-on-the-river-julian-lane-lawn.jpg` | Julian B. Lane Riverfront Park lawn, river and skyline | Photo: Sunset On The River | https://sunsetotr.com/ |
 | `sunset-on-the-river-julian-lane-river.jpg` | Julian B. Lane Riverfront Park from the river | Photo: Sunset On The River | https://sunsetotr.com/ |
 | `sunset-on-the-river-julian-lane-green.jpg` | The park's great lawn | Photo: Sunset On The River | https://sunsetotr.com/ |
+| `30a-songwriters-festival-crowd.jpg` | Songwriters and crowd under a pavilion at the 30A Songwriters Festival | Photo: 30A Songwriters Festival | https://www.30asongwritersfestival.com/ |
+| `30a-songwriters-festival-stage.jpg` | Songwriter performing in front of a painted festival backdrop | Photo: 30A Songwriters Festival | https://www.30asongwritersfestival.com/ |
+| `30a-songwriters-festival-indoor.jpg` | Indoor festival stage and seated crowd | Photo: 30A Songwriters Festival | https://www.30asongwritersfestival.com/ |

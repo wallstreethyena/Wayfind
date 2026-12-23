@@ -1440,3 +1440,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave4
+- What happened: A Commons garden photo of Mounts Botanical Garden still had an orange cone and a white tarp in the bed.
+- Real cause: a licensed venue photo can still fail the editorial bar even when the file page names the right garden.
+- Rule or check that prevents it: inspect every kept frame at full size and reject cones, tarps, and readable signs. Key licensed and official covers on the database `event_id`, which can differ from the public slug. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
