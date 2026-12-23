@@ -1403,6 +1403,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
 - Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
 - Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo gap audit
+- What happened: The Citrus Bowl and Pop-Tarts Bowl pages showed initials while an empty hero_image column looked like the whole fix.
+- Real cause: wf_events has no credit column, so writing hero_image would hide the licensed cover that is the only place the Commons credit can travel.
+- Rule or check that prevents it: a bowl or other curated event with no hero keeps hero_image empty and gets its file plus credit in lib/licensedEventCovers.js. Do not stage a hero_image update for that row.
 - Status: NEW
 
 ### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
