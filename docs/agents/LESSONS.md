@@ -1473,3 +1473,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: landing inventory, place-index, and popularity reads used `cache: "no-store"`, which opts an ISR route into dynamic rendering. Superblue still runs through 2027-03-31; the scanner read a nearby 2026-12-17 date.
 - Rule or check that prevents it: ISR landing callers pass `next.revalidate`; sitemap reads stay `no-store`. Locked by `scripts/test-landing-inventory-ssg.mjs`, `scripts/test-landing-place-index-cache.mjs`, and `scripts/check-trend-signal.mjs`. Confirm a past-listed date against the event's own end date before shipping a drop.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW
