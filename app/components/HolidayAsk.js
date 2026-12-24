@@ -10,6 +10,6 @@ export default function HolidayAsk({ surface, pathname, startDate = "", boo = fa
     <button type="button" className="xm-ask" data-holiday-ask={surface} aria-label={boo ? "Ask Boo" : "Ask Wayfind AI"} aria-haspopup="dialog" onClick={() => {
       if (boo) window.dispatchEvent(new CustomEvent("wf:boo-open"));
       else openWayfindPlanner({ surface, voice: "wayfind", pathname, ...(startDate ? { startDate } : {}) });
-    }}>{boo ? "Ask Boo" : <><span className="wf-hp-ask-full">Ask Wayfind</span><span className="wf-hp-ask-short">Ask AI</span></>}</button>
+    }}>{boo ? <><span className="wf-hp-ask-verb">Ask </span>Boo</> : <><span className="wf-hp-ask-full">Ask Wayfind</span><span className="wf-hp-ask-short"><span className="wf-hp-ask-verb">Ask </span>AI</span></>}</button>
   );
 }

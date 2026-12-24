@@ -27,7 +27,7 @@ const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + HOLIDAY_
 .wf-hp{position:relative;isolation:isolate;min-height:100dvh;overflow-x:clip;box-sizing:border-box;padding-bottom:56px;font-family:var(--wf-sans),sans-serif}
 .wf-hp *,.wf-hp *::before,.wf-hp *::after{box-sizing:border-box}
 .wf-hp button,.wf-hp a,.wf-hp select{font-family:inherit}
-.wf-hp-ask-short{display:none}@media(max-width:520px){.wf-hp-ask-full{display:none}.wf-hp-ask-short{display:inline}}
+.wf-hp-ask-short{display:none}@media(max-width:520px){.wf-hp-ask-full{display:none}.wf-hp-ask-short{display:inline}}@media(max-width:350px){.wf-hp-ask-verb{display:none}}
 .wf-hp-doodles{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.13;background-size:420px 460px}
 .wf-hp-garland{height:44px;background-repeat:repeat-x;background-size:400px 44px;background-position:50% 0}
 .wf-hp-more{margin-top:8px}

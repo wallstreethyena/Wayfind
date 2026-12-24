@@ -335,7 +335,7 @@ ok(/prefers-reduced-motion/.test(lights) && /boo-cycle/.test(lights) && /boo-fli
 ok(!/\bBo\b/.test(visible), "visible copy says Boo, not Bo");
 ok(!/ANTHROPIC_API_KEY|LLM_API_KEY|api\.anthropic\.com/.test(componentSource), "the page does not hold the model key or the provider host");
 ok(!componentSource.includes("/api/bo-haunt"), "page does not call the Boo route (site wide companion owns chat)");
-ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource) && html.includes("Ask Boo"), "in season the chat button is Ask Boo and opens the site wide companion");
+ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource) && html.includes("aria-label=\"Ask Boo\""), "in season the chat button is Ask Boo and opens the site wide companion");
 
 const dashedReply = stripBoDashes("Howl-O-Scream – gate price — $45.99");
 ok(!DASH.test(dashedReply) && dashedReply.includes("Howl O Scream"), "red-prove: dashes are scrubbed out of a Boo reply");
@@ -574,7 +574,7 @@ ok(new Set(liveRows.rows.map((r) => r.id)).size === liveRows.rows.length, "every
 const nov2 = await withHalloweenTours(halloweenHauntModel({ now: "2026-11-02T12:00:00-05:00" }), { env: {} });
 const nov2Html = pageOf(nov2, { showHolidayNow: true });
 ok(nov2.haunts.length === 0 && halloweenHoliday(nov2).rows.length === nov2.tours.length && nov2.tours.length > 0, "Nov 2: the year round ghost tours carry the page, each once, and no haunt is left");
-ok(nov2Html.includes("Halloween nights have ended for the season") && nov2Html.includes("Ask Wayfind") && !nov2Html.includes("Ask Boo"), "Nov 2 says the season ended, and the chat button is Ask Wayfind");
+ok(nov2Html.includes("Halloween nights have ended for the season") && nov2Html.includes("Ask Wayfind") && !nov2Html.includes("aria-label=\"Ask Boo\""), "Nov 2 says the season ended, and the chat button is Ask Wayfind");
 ok(/data-halloween-past[\s\S]*Season ended\./.test(nov2Html) && nov2Html.indexOf('id="browse"') < nov2Html.indexOf("data-halloween-past"), "Nov 2 names the ended event under the bookable tours");
 ok(nov2Html.includes("data-holiday-now") && nov2Html.includes('href="/christmas-in-florida"')
   && nov2Html.includes('href="/guides/things-to-do-orlando-not-theme-parks"') && nov2Html.includes('href="/guides/things-to-do-sarasota"'), "post-season traffic keeps the Christmas and evergreen guide links");
