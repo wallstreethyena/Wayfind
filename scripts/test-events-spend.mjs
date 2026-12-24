@@ -39,6 +39,7 @@ async function routeWith({ cacheValue = null, spendAllowed = false }) {
     const lastEventDay = globalThis.__lastEventDay;
     const siteAnchorDate = (d) => d;
     const localStaplesFor = () => [];
+    const isNoRunStaple = () => false; // no-run staple dates are covered by test-events-contract
     const parseLibCalICS = () => [];
     const parseICSDate = () => null;
     const libcalId = () => "libcal";
