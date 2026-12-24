@@ -184,8 +184,10 @@ for (const id of DROPPED_VENUE_COVERS) {
 // and the search card uses that cover. Credits are the manifest lines.
 const batch2 = Object.entries(CHRISTMAS_STATIC_GALLERY_ADDITIONS).filter(([, list]) =>
   list.some((photo) => String(photo.src).includes("/batch-2026-12-07-events2/")));
-assert.equal(batch2.length, 38, "pass 2 event count");
-assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 46, "pass 2 photo count");
+// Dec 24 photo audit: Wellen Park Festival of the Arts (another business's
+// storefront) and Islamorada Island Fest (a promo composite) left this batch.
+assert.equal(batch2.length, 36, "pass 2 event count");
+assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 44, "pass 2 photo count");
 const turtle = CHRISTMAS_STATIC_GALLERY_ADDITIONS["turtlefest-2027"];
 assert.equal(turtle.length, 2);
 assert.match(turtle[0].src, /ev_a5525280d11b0696\.jpg$/);
