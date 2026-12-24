@@ -151,21 +151,44 @@ const hit = async (iso, bearer) => {
   fakeNow(iso);
   try {
     const res = await route.GET(new Request("http://x/api/cron/seasonal-revalidate", { headers: bearer ? { authorization: "Bearer " + bearer } : {} }));
-    return { status: res.status, body: await res.json().catch(() => null), calls: globalThis.__wfRevalidated.slice() };
+    // Seasonal calls are bare paths; the nightly event-page rollover calls
+    // revalidatePath(route, "page") (lib/eventDayRevalidate.js) and is checked apart.
+    const all = globalThis.__wfRevalidated.slice();
+    return { status: res.status, body: await res.json().catch(() => null), calls: all.filter((c) => typeof c === "string"), eventCalls: all.filter((c) => Array.isArray(c)), all };
   } finally { globalThis.Date = RealDate; }
 };
 delete process.env.CRON_SECRET;
 let h = await hit("2027-08-15T04:01:00Z", "anything");
-ok(h.status === 401 && h.calls.length === 0, "route: CRON_SECRET unset is a 401 and revalidates nothing (fail closed)");
+ok(h.status === 401 && h.all.length === 0, "route: CRON_SECRET unset is a 401 and revalidates nothing (fail closed)");
 process.env.CRON_SECRET = "s3cret";
 h = await hit("2027-08-15T04:01:00Z", null);
-ok(h.status === 401 && h.calls.length === 0, "route: no bearer is a 401, nothing revalidated");
+ok(h.status === 401 && h.all.length === 0, "route: no bearer is a 401, nothing revalidated");
 h = await hit("2027-08-15T04:01:00Z", "wrong");
-ok(h.status === 401 && h.calls.length === 0, "route: wrong bearer is a 401, nothing revalidated");
+ok(h.status === 401 && h.all.length === 0, "route: wrong bearer is a 401, nothing revalidated");
 h = await hit("2027-09-14T04:01:00Z", "s3cret");
 ok(h.status === 200 && h.body.skipped === true && h.calls.length === 0, "route: a non-boundary day (Sep 14 2027) skips and never calls revalidatePath");
 h = await hit("2027-08-15T04:01:00Z", "s3cret");
 ok(h.status === 200 && h.body.skipped === false && JSON.stringify(h.calls) === JSON.stringify(["/", "/v8"]), `route: Aug 15 2027 00:01 EDT calls revalidatePath for / and /v8 (got ${JSON.stringify(h.calls)})`);
+// ── Nightly event-page rollover (2026-12-24, ZooTampa "Today" served from a Dec 23 ISR copy) ──
+{
+  const EVT = JSON.stringify([["/florida-events/[slug]", "page"], ["/events/[city]/[slug]", "page"]]);
+  // A non-boundary day still rolls the event pages over at 00:01 Eastern (EST and EDT).
+  h = await hit("2026-12-24T05:01:00Z", "s3cret");
+  ok(h.status === 200 && h.body.skipped === true && h.calls.length === 0 && JSON.stringify(h.eventCalls) === EVT && h.body.eventPages && h.body.eventPages.today === "2026-12-24",
+    `route: 00:01 EST Dec 24 2026 revalidates both event detail routes (got ${JSON.stringify(h.all)})`);
+  h = await hit("2027-07-04T04:01:00Z", "s3cret");
+  ok(JSON.stringify(h.eventCalls) === EVT && h.body.eventPages.today === "2027-07-04", "route: 00:01 EDT Jul 4 2027 revalidates the event detail routes");
+  // The other daily run (23:01 EST the day before / 01:01 EDT) is not the first Eastern hour: nothing.
+  h = await hit("2026-12-24T04:01:00Z", "s3cret");
+  ok(h.eventCalls.length === 0 && h.body.eventPages.skipped === true && h.body.eventPages.today === "2026-12-23", "route: 23:01 EST Dec 23 does not touch event pages");
+  h = await hit("2027-07-04T05:01:00Z", "s3cret");
+  ok(h.eventCalls.length === 0 && h.body.eventPages.skipped === true, "route: 01:01 EDT does not touch event pages");
+  // Boundary: 23:59:59 Eastern is still the old day; 00:00:00 is the first hour.
+  h = await hit("2026-12-24T04:59:59Z", "s3cret");
+  ok(h.eventCalls.length === 0, "route: 23:59:59 EST Dec 23 is not the first Eastern hour");
+  h = await hit("2026-12-24T05:00:00Z", "s3cret");
+  ok(JSON.stringify(h.eventCalls) === EVT, "route: 00:00:00 EST Dec 24 is the first Eastern hour and rolls event pages over");
+}
 h = await hit("2027-11-11T04:59:59Z", "s3cret");
 ok(h.body.skipped === true && h.calls.length === 0, "route: 04:59:59 UTC Nov 11 is still Nov 10 EST, before retirement - skips");
 h = await hit("2027-11-11T05:00:00Z", "s3cret");
