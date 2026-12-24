@@ -20,6 +20,8 @@ import { valentinesModel } from "../lib/valentines.js";
 import { springBreakModel } from "../lib/springBreak.js";
 import { springBreakSections, springBreakTopPicks } from "../lib/springBreakCategories.js";
 import { HOLIDAY_THEMES, holidayThemeCss } from "../lib/holidayThemes.js";
+import { SPRING_BREAK_DOODLES_SVG } from "../lib/springBreakDoodles.js";
+import { SB_BACKDROP_CSS, SB_BACKDROP_LAYERS } from "../lib/springBreakBackdrop.js";
 import { VALENTINES_DOODLES_SVG } from "../lib/valentinesDoodles.js";
 import { floridaTown, townPins } from "../lib/floridaTownPoints.js";
 
@@ -101,6 +103,19 @@ for (const name of Object.keys(HOLIDAY_THEMES)) ok(holidayThemeCss(name).include
 const wall = new JSDOM(VALENTINES_DOODLES_SVG, { contentType: "image/svg+xml" }).window.document.documentElement;
 ok(wall.nodeName === "svg" && wall.querySelectorAll(":scope > g").length >= 12 && holidayThemeCss("valentines").includes(encodeURIComponent(VALENTINES_DOODLES_SVG)), "the Valentine's page draws the full doodle set, and the art is valid");
 ok(holidayThemeCss("valentines").includes("background-size:480px 560px;opacity:0.24") && !holidayThemeCss("fall").includes("background-size:480px"), "only the Valentine's page uses its own tile");
+
+// Spring Break (owner 2026-12-24): beach icons burnt into the sunset, a banner plane and a rolling sea.
+const beach = new JSDOM(SPRING_BREAK_DOODLES_SVG, { contentType: "image/svg+xml" }).window.document.documentElement;
+ok(beach.nodeName === "svg" && beach.querySelectorAll(":scope > g[transform]").length >= 18 && holidayThemeCss("spring-break").includes(encodeURIComponent(SPRING_BREAK_DOODLES_SVG)), "the Spring Break page draws the full set of beach icons, and the art is valid");
+const { default: SpringBreakSky } = await loadComponent(path.join(ROOT, "app/components/SpringBreakSky.js"), ROOT);
+const sky = renderToStaticMarkup(createElement(SpringBreakSky));
+ok(sky.includes('aria-hidden="true"') && sky.includes("SPRING BREAK IN FLORIDA") && sky.includes("pointer-events:none"), "the banner plane is decoration: hidden from screen readers and never catches a tap");
+for (const [what, css] of [["sky", sky], ["sea", SB_BACKDROP_CSS]]) {
+  ok(/prefers-reduced-motion:reduce\)\{[^@]*animation:none/.test(css), `the ${what} holds still for anyone who asks for less motion`);
+  ok([...css.matchAll(/@keyframes [\w-]+\{((?:[^{}]*\{[^{}]*\})+)\}/g)].every(([, frames]) => !/(?:left|top|width|height|background|margin)[\w-]*:/.test(frames)), `the ${what} moves with transforms only, so scrolling stays smooth`);
+}
+const seaPage = render("spring-break", s, [], SPRING_BREAK_COPY);
+ok(SB_BACKDROP_LAYERS.every((layer) => seaPage.querySelector("." + layer.split(" ").join("."))?.getAttribute("aria-hidden") === "true"), "every part of the sea is drawn and hidden from screen readers");
 
 // Map: a town centre is one pin per town and says so; an unknown town is never guessed.
 ok(floridaTown("Ybor City, Tampa").name === "Tampa" && floridaTown("Panama City Beach, FL Panhandle").name === "Panama City Beach", "a part of town and a longer label resolve to the town");

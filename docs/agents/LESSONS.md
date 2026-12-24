@@ -1514,3 +1514,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: three Viator destination ids imported on Aug 19 were filed under Florida town names they are not: 23571 "Merritt Island" is the Andaman Islands and Delhi, 22368 "Winter Park" is Park City, Utah, and 22370 "Lake Buena Vista" is Buena Vista, Colorado (Browns Canyon rafting, 1,114 reviews, would have read "Lake Buena Vista area"). The year round picks trusted the id to city table.
 - Rule or check that prevents it: before adding a Viator destination id to any Florida table, read its top titles in wf_experiences and confirm they are in that town. The three ids are listed in `YEAR_ROUND_NOT_FLORIDA_IDS` and locked out of `YEAR_ROUND_DESTINATIONS` and the catalogue read by `scripts/test-event-yearround-picks.mjs`. The rows' `city` column still says the Florida town (correcting it needs the owner's yes), so other readers that match tours by city may still show them.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Spring Break beach art and motion
+- What happened: the owner liked the matching holiday pages but Spring Break had no icon wallpaper and no animation like Christmas; the first draft let the moving sailboat show through the see-through Group Vote box, behind its words.
+- Real cause: the shared page's panels are translucent, which only looks right over a still background.
+- Rule or check that prevents it: a holiday theme with moving art paints the panels it passes behind solid. `scripts/test-holiday-page.mjs` checks the art is valid, decoration only, still under reduced motion, and moved with transforms only.
+- Status: NEW
