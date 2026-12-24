@@ -1472,6 +1472,7 @@ scripts/test-trust-flywheel-wave2.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	3
 scripts/test-unclassified-card-photo-budget.mjs	0	CALL	blocks-ci-and-deploy	1	-	78	0	0	15e35917200afbcfe7c20a0e72aee2568a5716fbc36e3d31bf7c1f1197f2c30a
 scripts/test-unified-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	7844d590417fb440747010014f739af5398efc44d3056094c6e2acfda8e95e9c
 scripts/test-unified-share-flow.mjs	0	RENDER	blocks-ci-and-deploy	1	-	109	0	0	c2ebcfaf2eb2eef6a76561cd1378b02da3597a272cc7fceb2247f2c4f7cf19f1
+scripts/test-unrated-near-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	dc25aef0595d4f8f3ea1b7ad9a7fe8408fdf1db48d7d9834b24cbfaa8ae67172
 scripts/test-valentines.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	75	0	0	cf7dec977b81450cd44cabc3518eaba6289c4f713c406d5c7e18c870f0a22f40
 scripts/test-venue-anchor.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	b1637194e6027cff7cba765a3cfd264a466b5bbd8738faeb4ee47e6ad1f5d9a1
 scripts/test-venue-nearby.mjs	0	RENDER	blocks-ci-and-deploy	1	-	30	0	0	05ceee98375e4faad48616730652c086627d8c3659ee1bf51bcd156de0750841

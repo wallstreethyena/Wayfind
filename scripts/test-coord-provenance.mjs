@@ -247,7 +247,7 @@ async function checkNoBump({ patchMod, placeDetailsMutate = (s) => s, cronMutate
     const normalizeDetails = (p) => ({ id: p.id, name: "x", lat: p.location.latitude, lng: p.location.longitude, types: ["cafe"], businessStatus: p.businessStatus || null, photoRef: null });
     const PLACE_DETAILS_FIELDS = "id,rating"; const PLACE_DETAILS_CACHE_MS = 1; const cset = async () => {};
     const classifyProviderFailure = () => null; const breakerOpen = async () => null; const tripBreaker = async () => {};
-    const fetchGoogleCheck = async (id) => globalThis.__cron.google[id];
+    const fetchGoogleCheck = async (id) => globalThis.__cron.google[id]; const UNRATED_SHARE = 0.5; const siteTodayStr = () => "2026-12-24"; const readUnratedNearEvents = async () => ({ rows: [], error: null }); // the event shelf lane has its own test (test-unrated-near-events)
     const createClient = () => ({ from: () => {
       const q = { select: () => q, lt: () => q,
         order: (c) => { globalThis.__cron.orders.push(c); return q; },
