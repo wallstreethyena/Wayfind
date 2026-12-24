@@ -1508,3 +1508,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
 - Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · CJ token characters stored in a pulse note
+- What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
+- Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
+- Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+- Status: NEW
