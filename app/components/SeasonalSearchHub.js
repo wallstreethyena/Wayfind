@@ -56,8 +56,11 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnl
   // These statewide overviews can illustrate a format with a named Florida
   // setting; the photo alt still identifies that setting, never a 2026 edition.
   const sectionContext = { ...hub, contextLocations: ["Orlando", "Sarasota", "Fort Lauderdale"] };
-  const sectionImages = sections.map((section) => guideContextPhoto(slug, { name: section.title }, sectionContext, { topic: sectionTopics[section.id], usedSrc }));
-  const featureImage = feature ? guideContextPhoto(slug, { name: feature.heading }, sectionContext, { topic: "fireworks", usedSrc }) : null;
+  // Under a holiday page's own listings (seoOnly), the planning guide is text
+  // only: a stock "Illustrative ... photo" (goats for New Year's Eve with kids)
+  // sits right under real event cards and reads as one (owner 2026-12-24).
+  const sectionImages = seoOnly ? [] : sections.map((section) => guideContextPhoto(slug, { name: section.title }, sectionContext, { topic: sectionTopics[section.id], usedSrc }));
+  const featureImage = feature && !seoOnly ? guideContextPhoto(slug, { name: feature.heading }, sectionContext, { topic: "fireworks", usedSrc }) : null;
   const shareUrl = SITE_URL + "/" + slug;
   const links = [...new Map(sections.flatMap((section) => section.links).filter((link) => !link.sponsored && link.href !== "/" + slug).map((link) => [link.href, link])).values()];
   const graph = [
