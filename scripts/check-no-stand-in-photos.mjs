@@ -21,7 +21,8 @@
 //      never "illustration";
 //   4. the photo rule helpers really do return no photo for a card without
 //      its own (behaviour, not only text), with a control that a real venue
-//      photo is kept.
+//      photo is kept;
+//   5. no Grand Openings entry carries a chain's press photo of another location.
 // Guide pages (app/guides/**, lib/guide*.js) are a separate lane with their own
 // disclosed-illustration policy (lib/guideImagePolicy.js); they are not read here.
 import fs from "node:fs";
@@ -78,6 +79,13 @@ for (const sample of shipped) ok(STAND_IN.some(([rx]) => rx.test(sample)), `red-
 const bindings = JSON.parse(fs.readFileSync(path.join(ROOT, "data/new-years-eve-photos-2026.json"), "utf8"));
 const REAL = new Set(["event", "venue", "archive", "performer", "area"]);
 for (const [id, b] of Object.entries(bindings)) ok(REAL.has(b.context), `new-years-eve-photos-2026.json ${id}: context "${b.context}" is a real photo of that listing`);
+
+// Grand Openings (Dec 24 sweep): a chain's press photo of another location is a
+// stand in too ("Brand photo, not this place"). A new place shows its own
+// photo or the chalkboard tile.
+const { GRAND_OPENINGS_DATA } = await import(path.join(ROOT, "lib/grandOpeningsData.js"));
+ok(GRAND_OPENINGS_DATA.length >= 20, `control: the Grand Openings list loads (${GRAND_OPENINGS_DATA.length})`);
+for (const e of GRAND_OPENINGS_DATA) ok(!(e.photo && (e.photo.brand || /not this (?:location|place)/i.test([e.photo.license, e.photo.alt].join(" ")))), `grand opening ${e.slug}: no brand photo of another location`);
 
 // Behaviour: a card with no photo of its own gets none.
 const { holidayEventRow, withHolidayPhotos } = await import(path.join(ROOT, "lib/holidayRows.js"));
