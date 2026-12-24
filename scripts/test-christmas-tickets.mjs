@@ -957,7 +957,9 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const { default: Where } = await loadComponent(path.join(root, "app/components/EventWhere.js"), root, {
       sourceOverrides: new Map(Object.entries({
         EventVenueMapLoader: "export default function Map(){return null}",
-        EventStays: 'import Cards from "./EventStayCards.js"; export default function Stays({stayDates}){return <Cards places={[{id:"fixture"}]} stayDates={stayDates}/>}',
+        // EventStays draws the hotel cards INSIDE the stay box (event detail
+        // page standard, 2026-12-24): the stub keeps that contract.
+        EventStays: 'import Cards from "./EventStayCards.js"; import Box from "./StayNearbyBox.js"; export default function Stays({stayDates, box}){const cards=<Cards places={[{id:"fixture"}]} stayDates={stayDates}/>; return box ? <Box {...box} cards={cards} sectionId="event-stays" sectionName="Nearby stays"/> : cards}',
         EventPlaceRail: 'export default function Rail({description,children}){return <div data-rail-label={description}>{children}</div>}',
         useEditorialHooks: "export default function useHooks(){return {}}",
         IconicPlaceCard: "export default function Card({cta}){return <li>{cta}</li>}",

@@ -419,6 +419,12 @@ one production chunk was swept.
   shelves are full, not three cards: `fillOutingSlots(..., { topUp: true })` fills the map shelf up
   to 12 from what is nearby, and a partner shelf under `EVENT_SHELF_MIN` shows the wider list.
   Order: `lib/eventPageFlow.js`. Locked by `scripts/test-event-page-flow.mjs`.
+- **Event detail page standard (owner 2026-12-24, global)**: "this details page feels crowded ...
+  it is valuable." One block per purpose: the hotel cards render INSIDE the stay box (one heading,
+  one `id="event-stays"`), never as a second block beside it. One way home per event header (no
+  logo next to "Back to Wayfind", no second back pill). Photo, name, dates and the ticket button own
+  the first phone screen. Rules: `docs/event-detail-page-standard.md`. Locked by
+  `scripts/test-event-detail-standard.mjs`.
 - **Still happening near you (owner rule 2026-12-16, global)**: a page people find for an event
   that has ended, been cancelled or postponed (event truth system), or sold out (confirmed by the
   authoritative source only; missing partner inventory is never "sold out") is never a dead end.
