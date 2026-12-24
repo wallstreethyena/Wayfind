@@ -1514,3 +1514,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: three Viator destination ids imported on Aug 19 were filed under Florida town names they are not: 23571 "Merritt Island" is the Andaman Islands and Delhi, 22368 "Winter Park" is Park City, Utah, and 22370 "Lake Buena Vista" is Buena Vista, Colorado (Browns Canyon rafting, 1,114 reviews, would have read "Lake Buena Vista area"). The year round picks trusted the id to city table.
 - Rule or check that prevents it: before adding a Viator destination id to any Florida table, read its top titles in wf_experiences and confirm they are in that town. The three ids are listed in `YEAR_ROUND_NOT_FLORIDA_IDS` and locked out of `YEAR_ROUND_DESTINATIONS` and the catalogue read by `scripts/test-event-yearround-picks.mjs`. The rows' `city` column still says the Florida town (correcting it needs the owner's yes), so other readers that match tours by city may still show them.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · CJ token characters stored in a pulse note
+- What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
+- Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
+- Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+- Status: NEW

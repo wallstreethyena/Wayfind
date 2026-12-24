@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { orderByPayout, choosePartner, ratesFromRows, parseManualRates, rateFor } from "../lib/partnerChoice.js";
 import {
   parseRatePct, parseAdvertiserLookup, rateRowsFromAdvertisers, normalizeCjProduct,
-  syncPartnerFeeds, feedsPulseNote, productQuery,
+  syncPartnerFeeds, feedsPulseNote, productQuery, fetchCjJoinedAdvertisers, redactBearer,
 } from "../lib/partnerFeeds.js";
 
 let n = 0;
@@ -203,4 +203,18 @@ console.log(`test-partner-choice: ${n} checks passed (payout order, unknown-rate
   const [min, hour] = jobs[0].schedule.split(/\s+/);
   assert.ok(/^\d+$/.test(min) && /^\d+$/.test(hour), "partner-feeds runs once a day: " + jobs[0].schedule);
   console.log("test-partner-choice: partner-feeds cron is daily (" + jobs[0].schedule + ")");
+}
+
+// A CJ 401 echoes the token back; the error that reaches wf_job_pulse must not
+// carry any part of it (live 2026-12-24).
+{
+  const secret = "RpPzOlSfaketoken0123456789";
+  let msg = "";
+  try {
+    await fetchCjJoinedAdvertisers({ token: secret, cid: "1", fetchImpl: async () => ({ ok: false, status: 401, text: async () => `<?xml version="1.0"?> <cj-api><error-message>Not Authenticated: Bearer ${secret}</error-message></cj-api>` }) });
+  } catch (e) { msg = String(e.message); }
+  assert.ok(msg.startsWith("cj_lookup_401:"), "a refused lookup still names its status: " + msg);
+  assert.ok(!msg.includes(secret.slice(0, 6)) && msg.includes("Bearer [redacted]"), "no part of the token survives into the error");
+  assert.equal(redactBearer("x Bearer abc.def-123 y"), "x Bearer [redacted] y", "redactBearer hides the whole token");
+  console.log("test-partner-choice: a CJ 401 never stores the token it echoes");
 }
