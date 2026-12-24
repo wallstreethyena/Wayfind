@@ -677,9 +677,12 @@ export default async function CuratedEventPage({ params }) {
       heroSrc={heroSrc}
       beacon={crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}
       homeLink={<ReturnToWayfind style={S.back} />}
+      brandLink={false}
       headerRowStyle={S.backRow}
       headerAction={<EventSignIn returnPath={"/florida-events/" + e.slug} />}
-      backExtra={<a style={S.back} href="/florida-events">&lsaquo; Florida Events</a>}
+      /* One back link per header (owner 2026-12-24): the parent list stays
+         linked from the breadcrumb markup and the "More in Florida Events"
+         line at the end of the page. */
       leading={<>
       {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
