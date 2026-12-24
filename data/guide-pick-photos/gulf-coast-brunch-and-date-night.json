@@ -40,6 +40,26 @@
       "verification": "Flickr photo titled \"Sarasota - Yoder's Amish Village - Restaurant Sign\" by Jared, taken 2013-04-25; the building's own sign reads \"Yoder's, Amish Home Cooking, Homemade Pies, Sarasota Tradition Since 1975,\" matching the guide's own description of the restaurant's 1975 founding. Live Flickr page licence checked: CC BY 2.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-23"
+    },
+    "Columbia Restaurant": {
+      "width": 1280,
+      "height": 853,
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-23",
+      "src": "/guides/picks/st-armands-circle-restaurants/columbia-restaurant-dining-patio.jpg",
+      "alt": "The covered patio dining room at Columbia Restaurant on St. Armands Circle in Sarasota, with set tables, woven chairs and red umbrellas outside",
+      "caption": "The patio dining room at Columbia Restaurant on St. Armands Circle in Sarasota.",
+      "credit": "Columbia Restaurant",
+      "sourceUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+      "author": "Columbia Restaurant",
+      "placeId": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+      "verification": "Downloaded the official St. Armands Circle location photo from columbiarestaurant.com, titled on the page as the Columbia Sarasota patio dining room. Native file is 1800x1277. Viewed the resized JPEG: set tables, woven chairs and the open patio looking onto the Circle. No identifiable faces. Owner authorized venue website photos for restaurant guide picks on 23 November 2026.",
+      "licenseUrl": "https://www.columbiarestaurant.com/st-armands-circle-sarasota",
+      "creditHref": "https://www.columbiarestaurant.com/st-armands-circle-sarasota"
     }
   },
   "hero": {
@@ -80,12 +100,6 @@
       "placeId": "ChIJJWCbj5kRw4gRYkZ7QJ-L91s",
       "needsPermissionFrom": "Gulf Drive Cafe",
       "note": "No Commons photo found for this restaurant; Wayfind's inventory carries only a Google Places photo. Pass 2 (2026-09-23): Openverse queries 'Gulf Drive Cafe Bradenton Beach' (0) and 'Gulf Drive Cafe' with source=flickr (0) found no CC-licensed photo of this Bradenton Beach restaurant."
-    },
-    "Columbia Restaurant": {
-      "reason": "google-only",
-      "placeId": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
-      "needsPermissionFrom": "Columbia Restaurant, St. Armands Circle",
-      "note": "Commons has many photos of the original Ybor City Columbia location, which is a different building and not this St. Armands Circle outpost; no Commons photo found for this location itself. Pass 2 (2026-09-23): Openverse queries 'Columbia Restaurant St Armands Circle' (0) and 'Columbia Restaurant St Armands' with source=flickr (2 results, both titled 'Columbia Restaurant, St. Armands Key, Sarasota' and CC BY 2.0 — checked directly) turned out to be close-up shots of decorative Spanish gift-shop ceramics on a table, with no building exterior, sign or dining room visible, so they cannot prove this exact location versus any other Columbia gift-shop display; rejected."
     }
   }
 }
