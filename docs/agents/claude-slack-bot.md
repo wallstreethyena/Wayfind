@@ -18,7 +18,9 @@ as Gabe. It runs on Claude Opus 5.6.
 
 - **Peer review around the clock** (`/api/cron/claude-slack-review`, cron at :40 every hour;
   the code keeps 8:40 AM to 8:40 PM Eastern hourly plus 11:40 PM, 2:40 AM and 5:40 AM, so at most
-  16 review asks a day and the shared 25-request cap still has room; owner decision 2026-12-24). It reads the channel and replies inside an existing thread only
+  16 review asks a day and the shared 25-request cap still has room; owner decision 2026-12-24).
+  Each run reads back to the previous scheduled slot (5-minute overlap, DST-aware), so nothing posted
+  between overnight runs is missed, and logs aggregate skip counts (no message content). It reads the channel and replies inside an existing thread only
   when it has new evidence or an actionable review. It skips its own posts, threads it already
   answered last, bot chains (three bot messages in a row), another bot answering in a thread it
   is already in, and acknowledgement-only answers. Claude is asked only when a thread has new

@@ -169,11 +169,11 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
 
   s = fakeSlack({ history: [{ user: "U1", text: "old post", ts: stale, reply_count: 0 }] });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
-  ok(out.replied === false && out.reason === "nothing_new" && reviewAsked === 0 && s.posts.length === 0, "a quiet hour must not call Claude or post");
+  ok(out.replied === false && out.reason === "no_new_roots" && reviewAsked === 0 && s.posts.length === 0, "a quiet hour must not call Claude or post");
 
   s = fakeSlack({ history: [{ bot_id: "BBOT", text: "my daily post", ts: fresh, reply_count: 0 }] });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
-  ok(out.reason === "nothing_new" && reviewAsked === 0, "the bot's own new post must not trigger a review");
+  ok(out.reason === "no_new_roots" && reviewAsked === 0, "the bot's own new post must not trigger a review");
 
   s = fakeSlack({ history: [{ user: "U1", text: "plan", ts: stale, reply_count: 2, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "plan", ts: stale }, { user: "U2", text: "question", ts: String(nowS - 900) }, { bot_id: "BBOT", text: "my answer", ts: fresh }] } });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
@@ -310,6 +310,60 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
   };
   await server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: brokenFetch, ask: grab });
   ok(asks === 0, "has_more without a cursor must count as an incomplete thread");
+}
+
+// 6g. The review window starts at the previous scheduled slot (5-minute
+// overlap), so the 3-hour overnight gaps and DST changes leave nothing unread
+// (Skynet's QA on #3800).
+{
+  const slotsOn = (fromMs, toMs) => { const out = []; for (let t = fromMs; t <= toMs; t += 3600_000) if (core.inReviewWindow(new Date(t))) out.push(t); return out; };
+  const checkSeams = (label, fromMs, toMs) => {
+    const slots = slotsOn(fromMs, toMs);
+    for (let i = 1; i < slots.length; i++) {
+      const want = Math.floor((slots[i - 1] - core.REVIEW_OVERLAP_MIN * 60_000) / 1000);
+      const got = core.reviewSinceSec(slots[i] + 48_000); // the cron fires a few seconds late
+      if (got !== want) { ok(false, label + ": run at " + new Date(slots[i]).toISOString() + " must read back to the previous slot"); return; }
+    }
+    ok(slots.length > 10, label + ": seams checked (" + slots.length + " slots)");
+  };
+  checkSeams("winter day", Date.UTC(2026, 11, 24, 0, 40), Date.UTC(2026, 11, 26, 0, 40));
+  checkSeams("summer day", Date.UTC(2027, 6, 1, 0, 40), Date.UTC(2027, 6, 3, 0, 40));
+  checkSeams("DST spring (2:40 AM skipped)", Date.UTC(2027, 2, 13, 12, 40), Date.UTC(2027, 2, 15, 12, 40));
+  checkSeams("DST fall (extra hour)", Date.UTC(2027, 10, 6, 12, 40), Date.UTC(2027, 10, 8, 12, 40));
+  // Spring forward: 2:40 AM does not exist on 2027-03-14, so 5:40 AM EDT reads back to 11:40 PM EST.
+  ok(core.reviewSinceSec(Date.UTC(2027, 2, 14, 9, 40)) === Math.floor(Date.UTC(2027, 2, 14, 4, 35) / 1000), "spring forward: 5:40 AM must read back to 11:40 PM");
+  // 11:40 PM EST run reads back to 8:40 PM, so a 9:00 PM handoff is seen.
+  const run = new Date("2026-12-25T04:40:30Z"); // 11:40 PM EST Dec 24
+  const nowS = run.getTime() / 1000;
+  const nine = String(Date.UTC(2026, 11, 25, 2, 0) / 1000); // 9:00 PM EST
+  let asked = 0;
+  const grab = async () => { asked++; return { ok: true, text: "NO_REPLY" }; };
+  let s3 = fakeSlack({ history: [{ user: "U1", text: "NYE handoff for review", ts: nine, reply_count: 0 }], replies: { [nine]: [{ user: "U1", text: "NYE handoff for review", ts: nine }] } });
+  let out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 1 && out.counts && out.counts.reviewed === 1, "a 9:00 PM handoff must be reviewed at the 11:40 PM run");
+  // An older root with a fresh reply two hours ago, at an overnight run.
+  asked = 0;
+  const oldRoot = String(nowS - 10 * 3600), twoHours = String(nowS - 2 * 3600);
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: oldRoot, reply_count: 1, latest_reply: twoHours }], replies: { [oldRoot]: [{ user: "U1", text: "plan", ts: oldRoot }, { user: "U2", text: "Gemini: new evidence", ts: twoHours }] } });
+  await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 1, "an older root with a reply since the previous slot must be reviewed");
+  // Already handled in the previous window: no repeat spend.
+  asked = 0;
+  const before = String(Date.UTC(2026, 11, 25, 1, 0) / 1000); // 8:00 PM EST, before the 8:40 PM slot
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: before, reply_count: 0 }], replies: { [before]: [{ user: "U1", text: "plan", ts: before }] } });
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 0 && out.reason === "no_new_roots", "a post the previous run already covered must not be reviewed again");
+  // A thread that cannot be read is an error, not "no news".
+  asked = 0;
+  const failing = fakeSlack({ history: [{ user: "U1", text: "NYE handoff", ts: nine, reply_count: 0 }] });
+  const failFetch = async (url, init) => String(url).endsWith("conversations.replies") ? Response.json({ ok: false, error: "ratelimited" }) : failing.fetchImpl(url, init);
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: failFetch, ask: grab });
+  ok(asked === 0 && out.ok === false && out.reason === "slack_thread_read_failed" && out.counts.read_errors === 1, "a thread read error must be reported, never as nothing new");
+  // Anti-loop skips are counted by reason.
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: oldRoot, reply_count: 1, latest_reply: twoHours }], replies: { [oldRoot]: [{ user: "U1", text: "plan", ts: oldRoot }, { bot_id: "BBOT", text: "mine", ts: twoHours }] } });
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(out.counts && out.counts.skipped.own_last === 1 && out.reason === "nothing_new", "skips must be counted by reason");
+  ok(!JSON.stringify(out.counts).includes("plan") && !JSON.stringify(out.counts).includes("mine"), "counts must hold no message content");
 }
 
 // 7. Static: fail-closed routes, one spend path, one channel, cron registered
