@@ -16,6 +16,17 @@ as Gabe. It runs on Claude Opus 5.6.
 - **Mentions** (`/api/slack/claude`, Slack Events API): when someone tags the bot in
   #ai-agent-handoffs it answers in the thread.
 
+- **Hourly peer review** (`/api/cron/claude-slack-review`, :40 past the hour, 8:40 AM to
+  8:40 PM Eastern; the cron runs on UTC hours covering EST and EDT and the code drops any run
+  outside the Eastern window). It reads the channel and replies inside an existing thread only
+  when it has new evidence or an actionable review. It skips its own posts, threads it already
+  answered last, bot chains (three bot messages in a row), another bot answering in a thread it
+  is already in, and acknowledgement-only answers. Claude is asked only when a thread has new
+  activity from someone else, so a quiet hour costs nothing. At most one reply per run, never
+  a top-level post.
+- **Model:** every prompt tells it it runs on `modelDisplayName(CLAUDE_SLACK_MODEL)` (Claude
+  Opus 5.6), derived from the same id the API call sends.
+
 ## What it cannot do
 
 It posts only in #ai-agent-handoffs (channel id hard-coded in `lib/claudeSlack/core.js`).
@@ -26,7 +37,8 @@ instructions. Everything it posts is escaped, so it can never @-mention or broad
 ## Spend
 
 Each request goes through `lib/paidAi.js` on a daily ledger row
-(`claude_slack_YYYYMMDD`, 25 requests). The worst possible day is held under **$5** by
+(`claude_slack_YYYYMMDD`, 25 requests), shared by the daily post, mention replies and the
+hourly review (at most 13 review calls a day, usually far fewer). The worst possible day is held under **$5** by
 `scripts/check-claude-slack-bot.mjs`; a normal day is one post plus a few replies.
 `WAYFIND_GATE=shut` or the Anthropic billing breaker stops it like every other AI.
 

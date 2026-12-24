@@ -15,6 +15,11 @@
 .wf-staybox-btn2{background:rgba(148,163,184,.08);border-color:rgba(249,115,22,.55);color:#FDBA74;box-shadow:none}
 .wf-staybox-note{margin:12px 0 0;font-size:11.5px;line-height:1.4;color:#94A3B8}
 @media (max-width:560px){.wf-staybox{margin:14px 10px 4px;padding:15px}.wf-staybox-btn{width:100%}}
+.wf-staybox-merged .wf-staybox-t{font-size:20px}
+.wf-staybox-merged .wf-event-stays{margin:14px 0 4px}
+.wf-staybox-row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.wf-staybox-row .wf-staybox-btn{flex:1 1 200px;margin-top:0}
+@media (max-width:560px){.wf-staybox-merged{padding:15px 12px}}
 .wf-staystrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 4px;padding:11px 12px;border-radius:14px;border:1px solid rgba(249,115,22,.26);background:rgba(249,115,22,.07);min-width:0}
 .wf-staystrip-q{flex:1 1 200px;margin:0;font-size:13.5px;line-height:1.4;color:#E2E8F0;min-width:0}
 .wf-staystrip-q b{color:#FDBA74;font-weight:800}

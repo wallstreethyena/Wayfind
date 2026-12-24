@@ -98,3 +98,34 @@ Needs Gabe (not a pick):
 - `copy-best-search-0a1a4e5f44ae` status needs_gabe
   Page: https://www.gowayfind.com/beaches/anna-maria-island
   Problem: 94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.
+## 2026-12-23
+
+Picks:
+
+1. `slow-252671b599a8` score 0.300
+   Page: https://www.gowayfind.com/restaurants/tampa
+   Problem: This URL took 4431 ms to read, over the 4000 ms lead threshold.
+   Expected metric: server response time for this URL
+   Expected effect: A repeat read finishes under 4 seconds.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3769
+
+2. `slow-3749565d6b39` score 0.300
+   Page: https://www.gowayfind.com/restaurants/st-petersburg
+   Problem: This URL took 4159 ms to read, over the 4000 ms lead threshold.
+   Expected metric: server response time for this URL
+   Expected effect: A repeat read finishes under 4 seconds.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3773
+
+3. `slow-9206c6d8f4b1` score 0.300
+   Page: https://www.gowayfind.com/restaurants/anna-maria-island
+   Problem: This URL took 4183 ms to read, over the 4000 ms lead threshold.
+   Expected metric: server response time for this URL
+   Expected effect: A repeat read finishes under 4 seconds.
+   PR: https://github.com/wallstreethyena/Wayfind/pull/3777
+
+Measure when a shipped fix is 3 to 7 days old. Append the measured effect and the lesson under a new heading. Do not rewrite this section.
+
+Needs Gabe (not a pick):
+- `copy-best-search-0a1a4e5f44ae` status needs_gabe
+  Page: https://www.gowayfind.com/beaches/anna-maria-island
+  Problem: 93 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 78 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.

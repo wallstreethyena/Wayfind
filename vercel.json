@@ -276,6 +276,10 @@
     {
       "path": "/api/cron/claude-slack",
       "schedule": "30 18 * * *"
+    },
+    {
+      "path": "/api/cron/claude-slack-review",
+      "schedule": "40 0,1,12-23 * * *"
     }
   ]
 }
