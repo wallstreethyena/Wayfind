@@ -468,6 +468,12 @@ one production chunk was swept.
   dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
   never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
   out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **No stand in photo on any card (owner rule 2026-10-08, restated 2026-12-24 after #3803, global)**:
+  a place or event card shows a real, rights cleared photo of that exact place or event, or the
+  designed tile (`lib/eventPlaceholder.js`, the holiday card tile). Never a stock "Illustrative
+  photo", a picture chosen by kind of outing, a city "Area photo" standing in for an event, or a
+  photo of another place. "No blank photo box" is met by the tile, never by a stand in. Locked by
+  `scripts/check-no-stand-in-photos.mjs`. Guide pages keep their own disclosed policy.
 - **Nothing but a short credit on a photo (owner rule 2026-12-22, global)**: no rank or list number
   is drawn on a picture; a card listed beside a numbered map keeps its pin number in the heading
   (`mapNumbered`). A photo credit is one short line at the bottom of the picture, author and licence

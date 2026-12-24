@@ -77,7 +77,9 @@ for (const [theme, data, picks, copy] of PAGES) {
   ok(tabs.length === data.tabs.length + 1 && tabs[0].getAttribute("aria-pressed") === "true" && tabs[0].textContent.includes(`(${data.rows.length})`), theme + ": the menu opens on everything, with counts");
   ok(data.types.length >= 2 && data.areas.length >= 3, theme + ": Filters has kinds and areas to choose from");
   ok(doc.querySelectorAll(".xm-grid .xm-card").length === Math.min(24, data.rows.length), theme + ": cards render with the page, 24 at a time");
-  ok(data.rows.every((row) => row.photos.length && row.photos[0].src), theme + ": every card has a photo");
+  ok(data.rows.every((row) => row.photos.every((p) => p.src && p.context !== "illustration")) && data.rows.some((row) => row.photos.length), theme + ": cards show their own photos, never a stand in picture");
+  ok([...doc.querySelectorAll(".xm-grid .xm-card")].every((card) => card.querySelector(".xm-slide img, [data-event-tile]")), theme + ": a card with no photo of its own shows the designed tile, never a blank box");
+  ok(!/Illustrative photo/.test(doc.querySelector(".xm-grid").textContent), theme + ": no card is labelled Illustrative photo");
   ok(data.rows.every((row) => row.photos.every((p) => !p.src.startsWith("/api/photo?") || p.src.includes("nospend=1"))), theme + ": no photo can spend");
   ok(new Set(data.rows.map((r) => r.id)).size === data.rows.length, theme + ": no card twice");
   ok(!/may earn a commission/i.test(doc.querySelector(".xm-grid").textContent), theme + ": no commission line on a card");
@@ -88,9 +90,10 @@ const { HolidaySchema } = await loadComponent(path.join(ROOT, "app/components/Ho
 const schema = new JSDOM(renderToStaticMarkup(createElement(HolidaySchema, { data: [{ "@context": "https://schema.org", "@type": "BreadcrumbList" }, { "@context": "https://schema.org", "@type": "ItemList", name: "</script>" }] }))).window.document;
 ok([...schema.querySelectorAll('script[type="application/ld+json"]')].map((el) => JSON.parse(el.textContent)["@type"]).join() === "BreadcrumbList,ItemList", "each schema document has its own script, and text can never close it");
 
-// Photos: a venue photo the store cannot serve is replaced by a labelled stand in, never a blank box.
+// Photos (owner 2026-12-24): a venue photo the store cannot serve leaves the card
+// with no photo, so it shows the designed tile. Never a stock picture or a city photo.
 const gone = (await valentinesHoliday(vm, vday, { photoDeps: dead })).rows.find((r) => r.id === "t-1");
-ok(gone.photos.length === 1 && ["illustration", "area"].includes(gone.photos[0].context), "a missing venue photo becomes a labelled illustrative or area photo");
+ok(gone.photos.length === 0, "a missing venue photo leaves the designed tile, never a stand in picture");
 const kept = v.rows.find((r) => r.id === "t-1");
 ok(kept.photos[0].context === "venue" && kept.photos[0].src.includes("nospend=1"), "control: a venue photo the store holds is used");
 
