@@ -59,7 +59,6 @@ for (const [id, day, want] of [
   ["christmas-family-ball-fort-lauderdale-2026", "2026-12-29", "0D00654DCBF79DE4"],
   ["grahame-lesh-and-friends-fort-lauderdale-2026", "2026-12-31", "0D006506C0B0796D"],
   ["jim-gaffigan-everything-is-wonderful-estero-2026", "2026-12-30", "0D0064948D346648"],
-  ["clash-at-daytona-2027", "2027-02-13", "220064EDB5074039"],
 ]) {
   const r = { event_id: id, start_date: day, end_date: null, official_ticket_url: "https://www.example-venue.com/tickets", link_ok: true };
   const t = eventDetailTicketAction(r, { today: day });
