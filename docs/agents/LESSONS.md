@@ -1479,3 +1479,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW

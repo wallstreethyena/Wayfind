@@ -3240,3 +3240,5 @@ node scripts/test-santa-knows-where.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# December 23, 2026 Florida Trends pulse: verified event overlay, Jannus January dates, ended December rails.
+node scripts/test-florida-pulse-20261223.mjs
