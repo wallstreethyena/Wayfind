@@ -1479,3 +1479,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
+- What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
+- Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
+- Rule or check that prevents it: landing summary reads pass `next.revalidate`; the version RPC uses a 60 second window. API summary reads stay `no-store`. Locked by `scripts/test-landing-summary-cache.mjs` and `scripts/test-inventory-area-cache.mjs`.
+- Status: NEW

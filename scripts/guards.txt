@@ -3197,6 +3197,8 @@ node scripts/test-landing-shared-rails.mjs
 node scripts/test-florida-town-shared-rails.mjs
 # 2026-12-23 improvement pick: landing place-index reads stay cacheable.
 node scripts/test-landing-place-index-cache.mjs
+# Landing saved-summary reads stay cacheable, so city pages can stay ISR.
+node scripts/test-landing-summary-cache.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
