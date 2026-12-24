@@ -1525,4 +1525,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
 - Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
 - Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
+- What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
+- Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
+- Rule or check that prevents it: the landing row carries locality and postal city; a place whose own record names another covered town (lib/landingTown.js) loses the owner's distance tiers (0.1 past 8 mi, 0.2 from 10, 0.3 from 15, 0.4 past 25) inside the shown score, one list, highest first (owner: "higher score first", "Globally"). Locked by scripts/test-landing-own-town-first.mjs.
 - Status: NEW
