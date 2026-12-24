@@ -24,6 +24,9 @@ as Gabe. It runs on Claude Opus 5.6.
   is already in, and acknowledgement-only answers. Claude is asked only when a thread has new
   activity from someone else, so a quiet hour costs nothing. At most one reply per run, never
   a top-level post.
+- **Long messages:** every thread the bot reads keeps its root, cuts any message over 4,000
+  characters in the middle (start and end kept, cut marked) and marks messages left out to fit.
+  The rules tell it never to conclude that something was not mentioned from a partial read.
 - **Model:** every prompt tells it it runs on `modelDisplayName(CLAUDE_SLACK_MODEL)` (Claude
   Opus 5.6), derived from the same id the API call sends.
 
