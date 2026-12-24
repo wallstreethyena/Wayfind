@@ -338,6 +338,8 @@ node scripts/test-lifecycle-keeps-click-id.mjs
 node scripts/test-landing-inventory-ssg.mjs
 # 2026-09-29 owner decision: exact-place_id not-public registry (Le Mans Kitchen) - excluded from landing pool + inventory, /places stays noindex
 node scripts/check-not-public-places.mjs
+# 2026-12-24: a city page lists its own town first (/things-to-do/sarasota led with Kids Empire Bradenton)
+node scripts/test-landing-own-town-first.mjs
 node scripts/test-eat-ssg-failsoft.mjs
 
 # v8.99 (2026-09-06) — every /guides/[slug] page baked out with ZERO place

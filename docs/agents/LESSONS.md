@@ -1508,3 +1508,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
 - Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
+- What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
+- Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
+- Rule or check that prevents it: the landing row carries locality and postal city; a place whose own record names another covered town (lib/landingTown.js) ranks after the city's own places and renders under "Nearby, outside <city>". Nothing is dropped. Locked by scripts/test-landing-own-town-first.mjs.
+- Status: NEW

@@ -77,8 +77,13 @@ const page = read("lib/landingPage.js");
 const at = page.indexOf("<FeaturedSpot ");
 const listAt = page.indexOf('id="wayfind-shortlist"');
 ok(at > 0 && listAt > 0 && at < listAt, "the block renders above the ranked list");
-const mapAt = page.indexOf("topLevel.map(", listAt);
-ok(mapAt > at && !page.slice(mapAt, mapAt + 6000).includes("FeaturedSpot"), "the block is not inside the ranked list");
+// 2026-12-24: the ranked list's cards render through one renderSlot helper
+// (own town first, then "Nearby, outside <city>"; scripts/test-landing-own-town-first.mjs).
+const mapAt = page.indexOf("firstGroups.map(", listAt);
+const slotAt = page.indexOf("const renderSlot = ");
+const slotEnd = slotAt > 0 ? page.indexOf("\n  };\n", slotAt) : -1;
+ok(mapAt > at && !page.slice(mapAt, mapAt + 1500).includes("FeaturedSpot"), "the block is not inside the ranked list");
+ok(slotAt > 0 && slotEnd > slotAt && !page.slice(slotAt, slotEnd).includes("FeaturedSpot"), "the block is not inside a ranked-list card slot");
 
 console.log(`check-featured-spots: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
