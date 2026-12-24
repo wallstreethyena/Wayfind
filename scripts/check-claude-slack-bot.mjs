@@ -201,6 +201,50 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
   ok(core.parseReviewAnswer("THREAD: T9\n" + "x".repeat(100), 1).reply === false, "a reply naming an unknown thread must be dropped");
 }
 
+// 6e. Long messages and long threads (Aiden's QA on #3792, 2026-12-24): a
+// synthetic NYE handoff over 2,000 characters with distinct facts at the start,
+// the middle (past 1,600, where a head-only clip lost "Predalina") and the end.
+{
+  const filler = (n) => " Venue notes, parking, ticket links and timing details follow for the team.".repeat(Math.ceil(n / 76)).slice(0, n);
+  const START = "START FACT: Waterside Place fireworks begin at 9 PM.";
+  const MIDDLE = "MIDDLE FACT: Predalina rooftop party starts at 10 PM.";
+  const TAIL = "TAIL FACT: Discip at The RITZ Ybor opens doors at 8 PM.";
+  const handoff = START + filler(1560) + " " + MIDDLE + filler(700) + " " + TAIL;
+  ok(handoff.length > 2000 && handoff.indexOf("Predalina") > 1600, "fixture must be over 2,000 characters with Predalina past 1,600 (" + handoff.length + ")");
+
+  const inHours = new Date("2026-12-24T15:40:00Z");
+  const nowS = inHours.getTime() / 1000;
+  const rootTs = String(nowS - 5 * 3600), fresh = String(nowS - 300);
+  const capture = { user: "", system: "" };
+  const grab = async (p) => { capture.user = p.user; capture.system = p.system; return { ok: true, text: "NO_REPLY" }; };
+  const run = async (rootText, extra = []) => {
+    const s = fakeSlack({
+      history: [{ user: "U1", text: rootText, ts: rootTs, reply_count: extra.length + 1, latest_reply: fresh }],
+      replies: { [rootTs]: [{ user: "U1", text: rootText, ts: rootTs }, ...extra, { user: "U2", text: "Gemini: reviewed the NYE list", ts: fresh }] },
+    });
+    return server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: s.fetchImpl, ask: grab });
+  };
+
+  await run(handoff);
+  ok(capture.user.includes(START) && capture.user.includes(MIDDLE) && capture.user.includes(TAIL), "a 2,374-character handoff must reach the review prompt whole: start, middle (Predalina) and tail");
+  ok(!capture.user.includes(core.CUT_MARK), "a message that fits must not be marked as cut");
+  ok(capture.system.includes(core.CUT_MARK) && /Never claim a fact was not mentioned/.test(capture.system), "the rules must tell the model never to conclude absence from a partial read");
+
+  const huge = START + filler(5000) + " " + MIDDLE + filler(5000) + " " + TAIL;
+  await run(huge);
+  ok(capture.user.includes(START) && capture.user.includes(TAIL), "an over-long message must keep both its start and its tail");
+  ok(capture.user.includes(core.CUT_MARK), "an over-long message must be marked as cut in the middle, never silently truncated");
+
+  const many = Array.from({ length: 40 }, (_, i) => ({ user: "U3", text: "Reply " + i + filler(600), ts: String(nowS - 4 * 3600 + i) }));
+  await run(START + " root of a long thread.", many);
+  ok(capture.user.includes(START), "a long thread must keep its root message");
+  ok(capture.user.includes(core.OMIT_MARK), "a long thread must say how many messages were left out");
+  ok(capture.user.includes("Gemini: reviewed the NYE list"), "a long thread must keep its newest message");
+
+  const mp = core.buildMentionPrompt({ question: "is Predalina listed?", thread: [{ who: "U1", text: handoff }] });
+  ok(mp.user.includes(MIDDLE) && mp.user.includes(TAIL), "a mention reply must see the whole long handoff too");
+}
+
 // 7. Static: fail-closed routes, one spend path, one channel, cron registered
 const cronRoute = read("app/api/cron/claude-slack/route.js");
 ok(/if \(!secret \|\| auth !== "Bearer " \+ secret\)/.test(cronRoute), "cron route must fail closed on CRON_SECRET");
