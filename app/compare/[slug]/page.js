@@ -2,6 +2,7 @@ import { notFound } from "next/navigation.js";
 import { SITE_URL } from "../../../lib/site";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
+import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
 import { GUIDE_OFFER_COMMISSION_LINE } from "../../../lib/affiliateDisclosure.js";
 import { cachedCuratedEventList } from "../../../lib/curatedEventsCache";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
@@ -73,7 +74,7 @@ function EventRow({ row, seriesId }) {
     {soldOut ? <div className="cmp-soldout" aria-label="Sold out">SOLD OUT</div> : null}
     <h4><a href={href}>{row.short_title || row.event_name}</a></h4>
     <p className="cmp-ev-when">{eventDateRange(row)}{row.select_nights ? " · select nights" : ""}</p>
-    {row.schedule_note ? <p className="cmp-ev-note">{row.schedule_note}</p> : null}
+    {visitorScheduleNote(row.schedule_note) ? <p className="cmp-ev-note">{visitorScheduleNote(row.schedule_note)}</p> : null}
     <div className="cmp-ev-acts"><a href={href}>{soldOut ? "See details" : "Dates, tickets and tips"}</a></div>
   </article>;
 }
