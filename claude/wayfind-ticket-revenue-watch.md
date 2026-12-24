@@ -72,3 +72,22 @@ Approved partners per origin/main: TicketSmarter (lib/secondaryEventTickets.js),
 - UFC 337: not on sale yet (Dec 18).
 - Stuart Boat Show: only unapproved resellers (Vivid Seats, Event Tickets Center); attraction partners not checked to have it.
 - Palm Beach International Boat Show (Mar 17 2027): no approved partner page; wf_events official_ticket_url is null (pbboatshow.com is the official site).
+
+## 2026-12-24 (no verified finding; one unverified TicketNetwork candidate for UFC 337)
+
+Eligible rows read: 8 (same list as 2026-12-15). Approved partners per origin/main unchanged: TicketSmarter (lib/secondaryEventTickets.js); TicketNetwork, Viator, Tiqets, Klook, Undercover Tourist (lib/eventTicketDeals.js VIA_BY_PROVIDER). Ticketmaster still not in VIA_BY_PROVIDER, so not treated as approved. Approvals from Gabe: still none recorded.
+
+### Candidate, NOT a verified finding: UFC 337, Kia Center, Orlando, Sat Feb 20 2027
+- Partner: TicketNetwork (approved).
+- TicketNetwork performer page https://www.ticketnetwork.com/performers/ufc-337-tickets lists one event, "UFC 337: Strickland vs. Imavov 2", Kia Center, Orlando FL, Sat Feb 20 2027 4:00 PM, linking the per-event page https://www.ticketnetwork.com/tickets/8372820/ufc-337-strickland-vs-imavov-2-tickets-sat-feb-20-2027-kia-center, and shows prices (from about $559, average about $1,384, up to about $3,024).
+- The per-event page itself could not be opened this run (fetch permission not answerable unattended; Exa out of API credits), so visible inventory was not confirmed on the event page. Recheck next run; if the event page shows listings it becomes a finding.
+- Wayfind row ufc-337-orlando-2027 still has ticket_status not_yet_on_sale and start_time null, although Kia Center said tickets went on sale Fri Dec 18 (recorded 2026-12-15). For the event-truth sweep: on-sale has passed; TicketNetwork shows 4:00 PM (partner page, not organizer).
+- No TicketSmarter per-date page surfaced (only the general UFC performer page).
+
+### No finding (this run)
+- SIX Kravis Mar 9: finding from 2026-12-15 still awaiting Gabe's call; not rechecked, not re-notified.
+- Cosmic Jacksonville Mar 19 and 20, Miami Jul 24, Tropicana Aug 21: no TicketSmarter or TicketNetwork per-date page. Only unapproved resellers (RateYourSeats has per-date pages for Miami Jul 24 and Tropicana Aug 21; out of scope). Organizer lottery page could not be read this run.
+- Stuart Boat Show Jan 15 to 17 2027: only unapproved resellers (Vivid Seats, Event Tickets Center).
+- Palm Beach International Boat Show Mar 17 2027: no approved partner page.
+
+Nothing was added to Wayfind. No notification sent (no verified new finding).
