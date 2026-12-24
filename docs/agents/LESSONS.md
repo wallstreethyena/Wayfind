@@ -1496,3 +1496,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the ribbon was drawn on every not-yet-open place, photo or not, and the placeholder tile already prints its state label.
 - Rule or check that prevents it: the ribbon is drawn only over a real photo (story page, /grand-openings cards, home rail); the tile label is CSS-drawn. Locked by scripts/test-grand-openings.mjs.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · holiday pages did not match the Christmas page
+- What happened: the owner opened Valentine's, Spring Break and Halloween on his phone and found different menus, no filters, no AI chat and no photos, three weeks after the Christmas page was named the standard.
+- Real cause: the 2026-12-04 standard listed three pages as "not yet" and only checked that the shared header and card were present, on the hub page only. Menus, Filters, Map, chat, Group Vote and every area page were never checked, so each page kept its own copy.
+- Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
+- Status: NEW

@@ -1,21 +1,14 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
-import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
-import CommerceClickBeacon from "../../components/CommerceClickBeacon";
-import { NyeCardGrid, NyeListingNote } from "../../components/NewYearsEveListings";
-import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
-import { seasonalSearchHub } from "../../../lib/seasonalSearch";
 import { nyePageModel } from "../../../lib/newYearsEveData";
-import { NYE_HUB_PATH, nyeFaqSchema, nyeItemListSchema, nyeRegion, nyeRegionCityHub, nyeRegionFaq, nyeRegionPath, nyeRegionQ1Links } from "../../../lib/newYearsEve";
+import { nyeRegion, nyeRegionCityHub, nyeRegionFaq, nyeRegionPath, nyeRegionQ1Links } from "../../../lib/newYearsEve";
 import { nyeSarasotaPhoto } from "../../../lib/newYearsSarasotaPhotos.js";
 import { siteTodayParts } from "../../../lib/siteTime.js";
 import { eventClockLabel } from "../../../lib/eventVisitFacts.js";
-import styles from "../../guides/guides.module.css";
 import NewYearsHub from "../page.js";
-import NewYearsBookNight from "../../components/NewYearsBookNight";
-import { NYE_MIN_TOPIC_EVENTS, nyeLiveTopics, nyeTopic, nyeTopicCards, nyeTopicPath } from "../../../lib/newYearsEveTopics.js";
+import { NYE_MIN_TOPIC_EVENTS, nyeTopic, nyeTopicCards, nyeTopicPath } from "../../../lib/newYearsEveTopics.js";
 
 // /new-years-in-florida/<region>: one area's Dec 31, 2026 listings, for
 // searches like "new years eve tampa 2026". A region with fewer than
@@ -109,27 +102,16 @@ export default async function Page({ params }) {
     ? new Map(view.cards.map((card) => [card.id, nyeSarasotaPhoto(card)]))
     : undefined;
   const shareUrl = SITE_URL + view.path;
-  const url = shareUrl;
-  const hub = seasonalSearchHub("new-years-in-florida");
-  const hero = guideContextPhoto("new-years-in-florida", { name: view.title }, { ...hub, contextLocations: [region.label] }, { topic: "newyear" });
-  const itemList = nyeItemListSchema(view.cards, { siteUrl: SITE_URL, name: view.title, url });
   const collection = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "@id": url,
-    url,
+    "@id": shareUrl,
+    url: shareUrl,
     name: view.title,
     description: view.description,
     isPartOf: { "@type": "WebSite", name: "Wayfind", url: SITE_URL },
   };
   const faq = nyeRegionFaq(view, model);
-  const faqSchema = nyeFaqSchema(faq);
-  const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
-    { "@type": "ListItem", position: 2, name: "New Year's Eve in Florida", item: SITE_URL + NYE_HUB_PATH },
-    { "@type": "ListItem", position: 3, name: "New Year's Eve in " + region.label, item: url },
-  ] };
-  const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   const cityHub = nyeRegionCityHub(region.id);
   const freeShows = region.id === "tampa-bay" && model.year === 2026 ? [
     { ids: ["armature-works-noon-years-eve-2026"], label: "Noon · Armature Works, Tampa",
@@ -143,66 +125,11 @@ export default async function Page({ params }) {
     return card && (card.price === "Free" || card.jsonLd?.isAccessibleForFree === true) && card.officialHref
       ? [{ ...show, href: card.officialHref }] : [];
   }) : [];
-  const q1Links = nyeRegionQ1Links(region.id);
-  const topicLinks = nyeLiveTopics(model);
+  // The hub's own page, narrowed to this area (holiday page standard, owner 2026-12-24).
+  const links = [...(view.blog ? [view.blog] : []), ...(cityHub ? [cityHub] : []), ...nyeRegionQ1Links(region.id)];
   return <>
-    <CommerceClickBeacon surface="nye_hub" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collection).replace(/</g, "\\u003c") }} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
-    {faq.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }} /> : null}
-    <SeasonalEditorialPage title={view.title} summary={summary(region, view.cards)} region={region.label} image={hero}
-      facts={{ when: `December 31, ${model.year}`, cost: "Prices vary by event", audience: "People looking for a local countdown or celebration" }}
-      backHref={NYE_HUB_PATH} backLabel="All of Florida" jumpHref="#nye-listings" jumpLabel="See Dec 31 plans"
-      actions={<ShareButton url={shareUrl} title={view.title} text={view.description} tone="dark" event="page_share" meta={{ surface: "nye_region", region: region.id }} />}>
-      <div data-nye-region={region.id}>
-        {freeShows.length > 0 && <section className={styles.section} aria-labelledby="free-shows">
-          <div className={styles.sectionHead}><h2 id="free-shows">Free New Year’s Eve fireworks in Tampa Bay</h2></div>
-          {freeShows.map(show => <p key={show.href}>
-            <strong>{show.label}</strong><br />{show.detail}{" "}
-            <a href={show.href}>Official event details</a>
-          </p>)}
-        </section>}
-        <section id="nye-listings" className={styles.section} aria-labelledby="nye-h">
-          <div className={styles.sectionHead}><h2 id="nye-h">Dec 31 plans in {region.place}</h2><span>{view.count} plans</span></div>
-          <NyeCardGrid cards={view.cards} photosById={photosById} />
-          <NyeListingNote />
-        </section>
-        <NewYearsBookNight region={region.id} today={model.today} year={model.year} heading={`Book the rest of your night in ${region.label}`} id="nye-region-book" />
-        {topicLinks.length ? (
-          <section className={styles.section} aria-labelledby="nye-region-topics" data-nye-topic-nav="">
-            <div className={styles.sectionHead}><h2 id="nye-region-topics">New Year&rsquo;s Eve across Florida by plan</h2></div>
-            <ul className={styles.relatedLinks}>
-              {topicLinks.map((t) => <li key={t.slug}><a href={t.path}>{t.label} on New Year&rsquo;s Eve in Florida ({t.count})</a></li>)}
-            </ul>
-          </section>
-        ) : null}
-        {faq.length ? (
-          <section className={styles.section} aria-labelledby="nye-region-faq" data-nye-region-faq="">
-            <div className={styles.sectionHead}><h2 id="nye-region-faq">New Year&rsquo;s Eve in {region.label}: common questions</h2></div>
-            <div className={styles.q1FaqList}>
-              {faq.map((item) => (
-                <div key={item.q} className={styles.q1FaqItem}>
-                  <h3>{item.q}</h3>
-                  <p>{item.a}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-        <section className={styles.section} aria-labelledby="nye-more">
-          <div className={styles.sectionHead}><h2 id="nye-more">Plan the rest of the night &amp; early 2027</h2></div>
-          <ul className={styles.relatedLinks}>
-            {view.blog ? <li><a href={view.blog.href}>{view.blog.label}</a></li> : null}
-            {cityHub ? <li><a href={cityHub.href}>{cityHub.label}</a></li> : null}
-            <li><a href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida</a></li>
-            <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
-            <li><a href="/florida/this-weekend">This weekend in Florida</a></li>
-            {q1Links.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
-            {others.map((r) => <li key={r.id}><a href={r.path}>New Year&rsquo;s Eve in {r.label}</a></li>)}
-          </ul>
-        </section>
-      </div>
-    </SeasonalEditorialPage>
+    <NewYearsHub area={{ view, summary: summary(region, view.cards), faq, freeShows, links, photosById,
+      share: <ShareButton url={shareUrl} title={view.title} text={view.description} tone="dark" label="Share" event="page_share" meta={{ surface: "nye_region", region: region.id }} /> }} />
   </>;
 }

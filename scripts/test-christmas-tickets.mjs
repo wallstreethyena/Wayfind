@@ -573,7 +573,7 @@ ok(!html.includes('type="date"') && !html.includes('aria-label="Price"') && !htm
 // <select> and "Nearest to me" button.
 ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.includes('aria-haspopup="dialog"') && !html.includes('aria-label="Region"') && !html.includes("Nearest to me"), "Filters opens the standard filter pill, with no region select or nearest button beside it");
 {
-  const f = strip(read("app/components/ChristmasFilter.js"));
+  const f = strip(read("app/components/ChristmasFilter.js")) + read("lib/holidayBrowseCss.js"); // the sheet's CSS is shared with every holiday page
   ok(/Filters/.test(f) && /"Best near you"/.test(f) && /"Tickets first"/.test(f) && /onSet\("sort", "tickets"\)/.test(f) && /onSet\("when"/.test(f) && /onSet\("region"/.test(f) && /onSet\("category"/.test(f),
     "Filters offers categories, date, region, best near you and an opt in Tickets first order");
   ok(!/xm-menu-lights|@keyframes|<Wreath|xm-choice-wreath|animation:/.test(f) && /PAGE_TIME_PILLS = new Set\(\["tonight", "weekend", "opening-soon"\]\)/.test(f), "the sheet is calm: no animated lights, wreaths or spotlight, and no duplicate time pills");
