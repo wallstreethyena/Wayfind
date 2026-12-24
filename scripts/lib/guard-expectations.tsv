@@ -681,7 +681,7 @@ scripts/test-christmas-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	71	0
 scripts/test-christmas-twins.mjs	0	CALL	blocks-ci-and-deploy	1	-	93	0	0	efb74e0a0fc276c723b81f0d7f81d6a7a58d6156d82ac452ee668f7aca149497
 scripts/test-christmas-unservable-photo.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	de04257d5b85d82cfe75b9ecefb2c0b79ee2fd1b0da8f4ff380aa6ac0af30e49
 scripts/test-christmas-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	94	0	0	93fbcf553573b6a963fa767eaa4de92e6691ee591c101f3cced4f3231b701d46
-scripts/test-chunk-recovery.mjs	0	RENDER	blocks-ci-and-deploy	1	-	99	0	0	ad348fbd90945aa331b5264cdaf3e6d1fac1702f00a0fc9cbeb2589a47902eb8
+scripts/test-chunk-recovery.mjs	0	RENDER	blocks-ci-and-deploy	1	-	101	0	0	6a1c686bba788f3e43547e7da0c2671bd2ee77026bf425d8bdcb31effed75575
 scripts/test-chunk-warmup.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	34cfae56b42c0d4c9970b557ae1bf1ff05cdd03f2976a84bc9335f95ccd37b06
 scripts/test-ci-monitor.mjs	0	CALL	blocks-ci-and-deploy	1	-	156	0	0	e2724fbd5ac7b2105f07ebd635157d35566a58b0d8ba81dd92b8890c2dcf573b
 scripts/test-cindy-reel-identities.mjs	0	RENDER	blocks-ci-and-deploy	1	-	41	0	0	f4688ada7075e601c5fc3ea12f641bee1d19f15811fae70fb03e5385ba1181b9
@@ -906,7 +906,7 @@ scripts/test-google-photo-backfill.mjs	0	CALL	blocks-ci-and-deploy	1	-	109	0	0	5
 scripts/test-google-photo-compliance.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	1b3f82dcb2ff03bc96d6a9e2a7644fb8ad055371ccee9e90641de9adfc5fde91
 scripts/test-google-photo-prefetch-pause.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	a1744cc54b8664b573e5f37e4cb960db168305af4696b7b9e41bfcceb7e73ae5
 scripts/test-google-photo-store.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	41	0	0	49e05a598c791766200140284d65c79a0015db28dcee29ac573b933b8b6a74b8
-scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	be6195cd19fe2690870d7a03491a7ab025b5fa1a5cfe7cb82dae7fc48e2c28eb
+scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	a9e6f4b13de7ffbc00e4218f75210f98244f390b35c289999cf578dda899c344
 scripts/test-greenville-market.mjs	0	CALL	blocks-ci-and-deploy	1	-	83	0	0	8eb95548d2a37d23b4a98c4d25a8b9ef1c35fc3dcf2cb2034ca677ec770a71ad
 scripts/test-greenville-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6689ee7576bc80dedddd60f98849ed3cf8601c3b56b4965085b91c8d6a609a91
 scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66cd0395f4afd0cd957e5f075fcfa0827348119880606583b597e5
@@ -1407,6 +1407,7 @@ scripts/test-site-feedback.mjs	0	RENDER	blocks-ci-and-deploy	1	-	27	0	0	e25164f0
 scripts/test-site-fixes-20261019.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	aacd0520f12a518b38e1967e259a560c292abb8e3ea0effaa85d44dcab6b05f6
 scripts/test-site-quick-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	60	0	0	50827535209cc7451a352bfe733ec007d457ca1f68cc47c169e1f73742fe2390
 scripts/test-site-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	1	1	0e3112c1683fd967704d6bbda5a029df3e5b952533e319b0c8cc6090da62bdec
+scripts/test-snippet-hidden-chrome.mjs	0	RENDER	blocks-ci-and-deploy	1	-	3	0	0	d818f67281d3b28362ce41d8cfc08aaead9c0c35eda155fabe730665bb03302f
 scripts/test-snowcat-tickets.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	d140470f7bf14995d892c522c0c63ca2653124614e32b78c8b4f61b2cf1d3409
 scripts/test-snowman-visit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	b81408eb52c22f9cd45115ba99f2e0adf6e2371a6ce2fc71b297c0d8e241d537
 scripts/test-sold-out-handoffs.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	941990149e0acee7e1c0ded881d247f5f8126aec9e50438fb273df1112a478c0
