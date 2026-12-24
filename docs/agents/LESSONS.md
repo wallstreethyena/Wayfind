@@ -1561,6 +1561,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: 20 Grand Openings cards showed a chain's press photo of another location, labelled "Brand photo, not this place" (Gemini's live sweep found Foxtail Coffee Palmetto, Tampa Theatre reopening, Sacred Pepper Tampa).
 - Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
 - Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
+- Status: NEW
 
 ### 2026-12-24 · claude (Wayfind lane) · "Where to stay" box read as a wall of buttons
 - What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
