@@ -359,7 +359,7 @@ scripts/check-no-monoculture.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	47c8d3e9
 scripts/check-no-product-review.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	6	0	0	74a2f5af9230366f2fd2641585f04e2f440e68c50c756aa3e5bee25a6821ca72
 scripts/check-no-sideways-scroll.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	7f8e4f82315661162dfe1164e52fc813e1ea6ece41d6550fd2bea3501d41494c
 scripts/check-no-sitewide-autolinker.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	80bc3cca8dfc00439d53d2988aba2cf6cc02bd4a857456e19b357be40054600d
-scripts/check-no-stand-in-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	d536eb3abda72db14c30b0ff0e28d4efbbe62b0e99856fdc1970080d9123927b
+scripts/check-no-stand-in-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	147c096e564f7b3fb06d7bc5fc32cd289143bf1de124cb1331ab81bbde24d849
 scripts/check-no-stuck-loading.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	1ffdc14bc9356bb43919b92c25fc53e719bcf3205c3eec88ef037a2e25792727
 scripts/check-no-terminal-loading.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	10	1	0	8e20c5e0a675a98f6d397fe21bc1825350f7764450ef9fb33b2042293308934f
 scripts/check-no-third-party-rating-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	7	0	0	946143838a7ce166eb243f08be93ee2c1f5c26e27193338e4790a14e11d56aad
@@ -389,6 +389,7 @@ scripts/check-partner-pitch.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	f4402d9
 scripts/check-photo-cache-liveness.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	7524ac283322640958de1cb88f6b9e00c8a8b84e848ead2c6bb3f44d7cbf6969
 scripts/check-photo-cap-parses.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	14	0	0	24ed6d53c226e2ab040a9fe0ab92e8b73eb03f0d513a6cd6a036e7118e92aa23
 scripts/check-photo-credit-under-headline.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	38	0	0	a1675eeeaeabeab328ce65580ddb6fcfcfe0b6c6eb2999cbf8c435e1062a32a7
+scripts/check-photo-denylist.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	dfe73be745ec66f58db89ece373911cd5f082006943e0ede63114d6451a3b16d
 scripts/check-photo-outcome-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	94e684a594407efa3310a4775d949b69abca7bd5397e6cb19b28a9db202e9d7f
 scripts/check-photo-rail-swipe.mjs	0	RENDER	blocks-ci-and-deploy	1	-	48	0	0	07c720f6f154f063f6dd841ab5bd4d9047923956f6ca96e47deaad3347dff3d8
 scripts/check-photo-surface-registry.mjs	0	CALL	blocks-ci-and-deploy	1	-	61	0	0	6bb4e6a122c15b258a52d1e6d487a3a79d35752550351ae2b87059a507b90f31

@@ -1556,3 +1556,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3803 read the owner's "no photos" as "every card needs a picture" and filled the gap with stock pictures chosen by kind of outing, breaking the Oct 8 rule in lib/eventPlaceholder.js (no stock photo that could read as the event). The test then asserted a photo on every card, so it locked the wrong fix in.
 - Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
 - Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · Grand Openings brand photos
+- What happened: 20 Grand Openings cards showed a chain's press photo of another location, labelled "Brand photo, not this place" (Gemini's live sweep found Foxtail Coffee Palmetto, Tampa Theatre reopening, Sacred Pepper Tampa).
+- Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
+- Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
+- Status: NEW
