@@ -1,0 +1,42 @@
+{
+  "batch": "2026-12-24-nearby-tickets",
+  "note": "Event cards read the static gallery, so they do not need a database write. photo_url is not written. SQL is not applied.",
+  "photos": [
+    {
+      "eventId": "van-wezel-nutcracker-magical-christmas-ballet-2026",
+      "src": "/place-photos/batch-2026-12-24-nearby-tickets/van-wezel-nutcracker-magical-christmas-ballet-2026/nb_snowflakes.jpg",
+      "width": 1280,
+      "height": 853,
+      "credit": "Photo: NUTCRACKER! Magical Christmas Ballet",
+      "href": "https://nutcracker.com/gallery/",
+      "source": "https://nutcracker.com/wp-content/uploads/Snowflakes.jpg"
+    },
+    {
+      "eventId": "van-wezel-nutcracker-magical-christmas-ballet-2026",
+      "src": "/place-photos/batch-2026-12-24-nearby-tickets/van-wezel-nutcracker-magical-christmas-ballet-2026/nb_clara_dream.jpg",
+      "width": 1280,
+      "height": 853,
+      "credit": "Photo: NUTCRACKER! Magical Christmas Ballet",
+      "href": "https://nutcracker.com/gallery/",
+      "source": "https://nutcracker.com/wp-content/uploads/Clara_s-Dream.jpg"
+    },
+    {
+      "eventId": "van-wezel-nutcracker-magical-christmas-ballet-2026",
+      "src": "/place-photos/batch-2026-12-24-nearby-tickets/van-wezel-nutcracker-magical-christmas-ballet-2026/nb_nutcracker.jpg",
+      "width": 1280,
+      "height": 853,
+      "credit": "Photo: NUTCRACKER! Magical Christmas Ballet",
+      "href": "https://nutcracker.com/gallery/",
+      "source": "https://nutcracker.com/wp-content/uploads/Nutcracker.jpg"
+    },
+    {
+      "eventId": "van-wezel-nutcracker-magical-christmas-ballet-2026",
+      "src": "/place-photos/batch-2026-12-24-nearby-tickets/van-wezel-nutcracker-magical-christmas-ballet-2026/nb_party_tree.jpg",
+      "width": 1280,
+      "height": 853,
+      "credit": "Photo: NUTCRACKER! Magical Christmas Ballet",
+      "href": "https://nutcracker.com/gallery/",
+      "source": "https://nutcracker.com/wp-content/uploads/Drosselmeyer.jpg"
+    }
+  ]
+}

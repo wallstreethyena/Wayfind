@@ -278,6 +278,33 @@ try {
   dom.window.close();
 }
 
+// 2026-12-24: Selby Lights in Bloom's nearby shelf opened on NUTCRACKER!
+// Magical Christmas Ballet with /api/photo?place=Van Wezel. That URL 404s
+// (not-google-surface) and TicketCard then painted the Ballet tile. The
+// hosted gallery photo is the picture the card must carry.
+{
+  const { nearbyHostedPhotos, unprovenVenuePhoto } = await import(REPO + "lib/eventNearbyPicks.js");
+  const { christmasStaticPhotos } = await import(REPO + "lib/christmasPlacePhotos.js");
+  const { existsSync } = await import("node:fs");
+  const SELBY = { lat: 27.327975, lng: -82.539217 };
+  const selby = { id: "selby-lights-in-bloom-2026", slug: "selby-gardens-lights-in-bloom-2026", city: "Sarasota", start_date: "2026-12-05", end_date: "2027-01-02" };
+  const today = "2026-12-24";
+  const live = withChristmasTourListings(christmasBrowseListings([], today), await christmasTourListings({ env: {} }));
+  const nearby = eventNearbyPicks(live, { event: selby, at: SELBY, today, dealsById, max: 8 });
+  const nut = nearby.find((p) => p.id === "van-wezel-nutcracker-magical-christmas-ballet-2026");
+  const gallery = christmasStaticPhotos("van-wezel-nutcracker-magical-christmas-ballet-2026", "NUTCRACKER! Magical Christmas Ballet");
+  ok(gallery.length >= 1 && gallery[0].src.startsWith("/place-photos/batch-2026-12-24-nearby-tickets/"), "the Sarasota Nutcracker gallery leads with the hosted production photo");
+  ok(gallery.every((p) => existsSync(REPO + "public" + p.src)), "every hosted Nutcracker photo is on disk");
+  ok(nut && nut.photos && nut.photos[0] && nut.photos[0].src === gallery[0].src, "Selby's nearby Nutcracker card uses the hosted production photo, not the dead venue proxy (" + (nut && nut.photos && nut.photos[0] && nut.photos[0].src) + ")");
+  ok(nut && !unprovenVenuePhoto(nut.photos[0].src), "the Nutcracker nearby photo is not a bare /api/photo proxy");
+  const dead = [{ src: "/api/photo?place=ChIJew4bcA9Aw4gR3bU-SA7qAgU&g=2&w=640" }];
+  const rescued = nearbyHostedPhotos("van-wezel-nutcracker-magical-christmas-ballet-2026", "NUTCRACKER!", dead);
+  ok(rescued[0] && rescued[0].src === gallery[0].src, "a dead venue proxy is replaced by the hosted gallery");
+  const kept = nearbyHostedPhotos("no-gallery-event-2026", "Show", dead);
+  ok(kept[0] && kept[0].src === dead[0].src, "control: a proxy with no hosted gallery is left unchanged");
+  ok(christmasStaticPhotos("nutcracker-magical-christmas-ballet-sarasota-2026")[0]?.src === gallery[0].src, "the live Sarasota page slug reads the same gallery");
+}
+
 if (fail.length) {
   console.error("test-event-nearby-picks: FAIL\n  - " + fail.join("\n  - "));
   process.exit(1);
