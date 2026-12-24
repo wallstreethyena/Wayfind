@@ -141,6 +141,22 @@ ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon
 const drop = read("app/components/GrandOpeningRails.js");
 ok(/data-photo-ribbon=""[^>]*>Coming soon<\/span>/.test(drop) && /\{soon \?/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
 ok(/data-brand-photo=""[^>]*>Brand photo, not this place<\/span>/.test(drop) && /entry\.photo\.brand/.test(drop), "a brand press photo is labeled on the card as not this place");
+// Trust (Gemini 2026-12-23, "Coming soonComing soon"): a photo ribbon that repeats a label said
+// elsewhere is hidden from screen readers and Google snippets, and on the story page and the
+// /grand-openings cards it carries no text at all (CSS draws data-label), so plain-text readers
+// see the status once.
+ok(/<span data-photo-ribbon=""[^>]*aria-hidden="true"[^>]*data-nosnippet=""/.test(drop), "the rail COMING SOON ribbon is aria-hidden and data-nosnippet (the card's link label already says coming soon)");
+{
+  const storySrc = read("app/grand-openings/[slug]/page.js");
+  const cardSrc = read("app/grand-openings/OpeningCard.js");
+  const ribbonRx = /<span className="go-ribbon" data-label="Coming soon" aria-hidden="true" data-nosnippet="" \/>/;
+  ok(ribbonRx.test(storySrc) && ribbonRx.test(cardSrc), "the story page and grand-openings card ribbons are text-free, aria-hidden, data-nosnippet badges drawn from data-label");
+  const shown = (storySrc.match(/>\s*Coming soon/g) || []).length;
+  ok(shown === 1, `the story page prints "Coming soon" as text exactly once (the status pill); found ${shown}`);
+  ok(/<span className="go-brand" data-brand-photo="" data-label="Brand photo, not this place" aria-hidden="true" data-nosnippet="" \/>/.test(storySrc) && /data-brand-note=""[^>]*>Brand photo, not this place\./.test(storySrc), "the story page's brand badge is drawn from CSS, and the credit line under the photo still says it in text");
+  ok(/<span className="go-brand" data-brand-photo="" data-nosnippet="">Brand photo, not this place<\/span>/.test(cardSrc), "the grand-openings card keeps its brand photo notice as text (the card has no other), out of snippets");
+  ok(/\.go-ribbon\[data-label\]::before,\.go-brand\[data-label\]::before\{content:attr\(data-label\)\}/.test(readFileSync("app/grand-openings/openingsCss.js", "utf8")), "openingsCss draws the badge words from data-label, so the ribbon still shows COMING SOON");
+}
 {
   let brandPhotos = 0;
   for (const e of DATA) if (e.photo && e.photo.brand) {

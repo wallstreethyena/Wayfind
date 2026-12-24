@@ -53,8 +53,8 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
               photoRibbon={(soon || brand) ? <>
-                {brand ? <span data-brand-photo="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
-                {soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+                {brand ? <span data-brand-photo="" data-nosnippet="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
+                {soon ? <span data-photo-ribbon="" aria-hidden="true" data-nosnippet="" style={RIBBON_STYLE}>Coming soon</span> : null}
               </> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
