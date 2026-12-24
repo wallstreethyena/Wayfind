@@ -54,6 +54,13 @@ const NOTES = {
     "100% of ticket sales go to artists."],
   "garden-of-lights-heathcote-fort-pierce-2026": ["Select nights only, 5:30–9 PM: Dec 4–6, 11–14, 18–20, 26–27, 2026. Closed Christmas Day. Children 6–17 $5, members $10 (adult price not captured from the page; check the garden site). Santa, food trucks and entertainment vary by night.",
     "Select nights only, 5:30–9 PM: Dec 4–6, 11–14, 18–20, 26–27, 2026. Closed Christmas Day. Children 6–17 $5, members $10. Santa, food trucks and entertainment vary by night."],
+  // A month abbreviation ("Dec. 26") never splits a research sentence in half.
+  "kwanzaa-cityplace-2026": ["Held on The Lawn at CityPlace. Venue page prints no year; the Palm Beaches CVB holiday release dates the CityPlace Kwanzaa dance and drums performance Dec. 26, 2026 (a Saturday). Admission not printed.",
+    "Held on The Lawn at CityPlace."],
+  "ice-cream-social-2026": ["Ice cream served until 9 PM. Admission price not printed; some items are for purchase. Year printed only in the city page footer.",
+    "Ice cream served until 9 PM. Some items are for purchase."],
+  "gasparilla-distance-classic-2027": ["Sat Feb 20: 15K and 5Ks; Sun Feb 21: half marathon and 8K (organizer registration page). Expo at Tampa Convention Center Fri Feb 19. Race start times not printed.",
+    "Sat Feb 20: 15K and 5Ks; Sun Feb 21: half marathon and 8K. Expo at Tampa Convention Center Fri Feb 19."],
   "monster-energy-ama-supercross-tampa-2027": ["Doors open 12 p.m.; 6:30 p.m. is the listed start (opening ceremonies); main event 7 p.m. per the schedule. Ticket required for ages 2+.",
     "Doors open 12 p.m.; 6:30 p.m. is the listed start (opening ceremonies); main event 7 p.m. Ticket required for ages 2+."],
   // "Coming soon" empty states (the two crawl pages).
