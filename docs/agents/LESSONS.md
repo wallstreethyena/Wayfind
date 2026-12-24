@@ -799,6 +799,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
 - Status: NEW
 
+## 2026-12-24 · claude.exe · Christmas pages printed research notes and an October "Last checked"
+- Job: remove "(day by day availability not read)" and similar notes, show the real last check, re-read 14 stale official pages, count signups.
+- What went wrong: the Christmas page layer always printed the research file's date, so pages the daily sweep had verified that morning said 2026-10-13. Real errors hid behind it: the Conch Tour Train price had gone up and Heathcote had added Dec 28.
+- Real cause: `last_checked || last_verified_at` prefers the older source by design, and the note filter only knew the words of wf_events, not of the research file.
+- Rule or check that prevents it: christmasCheckedAt takes the newer check only when that row confirmed the same dates, time and price. test-seo-event-page-fixes runs every Christmas note, not a sample. test-signup-events locks one PII free event per signup.
+- Status: NEW
+
 ## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
 - What happened: the Dec 12 sign-up spot (after the map and 12 nearby picks) took no sign-ups in four days; 13 subscribers in all. Store and mall pages were found as "<store> hours" (one at spot 3.9, 4,277 impressions, no click) while their titles never said hours.
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
