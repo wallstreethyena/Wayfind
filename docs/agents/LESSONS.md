@@ -1479,3 +1479,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-24 · cursor (Wayfind lane) · Selby nearby Nutcracker photo
+- What happened: the Selby Lights in Bloom "Things to book nearby" card for NUTCRACKER! Magical Christmas Ballet showed the Ballet placeholder instead of a photo.
+- Real cause: the nearby shelf treated `/api/photo?place=Van Wezel` as a real photo. TicketCard paints that URL as a raw image, the photo route answers 404 not-google-surface, and the card falls back to the category tile. The Christmas page already drops that dead URL; the nearby shelf did not, and the Sarasota listing had no hosted gallery photo.
+- Rule or check that prevents it: a nearby pick whose only photo is a bare venue proxy uses the event's hosted gallery when one exists. Locked in `scripts/test-event-nearby-picks.mjs` on the Selby point for 2026-12-24.
+- Status: NEW
