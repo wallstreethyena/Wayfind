@@ -1451,3 +1451,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
 - Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
 - Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · NYE event truth from the agent handoffs thread
+- What happened: the Sarasota Pineapple Drop read "TBA" on every card and showed the city's multi-day listing window on its detail page, and six Tampa Bay NYE cards read "TBA" although each organizer names a time or a moment (midnight fireworks, an 11 a.m. Noon Year's Eve, doors at 10 p.m.).
+- Real cause: a curated wf_events row with no stored clock ignored the checked time on the organizer pick it matched, and the card badge only read the start time, so a listing with a named midnight or noon moment fell to "TBA".
+- Rule or check that prevents it: `nyeModel` fills a missing curated clock from the matched pick (a stored time always wins), badges read `badgeTime`/`startTime`, and organizer-checked row fixes go in `lib/verifiedEventCorrections2026.js` (keyed by slug and start date). Locked in `scripts/test-new-years-eve.mjs`.
+- Status: NEW
