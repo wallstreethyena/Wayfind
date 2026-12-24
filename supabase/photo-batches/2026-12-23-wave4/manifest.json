@@ -1,0 +1,138 @@
+{
+  "batch": "2026-12-23-wave4",
+  "applied": false,
+  "places": [
+    {
+      "place_id": "wfadd_santoros_pizzeria_tampa",
+      "name": "Santoro's Pizzeria",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/wfadd_santoros_pizzeria_tampa/w4_f41fe9ba19e5a626.jpg",
+          "bytes": 192911,
+          "phash": "7981ac04b2996766",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.santorospizzeria.com/",
+          "author": "Santoro's Pizzeria",
+          "title": "Buffalo chicken pizza at Santoro's Pizzeria",
+          "attribution_url": "https://www.santorospizzeria.com/",
+          "attribution_text": "Photo: Santoro's Pizzeria",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/60a434542bf0061633c4d4ac/1621381643289-0SMI52L8LDQQ8PWYHHVD/DSC06437.jpg",
+          "rights_note": "Official photograph of a buffalo chicken pizza from the Santoro's Pizzeria website, Tampa."
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/wfadd_santoros_pizzeria_tampa/w4_4e989982c3c70999.jpg",
+          "bytes": 188649,
+          "phash": "a5af4bc9cbc7d353",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.santorospizzeria.com/",
+          "author": "Santoro's Pizzeria",
+          "title": "Cheese pizza at Santoro's Pizzeria",
+          "attribution_url": "https://www.santorospizzeria.com/",
+          "attribution_text": "Photo: Santoro's Pizzeria",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/60a434542bf0061633c4d4ac/1621382853401-WNWY0ODCROFFWHKKBKXP/DSC09180.jpg",
+          "rights_note": "Official photograph of a cheese pizza from the Santoro's Pizzeria website, Tampa."
+        }
+      ]
+    },
+    {
+      "place_id": "ChIJ3Rit2Qq5wogRKv1xCNAklSs",
+      "name": "Station House BBQ",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/ChIJ3Rit2Qq5wogRKv1xCNAklSs/w4_651ab2e7ddb6c315.jpg",
+          "bytes": 191615,
+          "phash": "66108747c442cbbf",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.stationhousebbq.com/",
+          "author": "Station House BBQ",
+          "title": "Pulled pork and brisket from Station House BBQ",
+          "attribution_url": "https://www.stationhousebbq.com/",
+          "attribution_text": "Photo: Station House BBQ",
+          "original_url": "https://ymq0v0cls0uwjigf.public.blob.vercel-storage.com/public/Party_Catering.jpg",
+          "rights_note": "Official photograph of pulled pork and brisket published for Station House BBQ in Tampa Bay."
+        }
+      ]
+    },
+    {
+      "place_id": "wfadd_kenikkei_orlando",
+      "name": "Kenikkei",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/wfadd_kenikkei_orlando/w4_f1636f6017817d4a.jpg",
+          "bytes": 187764,
+          "phash": "f076ab9dc758d898",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.kenikkei.com/",
+          "author": "Kenikkei",
+          "title": "Handheld sushi rolls at Kenikkei in Orlando",
+          "attribution_url": "https://www.kenikkei.com/",
+          "attribution_text": "Photo: Kenikkei",
+          "original_url": "https://static.wixstatic.com/media/222712_2c9233b3c82e46d4aa7e98cfb88c95ad~mv2.jpg",
+          "rights_note": "Official photograph of handheld sushi rolls from the Kenikkei Orlando website."
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/wfadd_kenikkei_orlando/w4_0f1bfbc9170ab53d.jpg",
+          "bytes": 180914,
+          "phash": "86cb0fa6a7370f26",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Nov 22 2026",
+          "license_url": null,
+          "source_ref": "https://www.kenikkei.com/",
+          "author": "Kenikkei",
+          "title": "Sushi rolls with tobiko at Kenikkei in Orlando",
+          "attribution_url": "https://www.kenikkei.com/",
+          "attribution_text": "Photo: Kenikkei",
+          "original_url": "https://static.wixstatic.com/media/222712_ef7b4eb2a7b94964a368b378ac0f05f3~mv2.jpg",
+          "rights_note": "Official photograph of sushi rolls from the Kenikkei Orlando website."
+        }
+      ]
+    },
+    {
+      "place_id": "ChIJlZFyCaC22YgRbFtPKFIFrRM",
+      "name": "Kaseya Center",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-23-wave4/ChIJlZFyCaC22YgRbFtPKFIFrRM/w4_f31214aee65eff0a.jpg",
+          "bytes": 192151,
+          "phash": "709cf3f373da07c7",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null,
+          "source": "wikimedia",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+          "author": "Phillip Pessar",
+          "title": "Kaseya Center in downtown Miami",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+          "attribution_text": "Photo: Phillip Pessar",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Kaseya_Center_Downtown_Miami_FL%2C_5_April_2024.jpg",
+          "rights_note": "Wikimedia Commons photograph of Kaseya Center in downtown Miami, 5 April 2024. CC BY 2.0."
+        }
+      ]
+    }
+  ]
+}

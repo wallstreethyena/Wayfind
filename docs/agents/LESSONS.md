@@ -1462,6 +1462,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: after #3793 went live, Dave & Buster's Tampa showed 7 p.m. and Arnez J.'s Funny Bone card was missing from the Tampa Bay NYE page.
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector published on the MCP Registry
 - What happened: the planned `/.well-known/mcp-registry-auth` domain proof could not work, because gowayfind.com 308-redirects to www (a Vercel domain setting, not in next.config.js) and the registry never follows redirects.
 - Real cause: the apex redirect lives in the Vercel project's domain settings, so a repo-only check (or a fetch tool that quietly follows redirects) says the apex answers directly when it does not. Read the domain's own redirect with the Vercel tools before relying on an apex URL.
@@ -1478,4 +1480,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: event pages showed hotels twice (the hotel card rail, then the stay box right under it) and two links home in the header; the owner found the page crowded on his phone.
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
+- Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave4
+- What happened: A Commons garden photo of Mounts Botanical Garden still had an orange cone and a white tarp in the bed.
+- Real cause: a licensed venue photo can still fail the editorial bar even when the file page names the right garden.
+- Rule or check that prevents it: inspect every kept frame at full size and reject cones, tarps, and readable signs. Key licensed and official covers on the database `event_id`, which can differ from the public slug. Leave `photo_url` empty and do not apply the batch SQL.
 - Status: NEW
