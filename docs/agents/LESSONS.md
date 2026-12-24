@@ -1490,3 +1490,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a photo badge that repeats a label said elsewhere was real text with no separator, and site chrome that is not page content was never marked for snippets.
 - Rule or check that prevents it: a badge that repeats nearby text draws its words from CSS (`data-label` + `::before`) with aria-hidden and data-nosnippet; site chrome (vendor strip, recovery bar, recovery screen) carries data-nosnippet. Locked by scripts/test-grand-openings.mjs, scripts/test-chunk-recovery.mjs and scripts/test-snippet-hidden-chrome.mjs.
 - Status: NEW
+
+### 2026-12-24 · claude.exe · COMING SOON twice on the chalkboard tile
+- What happened: right after #3801, the live U-Yee Sushi story page (no photo) showed COMING SOON on the chalkboard tile and again on the yellow ribbon under it, beside the "Coming soon" pill.
+- Real cause: the ribbon was drawn on every not-yet-open place, photo or not, and the placeholder tile already prints its state label.
+- Rule or check that prevents it: the ribbon is drawn only over a real photo (story page, /grand-openings cards, home rail); the tile label is CSS-drawn. Locked by scripts/test-grand-openings.mjs.
+- Status: NEW

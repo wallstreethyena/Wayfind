@@ -44,17 +44,20 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
           const href = openingPath(entry.slug);
           const soon = state === "soon";
           const brand = !!(entry.photo && entry.photo.brand);
+          const photo = openingShelfPhoto(entry);
+          // With no photo the placeholder tile already says "Coming soon", so no ribbon is drawn over it.
+          const ribbon = soon && !!photo;
           return (
             <RailCard
               key={entry.slug}
               className="wf-exploding-primary"
-              photo={openingShelfPhoto(entry)}
+              photo={photo}
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
-              photoRibbon={(soon || brand) ? <>
+              photoRibbon={(ribbon || brand) ? <>
                 {brand ? <span data-brand-photo="" data-nosnippet="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
-                {soon ? <span data-photo-ribbon="" aria-hidden="true" data-nosnippet="" style={RIBBON_STYLE}>Coming soon</span> : null}
+                {ribbon ? <span data-photo-ribbon="" aria-hidden="true" data-nosnippet="" style={RIBBON_STYLE}>Coming soon</span> : null}
               </> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
