@@ -37,6 +37,7 @@ ok(guideChromeLabel("10 Best Things to Do in Orlando") === "the Things to Do in 
 ok(guideChromeLabel("12 Things to Do in Orlando That Aren't Theme Parks") === "12 Things to Do in Orlando That Aren't Theme Parks", "a neutral guide title stays");
 ok(guideChromeLabel("Open right now", "open-now-orlando") === "the Open Now Orlando guide", "right now is not a layout label; a one-word leftover yields to the slug");
 ok(guideChromeLabel("", "") === "the Wayfind guide" && guideChromeLabel("Best", "best") === "the Wayfind guide", "nothing usable: a neutral named label, never a bare 'the guide'");
+ok(guideChromeLabel("The Best") === "the Wayfind guide" && guideChromeLabel("Best of the Best") === "the Wayfind guide", "a title of only small words after cleanup is not a topic (no 'the The guide')");
 {
   const columbia = [
     ["The Best Cuban Sandwich in Tampa: Where the Original Still Lives", "best-cuban-sandwich-tampa", "the Cuban Sandwich in Tampa guide"],

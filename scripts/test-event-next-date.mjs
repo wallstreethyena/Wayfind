@@ -14,7 +14,7 @@
 // shared day list, the ticket line and the hotel schedule) on the live wf_events
 // rows of the three listings, across Dec 22 to Jan 5 in US Eastern.
 import { christmasLiveEventPageRow } from "../lib/christmasEventPage.js";
-import { parseSelectNights } from "../lib/christmasResearch.js";
+import { parseSelectNights, researchEvent, CHRISTMAS_RESEARCH_CANONICAL } from "../lib/christmasResearch.js";
 import { eventStaySchedule, upcomingListedDays } from "../lib/eventStaySchedule.js";
 import { ticketDecisionLine, ticketDateShort } from "../lib/ticketDecisionLine.js";
 import { siteTodayStr } from "../lib/siteTime.js";
@@ -121,6 +121,28 @@ for (const [k, e] of Object.entries(page)) {
     "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27",
     "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-05"], "a bare day after a cross-month run stays in the closing month");
   eq(parseSelectNights("Select nights: Dec 4 to 6, 11 to 13", "2026-12-01", "2026-12-31"), ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-11", "2026-12-12", "2026-12-13"], "same-month runs unchanged");
+}
+
+// ── 6b. Audit follow-ups (cold verifier, 2026-12-24) ──
+{
+  // A closure run is never open days.
+  const ex = parseSelectNights("Select nights Dec 4 to Jan 3 except Dec 24 to Dec 31", "2026-12-01", "2027-01-10");
+  ok(!ex || !ex.some((d) => d >= "2026-12-24" && d <= "2026-12-31"), `"except Dec 24 to Dec 31" never lists those days (got ${JSON.stringify(ex)})`);
+  // Without both dates: two runs are real runs, a lone run is the envelope.
+  eq(parseSelectNights("Select dates: Nov 20 to Nov 22, Nov 27 to Nov 29", "2026-11-20", null),
+    ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-27", "2026-11-28", "2026-11-29"], "a start-only row keeps two listed runs");
+  // The registry list feeds the day list, never the select-nights flag.
+  const selby = CHRISTMAS_RESEARCH_CANONICAL.find((r) => r.id === "selby-lights-in-bloom-2026");
+  if (selby) {
+    const ev = researchEvent(selby);
+    ok(Array.isArray(ev.occurrence_dates) && ev.occurrence_dates.length > 0, "Selby keeps its registry day list");
+    ok(ev.select_nights === (selby.select_nights === true || /select (?:nights|dates|days|evenings)/i.test(String(selby.schedule || ""))), `Selby's select-nights flag comes from its prose, not the registry list (got ${ev.select_nights})`);
+  } else ok(false, "selby-lights-in-bloom-2026 research row exists");
+  // An open-ended day-list row is bounded by its list, not clamped to its first day.
+  const open = { event_id: "probe-open", slug: "probe-open", start_date: "2026-11-20", end_date: null, select_nights: true,
+    occurrence_dates: ["2026-11-20", "2026-11-22", "2026-11-25", "2026-11-29", "2026-12-05"] };
+  eq(upcomingListedDays(open, "2026-11-23"), ["2026-11-25", "2026-11-29", "2026-12-05"], "an open-ended row keeps its later listed days");
+  eq(ticketDateShort(open, "2026-11-25", upcomingListedDays(open, "2026-11-25")), "Today", "an open-ended row still says Today on a listed day after opening");
 }
 
 // ── 7. Eastern midnight: the day flips at 00:00 ET, and the cron acts in that hour ──
