@@ -1502,3 +1502,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the 2026-12-04 standard listed three pages as "not yet" and only checked that the shared header and card were present, on the hub page only. Menus, Filters, Map, chat, Group Vote and every area page were never checked, so each page kept its own copy.
 - Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle wallpaper
+- What happened: a themed Valentine's background was finished, then sat unpushed while waiting for a yes; the holiday page rebuild (#3803) landed in between and replaced the page it was built for.
+- Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
+- Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
+- Status: NEW

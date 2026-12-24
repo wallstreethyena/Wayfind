@@ -20,6 +20,7 @@ import { valentinesModel } from "../lib/valentines.js";
 import { springBreakModel } from "../lib/springBreak.js";
 import { springBreakSections, springBreakTopPicks } from "../lib/springBreakCategories.js";
 import { HOLIDAY_THEMES, holidayThemeCss } from "../lib/holidayThemes.js";
+import { VALENTINES_DOODLES_SVG } from "../lib/valentinesDoodles.js";
 import { floridaTown, townPins } from "../lib/floridaTownPoints.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -95,6 +96,11 @@ ok(kept.photos[0].context === "venue" && kept.photos[0].src.includes("nospend=1"
 
 // The theme only paints. (Layout is checked by check-holiday-page-standard.)
 for (const name of Object.keys(HOLIDAY_THEMES)) ok(holidayThemeCss(name).includes(`[data-holiday-theme="${name}"]`), name + " theme is scoped to its own page");
+
+// The Valentine's wallpaper (owner 2026-12-24): his doodle reference, our own drawing, on rose.
+const wall = new JSDOM(VALENTINES_DOODLES_SVG, { contentType: "image/svg+xml" }).window.document.documentElement;
+ok(wall.nodeName === "svg" && wall.querySelectorAll(":scope > g").length >= 12 && holidayThemeCss("valentines").includes(encodeURIComponent(VALENTINES_DOODLES_SVG)), "the Valentine's page draws the full doodle set, and the art is valid");
+ok(holidayThemeCss("valentines").includes("background-size:480px 560px;opacity:0.24") && !holidayThemeCss("fall").includes("background-size:480px"), "only the Valentine's page uses its own tile");
 
 // Map: a town centre is one pin per town and says so; an unknown town is never guessed.
 ok(floridaTown("Ybor City, Tampa").name === "Tampa" && floridaTown("Panama City Beach, FL Panhandle").name === "Panama City Beach", "a part of town and a longer label resolve to the town");
