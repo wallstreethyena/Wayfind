@@ -1508,3 +1508,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the statewide First Day Hikes roundup omitted Tampa Bay parks that still have their own official event pages, and a rejected wf_place_photo row is not proof that the venue has no usable photograph.
 - Rule or check that prevents it: verify each park on its own Florida State Parks event page, not only the roundup; when the vault has no free photo, check the venue website before leaving a pick in a photo gap.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle wallpaper
+- What happened: a themed Valentine's background was finished, then sat unpushed while waiting for a yes; the holiday page rebuild (#3803) landed in between and replaced the page it was built for.
+- Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
+- Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
+- Status: NEW
