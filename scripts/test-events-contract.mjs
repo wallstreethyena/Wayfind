@@ -3,7 +3,7 @@
 // isolation, count integrity on a mixed fixture, and the timezone
 // pass-through guarantee, all against lib/eventsPipeline.js directly.
 import { processEvents, validateEvent, dedupeAcrossProviders, resolveDestination, isFabricatedSearchUrl } from "../lib/eventsPipeline.js";
-import { cachedTicketmasterEventFromRows, generateStaples, idFromSlug, resolveEventById, stapleDoesNotRun } from "../lib/eventResolve.js";
+import { cachedTicketmasterEventFromRows, generateStaples, idFromSlug, resolveEventById, stapleDoesNotRun, isNoRunStaple } from "../lib/eventResolve.js";
 import { eventStoryFallback, validateEventStory } from "../lib/eventStory.js";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -162,6 +162,12 @@ const run = (events, provider = "Ticketmaster") => processEvents([{ provider, co
   }
   if (!ids.has("ls_waterside_market_2026-12-27")) fail("no-run dates leaked onto an unrelated staple");
   if (!stapleDoesNotRun("ls_frm_sat", "2026-12-26") || stapleDoesNotRun("ls_frm_sat", "2027-01-09")) fail("stapleDoesNotRun range bounds are wrong");
+  // A 21-day cached feed already holds the expanded rows, so serve time drops them too.
+  if (!isNoRunStaple({ id: "ls_frm_sun_2026-12-27", source: "Local staples" })) fail("cached no-run staple row was not recognised");
+  if (isNoRunStaple({ id: "ls_frm_sat_2027-01-09", source: "Local staples" })) fail("cached confirmed run was treated as a no-run day");
+  if (isNoRunStaple({ id: "ls_frm_sun_2026-12-27", source: "Ticketmaster" })) fail("no-run filter touched a non-staple row");
+  const route = readFileSync(new URL("../app/api/events/route.js", import.meta.url), "utf8");
+  if (!/const upcoming = [^\n]*!isNoRunStaple\(e\)/.test(route)) fail("the cached feed's upcoming() does not drop no-run staple rows");
 }
 
 // 8b. A Ticketmaster detail may reuse only the exact, still-current event from
