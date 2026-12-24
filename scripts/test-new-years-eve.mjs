@@ -82,6 +82,13 @@ const org = m.all.filter((c) => c.source === "organizer");
 const noon = org.find(c => c.id === "armature-works-noon-years-eve-2026");
 ok(noon?.price === "Free" && !noon.fireworks && !noon.midnightCountdown && noon.jsonLd.startDate.includes("T10:00") && noon.jsonLd.endDate.includes("T14:00"), "noon powder celebration is separate from nighttime fireworks");
 ok(org.length === NYE_RESEARCHED_2026.length, "every organizer-confirmed listing renders");
+// SEO engine 2026-12-23: finished Christmas pages in beach towns next to a
+// region (Indian Rocks Beach in Pinellas, Merritt Island in Brevard) got no
+// NYE pointer because the town was missing from the city list. Pinellas
+// towns belong to Tampa Bay; Brevard towns sit with Melbourne in Orlando.
+for (const [city, id] of [["Indian Rocks Beach", "tampa-bay"], ["Gulfport", "tampa-bay"], ["Tarpon Springs", "tampa-bay"], ["Merritt Island", "orlando"], ["Cocoa Beach", "orlando"], ["Titusville", "orlando"]]) ok(nyeRegionForCity(city) === id, city + " maps to " + id);
+// Negative controls: unknown towns still map to nothing (no guessed region).
+ok(nyeRegionForCity("Atlantis") === null && nyeRegionForCity("") === null, "an unknown town maps to no region");
 for (const e of NYE_RESEARCHED_2026) {
   ok(/^https:\/\//.test(e.officialUrl), e.id + " has the organizer page it was confirmed on");
   ok(!!nyeRegionForCity(e.city), e.id + " city " + e.city + " maps to a region");
