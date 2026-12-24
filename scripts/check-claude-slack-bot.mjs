@@ -65,7 +65,7 @@ ok(core.verifySlackSignature({ rawBody: raw, timestamp: String(now), signature: 
 ok(core.verifySlackSignature({ rawBody: raw, timestamp: String(now), signature: sig, secret: "", nowSec: now }) === false, "no secret must fail");
 
 // 5 + 6. Behaviour with fakes (no network, no spend)
-function fakeSlack({ history = [], me = { user_id: "UBOT", bot_id: "BBOT" } } = {}) {
+function fakeSlack({ history = [], replies = {}, me = { user_id: "UBOT", bot_id: "BBOT" } } = {}) {
   const posts = [];
   const calls = [];
   const fetchImpl = async (url, init) => {
@@ -77,7 +77,7 @@ function fakeSlack({ history = [], me = { user_id: "UBOT", bot_id: "BBOT" } } = 
     ok(init.headers["User-Agent"] === core.USER_AGENT, "Slack calls must use the generic WayfindBot identity");
     if (method === "auth.test") return Response.json({ ok: true, ...me });
     if (method === "conversations.history") return Response.json({ ok: true, messages: history });
-    if (method === "conversations.replies") return Response.json({ ok: true, messages: [] });
+    if (method === "conversations.replies") return Response.json({ ok: true, messages: replies[body.ts] || [] });
     if (method === "chat.postMessage") { posts.push(body); return Response.json({ ok: true, ts: "1.2" }); }
     return Response.json({ ok: false, error: "unexpected_method" });
   };
@@ -127,10 +127,87 @@ const ask = async (p) => { asked++; ok(p.user.includes("<slack_messages>") || p.
   ok(s.posts.length === 1 && s.posts[0].thread_ts === "6.0" && s.posts[0].channel === core.AGENT_CHANNEL_ID, "a mention in the channel must get one threaded reply there (positive control)");
 }
 
+// 6b. Model name comes from the same id the API call uses
+ok(core.modelDisplayName("claude-opus-5-6") === "Claude Opus 5.6", "model display name must be derived from the model id");
+ok(core.modelDisplayName() === "Claude Opus 5.6" && core.CLAUDE_SLACK_MODEL === "claude-opus-5-6", "the bot runs on Claude Opus 5.6");
+{
+  const p1 = core.buildMentionPrompt({ question: "which model are you?" });
+  const p2 = core.buildDailyPrompt({ siteDay: "2026-12-24", window: { label: "x" }, metrics: null });
+  const p3 = core.buildReviewPrompt({ threads: [] });
+  ok([p1, p2, p3].every((p) => p.system.includes("You run on Claude Opus 5.6 (model id claude-opus-5-6)")), "every prompt must tell the bot which model it runs on");
+}
+
+// 6c. Hourly review window: 8:40 AM to 8:40 PM Eastern, DST-aware
+ok(core.inReviewWindow(new Date("2026-12-24T13:40:00Z")) === true, "8:40 AM EST must be inside the review window");
+ok(core.inReviewWindow(new Date("2026-12-24T12:40:00Z")) === false, "7:40 AM EST must be outside the review window");
+ok(core.inReviewWindow(new Date("2026-12-25T01:40:00Z")) === true, "8:40 PM EST must be inside the review window");
+ok(core.inReviewWindow(new Date("2026-12-25T02:40:00Z")) === false, "9:40 PM EST must be outside the review window");
+ok(core.inReviewWindow(new Date("2026-07-01T12:40:00Z")) === true && core.inReviewWindow(new Date("2026-07-01T11:40:00Z")) === false, "8:40 AM EDT inside, 7:40 AM EDT outside");
+ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inReviewWindow(new Date("2026-07-01T01:40:00Z")) === false, "8:40 PM EDT inside, 9:40 PM EDT outside");
+
+// 6d. Hourly review behaviour with fakes (no network, no spend)
+{
+  const inHours = new Date("2026-12-24T15:40:00Z");
+  const nowS = inHours.getTime() / 1000;
+  const fresh = String(nowS - 600), stale = String(nowS - 5 * 3600);
+  const longReply = "THREAD: T1\nThe Motown fix is still unverified on the live page: the sold out flag shows in data but the ticket button still renders. Check the event page HTML after the next deploy.";
+  let reviewAsked = 0;
+  const reviewAsk = (text) => async (p) => { reviewAsked++; ok(p.user.includes("<slack_messages>"), "review prompt must fence channel text as data"); return { ok: true, text }; };
+  const base = (over = {}) => ({ config, posthog, now: inHours, ...over });
+
+  let s = fakeSlack({ history: [{ user: "U1", text: "new finding", ts: fresh, reply_count: 0 }] });
+  let out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, now: new Date("2026-12-24T03:40:00Z"), ask: reviewAsk(longReply) }));
+  ok(out.reason === "outside_hours" && s.calls.length === 0 && reviewAsked === 0, "outside 8:40 AM to 8:40 PM ET the review must not touch Slack or spend");
+
+  s = fakeSlack({ history: [{ user: "U1", text: "old post", ts: stale, reply_count: 0 }] });
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
+  ok(out.replied === false && out.reason === "nothing_new" && reviewAsked === 0 && s.posts.length === 0, "a quiet hour must not call Claude or post");
+
+  s = fakeSlack({ history: [{ bot_id: "BBOT", text: "my daily post", ts: fresh, reply_count: 0 }] });
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
+  ok(out.reason === "nothing_new" && reviewAsked === 0, "the bot's own new post must not trigger a review");
+
+  s = fakeSlack({ history: [{ user: "U1", text: "plan", ts: stale, reply_count: 2, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "plan", ts: stale }, { user: "U2", text: "question", ts: String(nowS - 900) }, { bot_id: "BBOT", text: "my answer", ts: fresh }] } });
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
+  ok(out.reason === "nothing_new" && reviewAsked === 0 && s.posts.length === 0, "a thread the bot already answered last must be skipped");
+
+  s = fakeSlack({ history: [{ user: "U1", text: "plan", ts: stale, reply_count: 3, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "plan", ts: stale }, { bot_id: "BX", text: "a", ts: String(nowS - 900) }, { bot_id: "BY", text: "b", ts: String(nowS - 800) }, { bot_id: "BX", text: "c", ts: fresh }] } });
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
+  ok(out.reason === "nothing_new" && reviewAsked === 0, "a bot chain must be skipped");
+
+  s = fakeSlack({ history: [{ user: "U1", text: "plan", ts: stale, reply_count: 2, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "plan", ts: stale }, { bot_id: "BBOT", text: "mine", ts: String(nowS - 900) }, { bot_id: "BGEM", text: "gemini answers", ts: fresh }] } });
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
+  ok(out.reason === "nothing_new" && reviewAsked === 0, "another bot answering in a thread the bot is in must not start bot ping-pong");
+
+  const live = { history: [{ user: "U1", text: "Motown fix posted", ts: stale, reply_count: 1, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "Motown fix posted", ts: stale }, { user: "U2", text: "Grok: reviewed, looks right", ts: fresh }] } };
+  s = fakeSlack(live);
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk("NO_REPLY") }));
+  ok(out.replied === false && out.reason === "no_new_evidence" && s.posts.length === 0, "NO_REPLY must post nothing");
+
+  s = fakeSlack(live);
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk("THREAD: T1\nThanks, agreed.") }));
+  ok(out.replied === false && s.posts.length === 0, "an acknowledgement-only reply must not be posted");
+
+  s = fakeSlack(live);
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: async () => ({ ok: false, reason: "monthly_request_cap_reached_or_ledger_unavailable" }) }));
+  ok(out.replied === false && out.ok === true && s.posts.length === 0, "a spent daily cap must fail closed: no post");
+
+  s = fakeSlack(live);
+  out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply + " <!channel>") }));
+  ok(out.replied === true && s.posts.length === 1, "new evidence must give exactly one reply (positive control)");
+  const rp = s.posts[0] || {};
+  ok(rp.channel === core.AGENT_CHANNEL_ID && rp.thread_ts === stale, "the review reply must go inside the existing thread in #ai-agent-handoffs");
+  ok(!/<!channel>/.test(rp.text || "") && !/^THREAD:/m.test(rp.text || ""), "the review reply must be escaped and carry no THREAD line");
+  ok(core.parseReviewAnswer("THREAD: T9\n" + "x".repeat(100), 1).reply === false, "a reply naming an unknown thread must be dropped");
+}
+
 // 7. Static: fail-closed routes, one spend path, one channel, cron registered
 const cronRoute = read("app/api/cron/claude-slack/route.js");
 ok(/if \(!secret \|\| auth !== "Bearer " \+ secret\)/.test(cronRoute), "cron route must fail closed on CRON_SECRET");
 ok(/recordPulse\(JOB/.test(cronRoute), "cron route must record a job pulse");
+const reviewRoute = read("app/api/cron/claude-slack-review/route.js");
+ok(/if \(!secret \|\| auth !== "Bearer " \+ secret\)/.test(reviewRoute), "review cron route must fail closed on CRON_SECRET");
+ok(/recordPulse\(JOB/.test(reviewRoute) && !/\bforce\s*:/.test(reviewRoute), "review cron route must record a pulse and never force a run outside hours");
 const evRoute = read("app/api/slack/claude/route.js");
 ok(/verifySlackSignature\(/.test(evRoute) && /bad_signature/.test(evRoute), "events route must verify Slack signatures");
 ok(/x-slack-retry-num/.test(evRoute), "events route must drop Slack retries (one answer per mention)");
@@ -139,9 +216,10 @@ ok(!/api\.anthropic\.com/.test(serverSrc) && /paidAnthropicRequest\(/.test(serve
 ok(/\{ sku: dailySku\(siteTodayStr\(\)\), cap: DAILY_REQUEST_CAP, timeoutMs: 50_000 \}/.test(serverSrc), "Claude calls must charge the daily lane under DAILY_REQUEST_CAP");
 ok(!/channel:\s*(?!AGENT_CHANNEL_ID)[A-Za-z"'`]/.test(serverSrc), "every Slack call must target AGENT_CHANNEL_ID");
 ok(!/chat\.(update|delete)|users\.|admin\.|files\.|conversations\.(invite|join|create|kick)/.test(serverSrc), "the bot must only read/post in its channel");
-ok(!/gabrielpereira|@me\.com/i.test(serverSrc + cronRoute + evRoute), "no personal email in any header or identity");
+ok(!/gabrielpereira|@me\.com/i.test(serverSrc + cronRoute + reviewRoute + evRoute), "no personal email in any header or identity");
 const vercel = JSON.parse(read("vercel.json"));
 ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack"), "daily cron must be registered in vercel.json");
+ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack-review" && c.schedule === "40 0,1,12-23 * * *"), "hourly review cron must run at :40 on the UTC hours covering 8:40 AM to 8:40 PM Eastern in EST and EDT");
 const manifest = JSON.parse(read("ops/slack/claude-bot-manifest.json"));
 const scopes = manifest.oauth_config.scopes.bot.slice().sort().join(",");
 ok(scopes === "app_mentions:read,channels:history,chat:write,groups:history", "Slack app must ask for exactly read-channel (public + private, for the private #ai-agent-handoffs), post and mention scopes: " + scopes);
