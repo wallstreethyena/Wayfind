@@ -1,18 +1,15 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
-import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
+import HolidayPage, { HolidayFaq, HolidayLinks, HolidaySchema, HolidayTable } from "../../components/HolidayPage";
 import ShareButton from "../../components/ShareButton";
-import CommerceClickBeacon from "../../components/CommerceClickBeacon";
-import { NyeCardGrid } from "../../components/NewYearsEveListings";
-import RegionFaqBlock from "../RegionFaqBlock";
-import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
+import NewsletterSignup from "../../components/NewsletterSignup";
 import { springBreakPageModel } from "../../../lib/springBreakData";
+import { SPRING_BREAK_COPY, springBreakHoliday } from "../../../lib/springBreakHoliday.js";
 import {
-  SPRING_BREAK_HUB_PATH, SPRING_BREAK_SURFACE, springBreakRegion, springBreakRegionPath,
+  SPRING_BREAK_HUB_PATH, SPRING_BREAK_SURFACE, springBreakRegion, springBreakRegionPath, springBreakFaqSchema,
   springBreakRegionQuickSummary, springBreakRegionFaq, springBreakRegionCrossLinks,
 } from "../../../lib/springBreak";
 import { nyeItemListSchema as seasonItemListSchema } from "../../../lib/newYearsEve";
-import styles from "../../guides/guides.module.css";
 
 // /spring-break-in-florida/<region>: one area's spring break 2027 events, for
 // searches like "spring break tampa 2027". Fewer than
@@ -35,8 +32,6 @@ export function generateMetadata({ params }) {
   };
 }
 
-const LINK = { color: "#fde68a", display: "inline-flex", alignItems: "center", minHeight: 44 };
-
 // A plain summary built only from the listings below.
 function summary(region, cards) {
   const free = cards.filter((c) => c.price === "Free").length;
@@ -50,78 +45,37 @@ function summary(region, cards) {
 export default async function Page({ params }) {
   const region = springBreakRegion(params?.region);
   if (!region) notFound();
-  const model = await springBreakPageModel();
+  const model = await springBreakPageModel({ includeCuratedRows: true });
   const view = model.regions.find((r) => r.id === region.id);
   if (!view || !view.hasPage) notFound();
   const shareUrl = SITE_URL + view.path;
-  const hero = guideContextPhoto("spring-break-in-florida", { name: region.title }, { title: region.title, region: region.label, contextLocations: [region.label] }, { topic: "springbreak" });
+  const holiday = await springBreakHoliday(model, model.curatedRows, { regionId: region.id });
   const itemList = seasonItemListSchema(view.cards, { siteUrl: SITE_URL, name: region.title, url: shareUrl });
   const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
     { "@type": "ListItem", position: 2, name: "Spring Break in Florida", item: SITE_URL + SPRING_BREAK_HUB_PATH },
     { "@type": "ListItem", position: 3, name: "Spring Break in " + region.label, item: shareUrl },
   ] };
-  const quickSummary = springBreakRegionQuickSummary(region, view);
   const faq = springBreakRegionFaq(region, view);
-  const crossLinks = springBreakRegionCrossLinks(region.id);
-  const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
-  return <SeasonalEditorialPage title={region.title} summary={<>
-    <section className={styles.q1Answer} data-q1-answer-box="" aria-label="Quick answer">
-      <strong>Quick answer</strong>
-      <p>{quickSummary}</p>
-    </section>
-    <p>{summary(region, view.cards)}</p>
-  </>} region={region.label} image={hero}
-    facts={{ when: "March 1 to April 11, 2027", cost: "Varies by event", audience: "Families and spring break visitors" }}
-    backHref={SPRING_BREAK_HUB_PATH} backLabel="All of Florida" jumpHref="#season-listings" jumpLabel="See spring break events"
-    note="Dates come from each organizer's own site. Check the event page before you go. Wayfind may earn a commission when you book through partner links."
-    leading={<>
-      <CommerceClickBeacon surface={SPRING_BREAK_SURFACE} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
-    </>}
-    actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />}>
-    <div data-spring-break-region={region.id}>
-      <section className={styles.section} aria-labelledby="sb-region-table">
-        <div className={styles.sectionHead}><h2 id="sb-region-table">Spring break 2027 in {region.label}: quick schedule</h2><span>{view.count} events</span></div>
-        <div style={{ overflowX: "auto", overscrollBehaviorX: "contain" }} data-q1-table-wrap="">
-          <table className={styles.q1Table} data-q1-table="">
-            <caption className={styles.q1SrOnly}>Spring break 2027 events in {region.place}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Dates</th>
-                <th scope="col">City / Venue</th>
-                <th scope="col">Admission</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.cards.slice(0, 8).map((c) => (
-                <tr key={c.key}>
-                  <th scope="row">{c.detailHref ? <a href={c.detailHref}>{c.name}</a> : c.name}</th>
-                  <td>{c.when}</td>
-                  <td>{c.venue ? `${c.venue}, ${c.city}` : c.city}</td>
-                  <td>{c.price || "Check event listing"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section id="season-listings" className={styles.section} aria-labelledby="sb-h">
-        <div className={styles.sectionHead}><h2 id="sb-h">Spring break events in {region.place}</h2><span>{view.count} events</span></div>
-        <NyeCardGrid cards={view.cards} surface={SPRING_BREAK_SURFACE} />
-      </section>
-      <RegionFaqBlock regionLabel={region.label} faq={faq} />
-      <section className={styles.section} aria-labelledby="sb-more">
-        <div className={styles.sectionHead}><h2 id="sb-more">More spring break ideas</h2></div>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          <li><a href={SPRING_BREAK_HUB_PATH} style={LINK}>Spring break across Florida</a></li>
-          {crossLinks.map((l) => <li key={l.href}><a href={l.href} style={LINK}>{l.label}</a></li>)}
-          {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>Spring break in {r.label}</a></li>)}
-          <li><a href="/florida-events" style={LINK}>Every upcoming Florida event</a></li>
-        </ul>
-      </section>
-    </div>
-  </SeasonalEditorialPage>;
+  return <>
+    <HolidaySchema data={[itemList, breadcrumbs, springBreakFaqSchema(faq)]} />
+    <HolidayPage theme="spring-break" path={view.path} surface={SPRING_BREAK_SURFACE} data-spring-break-region={region.id}
+      title={`Spring Break in ${region.label} 2027: Events and Things to Do`} summary={summary(region, view.cards)}
+      share={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" label="Share" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />}
+      picks={holiday.rows.filter((row) => row.cta?.kind === "affiliate" && row.photos[0] && !/hotels-nearby/.test(row.cta.href))} picksFallback="Spring break"
+      group={{ title: "Going with friends? Let the group pick.", sub: "Pick a few spots, send one link to your group text, and everyone votes on the place and the day. Friends vote without an account." }}
+      browse={{ rows: holiday.rows, types: holiday.types, tabs: holiday.tabs, areas: holiday.areas, copy: SPRING_BREAK_COPY, hashPrefixes: ["sb-"] }}
+    >
+      <HolidayLinks id="sb-areas" title="Spring break 2027 by area" links={[
+        { href: SPRING_BREAK_HUB_PATH, label: "All of Florida" },
+        ...model.regions.filter((r) => r.hasPage && r.id !== region.id).map((r) => ({ href: r.path, label: r.label })),
+      ]} />
+      <NewsletterSignup source="spring-break" theme="holiday" back={view.path} heading="Never miss a spring break weekend" style={{ padding: 0, margin: "26px 0 24px", maxWidth: "none" }} />
+      <HolidayTable id="sb-region-table" title={`Spring break 2027 in ${region.label}: quick schedule`} summary={springBreakRegionQuickSummary(region, view)}
+        caption={`Spring break 2027 events in ${region.place}`} head={["Event", "Dates", "City / Venue", "Admission"]}
+        rows={view.cards.slice(0, 8).map((c) => ({ id: c.key, label: c.name, href: c.detailHref, cells: [c.when, c.venue ? `${c.venue}, ${c.city}` : c.city, c.price || "Check event listing"] }))} />
+      <HolidayFaq id="sb-faq" title={`Spring break in ${region.label}: common questions`} faq={faq} />
+      <HolidayLinks id="sb-more" title="More spring break ideas" links={[...springBreakRegionCrossLinks(region.id), { href: "/florida-events", label: "Every upcoming Florida event" }]} />
+    </HolidayPage>
+  </>;
 }

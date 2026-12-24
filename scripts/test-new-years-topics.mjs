@@ -82,10 +82,10 @@ ok(westin?.cta?.kind === "organizer", "an organizer's own ticket link stays the 
 // 6. Wiring.
 const hub = read("app/new-years-in-florida/page.js");
 const segment = read("app/new-years-in-florida/[region]/page.js");
-ok(/export default async function Page\(\{ topic: topicSlug = null \} = \{\}\)/.test(hub) && /nyeTopicCards\(topic, model, rowsById\)/.test(hub), "the hub renders a topic narrowed to its listings");
-ok(/<NewYearsBookNight[\s\S]{0,80}regions=/.test(hub) && /data-nye-topic-nav=""/.test(hub), "the hub shows the booking box and the topic links");
+ok(/export default async function Page\(\{ topic: topicSlug = null, area = null \} = \{\}\)/.test(hub) && /nyeTopicCards\(topic, model, rowsById\)/.test(hub), "the hub renders a topic narrowed to its listings");
+ok(/<NewYearsBookNight regions=/.test(hub) && /data-nye-topic-nav=""/.test(hub), "the hub shows the booking box and the topic links");
 ok(/import NewYearsHub from "\.\.\/page\.js"/.test(segment) && /<NewYearsHub topic=\{topic\.slug\} \/>/.test(segment), "topic pages render the hub's own page");
-ok(/<NewYearsBookNight region=\{region\.id\}/.test(segment), "area pages show their own booking box");
+ok(/<NewYearsBookNight region=\{area\.view\.id\}/.test(hub) && /<NewYearsHub area=/.test(segment), "area pages show their own booking box");
 ok(/nyeLiveTopics\(nye\)/.test(read("app/sitemap.js")), "live topic pages are in the site map");
 
 console.log(`test-new-years-topics: OK — ${checks} checks; ${live.length} live topics (${live.map((t) => t.slug + " " + t.count).join(", ")}); ${cards.length} experiences`);

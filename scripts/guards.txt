@@ -3121,6 +3121,7 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
 node scripts/test-grand-openings.mjs
+node scripts/test-snippet-hidden-chrome.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
 # 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
@@ -3242,3 +3243,5 @@ node scripts/test-santa-knows-where.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
+node scripts/test-holiday-page.mjs

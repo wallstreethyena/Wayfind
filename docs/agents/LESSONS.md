@@ -1484,10 +1484,27 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
 - Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
 - Rule or check that prevents it: landing summary reads pass `next.revalidate`; the version RPC uses a 60 second window. API summary reads stay `no-store`. Locked by `scripts/test-landing-summary-cache.mjs` and `scripts/test-inventory-area-cache.mjs`.
+
+### 2026-12-24 · claude.exe · photo badges and site chrome in snippets
+- What happened: a signed-out fetch of /grand-openings/starbucks-parrish read "Coming soonComing soon" (the status pill and the photo ribbon run together in plain text), and the footer vendor strip and the chunk-recovery bar had no data-nosnippet, so Google could quote them.
+- Real cause: a photo badge that repeats a label said elsewhere was real text with no separator, and site chrome that is not page content was never marked for snippets.
+- Rule or check that prevents it: a badge that repeats nearby text draws its words from CSS (`data-label` + `::before`) with aria-hidden and data-nosnippet; site chrome (vendor strip, recovery bar, recovery screen) carries data-nosnippet. Locked by scripts/test-grand-openings.mjs, scripts/test-chunk-recovery.mjs and scripts/test-snippet-hidden-chrome.mjs.
 - Status: NEW
 
-### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle background
-- What happened: the Valentine's hub was still the plain dark guide canvas, and its area pages wore the Christmas red with snow, because only the hub carried `data-seasonal-search`.
-- Real cause: the season backdrop steps aside per page root, and the area pages never declared their own theme.
-- Rule or check that prevents it: a holiday section sets its theme once in its `layout.js` with `data-wf-own-theme`, so the hub and every area page match. Locked in `scripts/test-valentines.mjs`.
+### 2026-12-24 · claude.exe · COMING SOON twice on the chalkboard tile
+- What happened: right after #3801, the live U-Yee Sushi story page (no photo) showed COMING SOON on the chalkboard tile and again on the yellow ribbon under it, beside the "Coming soon" pill.
+- Real cause: the ribbon was drawn on every not-yet-open place, photo or not, and the placeholder tile already prints its state label.
+- Rule or check that prevents it: the ribbon is drawn only over a real photo (story page, /grand-openings cards, home rail); the tile label is CSS-drawn. Locked by scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · holiday pages did not match the Christmas page
+- What happened: the owner opened Valentine's, Spring Break and Halloween on his phone and found different menus, no filters, no AI chat and no photos, three weeks after the Christmas page was named the standard.
+- Real cause: the 2026-12-04 standard listed three pages as "not yet" and only checked that the shared header and card were present, on the hub page only. Menus, Filters, Map, chat, Group Vote and every area page were never checked, so each page kept its own copy.
+- Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle wallpaper
+- What happened: a themed Valentine's background was finished, then sat unpushed while waiting for a yes; the holiday page rebuild (#3803) landed in between and replaced the page it was built for.
+- Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
+- Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
 - Status: NEW

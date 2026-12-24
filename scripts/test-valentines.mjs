@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { valentinesHoliday } from "../lib/valentinesHoliday.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   VALENTINES_DAY, VALENTINES_FROM, VALENTINES_TO, VALENTINES_EXPERIENCES, VALENTINES_MIN_REGION_ITEMS, VALENTINES_REGIONS,
@@ -18,8 +19,6 @@ import {
 import { SPRING_BREAK_REGIONS } from "../lib/springBreak.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch.js";
 import { LANDING_CITIES } from "../lib/landingCities.js";
-import { VALENTINES_DOODLE_SVG, VALENTINES_GARLAND_SVG, VALENTINES_THEME_CSS, VALENTINES_TWINKLE_SVG } from "../lib/valentinesTheme.js";
-import { holidayLayoutOverrides } from "../lib/holidayPageStandard.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -130,63 +129,31 @@ for (const href of internal) {
 // Wiring.
 ok(hub && hub.endsOn === "2027-02-15", "the footer promotes the hub until Presidents Day");
 const page = readFileSync(new URL("../app/valentines-day-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(page) && /<ValentinesListings[\s/>]/.test(page) && /valentinesFaqSchema\(/.test(page), "the hub renders the listings and the FAQ schema per request");
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(page) && /<HolidayPage[\s/>]/.test(page) && /valentinesFaqSchema\(/.test(page), "the hub renders the shared holiday page and the FAQ schema per request");
 const rpUrl = new URL("../app/valentines-day-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(rpUrl) && /hasPage\)\s*notFound\(\)/.test(readFileSync(rpUrl, "utf8")), "a thin area 404s");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
 ok(/valentinesRegionPageIds\(/.test(sm) && /\.\.\.valentines/.test(sm), "the sitemap lists the area pages by the same rule");
 
-// The Valentine's look (owner 2026-12-24): doodles on deep rose, on the hub and
-// every area page, colors only.
-const layoutPath = fileURLToPath(new URL("../app/valentines-day-in-florida/layout.js", import.meta.url));
-const layoutSrc = readFileSync(layoutPath, "utf8");
-ok(/<div className="wf-vday" data-wf-own-theme="valentines">\{children\}<\/div>/.test(layoutSrc) && /styleHtml\(VALENTINES_THEME_CSS\)/.test(layoutSrc), "the hub and area pages wear the Valentine's theme and keep the Christmas backdrop off");
-for (const svg of [VALENTINES_DOODLE_SVG, VALENTINES_GARLAND_SVG, VALENTINES_TWINKLE_SVG]) {
-  const parsed = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document.documentElement;
-  ok(parsed.nodeName === "svg" && parsed.querySelectorAll("path").length > 0 && VALENTINES_THEME_CSS.includes(encodeURIComponent(svg)), "the theme art is valid SVG and is what the stylesheet draws");
-}
-ok(holidayLayoutOverrides(VALENTINES_THEME_CSS).length === 0 && holidayLayoutOverrides(".wf-vday .xm-card{width:10px}").length === 1, "the theme never moves or resizes a shared holiday piece");
-ok(!VALENTINES_THEME_CSS.includes("wf-place-card") && /prefers-reduced-motion:reduce/.test(VALENTINES_THEME_CSS), "place cards keep the house look and the hearts hold still when motion is off");
-
-// The actual statewide markup must use the shared card while preserving the
-// bookable product, offer details, and visible disclosure without JavaScript.
+// 2026-12-24 (owner): the page is the shared holiday page. Each bookable date
+// idea keeps its tracked booking link, its photo and its Viator facts there.
 const root = fileURLToPath(new URL("../", import.meta.url));
-const listingsPath = fileURLToPath(new URL("../app/components/ValentinesListings.js", import.meta.url));
-const { default: Listings } = await loadComponent(listingsPath, root);
-const markup = renderToStaticMarkup(createElement(Listings, { model: m, surface: "valentines_hub" }));
-const { document } = new JSDOM(markup).window;
-const bookings = [...document.querySelectorAll("#vday-tampa-bay .wf-rail > .wf-place-card a[data-vday-book]")];
-ok(bookings.length > 1 && bookings.length === tb.length, "Tampa Bay renders every experience inside the shared rail and place card");
-ok(bookings.every((link, i) => {
-  const expected = tb[i];
-  return link.dataset.vdayBook === expected.id && link.getAttribute("href") === expected.href
-    && link.target === "_blank" && link.relList.contains("sponsored") && link.relList.contains("noopener")
-    && link.dataset.commerceSurface === "valentines_hub";
-}), "shared cards keep the original order, tracked booking destinations and sponsored link behavior");
-ok(bookings.every((link, i) => {
-  const card = link.closest(".wf-place-card");
-  const expected = tb[i];
-  const facts = card.querySelector(".wf-place-card-meta").textContent;
-  return card.querySelector(".wf-place-card-name").textContent === expected.name
-    && card.querySelector(".wf-place-card-take").textContent === expected.pitch
-    && facts.includes(expected.place) && facts.includes(expected.price) && facts.includes(expected.duration)
-    && facts.includes(`${expected.rating.toFixed(1)} ★ (${expected.reviews.toLocaleString("en-US")} reviews on Viator)`)
-    && card.querySelector("img")?.getAttribute("src") === expected.image?.src;
-}), "shared cards retain the tour photos, names, descriptions, and Viator facts");
-const experienceRail = document.querySelector('[data-rail="vday-tampa-bay-experiences"]');
-const descriptions = experienceRail.parentElement.querySelectorAll(":scope > details");
-ok(descriptions.length === 1 && !descriptions[0].open
-  && descriptions[0].firstElementChild.matches("summary")
-  && descriptions[0].firstElementChild.textContent === "Tour descriptions",
-  "each booking rail keeps full tour copy behind one native disclosure");
-const entries = [...descriptions[0].querySelectorAll("dl > div")];
-const expectedDescriptions = tb.filter((card) => card.pitch);
-ok(entries.length === expectedDescriptions.length && entries.every((entry, i) =>
-  entry.querySelector("dt").textContent === expectedDescriptions[i].name
-  && entry.querySelector("dd").textContent === expectedDescriptions[i].pitch),
-  "the tour descriptions disclosure renders the full copy in booking order");
-ok([...document.querySelectorAll("#vday-listings p")].some((p) =>
-  p.textContent.includes("links may earn Wayfind a commission")), "the listing keeps its visible affiliate disclosure");
+const { TicketCard } = await loadComponent(fileURLToPath(new URL("../app/components/ChristmasTicketCard.js", import.meta.url)), root);
+const cardDoc = (r) => new JSDOM(renderToStaticMarkup(createElement(TicketCard, { row: r, chrome: { eventPage: "Full event page" }, idPrefix: "hp-", headingLevel: 3, surface: "valentines_hub" }))).window.document;
+const photoDeps = { resolve: async () => ({ type: "redirect", location: "https://example.com/a.jpg" }), noMemo: true };
+const holiday = await valentinesHoliday(m, [row()], { photoDeps });
+const dates = holiday.rows.filter((r) => r.types.includes("dates"));
+ok(dates.length === m.experiences.length && dates.length > 5 && new Set(dates.map((r) => r.id)).size === dates.length, "every date idea is listed once");
+for (const r of dates) {
+  const x = m.experiences.find((e) => e.id === r.id);
+  const doc = cardDoc(r);
+  const link = doc.querySelector("a.xm-buy");
+  ok(link?.getAttribute("href") === x.href && link.target === "_blank" && link.relList.contains("sponsored") && link.relList.contains("noopener"), x.name + " books through its tracked, sponsored link in a new tab");
+  const text = doc.body.textContent;
+  ok([x.name, x.place, x.duration, x.price.replace(/^From /, ""), `${x.rating.toFixed(1)} ★ (${x.reviews.toLocaleString("en-US")})`].every((fact) => text.includes(fact)) && !/commission/i.test(text), x.name + " keeps its facts and prints no commission line");
+  if (x.image) ok(r.photos[0].src === x.image.src, x.name + " keeps its tour photo");
+}
+ok(JSON.stringify(holiday.picks.slice(0, 3).map((r) => r.id)) === JSON.stringify(m.topPicks.slice(0, 3).map((r) => r.id)), "top picks lead with the most reviewed date ideas, never by commission");
 
 // 2026-12-16: most popular date ideas and romantic restaurants (owner, voice).
 const liveRow = (over = {}) => ({ status: "OPERATIONAL", excluded: false, primary_type: "fine_dining_restaurant", signals: { rating: 4.7, reviews: 1200, priceNum: 4 }, ...over });
@@ -223,18 +190,8 @@ ok(fr.some((f) => /most popular Valentine's date ideas/.test(f.q)) && fr.some((f
 ok(fr.every((f) => !/[‒-―−]/.test(f.q + f.a)), "new FAQ copy has no dashes");
 const tbv = mr.regions.find((r) => r.id === "tampa-bay");
 ok(valentinesRegionFaq(tbv, tbv).some((f) => /romantic restaurants/.test(f.q)), "an area FAQ names its romantic restaurants");
-const markup2 = renderToStaticMarkup(createElement(Listings, { model: mr, surface: "valentines_hub" }));
-const doc2 = new JSDOM(markup2).window.document;
-const dinner = [...doc2.querySelectorAll('[data-vday-restaurants="tampa-bay"] .wf-place-card')];
-ok(dinner.length === tbv.restaurants.length && dinner.every((card) => card.querySelector('[data-card-photo-request*="nospend=1"]') && card.querySelector(".wayfind-score-badge") && card.querySelector("a[data-vday-dinner]")?.getAttribute("href").startsWith("/places/")), "the dinner rail renders every pick with its credited stored photo, the Wayfind Score and a link");
-ok(!dinner.some((card) => /commission/i.test(card.textContent)), "no commission line on a card");
-const { ValentinesTopPicks } = await loadComponent(listingsPath, root);
-const doc3 = new JSDOM(renderToStaticMarkup(createElement(ValentinesTopPicks, { cards: top, surface: "valentines_hub" }))).window.document;
-ok(doc3.querySelectorAll("[data-vday-top-picks] a[data-vday-book]").length === top.length, "the popular rail books every pick through the tracked route");
-ok(/<ValentinesTopPicks[\s/>]/.test(page), "the hub mounts the most popular rail");
+const dinner = (await valentinesHoliday(mr, [row()], { photoDeps })).rows.filter((r) => r.types.includes("dinner"));
+ok(dinner.length === mr.regions.reduce((sum, g) => sum + g.restaurants.length, 0) && dinner.every((r) => r.eventHref.startsWith("/places/") && /Wayfind Score \d/.test(r.price.text) && r.photos.length === 1 && (!r.photos[0].src.startsWith("/api/photo") || r.photos[0].src.includes("nospend=1"))), "every dinner pick shows a photo that never spends, its Wayfind Score and a link to its Wayfind page");
 ok(/<ValentinesStayBox[\s/>]/.test(readFileSync(rpUrl, "utf8")), "each area page mounts the weekend stay box");
-
-const cardCss = /styleHtml\(WF_PLACE_CARD_CSS\)/;
-ok(cardCss.test(page) && cardCss.test(readFileSync(rpUrl, "utf8")), "both Valentine's pages load the place card styles their rails need");
 
 console.log(`test-valentines: OK (${n} assertions)`);

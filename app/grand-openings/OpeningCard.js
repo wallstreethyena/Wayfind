@@ -14,13 +14,14 @@ export default function OpeningCard({ entry, today, eager = false }) {
   const href = openingPath(entry.slug);
   const picture = src
     ? <CardPhoto src={src} alt={entry.photo && entry.photo.alt || entry.name} loading={eager ? "eager" : "lazy"} decoding="async" style={{ objectFit: "cover" }} />
-    : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" aria-hidden="true">{tile.label}</span></>;
+    : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" data-label={tile.label} aria-hidden="true" data-nosnippet="" /></>;
   return <article className="go-card" data-opening-card={entry.slug} data-opening-state={state || ""}>
     <div className="go-pic" style={{ background: tile.tint }}>
       {src && !src.startsWith("/api/photo") ? <a href={href} className="go-pic-link">{picture}</a> : picture}
-      {entry.photo && entry.photo.brand ? <span className="go-brand" data-brand-photo="">Brand photo, not this place</span> : null}
-      {when ? <span className="go-when">{when.label} {when.value}</span> : null}
-      {state === "soon" ? <span className="go-ribbon">Coming soon</span> : null}
+      {/* Photo badges stay out of Google snippets. The COMING SOON ribbon repeats the "Opens …" badge, so it is drawn from CSS (data-label) and hidden from screen readers; with no photo the chalkboard tile already says it, so no ribbon. */}
+      {entry.photo && entry.photo.brand ? <span className="go-brand" data-brand-photo="" data-nosnippet="">Brand photo, not this place</span> : null}
+      {when ? <span className="go-when" data-nosnippet="">{when.label} {when.value}</span> : null}
+      {state === "soon" && src ? <span className="go-ribbon" data-label="Coming soon" aria-hidden="true" data-nosnippet="" /> : null}
     </div>
     <a className="go-card-body" href={href}>
       <p className="go-card-kicker">{cat.label} · {entry.city}{since ? " · " + since : ""}</p>

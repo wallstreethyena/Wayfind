@@ -119,7 +119,10 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
   const [engaged, setEngaged] = useState(false);
   const engage = () => { if (!engaged) setEngaged(true); };
-  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  const loaded = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  // Holiday pages send a labelled, licensed stand in with each card
+  // (lib/holidayRows.js): it shows only when every photo of the card failed.
+  const photos = loaded.length || !row.standIn || failed.has(row.standIn.src) ? loaded : [row.standIn];
   const onScroll = (event) => {
     engage();
     const el = event.currentTarget;
