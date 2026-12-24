@@ -373,8 +373,13 @@ one production chunk was swept.
   every future one). A holiday page changes its theme only (background, colors, its own art and
   animation) and reuses the Christmas page's shared pieces: header, opening with Tickets /
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
-  never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
-  `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+  never give phones a smaller card. Since 2026-12-24 (owner: "we will simply change the theme and
+  recommendation but appearance and function it should leverage" the Christmas page) every holiday
+  page and every area page under one also has the Christmas menu, Filters, Map, AI chat and Group
+  Vote. Build one with `app/components/HolidayPage.js`: pass a theme (`lib/holidayThemes.js`), the
+  words and the picks, nothing else. Rules and page list: `lib/holidayPageStandard.js`; locked by
+  `scripts/check-holiday-page-standard.mjs` and `scripts/test-holiday-page.mjs`. The home page is
+  not a holiday page.
 - **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
   (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
   `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
