@@ -3,16 +3,16 @@
   "verifiedAt": "2026-12-01",
   "rule": "Every photo added by the guide pick-photo pipeline, re-checked at its source. commercialUse is true only for CC0, public domain, CC BY and CC BY-SA (2.0, 2.5, 3.0, 4.0), or a venue website photo owner-authorized on 23 November 2026 for restaurant guide picks; NC and ND never pass.",
   "summary": {
-    "files": 445,
-    "usages": 478,
-    "verified": 445,
+    "files": 454,
+    "usages": 496,
+    "verified": 454,
     "needsReview": [],
     "authorDiffers": [],
     "byLicence": {
-      "venue website photo, owner authorized Nov 23 2026 for guide picks": 30,
-      "CC BY-SA 4.0": 100,
-      "CC BY-SA 3.0": 85,
-      "CC BY 4.0": 24,
+      "venue website photo, owner authorized Nov 23 2026 for guide picks": 33,
+      "CC BY-SA 4.0": 101,
+      "CC BY-SA 3.0": 89,
+      "CC BY 4.0": 25,
       "CC BY 3.0": 22,
       "CC BY 2.0": 105,
       "CC0 1.0 Universal": 27,
@@ -36,7 +36,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Amorette’s Patisserie"
+          "pick": "Amorette\u2019s Patisserie"
         }
       ],
       "source": {
@@ -287,6 +287,37 @@
       "verifiedAt": "2026-11-30"
     },
     {
+      "src": "/guides/picks/best-cuban-sandwich-tampa/west-tampa-sandwich-shop.jpg",
+      "usedBy": [
+        {
+          "slug": "best-cuban-sandwich-tampa",
+          "role": "pick",
+          "pick": "West Tampa Sandwich Shop"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.westtampasandwichshoprestaurant.com/",
+        "title": "West Tampa Sandwich Shop",
+        "author": "West Tampa Sandwich Shop",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.westtampasandwichshoprestaurant.com/"
+      },
+      "wayfind": {
+        "credit": "West Tampa Sandwich Shop",
+        "creditHref": "https://www.westtampasandwichshoprestaurant.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.westtampasandwichshoprestaurant.com/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
       "src": "/guides/picks/best-hotels-near-magic-kingdom/contemporary-resort-monorail.webp",
       "usedBy": [
         {
@@ -447,6 +478,10 @@
           "slug": "best-restaurants-disney-springs",
           "role": "pick",
           "pick": "The Boathouse"
+        },
+        {
+          "slug": "best-restaurants-disney-springs",
+          "role": "hero"
         }
       ],
       "source": {
@@ -773,6 +808,37 @@
       "verifiedAt": "2026-11-30"
     },
     {
+      "src": "/guides/picks/birthday-freebies-bradenton-sarasota/wahlburgers-sarasota-shake.jpg",
+      "usedBy": [
+        {
+          "slug": "birthday-freebies-bradenton-sarasota",
+          "role": "pick",
+          "pick": "Wahlburgers in Sarasota: a free shake, show the email"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "title": "Wahlburgers",
+        "author": "Wahlburgers",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/"
+      },
+      "wayfind": {
+        "credit": "Wahlburgers",
+        "creditHref": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
       "src": "/guides/picks/de-soto-national-memorial-bradenton/camp-uzita.webp",
       "usedBy": [
         {
@@ -930,7 +996,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Cosmic Ray’s Starlight Café"
+          "pick": "Cosmic Ray\u2019s Starlight Caf\u00e9"
         }
       ],
       "source": {
@@ -1085,7 +1151,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Jock Lindsey’s Hangar Bar"
+          "pick": "Jock Lindsey\u2019s Hangar Bar"
         }
       ],
       "source": {
@@ -1116,7 +1182,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Karamell-Küche"
+          "pick": "Karamell-K\u00fcche"
         }
       ],
       "source": {
@@ -1209,7 +1275,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Cookie Butter Milkshake at Santa’s Holiday Grove"
+          "pick": "Cookie Butter Milkshake at Santa\u2019s Holiday Grove"
         }
       ],
       "source": {
@@ -1240,7 +1306,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Santa’s Holiday Grove"
+          "pick": "Santa\u2019s Holiday Grove"
         }
       ],
       "source": {
@@ -1333,7 +1399,7 @@
         {
           "slug": "disney-world-holiday-food-guide-2026",
           "role": "pick",
-          "pick": "Woody’s Lunch Box"
+          "pick": "Woody\u2019s Lunch Box"
         }
       ],
       "source": {
@@ -1703,6 +1769,160 @@
       "verifiedAt": "2026-11-30"
     },
     {
+      "src": "/guides/picks/florida-first-day-hikes-2027/highlands-hammock-boardwalk.webp",
+      "usedBy": [
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Highlands Hammock State Park"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Highlands_Hammock_State_Park_May_2025_(1).jpg",
+        "title": "Highlands Hammock State Park May 2025 (1)",
+        "author": "Brandon Moore ( Raskuly )",
+        "dateTaken": "2025-05-17 14:17:56",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "wayfind": {
+        "credit": "Brandon Moore (Raskuly)",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Highlands_Hammock_State_Park_May_2025_(1).jpg",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "modificationNotice": "Resized and converted to WebP."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/florida-first-day-hikes-2027/hillsborough-river-rapids.webp",
+      "usedBy": [
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Hillsborough River State Park"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:HRSP_rapids.jpg",
+        "title": "HRSP rapids",
+        "author": "Slapp9",
+        "dateTaken": "2015-06-17",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "wayfind": {
+        "credit": "Slapp9",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:HRSP_rapids.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modificationNotice": "Resized and converted to WebP. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/florida-first-day-hikes-2027/little-manatee-river.webp",
+      "usedBy": [
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Little Manatee River State Park"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Little_Manatee_River_SP_river03.jpg",
+        "title": "Little Manatee River SP river03",
+        "author": "Ebyabe",
+        "dateTaken": "2010-10-22",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "wayfind": {
+        "credit": "Ebyabe",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Little_Manatee_River_SP_river03.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "modificationNotice": "Resized and converted to WebP. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/florida-first-day-hikes-2027/oscar-scherer-pines.webp",
+      "usedBy": [
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Oscar Scherer State Park"
+        },
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "hero"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Oscar_Scherer_SP01.jpg",
+        "title": "Oscar Scherer SP01",
+        "author": "Ebyabe",
+        "dateTaken": "2010-10-21",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "wayfind": {
+        "credit": "Ebyabe",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Oscar_Scherer_SP01.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "modificationNotice": "Resized and converted to WebP. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/florida-first-day-hikes-2027/rainbow-springs.webp",
+      "usedBy": [
+        {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Rainbow Springs State Park"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Rainbow_spgs_florida.JPG",
+        "title": "Rainbow spgs florida",
+        "author": "Sphanyx",
+        "dateTaken": "5 May 2005 (original upload date)",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "wayfind": {
+        "credit": "Sphanyx",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Rainbow_spgs_florida.JPG",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "modificationNotice": "Resized and converted to WebP. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
       "src": "/guides/picks/florida-holiday-nights-out-2026/disney-springs-holiday-lit-trees.jpg",
       "usedBy": [
         {
@@ -1776,13 +1996,13 @@
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Marie_Selby_Botanical_Gardens_Lights_in_Bloom_12DEC2024.jpg",
         "title": "Marie Selby Botanical Gardens Lights in Bloom 12DEC2024",
-        "author": "Kimberli Mäkäräinen",
+        "author": "Kimberli M\u00e4k\u00e4r\u00e4inen",
         "dateTaken": "2024-12-12 20:10:50",
         "licence": "CC BY-SA 4.0",
         "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
       },
       "wayfind": {
-        "credit": "Kimberli Mäkäräinen",
+        "credit": "Kimberli M\u00e4k\u00e4r\u00e4inen",
         "creditHref": "https://commons.wikimedia.org/wiki/File:Marie_Selby_Botanical_Gardens_Lights_in_Bloom_12DEC2024.jpg",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -3144,6 +3364,11 @@
       "src": "/guides/picks/florida-winter-beaches-2026/bahia-honda-matthew-wu-unsplash.webp",
       "usedBy": [
         {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Bahia Honda State Park"
+        },
+        {
           "slug": "florida-winter-beaches-2026",
           "role": "pick",
           "pick": "Bahia Honda State Park"
@@ -3247,6 +3472,10 @@
           "slug": "free-christmas-lights-florida-2026",
           "role": "pick",
           "pick": "Holiday Lights in Largo Central Park"
+        },
+        {
+          "slug": "tampa-bay-holiday-planner-december-2-2026",
+          "role": "hero"
         }
       ],
       "source": {
@@ -3282,7 +3511,7 @@
       "source": {
         "kind": "flickr",
         "url": "https://www.flickr.com/photos/97651299@N00/50730504463",
-        "title": "“Winter Nights Under the Lights” Palma Sola Botanical Park",
+        "title": "\u201cWinter Nights Under the Lights\u201d Palma Sola Botanical Park",
         "author": "Carol VanHook",
         "displayName": "Carol VanHook",
         "dateTaken": "2020-12-17 15:31:34",
@@ -3459,10 +3688,6 @@
       "src": "/guides/picks/gulf-coast-brunch-and-date-night/venice-fishing-pier-dusk.webp",
       "usedBy": [
         {
-          "slug": "things-to-do-in-venice-florida",
-          "role": "hero"
-        },
-        {
           "slug": "gulf-coast-brunch-and-date-night",
           "role": "hero"
         }
@@ -3586,6 +3811,10 @@
           "slug": "jacksonville-christmas-by-area-budget-2026",
           "role": "pick",
           "pick": "ZOOLights at Jacksonville Zoo and Botanical Gardens"
+        },
+        {
+          "slug": "jacksonville-christmas-by-area-budget-2026",
+          "role": "hero"
         }
       ],
       "source": {
@@ -3617,6 +3846,10 @@
           "slug": "jacksonville-christmas-by-area-budget-2026",
           "role": "pick",
           "pick": "Nights of Lights"
+        },
+        {
+          "slug": "st-augustine-christmas-coffee-snow-walk-2026",
+          "role": "hero"
         }
       ],
       "source": {
@@ -3652,7 +3885,7 @@
         {
           "slug": "orlando-restaurants",
           "role": "pick",
-          "pick": "Otto’s High Dive"
+          "pick": "Otto\u2019s High Dive"
         },
         {
           "slug": "magical-dining-orlando-2026",
@@ -3662,7 +3895,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Otto%E2%80%99s_Rum_Bar.jpg",
-        "title": "Otto’s Rum Bar",
+        "title": "Otto\u2019s Rum Bar",
         "author": "Dclemens1971",
         "dateTaken": "2026-02-15 09:35:25",
         "licence": "CC BY 4.0",
@@ -3722,7 +3955,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:%EA%BD%83_(Cote),_Design_District,_Miami,_Florida.jpg",
-        "title": "꽃 (Cote), Design District, Miami, Florida",
+        "title": "\uaf43 (Cote), Design District, Miami, Florida",
         "author": "Sharon Hahn Darlin",
         "dateTaken": "2021-06-05 19:29:35",
         "licence": "CC BY 2.0",
@@ -3963,14 +4196,14 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:SEA_LIFE_Orlando_Aquarium_en_f%C3%A9vrier_2022_(2).JPG",
-        "title": "SEA LIFE Orlando Aquarium en février 2022 (2)",
-        "author": "Benoît Prieur",
+        "title": "SEA LIFE Orlando Aquarium en f\u00e9vrier 2022 (2)",
+        "author": "Beno\u00eet Prieur",
         "dateTaken": "2022-02-03 10:29:45",
         "licence": "CC0 1.0 Universal",
         "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
       },
       "wayfind": {
-        "credit": "Benoît Prieur",
+        "credit": "Beno\u00eet Prieur",
         "creditHref": "https://commons.wikimedia.org/wiki/File:SEA_LIFE_Orlando_Aquarium_en_f%C3%A9vrier_2022_(2).JPG",
         "license": "CC0 1.0 Universal",
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -4793,14 +5026,14 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:SEA_LIFE_Orlando_Aquarium_en_f%C3%A9vrier_2022.JPG",
-        "title": "SEA LIFE Orlando Aquarium en février 2022",
-        "author": "Benoît Prieur",
+        "title": "SEA LIFE Orlando Aquarium en f\u00e9vrier 2022",
+        "author": "Beno\u00eet Prieur",
         "dateTaken": "2022-02-03 10:29:42",
         "licence": "CC0 1.0 Universal",
         "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
       },
       "wayfind": {
-        "credit": "Benoît Prieur",
+        "credit": "Beno\u00eet Prieur",
         "creditHref": "https://commons.wikimedia.org/wiki/File:SEA_LIFE_Orlando_Aquarium_en_f%C3%A9vrier_2022.JPG",
         "license": "CC0 1.0 Universal",
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -4844,6 +5077,37 @@
       "authorMatchesCredit": true,
       "status": "verified",
       "verifiedAt": "2026-11-30"
+    },
+    {
+      "src": "/guides/picks/orlando-restaurants/kabooki-sushi-east-colonial.jpg",
+      "usedBy": [
+        {
+          "slug": "orlando-restaurants",
+          "role": "pick",
+          "pick": "Kabooki Sushi - East Colonial"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.kabookisushi.com/east-colonial/menu",
+        "title": "Kabooki Sushi",
+        "author": "Kabooki Sushi",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.kabookisushi.com/east-colonial/menu"
+      },
+      "wayfind": {
+        "credit": "Kabooki Sushi",
+        "creditHref": "https://www.kabookisushi.com/east-colonial/menu",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.kabookisushi.com/east-colonial/menu",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
     },
     {
       "src": "/guides/picks/pinecraft-sarasota-amish-village/how-to-visit-respectfully.webp",
@@ -5283,14 +5547,14 @@
       "source": {
         "kind": "permission",
         "url": "https://bonappetitrestaurant.com/",
-        "title": "Bon Appétit Restaurant on the Dunedin marina",
-        "author": "Bon Appétit Restaurant",
+        "title": "Bon App\u00e9tit Restaurant on the Dunedin marina",
+        "author": "Bon App\u00e9tit Restaurant",
         "dateTaken": null,
         "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
         "licenceUrl": "https://bonappetitrestaurant.com/"
       },
       "wayfind": {
-        "credit": "Bon Appétit Restaurant",
+        "credit": "Bon App\u00e9tit Restaurant",
         "creditHref": "https://bonappetitrestaurant.com/",
         "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
         "licenseUrl": "https://bonappetitrestaurant.com/",
@@ -5521,6 +5785,37 @@
       "authorMatchesCredit": true,
       "status": "verified",
       "verifiedAt": "2026-11-30"
+    },
+    {
+      "src": "/guides/picks/sarasota-half-price-dining/geckos-grill-hillview-patio.jpg",
+      "usedBy": [
+        {
+          "slug": "sarasota-half-price-dining",
+          "role": "pick",
+          "pick": "Gecko's Grill & Pub"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "title": "Gecko's Grill & Pub",
+        "author": "Gecko's Grill & Pub",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/"
+      },
+      "wayfind": {
+        "credit": "Gecko's Grill & Pub",
+        "creditHref": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
     },
     {
       "src": "/guides/picks/sarasota-half-price-dining/pie-on-main.webp",
@@ -7646,13 +7941,13 @@
         {
           "slug": "things-to-do-in-miami-florida",
           "role": "pick",
-          "pick": "Pérez Art Museum Miami"
+          "pick": "P\u00e9rez Art Museum Miami"
         }
       ],
       "source": {
         "kind": "flickr",
         "url": "https://www.flickr.com/photos/southbeachcars/22601118889",
-        "title": "Pérez Art Museum Miami",
+        "title": "P\u00e9rez Art Museum Miami",
         "author": "Phillip Pessar",
         "displayName": "Phillip Pessar",
         "dateTaken": "2015-11-13 13:23:08",
@@ -7959,6 +8254,10 @@
           "slug": "things-to-do-in-sarasota-florida",
           "role": "pick",
           "pick": "Bayfront Park and Unconditional Surrender"
+        },
+        {
+          "slug": "things-to-do-in-sarasota-florida",
+          "role": "hero"
         }
       ],
       "source": {
@@ -8781,7 +9080,7 @@
         "licence": "Unsplash License",
         "licenceUrl": "https://unsplash.com/license",
         "evidence": "Primary photo page identifies the named location and explicitly states Free to use under the Unsplash License. Source page and actual downloaded photograph independently reviewed on 2026-09-24.",
-        "verification": "Unsplash source uploaded by the Tampa Bay Estuary Program explicitly identifies Shell Key, Florida, and photographer Joe Whalen, with the free Unsplash License. Downloaded and visually inspected 1400px image: clear kayaks with rear-facing paddlers, calm blue water and dense green mangrove shore. Subject directly matches the guides’ Shell Key paddle trip; no generic substitute or identifiable face."
+        "verification": "Unsplash source uploaded by the Tampa Bay Estuary Program explicitly identifies Shell Key, Florida, and photographer Joe Whalen, with the free Unsplash License. Downloaded and visually inspected 1400px image: clear kayaks with rear-facing paddlers, calm blue water and dense green mangrove shore. Subject directly matches the guides\u2019 Shell Key paddle trip; no generic substitute or identifiable face."
       },
       "wayfind": {
         "credit": "Joe Whalen / Tampa Bay Estuary Program",
@@ -9057,6 +9356,10 @@
           "slug": "things-to-do-in-venice-florida",
           "role": "pick",
           "pick": "Caspersen Beach Park"
+        },
+        {
+          "slug": "things-to-do-in-venice-florida",
+          "role": "hero"
         }
       ],
       "source": {
@@ -10029,9 +10332,18 @@
       "src": "/guides/picks/things-to-do-orlando-not-theme-parks/blue-spring-manatee.webp",
       "usedBy": [
         {
+          "slug": "florida-first-day-hikes-2027",
+          "role": "pick",
+          "pick": "Blue Spring State Park"
+        },
+        {
           "slug": "things-to-do-orlando-not-theme-parks",
           "role": "pick",
           "pick": "Blue Spring State Park in manatee season"
+        },
+        {
+          "slug": "things-to-do-orlando-not-theme-parks",
+          "role": "hero"
         }
       ],
       "source": {
@@ -10788,7 +11100,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:C%C3%A0_d%27Zan_bayside_fa%C3%A7ade.jpg",
-        "title": "Cà d'Zan bayside façade",
+        "title": "C\u00e0 d'Zan bayside fa\u00e7ade",
         "author": "McGhiever",
         "dateTaken": "2013-03-28",
         "licence": "CC BY-SA 4.0",
@@ -11419,18 +11731,18 @@
         {
           "slug": "tampa-bay-rainy-day",
           "role": "pick",
-          "pick": "The Dalí Museum"
+          "pick": "The Dal\u00ed Museum"
         },
         {
           "slug": "things-to-do-st-petersburg-clearwater-summer-2026",
           "role": "pick",
-          "pick": "The Dalí Museum"
+          "pick": "The Dal\u00ed Museum"
         }
       ],
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Salvador_Dal%C3%AD_Museum.JPG",
-        "title": "Salvador Dalí Museum",
+        "title": "Salvador Dal\u00ed Museum",
         "author": "Taty2007",
         "dateTaken": "Taken on 13 March 2011 (according to Exi",
         "licence": "CC BY 3.0",
@@ -11700,7 +12012,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Red_sky_over_the_boardwalk_at_Madeira_Beach%2C_florida._Quand_le_ciel_rougit_la_journ%C3%A9e_qui_ach%C3%A8ve..._-_panoramio.jpg",
-        "title": "Red sky over the boardwalk at Madeira Beach, florida. Quand le ciel rougit la journée qui achève... - panoramio",
+        "title": "Red sky over the boardwalk at Madeira Beach, florida. Quand le ciel rougit la journ\u00e9e qui ach\u00e8ve... - panoramio",
         "author": "Richard Mc Neil",
         "dateTaken": "Taken on 16 December 2012",
         "licence": "CC BY 3.0",
@@ -11906,7 +12218,7 @@
         {
           "slug": "tonights-move-tampa-september-12-2026",
           "role": "pick",
-          "pick": "Bruno Mars — The Romantic Tour"
+          "pick": "Bruno Mars \u2014 The Romantic Tour"
         }
       ],
       "source": {
@@ -12399,13 +12711,13 @@
         {
           "slug": "trending-in-florida-this-week-nov-2-2026",
           "role": "pick",
-          "pick": "Dalí: Disruption + Devotion panel discussion"
+          "pick": "Dal\u00ed: Disruption + Devotion panel discussion"
         }
       ],
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Salvador_Dal%C3%AD_Museum.JPG",
-        "title": "Salvador Dalí Museum",
+        "title": "Salvador Dal\u00ed Museum",
         "author": "Taty2007",
         "dateTaken": "Taken on 13 March 2011 (according to Exi",
         "licence": "CC BY 3.0",
@@ -13004,8 +13316,8 @@
       ],
       "source": {
         "kind": "commons",
-        "url": "https://commons.wikimedia.org/wiki/File:Boutiques_colorées_du_Village_de_John's_Pass,_Madeira_Beach_-_panoramio.jpg",
-        "title": "Boutiques colorées du Village de John's Pass, Madeira Beach - panoramio",
+        "url": "https://commons.wikimedia.org/wiki/File:Boutiques_color\u00e9es_du_Village_de_John's_Pass,_Madeira_Beach_-_panoramio.jpg",
+        "title": "Boutiques color\u00e9es du Village de John's Pass, Madeira Beach - panoramio",
         "author": "Richard Mc Neil",
         "dateTaken": "Taken on 24 December 2012",
         "licence": "CC BY 3.0",
@@ -13013,7 +13325,7 @@
       },
       "wayfind": {
         "credit": "Richard Mc Neil",
-        "creditHref": "https://commons.wikimedia.org/wiki/File:Boutiques_colorées_du_Village_de_John's_Pass,_Madeira_Beach_-_panoramio.jpg",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:Boutiques_color\u00e9es_du_Village_de_John's_Pass,_Madeira_Beach_-_panoramio.jpg",
         "license": "CC BY 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
         "modificationNotice": "Resized, cropped for display and converted to JPEG."
@@ -13066,13 +13378,13 @@
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Westcoast_Black_Theatre_Troupe_04.jpg",
         "title": "Westcoast Black Theatre Troupe 04",
-        "author": "Kimberli Mäkäräinen",
+        "author": "Kimberli M\u00e4k\u00e4r\u00e4inen",
         "dateTaken": "2026-09-21 14:25:36",
         "licence": "CC BY-SA 4.0",
         "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
       },
       "wayfind": {
-        "credit": "Kimberli Mäkäräinen",
+        "credit": "Kimberli M\u00e4k\u00e4r\u00e4inen",
         "creditHref": "https://commons.wikimedia.org/wiki/File:Westcoast_Black_Theatre_Troupe_04.jpg",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -13125,7 +13437,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Super_Nintendo_World,_Epic_Universe,_Orlando,_Fl%C3%B3rida.jpg",
-        "title": "Super Nintendo World, Epic Universe, Orlando, Flórida",
+        "title": "Super Nintendo World, Epic Universe, Orlando, Fl\u00f3rida",
         "author": "Brunnofernando",
         "dateTaken": "2026-09-01 11:54:21",
         "licence": "CC BY 4.0",
@@ -13449,6 +13761,128 @@
       "verifiedAt": "2026-11-30"
     },
     {
+      "src": "/guides/picks/winter-strawberry-u-pick-florida/amber-brooke-sunflowers.webp",
+      "usedBy": [
+        {
+          "slug": "winter-strawberry-u-pick-florida",
+          "role": "pick",
+          "pick": "Amber Brooke Farms"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://amberbrookefarms.com/u-pick-central-florida/",
+        "title": "Amber Brooke Farms",
+        "author": "Amber Brooke Farms",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://amberbrookefarms.com/"
+      },
+      "wayfind": {
+        "credit": "Amber Brooke Farms",
+        "creditHref": "https://amberbrookefarms.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://amberbrookefarms.com/",
+        "modificationNotice": "Resized and converted to WebP."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/winter-strawberry-u-pick-florida/hunsader-strawberry-field.webp",
+      "usedBy": [
+        {
+          "slug": "winter-strawberry-u-pick-florida",
+          "role": "pick",
+          "pick": "Hunsader Farms"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.hunsaderfarms.com/",
+        "title": "Hunsader Farms",
+        "author": "Hunsader Farms",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.hunsaderfarms.com/"
+      },
+      "wayfind": {
+        "credit": "Hunsader Farms",
+        "creditHref": "https://www.hunsaderfarms.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.hunsaderfarms.com/",
+        "modificationNotice": "Resized and converted to WebP."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/winter-strawberry-u-pick-florida/oviedo-strawberry.webp",
+      "usedBy": [
+        {
+          "slug": "winter-strawberry-u-pick-florida",
+          "role": "hero"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:A_big_pappy_strawberry.jpg",
+        "title": "A big pappy strawberry",
+        "author": "AgelessVisionsPhoto",
+        "dateTaken": "4/10/08",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "wayfind": {
+        "credit": "AgelessVisionsPhoto",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:A_big_pappy_strawberry.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "modificationNotice": "Resized and converted to WebP. The adaptation is released under the same licence."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23"
+    },
+    {
+      "src": "/guides/picks/winter-strawberry-u-pick-florida/southern-hill-flower-field.webp",
+      "usedBy": [
+        {
+          "slug": "winter-strawberry-u-pick-florida",
+          "role": "pick",
+          "pick": "Southern Hill Farms"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://southernhillfarms.com/",
+        "title": "Southern Hill Farms",
+        "author": "Southern Hill Farms",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://southernhillfarms.com/"
+      },
+      "wayfind": {
+        "credit": "Southern Hill Farms",
+        "creditHref": "https://southernhillfarms.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://southernhillfarms.com/",
+        "modificationNotice": "Resized and converted to WebP."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-23",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
       "src": "/guides/picks/ybor-city-tampa-guide/columbia-restaurant.webp",
       "usedBy": [
         {
@@ -13490,7 +13924,7 @@
       "source": {
         "kind": "commons",
         "url": "https://commons.wikimedia.org/wiki/File:Long_corridor_de_commerces_sur_la_7i%C3%A8me_Avenue_Est_%C3%A0_Ybor_City,_Tampa,_Florida,_USA_-_panoramio.jpg",
-        "title": "Long corridor de commerces sur la 7ième Avenue Est à Ybor City, Tampa, Florida, USA - panoramio",
+        "title": "Long corridor de commerces sur la 7i\u00e8me Avenue Est \u00e0 Ybor City, Tampa, Florida, USA - panoramio",
         "author": "Richard Mc Neil",
         "dateTaken": "Taken on 1 January 2013",
         "licence": "CC BY 3.0",
@@ -13537,130 +13971,6 @@
       "authorMatchesCredit": true,
       "status": "verified",
       "verifiedAt": "2026-11-30"
-    },
-    {
-      "src": "/guides/picks/best-cuban-sandwich-tampa/west-tampa-sandwich-shop.jpg",
-      "usedBy": [
-        {
-          "slug": "best-cuban-sandwich-tampa",
-          "role": "pick",
-          "pick": "West Tampa Sandwich Shop"
-        }
-      ],
-      "source": {
-        "kind": "permission",
-        "url": "https://www.westtampasandwichshoprestaurant.com/",
-        "title": "West Tampa Sandwich Shop",
-        "author": "West Tampa Sandwich Shop",
-        "dateTaken": null,
-        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenceUrl": "https://www.westtampasandwichshoprestaurant.com/"
-      },
-      "wayfind": {
-        "credit": "West Tampa Sandwich Shop",
-        "creditHref": "https://www.westtampasandwichshoprestaurant.com/",
-        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenseUrl": "https://www.westtampasandwichshoprestaurant.com/",
-        "modificationNotice": "Resized and cropped for display."
-      },
-      "commercialUse": true,
-      "authorMatchesCredit": true,
-      "status": "verified",
-      "verifiedAt": "2026-12-04",
-      "verificationMethod": "owner-authorized-venue-website-photo"
-    },
-    {
-      "src": "/guides/picks/birthday-freebies-bradenton-sarasota/wahlburgers-sarasota-shake.jpg",
-      "usedBy": [
-        {
-          "slug": "birthday-freebies-bradenton-sarasota",
-          "role": "pick",
-          "pick": "Wahlburgers in Sarasota: a free shake, show the email"
-        }
-      ],
-      "source": {
-        "kind": "permission",
-        "url": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
-        "title": "Wahlburgers",
-        "author": "Wahlburgers",
-        "dateTaken": null,
-        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenceUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/"
-      },
-      "wayfind": {
-        "credit": "Wahlburgers",
-        "creditHref": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
-        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenseUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
-        "modificationNotice": "Resized and cropped for display."
-      },
-      "commercialUse": true,
-      "authorMatchesCredit": true,
-      "status": "verified",
-      "verifiedAt": "2026-12-04",
-      "verificationMethod": "owner-authorized-venue-website-photo"
-    },
-    {
-      "src": "/guides/picks/orlando-restaurants/kabooki-sushi-east-colonial.jpg",
-      "usedBy": [
-        {
-          "slug": "orlando-restaurants",
-          "role": "pick",
-          "pick": "Kabooki Sushi - East Colonial"
-        }
-      ],
-      "source": {
-        "kind": "permission",
-        "url": "https://www.kabookisushi.com/east-colonial/menu",
-        "title": "Kabooki Sushi",
-        "author": "Kabooki Sushi",
-        "dateTaken": null,
-        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenceUrl": "https://www.kabookisushi.com/east-colonial/menu"
-      },
-      "wayfind": {
-        "credit": "Kabooki Sushi",
-        "creditHref": "https://www.kabookisushi.com/east-colonial/menu",
-        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenseUrl": "https://www.kabookisushi.com/east-colonial/menu",
-        "modificationNotice": "Resized and cropped for display."
-      },
-      "commercialUse": true,
-      "authorMatchesCredit": true,
-      "status": "verified",
-      "verifiedAt": "2026-12-04",
-      "verificationMethod": "owner-authorized-venue-website-photo"
-    },
-    {
-      "src": "/guides/picks/sarasota-half-price-dining/geckos-grill-hillview-patio.jpg",
-      "usedBy": [
-        {
-          "slug": "sarasota-half-price-dining",
-          "role": "pick",
-          "pick": "Gecko's Grill & Pub"
-        }
-      ],
-      "source": {
-        "kind": "permission",
-        "url": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
-        "title": "Gecko's Grill & Pub",
-        "author": "Gecko's Grill & Pub",
-        "dateTaken": null,
-        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenceUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/"
-      },
-      "wayfind": {
-        "credit": "Gecko's Grill & Pub",
-        "creditHref": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
-        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
-        "licenseUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
-        "modificationNotice": "Resized and cropped for display."
-      },
-      "commercialUse": true,
-      "authorMatchesCredit": true,
-      "status": "verified",
-      "verifiedAt": "2026-12-04",
-      "verificationMethod": "owner-authorized-venue-website-photo"
     }
   ]
 }

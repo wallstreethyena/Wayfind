@@ -285,7 +285,8 @@ for (const row of model.haunts) {
   ok(card.includes(row.name.replace(/'/g, "&#x27;")) || card.includes(row.name), "renders " + row.name);
   ok(card.includes(row.timing), "renders " + row.timing);
   ok(row.photo === null || (row.photo.src && row.photo.alt && !DASH.test(row.photo.alt)), row.id + " photo is a real mapped source or null");
-  ok(listed.photos.length > 0, row.id + " never shows a blank photo box");
+  // Owner 2026-12-24: a haunt with no photo of its own shows the designed tile, never a stand in picture.
+  ok(listed.photos.length > 0 ? listed.photos.every((p) => p.context !== "illustration") : /data-event-tile/.test(card), row.id + " shows its own photo or the designed tile, never a blank box or a stand in");
   const prow = photoModel.haunts.find((r) => r.id === row.id);
   ok(Array.isArray(prow.photos) && prow.photos.length <= MAX_HAUNT_PHOTOS, row.id + " photos is an array within the cap");
   for (const ph of prow.photos) {

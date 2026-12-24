@@ -1503,6 +1503,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Florida First Day Hikes and strawberry U-pick guides
+- What happened: two new seasonal guides needed official 2027 hike pages and current farm pages, plus photos that already lived in the vault or on the farm's own site.
+- Real cause: the statewide First Day Hikes roundup omitted Tampa Bay parks that still have their own official event pages, and a rejected wf_place_photo row is not proof that the venue has no usable photograph.
+- Rule or check that prevents it: verify each park on its own Florida State Parks event page, not only the roundup; when the vault has no free photo, check the venue website before leaving a pick in a photo gap.
+- Status: NEW
+
 ### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle wallpaper
 - What happened: a themed Valentine's background was finished, then sat unpushed while waiting for a yes; the holiday page rebuild (#3803) landed in between and replaced the page it was built for.
 - Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
@@ -1525,6 +1531,31 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
 - Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
 - Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
+- What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
+- Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
+- Rule or check that prevents it: the landing row carries locality and postal city; a place whose own record names another covered town (lib/landingTown.js) loses the owner's distance tiers (0.1 past 8 mi, 0.2 from 10, 0.3 from 15, 0.4 past 25) inside the shown score, one list, highest first (owner: "higher score first", "Globally"). Locked by scripts/test-landing-own-town-first.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Event pages printed the researcher's reading notes
+- What happened: /florida-events/now-snowing-celebration-2026 showed "Snowfall times for 2026 are not published, so none are stored" and "the shorter Dec 31 date is stored until that conflict is resolved"; Sunset Walk Holiday Nights showed "Season was already underway". Both rank for "celebration holiday" (Gemini live audit, #ai-agent-handoffs).
+- Real cause: researchers write `wf_events.schedule_note` for the next verifier, and `visitorScheduleNote` only knew field names and "left null/blank" bookkeeping. Plain-word research ("stored", "not printed on the page read", "per the city release", "prints no year") passed through, and "Dec. 26" was read as a sentence end, so a cut could leave half a date. The compare page printed the raw column.
+- Rule or check that prevents it: every surface prints `visitorScheduleNote(schedule_note)`, never the column; research clauses, citations and source-debate sentences are cut, visitor facts kept word for word. A new research phrase goes into `RESEARCH` or `SOURCE_DEBATE` with a real note in `scripts/test-seo-event-page-fixes.mjs` (research-wording guard over every sample). #3808, #3811. `lib/eventWhyGo.js` still feeds the raw note to the blurb writer; changing it resets cached blurbs, so it was left alone.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Weekend guide sold museum train rides on days with no runs
+- What happened: /events/sarasota/this-weekend showed "Get tickets" cards for Florida Railroad Museum train rides on Sat Dec 26 and Sun Dec 27 (ls_frm_sat_2026-12-26, ls_frm_sun_2026-12-27). The museum's own FareHarbor calendar (Willow Express, item 260375) has no departures in December 2026 or Jan 1 to 8, 2027 (Skynet, #ai-agent-handoffs; re-read 2026-12-24).
+- Real cause: the "Local staples" generator emits every Saturday and Sunday for three weeks with no knowledge of the museum's seasonal gap.
+- Rule or check that prevents it: `STAPLE_NO_RUN` in lib/eventResolve.js lists organizer-confirmed no-run ranges; `generateStaples` never emits those dates, so no card, related pick or date-driven hotel box can be built on them. Runs resume Sat Jan 9. Locked by scripts/test-events-contract.mjs (8a).
+- Follow-up (same day): after #3813 went live both cards still showed, because /api/events serves its 21-day cached feed with staple rows already expanded. `upcoming()` now also drops rows `isNoRunStaple` flags, so a new no-run date takes effect without a feed cache bust (which would re-bill SerpAPI). Any new serve-time rule for code-generated rows belongs in `upcoming()`, not only in the generator.
+- Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · stand in photos on holiday cards
+- What happened: the owner found a stock balloon picture labelled "Illustrative photo" on "New Year's Eve at Dave & Buster's", "Tampa Riverwalk New Year's Eve Fireworks" and "Lettuce New Year's Eve" ("wtf is this"); the same fallback put generic champagne, steak, pumpkin, beach and dinner pictures and city "Area photos" on Valentine's, Fall, Halloween and Spring Break cards.
+- Real cause: #3803 read the owner's "no photos" as "every card needs a picture" and filled the gap with stock pictures chosen by kind of outing, breaking the Oct 8 rule in lib/eventPlaceholder.js (no stock photo that could read as the event). The test then asserted a photo on every card, so it locked the wrong fix in.
+- Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
+- Status: NEW
 
 ### 2026-12-24 · claude.exe (Wayfind lane) · Spring Break beach art and motion
 - What happened: the owner liked the matching holiday pages but Spring Break had no icon wallpaper and no animation like Christmas; the first draft let the moving sailboat show through the see-through Group Vote box, behind its words.
