@@ -21,6 +21,7 @@ import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
+import { upcomingListedDays } from "../../../../lib/eventStaySchedule.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { easternEndMs } from "../../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../../components/FeedbackSlot.js";
@@ -572,7 +573,7 @@ export default async function EventPage({ params }) {
                 label={show ? "Check tickets on Ticketmaster ↗" : e.ticketed ? "Get tickets ↗" : "Official site ↗"}
                 eventId={e.id}
                 provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
-                lead={ticketDecisionLine(e, siteTodayStr())}
+                lead={ticketDecisionLine(e, siteTodayStr(), { days: upcomingListedDays({ ...e, start_date: e.start_date || e.date, end_date: e.end_date || e.endDate }, siteTodayStr()) })}
               />
             </>
           ) : null}
