@@ -3249,3 +3249,5 @@ node scripts/test-event-related-picks.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
+# No Google Maps visitor photo saved as a file on any card: live /api/photo lane or the designed tile (photo audit 2026-12-24).
+node scripts/check-no-saved-google-photos.mjs
