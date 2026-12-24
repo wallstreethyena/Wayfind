@@ -65,8 +65,15 @@ function tapHandler(provider, surface, contentId, category) {
  * (lib/stayNearby.vacationHomesLink). `extra` is a reserved slot for more
  * trip options (a car rental pick is planned in its own task) rendered as
  * further option cards; it is empty today.
+ *
+ * `cards` (event pages, owner 2026-12-24 "hotels twice ... feels crowded"):
+ * the real hotel cards for the venue. When given, this box IS the one stay
+ * section of the page: one heading, the hotel cards, then one compact row with
+ * "See all hotels nearby" and the Vrbo homes button. Never draw the hotel
+ * cards as a second block next to this box (docs/event-detail-page-standard.md,
+ * locked by scripts/test-event-detail-standard.mjs).
  */
-export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null, homes = null, homesSurface = null, kicker = "Make a night of it", title = null, extra = null, cssLoaded = false }) {
+export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null, homes = null, homesSurface = null, kicker = "Make a night of it", title = null, extra = null, cssLoaded = false, cards = null, sectionId = null, sectionName = null }) {
   const choice = useEventStayChoice();
   if (choice) {
     href = choice.href;
@@ -93,8 +100,31 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
   const onSite = !partnerHotels;
   const place = String(venue || "").trim() || "the venue";
   const heading = title || (hasHomes ? `Hotels and homes near ${place}` : `Hotels near ${place}`);
+  const section = sectionId ? { id: sectionId, "data-event-section": sectionName || undefined, tabIndex: -1 } : {};
+  if (cards) {
+    return (
+      <aside className="wf-staybox wf-staybox-merged" data-wf-stay-nearby="1" data-wf-stay-merged="1" aria-label={heading} ref={ref} {...section}>
+        {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
+        <p className="wf-staybox-k">{kicker}</p>
+        <h2 className="wf-staybox-t">{heading}</h2>
+        <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Top stays within 12 miles.</> : <>Top stays within 12 miles of {place}.</>}</p>
+        {cards}
+        <div className="wf-staybox-row">
+          <a className="wf-staybox-btn wf-staybox-btn2" data-wf-stay-option="hotels" href={href} rel="nofollow sponsored" data-commerce-owner="StayNearbyBox" onClick={tapHandler("stay22", surface, contentId, "hotels")}>
+            <span>{onSite ? "See all hotels nearby" : "Compare hotels on Booking.com"}</span><span aria-hidden="true">{onSite ? "›" : "↗"}</span>
+          </a>
+          {hasHomes ? (
+            <a className="wf-staybox-btn wf-staybox-btn2" data-wf-stay-option="vacation_homes" href={homes.href} rel="nofollow sponsored" data-commerce-owner="StayNearbyBox" onClick={tapHandler("vrbo", homesSurface || surface, contentId, "vacation_rentals")}>
+              <span>Vrbo homes {homes.market ? <>around {homes.market}</> : "nearby"}</span><span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
+        </div>
+        <p className="wf-staybox-note">Hotels book on Booking.com{hasHomes ? " and homes on Vrbo" : ""}{nights ? " with your dates filled in" : ""}. We may earn a commission; it never changes our rankings.</p>
+      </aside>
+    );
+  }
   return (
-    <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={heading} ref={ref}>
+    <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={heading} ref={ref} {...section}>
       {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staybox-k">{kicker}</p>
       <p className="wf-staybox-t">{heading}</p>
