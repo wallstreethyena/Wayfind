@@ -322,8 +322,18 @@ async function endedEventPage(slug) {
   // drawing searches for days after the night itself. Its reader missed it,
   // so the page offers next weekend's picks, preset to the event's area.
   const signup = <NewsletterSignup source="event_ended" region={regionForEvent(ended)} back={`/florida-events/${ended.slug}`} heading={endedStatusWord(ended) === "Ended" ? "Missed it? Get next weekend's picks" : "Get next weekend's picks instead"} style={{ padding: 0, margin: "0 0 26px", maxWidth: "none" }} />;
+  // SEO engine 2026-12-22: after Dec 20 most free search visits land on
+  // FINISHED Christmas pages, which never got the December NYE pointer the
+  // live page carries (#3422). Same shared model and no 404 rule
+  // (lib/newYearsEve.nyeNextLinkFor): only a region with its own NYE page,
+  // nothing after Dec 31, a failed read just drops the link.
+  let nyeNextLink = null;
+  const nyeToday = String(today || "");
+  if (nyeToday.slice(5, 7) === "12") {
+    try { nyeNextLink = nyeNextLinkFor(ended, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
+  }
   const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today });
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} />;
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
