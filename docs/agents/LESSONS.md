@@ -1548,6 +1548,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: /events/sarasota/this-weekend showed "Get tickets" cards for Florida Railroad Museum train rides on Sat Dec 26 and Sun Dec 27 (ls_frm_sat_2026-12-26, ls_frm_sun_2026-12-27). The museum's own FareHarbor calendar (Willow Express, item 260375) has no departures in December 2026 or Jan 1 to 8, 2027 (Skynet, #ai-agent-handoffs; re-read 2026-12-24).
 - Real cause: the "Local staples" generator emits every Saturday and Sunday for three weeks with no knowledge of the museum's seasonal gap.
 - Rule or check that prevents it: `STAPLE_NO_RUN` in lib/eventResolve.js lists organizer-confirmed no-run ranges; `generateStaples` never emits those dates, so no card, related pick or date-driven hotel box can be built on them. Runs resume Sat Jan 9. Locked by scripts/test-events-contract.mjs (8a).
+- Follow-up (same day): after #3813 went live both cards still showed, because /api/events serves its 21-day cached feed with staple rows already expanded. `upcoming()` now also drops rows `isNoRunStaple` flags, so a new no-run date takes effect without a feed cache bust (which would re-bill SerpAPI). Any new serve-time rule for code-generated rows belongs in `upcoming()`, not only in the generator.
 - Status: NEW
 
 ### 2026-12-24 · claude (Wayfind lane) · stand in photos on holiday cards
