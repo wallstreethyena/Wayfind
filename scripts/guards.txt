@@ -281,6 +281,7 @@ node scripts/test-beaches-page.mjs
 # (Stay22 roam area link with the event point and dates); a new event template
 # that forgets it fails here.
 node scripts/test-stay-nearby-box.mjs
+node scripts/test-event-next-date.mjs
 # 2026-12-16 (owner): every book button on an AI-made trip plan (/plan-my-day and
 # the chat planner) is a Wayfind tracked route that resolves to our partner id.
 node scripts/test-planner-book-actions.mjs
@@ -338,6 +339,8 @@ node scripts/test-lifecycle-keeps-click-id.mjs
 node scripts/test-landing-inventory-ssg.mjs
 # 2026-09-29 owner decision: exact-place_id not-public registry (Le Mans Kitchen) - excluded from landing pool + inventory, /places stays noindex
 node scripts/check-not-public-places.mjs
+# 2026-12-24: a city page lists its own town first (/things-to-do/sarasota led with Kids Empire Bradenton)
+node scripts/test-landing-own-town-first.mjs
 node scripts/test-eat-ssg-failsoft.mjs
 
 # v8.99 (2026-09-06) — every /guides/[slug] page baked out with ZERO place
@@ -3121,6 +3124,7 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
 node scripts/test-grand-openings.mjs
+node scripts/test-snippet-hidden-chrome.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
 # 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
@@ -3148,6 +3152,7 @@ node scripts/test-event-nearby-picks.mjs
 # "More near here tonight" on every live event page (owner, voice 2026-12-23).
 node scripts/test-event-tonight-nearby.mjs
 node scripts/test-event-page-flow.mjs
+node scripts/test-event-detail-standard.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
@@ -3196,6 +3201,8 @@ node scripts/test-landing-shared-rails.mjs
 node scripts/test-florida-town-shared-rails.mjs
 # 2026-12-23 improvement pick: landing place-index reads stay cacheable.
 node scripts/test-landing-place-index-cache.mjs
+# Landing saved-summary reads stay cacheable, so city pages can stay ISR.
+node scripts/test-landing-summary-cache.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
@@ -3239,3 +3246,6 @@ node scripts/test-santa-knows-where.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
+node scripts/test-holiday-page.mjs
+node scripts/check-no-stand-in-photos.mjs

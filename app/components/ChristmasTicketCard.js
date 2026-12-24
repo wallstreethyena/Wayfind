@@ -119,7 +119,9 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
   const [engaged, setEngaged] = useState(false);
   const engage = () => { if (!engaged) setEngaged(true); };
-  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  // Only photos of this event or its venue. When none loads, the card shows
+  // its designed tile, never a stand in picture (owner 2026-12-24).
+  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src) && p.context !== "illustration");
   const onScroll = (event) => {
     engage();
     const el = event.currentTarget;
@@ -170,7 +172,6 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               />
             ) : null}
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
-            {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
             {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
             {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}

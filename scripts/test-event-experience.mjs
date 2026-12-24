@@ -16,7 +16,7 @@ import { ticketPrice } from '../lib/christmasTickets.js';
 import { christmasEventPageRow } from '../lib/christmasEventPage.js';
 import * as stayNearby from '../lib/stayNearby.js';
 import { siteTodayStr } from '../lib/siteTime.js';
-import { eventStaySchedule } from '../lib/eventStaySchedule.js';
+import { eventStaySchedule, upcomingListedDays } from '../lib/eventStaySchedule.js';
 import { FALL_EVENT_IMAGE_HOLDS } from '../lib/fallEventImage.js';
 import { FALL_DISCOVERIES_2026 } from '../lib/fallDiscoveries2026.js';
 import { orderPlaceRecommendations } from '../lib/placeRecommendationOrder.js';
@@ -86,7 +86,7 @@ function page(file) {
   if(spec.includes('StayNearbyBox'))return stayBox;
   if(spec.endsWith('lib/stayNearby.js'))return {...stayNearby,stayNearbyLink:input=>stayNearby.stayNearbyLink({today,...input})};
   if(spec.endsWith('lib/siteTime.js'))return {siteTodayStr:()=>today};
-  if(spec.endsWith('lib/eventStaySchedule.js'))return {eventStaySchedule};
+  if(spec.endsWith('lib/eventStaySchedule.js'))return {eventStaySchedule,upcomingListedDays};
   if(spec.includes('forrestFrank2027'))return {
    forrestFrankShow:e=>forrestFrank.forrestFrankShow(e,today),
    forrestFrankSaleWeekShows:()=>forrestFrank.forrestFrankSaleWeekShows(today),

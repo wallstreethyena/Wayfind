@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 import { processEvents, siteTodayStr, lastEventDay } from "../../../lib/eventsPipeline.js";
 import { siteAnchorDate } from "../../../lib/siteTime.js";
-import { localStaplesFor, parseLibCalICS, parseICSDate, libcalId, LIBCAL_FEED } from "../../../lib/eventResolve.js";
+import { localStaplesFor, isNoRunStaple, parseLibCalICS, parseICSDate, libcalId, LIBCAL_FEED } from "../../../lib/eventResolve.js";
 import { getBusinessFeeds, businessEventsFrom } from "../../../lib/businessFeeds.js";
 import { creatorEventsFor } from "../../../lib/creatorEvents.js";
 import { FALL_FEED_CACHE_VERSION } from "../../../lib/curatedFallFeed.js";
@@ -838,7 +838,8 @@ async function aggregateEventsRaw({ lat, lng, keyword, radius, city }) {
   // Same rule as validateEvent: a running event stays until its LAST day.
   // Curated rows get their day fields re-derived at serve time (lib/curatedEvents.js
   // refreshCuratedDayFields), so a cached feed never serves a stale day rule.
-  const upcoming = (evs) => (evs || []).map(refreshCuratedDayFields).filter((e) => e && (!e.date || lastEventDay(e) >= todayStr));
+  // A cached staple row on an organizer-confirmed no-run day is dropped too.
+  const upcoming = (evs) => (evs || []).map(refreshCuratedDayFields).filter((e) => e && !isNoRunStaple(e) && (!e.date || lastEventDay(e) >= todayStr));
   const staleEvents = async () => {
     if (!evK) return null;
     const s = await cget(evK, { staleMs: 30 * DAY });

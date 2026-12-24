@@ -126,7 +126,9 @@ function paradePlace(item) {
 // nyeNext (SEO engine 2026-12-22): page.js hands in the December New Year's
 // Eve region pointer (lib/newYearsEve.nyeNextLinkFor) or null; it leads the
 // button row, the reader's next plan in the same area.
-export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null, nyeNext = null }) {
+// januaryNext (SEO engine 2026-12-24): from Jan 1 to Jan 31 the same slot
+// carries the January page pointer (lib/floridaMonthEvents.januaryNextLinkFor).
+export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null, nyeNext = null, januaryNext = null }) {
   const outing = nextLocalOuting(e, upcoming);
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
@@ -183,6 +185,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
     </section> : null}
     <div style={S.btnRow}>
       {nyeNext && nyeNext.href ? <a href={nyeNext.href} style={{ ...S.btn, borderColor: "#fbbf24", color: "#fbbf24" }} data-wf-nye-next={nyeNext.id}>{nyeNext.label} &rsaquo;</a> : null}
+      {januaryNext && januaryNext.href ? <a href={januaryNext.href} style={{ ...S.btn, borderColor: "#fbbf24", color: "#fbbf24" }} data-wf-january-next={januaryNext.id}>{januaryNext.label} &rsaquo;</a> : null}
       {sources.length ? sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="nofollow noopener" style={S.btn}>{s.label}</a>) : (site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null)}
       {region ? <a href={region.href} style={S.btn} data-region-calendar="">{region.label}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
