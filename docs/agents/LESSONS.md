@@ -1479,3 +1479,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
+- Status: NEW

@@ -23,6 +23,7 @@ import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH } from "../../lib/hol
 import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH } from "../../lib/lightsIndex.js";
 import { FREE_INDEX_CSV_PATH, FREE_INDEX_JSON_PATH, FREE_INDEX_PATH, FREE_INDEX_TITLE } from "../../lib/freeThingsIndex2027.js";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
+import { PICKED_BADGE_PATH } from "../../lib/pickedByWayfind.js";
 import { EMBED_HUB_PATH } from "../../lib/trustEmbed.js";
 import { TOOL_LIST } from "../../lib/connectorTools.js";
 import { CONNECTOR_URL } from "../../lib/connectorCard.js";
@@ -73,6 +74,7 @@ export function GET() {
 - [About Wayfind](${SITE_URL}/about)
 - [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
 - [Top Rated on Wayfind venue badge](${SITE_URL}${BADGE_HUB_PATH})
+- [Picked by Wayfind website badge](${SITE_URL}${PICKED_BADGE_PATH})
 - [Embed Florida data cards and organizer widgets](${SITE_URL}${EMBED_HUB_PATH})
 - [Use Wayfind inside Claude (read only MCP connector)](${SITE_URL}/connect)
 
