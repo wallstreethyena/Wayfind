@@ -13,6 +13,7 @@ import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere.js";
 import { safeUrl } from "../../../lib/links.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
+import EventRelatedPicks from "../../components/EventRelatedPicks.js";
 import { EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, endedStillOnIntro } from "../../../lib/eventNearbyPicks.js";
 
 const S = {
@@ -122,7 +123,10 @@ function paradePlace(item) {
 // live options near it (lib/eventNearbyPicks.js endedEventStillOn): real
 // photos, their own dates, and each one's ticket button (partner first, then
 // the official page). page.js hands them in; none found means no section.
-export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [] }) {
+// nyeNext (SEO engine 2026-12-22): page.js hands in the December New Year's
+// Eve region pointer (lib/newYearsEve.nyeNextLinkFor) or null; it leads the
+// button row, the reader's next plan in the same area.
+export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null, nyeNext = null }) {
   const outing = nextLocalOuting(e, upcoming);
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
@@ -141,7 +145,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
   const shownSlugs = new Set(stillOnRows.map((r) => r.slug || String(r.eventHref || "").replace(/^\/florida-events\//, "")).filter(Boolean));
   const nextUp = upcoming.filter((u) => u && !shownSlugs.has(u.slug));
   const sources = Array.isArray(e.source_links) ? e.source_links.map((s) => ({ label: s && s.label, href: safeUrl(s && s.url) })).filter((s) => s.label && s.href) : [];
-  return <main style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
+  return <main className="wf-xmas-canvas" style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
     {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /> : null}
     <nav style={S.crumbs} aria-label="Breadcrumb"><a href="/" style={S.crumbLink}>Wayfind</a> › <a href="/florida-events" style={S.crumbLink}>Florida Events</a> › {e.event_name}</nav>
     <h1 style={S.h1}>{name}</h1>
@@ -178,6 +182,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
       </ul>
     </section> : null}
     <div style={S.btnRow}>
+      {nyeNext && nyeNext.href ? <a href={nyeNext.href} style={{ ...S.btn, borderColor: "#fbbf24", color: "#fbbf24" }} data-wf-nye-next={nyeNext.id}>{nyeNext.label} &rsaquo;</a> : null}
       {sources.length ? sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="nofollow noopener" style={S.btn}>{s.label}</a>) : (site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null)}
       {region ? <a href={region.href} style={S.btn} data-region-calendar="">{region.label}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
@@ -187,9 +192,6 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
       Also in {e.city} on {outing.day}{" · "}
       <a href={outing.href} style={{ ...S.itemLink, textDecoration: "underline", textUnderlineOffset: 3 }}>{outing.name}</a>
     </p> : null}
-    {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
-        by page.js preset to this event's area. */}
-    {signup}
     {nextUp.length ? <section aria-label={`Upcoming events in ${e.city}`}>
       <h2 style={S.h2}>{stillOnRows.length ? `Also on next in ${e.city}` : `On next in ${e.city}`}</h2>
       <ul style={S.list}>
@@ -199,6 +201,10 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
         </li>)}
       </ul>
     </section> : null}
+    {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
+        by page.js preset to this event's area. */}
+    {signup}
+    <EventRelatedPicks picks={related} city={e.city} />
     <aside
       aria-label="Event organizer updates"
       data-event-organizer-door=""

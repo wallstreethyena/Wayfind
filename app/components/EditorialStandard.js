@@ -106,14 +106,16 @@ export function EditorialHeroMedia({ image }) {
         decoding="sync"
         style={media.position ? { objectPosition: media.position } : undefined}
       />
+      <GuideFigureCredit image={media} part="credit" className="wf-event-photo-credit" data-editorial-credit="" />
     </div>
   );
 }
 
+// The credit itself sits on the photo (EditorialHeroMedia). This is only the
+// guide's own caption and any change notice a licence requires.
 export function EditorialHeroCredit({ image }) {
   const media = heroRecord(image);
-  if (!media) return null;
-  return <div data-editorial-credit="" data-event-hero-credit=""><GuideFigureCredit image={media} /></div>;
+  return media ? <GuideFigureCredit image={media} part="caption" className="wf-event-photo-caption" /> : null;
 }
 
 export default function EditorialStandard({

@@ -196,6 +196,7 @@ node scripts/test-owner-places-2026-08-29c.mjs
 node scripts/test-owner-places-2026-08-29d.mjs
 node scripts/test-owner-places-2026-08-29e.mjs
 node scripts/test-command-center.mjs
+node scripts/test-cc-vercel-scope.mjs
 node scripts/test-home-isr.mjs
 node scripts/test-qualified-click.mjs
 node scripts/test-redirect-failure-quality.mjs
@@ -288,6 +289,8 @@ node scripts/test-planner-book-actions.mjs
 node scripts/test-plan-stop-fit.mjs
 # Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
 node scripts/test-airport-pages.mjs
+# Florida cruise port guides: official facts only, every ride/car/hotel button tracked, sitemap + door from the Flying in box.
+node scripts/test-cruise-port-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -1348,6 +1351,7 @@ node scripts/check-christmas-card-distance.mjs
 node scripts/check-christmas-card-line.mjs
 node scripts/check-christmas-treats-rail.mjs
 node scripts/check-guide-in-rail.mjs
+node scripts/check-below-fold-cv.mjs
 # 2026-09-23 (WS4 fall-discovery) — lib/fallEvidence.js is the pure evidence-
 # classification law the discovery pipeline and the registry re-verification
 # both run through; check-fall-registry-integrity then applies it to the real
@@ -2734,6 +2738,7 @@ node scripts/test-datamanager-validation-probe.mjs
 node scripts/test-data-manager-ingest-contract.mjs
 node scripts/test-viator-visitor-hash.mjs
 node scripts/check-schedule-note-days.mjs
+node scripts/test-holiday-performance-days.mjs
 node scripts/check-event-assessment-policy.mjs
 # Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
 node scripts/check-place-city.mjs
@@ -2974,6 +2979,8 @@ node scripts/test-jollywood-ticket-status.mjs
 node scripts/test-openai-copy-features.mjs
 # 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.
 node scripts/test-valentines.mjs
+# 2026-12-23 Florida events in January (/florida-events/january): trusted curated rows in the coming January only, date order, own ticket actions, noindex and no sitemap row while thin.
+node scripts/test-january-in-florida.mjs
 
 # 2026-11-27 Live Trips (real-time group itineraries, offline-first): the one reducer +
 # HLC last-writer-wins + fractional order keys, 8 randomized 4-device convergence runs
@@ -3021,6 +3028,7 @@ node scripts/test-florida-hub-links.mjs
 node scripts/test-event-ticket-first-screen.mjs
 # Insider-tips homepage mockup (2026-11-27, noindex preview): AI rewrites never add facts; capped Gemini lane; fallbacks; guard wiring.
 node scripts/test-insider-tips-preview.mjs
+node scripts/test-nye-next-picks.mjs
 node scripts/test-guide-map-pin-reveal.mjs
 # 2026-11-27 re-engagement PR 1: anon id + return banner + email-this-itinerary. Email lives
 # server-side only (booleans on the client); unsubscribe GET never mutates; RLS service-only.
@@ -3137,10 +3145,14 @@ node scripts/test-partner-conversion-wave2.mjs
 node scripts/test-seo-wave2-graph.mjs
 # Things to book nearby on every event page (owner 2026-12-11): three approved-partner picks by distance, free events say free, our /go routes only.
 node scripts/test-event-nearby-picks.mjs
+# "More near here tonight" on every live event page (owner, voice 2026-12-23).
+node scripts/test-event-tonight-nearby.mjs
+node scripts/test-event-page-flow.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
 node scripts/test-ended-event-still-on.mjs
+node scripts/test-event-yearround-picks.mjs
 node scripts/test-site-quick-nav.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
 node scripts/test-opentable-links-dec11.mjs
@@ -3171,12 +3183,23 @@ node scripts/test-www-links-no-hop.mjs
 
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
+node scripts/test-greenville-photos.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
 # 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
 node scripts/test-bm4-idle-fallback.mjs
 # Daily improvement loop: backlog, weights, and the latest production scan stay valid.
 node scripts/test-improvement-loop.mjs
+# 2026-12-21 improvement pick: Sarasota things-to-do renders the shared rail markers.
+node scripts/test-landing-shared-rails.mjs
+# 2026-12-22 improvement pick: Florida town hubs render the shared rail markers.
+node scripts/test-florida-town-shared-rails.mjs
+# 2026-12-23 improvement pick: landing place-index reads stay cacheable.
+node scripts/test-landing-place-index-cache.mjs
+# 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
+node scripts/test-copy-right-now.mjs
+# 2026-12-21 improvement pick: shared body copy no longer uses the word best.
+node scripts/test-copy-best-body.mjs
 # 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
 node scripts/test-fever-florida-catalog.mjs
 # 2026-12-18 Fever Impact tracking (owner: "Yes, switch them"): every outbound feverup.com link leaves through fever.pxf.io/c/7475855/1943759/16345?u=..., subId1 = surface, never wrapped twice, look-alike hosts untouched, schema keeps the canonical page, taps still count as feverup.com organizer clicks.
@@ -3193,3 +3216,26 @@ node scripts/test-ai-consent.mjs
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
 node scripts/test-review-safety.mjs
+# Things to book near here on /places pages (owner 2026-12-22): ticketed events within reach in the next two weeks, the place's own click surface, read from the hub's shared hourly event list, never a live whole-catalog read.
+node scripts/test-place-nearby-tickets.mjs
+# The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
+node scripts/test-snowman-visit.mjs
+# Hotel buttons open Wayfind hotel cards and each card opens that exact hotel (owner 2026-12-22): the proven link list, the client key list, the real redirect, and no guessed hotel or place.
+node scripts/test-hotel-exact-links.mjs
+# The public Wayfind connector for Claude (owner 2026-12-23): both protocol eras, read only tools, no ended, sold out or dark night event, an outage never reads as nothing on, no Google content or partner link leaves, no metered reader on the path.
+node scripts/test-claude-connector.mjs
+# Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
+node scripts/test-card-photo-retina.mjs
+node scripts/test-public-photo-license.mjs
+
+# Claude Slack bot (2026-12-23): $5/day ceiling, one channel, escaped output, signed events, fail-closed routes.
+node scripts/check-claude-slack-bot.mjs
+# /how-it-works (2026-12-23): real-place 3D map truth, three.js kept off every
+# other route, page reachable and complete without the 3D layer.
+node scripts/test-how-it-works.mjs
+# Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
+node scripts/test-santa-knows-where.mjs
+# Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
+node scripts/test-selby-nye-sold-out.mjs
+# Related picks at the bottom of /florida-events/* pages (2026-12-23).
+node scripts/test-event-related-picks.mjs

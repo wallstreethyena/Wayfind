@@ -651,7 +651,7 @@ export default function MapScreen({ ctx }) {
     if (p.wfPhoto?.src) {
       seedPlacePhoto(p.id, p.wfPhoto);
       if (p.wfPhoto.credit && isGooglePlaceId(p.id) && !p.wfPhoto.src.startsWith("/api/photo/stored/")) {
-        return { ...p, photo: ownedPlacePhotoSrc(p.id, 640, true), photoNoSpend: true };
+        return { ...p, photo: ownedPlacePhotoSrc(p.id, 1200, true), photoNoSpend: true };
       }
       return { ...p, photo: p.wfPhoto.src, photoNoSpend: true };
     }
@@ -666,7 +666,7 @@ export default function MapScreen({ ctx }) {
       const url = tbPhotoUrl(own, 480);
       return url ? { ...p, photoRef: own, photo: url + "&nospend=1", photoNoSpend: true } : p;
     }
-    const nospendUrl = ownedPlacePhotoSrc(p.id, 640, true);
+    const nospendUrl = ownedPlacePhotoSrc(p.id, 1200, true);
     return nospendUrl ? { ...p, photo: nospendUrl, photoNoSpend: true } : p;
   };
 

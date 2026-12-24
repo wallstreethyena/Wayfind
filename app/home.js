@@ -1782,7 +1782,7 @@ const EXPERIENCES = {
   outdoor:   { icon: "🌳", label: "Outdoor",         title: "Outdoor Dining",   cat: "food",      keyword: "outdoor seating patio", lead: "Patios, courtyards, and tables in the open air." },
   groups:    { icon: "🎉", label: "Great for groups", title: "Great for Groups", cat: "food",     lead: "Room for the whole crew without the side-eye.", filter: (p) => (p.labels || []).includes("Good for groups") },
   dog:       { icon: "🐶", label: "Dog friendly",    title: "Dog Friendly",     cat: "food",      lead: "Bring the dog. Everyone is welcome here.", filter: (p) => (p.labels || []).includes("Dog friendly") },
-  family:    { icon: "👨‍👩‍👧", label: "Best for families", title: "Best for Families", cat: "attractions", keyword: "family theme park attractions things to do kids", lead: "Theme parks, animal encounters, and the fun stuff, easy with kids and good for the grownups too." },
+  family:    { icon: "👨‍👩‍👧", label: "For families", title: "For families", cat: "attractions", keyword: "family theme park attractions things to do kids", lead: "Theme parks, animal encounters, and the fun stuff, easy with kids and good for the grownups too." },
   instagram: { icon: "📸", label: "Instagrammable",   title: "Most Photogenic",   cat: "attractions", keyword: "scenic photo spots views", lead: "The spots worth stopping for the picture." },
   cocktails: { icon: "🍸", label: "Cocktails",       title: "Cocktail Bars",    cat: "nightlife", keyword: "cocktails", lead: "Proper drinks, made with care." },
   wine:      { icon: "🍷", label: "Wine",            title: "Wine Spots",       cat: "nightlife", keyword: "wine bar", lead: "A good list and a quiet pour." },
@@ -9171,7 +9171,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // proxy (built into a URL through OUR OWN /api/photo route).
   function photoUrlFor(ph) {
     if (!ph) return null;
-    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=640";
+    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=1200";
     return ph._directUri || null;
   }
 
@@ -12725,14 +12725,15 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
     <>
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} data-rank={rank || undefined} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
           CARD, anchored to its top-right corner by the shared
           .wf-place-card-score rule in css.js — it never rides the photo
           (#965/#958 superseded) and never crowds the title row (v6.34
-          superseded). Rank stays on the photo. The ✦ PICK seal (v8.17)
+          superseded). No number sits on the photo
+          (owner, 2026-12-22). The ✦ PICK seal (v8.17)
           stays gone; check-pick-medallion.mjs still bans it. */}
       {dispScore != null && <div className="wf-place-card-score"><WayfindScoreBadge score={dispScore} /></div>}
       <div className="wf-place-card-layout" style={{ position: "relative", zIndex: 1, pointerEvents: "none" }}>
@@ -12740,7 +12741,6 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
             photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
             placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={cardAward} />
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

@@ -201,7 +201,7 @@ ok(top.length >= 6 && new Set(top.map((c) => c.region)).size === top.length, "th
 ok(top.every((c, i, a) => i === 0 || a[i - 1].reviews >= c.reviews), "the most popular list is ordered by real bookings (Viator reviews), never by commission");
 ok(valentinesTopPicks([]).length === 0, "no experiences, no popular list");
 const stay = valentinesStay("tampa-bay", TODAY);
-ok(stay && stay.hotels.href.startsWith("/api/hotels/go?") && stay.hotels.href.includes("checkin=2027-02-13") && stay.hotels.href.includes("surface=valentines_stay"), "the area hotel box goes through the tracked hotel route for Valentine's Saturday");
+ok(stay && stay.hotels.href.startsWith("/hotels-nearby?") && stay.hotels.href.includes("checkin=2027-02-13") && stay.hotels.href.includes("from=valentines_stay"), "the area hotel box opens our hotel cards for Valentine's Saturday");
 ok(!stay.homes || stay.homes.href.startsWith("/api/commerce/go?provider=vrbo"), "Vrbo homes go through the commerce route");
 ok(valentinesStay("nowhere", TODAY) === null, "an unknown area gets no stay box");
 const fr = valentinesFaq(mr);

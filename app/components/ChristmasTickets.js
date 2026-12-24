@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { useEffect } from "react";
 import { SOCIAL_AD_ATTR, SOCIAL_AD_FEATURE_ATTR, isSocialAdLanding, socialAdFeature } from "../../lib/socialAdLanding.js";
 import { christmasPickMeasurement } from "../../lib/christmasPickMeasurement.js";
@@ -8,6 +9,7 @@ import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { useCommerceImpression } from "./useCommerceImpression.js";
 import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS } from "../../lib/christmasBackdrop.js";
 import ChristmasElves from "./ChristmasElves.js";
+import SnowmanVisitLoader from "./SnowmanVisitLoader.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
@@ -120,7 +122,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}
-        {photo && photo.credit ? <p className="xm-pick-credit">{photo.credit}</p> : null}
+        {photo && photo.credit ? <p className="xm-pick-credit">{shortPhotoCredit(photo.credit)}</p> : null}
       </div>
       <div className="xm-pick-body">
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}
@@ -195,6 +197,8 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
       <ChristmasElves />
+      {/* The snowman (owner 2026-12-22): visits in season, never over words or buttons. */}
+      <SnowmanVisitLoader />
       <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">

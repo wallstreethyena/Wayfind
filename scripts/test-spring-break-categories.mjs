@@ -18,7 +18,7 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
   SB_SECTIONS, SB_PLACES, SB_STAY_BASES, SB_EVENT_SECTIONS, springBreakSections,
-  springBreakPlaceRows, springBreakEventSection, springBreakTopPicks, inEventSection,
+  springBreakPlaceRows, springBreakEventSection, springBreakEventShots, springBreakTopPicks, inEventSection,
 } from "../lib/springBreakCategories.js";
 import { cityStayPicks } from "../lib/stayCities.js";
 
@@ -43,13 +43,13 @@ for (const section of SB_SECTIONS.filter((s) => !s.events && !s.stay)) {
   for (const row of rows) {
     const photo = row.photos[0];
     ok(photo && photo.src && photo.alt && photo.credit && /^https:\/\//.test(photo.creditHref) && photo.license, `${row.id}: licensed photo with credit and licence`);
-    ok(/^\/api\/(?:viator|hotels)\/go\?/.test(row.cta.href) && /surface=spring_break_/.test(row.cta.href), `${row.id}: button goes through our own /go route with a spring break surface (${row.cta.href})`);
+    ok(/^\/(?:api\/viator\/go|hotels-nearby)\?/.test(row.cta.href) && /(?:surface|from)=spring_break_/.test(row.cta.href), `${row.id}: button goes through our own /go route with a spring break surface (${row.cta.href})`);
     ok(!/commission/i.test(JSON.stringify(row)), `${row.id}: no commission line on the card`);
     for (const opt of row.options) ok(/^\/api\/commerce\/go\?provider=vrbo&/.test(opt.href), `${row.id}: Vrbo goes through /api/commerce/go`);
   }
 }
 const beaches = springBreakPlaceRows("beaches", { today: TODAY });
-ok(beaches.every((row) => row.cta.href.startsWith("/api/hotels/go?") && !/viator/i.test(row.cta.href)), "a beach is never sold as bookable: beach cards offer hotels nearby");
+ok(beaches.every((row) => row.cta.href.startsWith("/hotels-nearby?") && !/viator/i.test(row.cta.href)), "a beach is never sold as bookable: beach cards offer hotels nearby");
 ok(beaches.some((row) => row.options.length), "a beach inside a verified Vrbo market also offers Vrbo homes");
 const tours = springBreakPlaceRows("boat-trips", { today: TODAY });
 ok(tours.every((row) => /&intent=search$/.test(row.cta.href) && /tours/i.test(row.cta.label)), "tour buttons are honest Viator searches labelled as tours, never a Book paint");
@@ -68,9 +68,11 @@ const cards = [
 ];
 const fake = { all: cards };
 const parties = springBreakEventSection("parties", fake);
-ok(parties.rows.length === 1 && parties.rows[0].id === "ultra-miami-2027", "Ultra is a spring break party card (Miami area photo)");
-ok(parties.rows[0].photos[0].context === "area", "an area photo is labelled as an area photo on the card");
+ok(parties.rows.length === 1 && parties.rows[0].id === "ultra-miami-2027", "Ultra is a spring break party card");
+ok(parties.rows[0].photos[0].context === "archive" && /Ultra Music Festival/.test(parties.rows[0].photos[0].alt) && /Bayfront Park/.test(parties.rows[0].photos[0].alt), "Ultra shows a past edition of the festival at Bayfront Park, not a stand-in beach");
 ok(parties.rows[0].cta && parties.rows[0].cta.kind === "organizer" && parties.rows[0].cta.href === "https://ultramusicfestival.com/tickets", "the organizer ticket link is kept as is");
+const calle = springBreakEventShots({ id: "calle-ocho-2027", city: "Miami" }, null);
+ok(calle.length === 2 && calle[0].context === "venue" && /Little Havana/.test(calle[0].alt) && calle[1].src !== calle[0].src, "Calle Ocho uses two Little Havana photos, not the South Beach area stand-in");
 const fest = springBreakEventSection("festivals-parades", fake);
 ok(fest.more.some((e) => e.id === "hollywood-st-patricks-festival-2027" && e.chip === "Parade"), "Hollywood St. Patrick's parade is listed (no licensed Hollywood photo, so no card)");
 ok(fest.rows.some((r) => r.id === "new-town-st-patricks-parade-2027" && r.chip === "Parade" && r.photos[0].context === "area"), "a parade in a city with a licensed photo is a card with an area photo");
@@ -78,7 +80,7 @@ ok(fest.more.some((e) => e.id === "chasco-fiesta-2027" && e.href === "/florida-e
 ok(inEventSection("festivals-parades", cards[3]) && !inEventSection("parties", cards[3]), "a new St. Patrick's parade joins Festivals and parades on its own");
 ok(!inEventSection("festivals-parades", cards[0]), "a party never lands in Festivals and parades");
 ok(SB_EVENT_SECTIONS.parties.every((id) => !SB_EVENT_SECTIONS["festivals-parades"].includes(id)), "no edition is in both event lists");
-for (const r of [...parties.rows, ...fest.rows]) ok(r.photos.length === 1 && r.photos[0].src && r.photos[0].credit, `${r.id}: event card has a photo`);
+for (const r of [...parties.rows, ...fest.rows]) ok(r.photos.length >= 1 && r.photos[0].src && r.photos[0].credit, `${r.id}: event card has a photo`);
 
 // Whole page model: sections in order, top picks all with photos and buttons.
 const sections = springBreakSections(fake, { today: TODAY });
@@ -88,7 +90,7 @@ ok(picks.length >= 6 && picks.every((p) => p.cta && p.photos[0]), `top picks row
 
 // Stay bases: hotels for every base, Vrbo where a verified market covers it.
 const stays = cityStayPicks({ surface: "spring_break_stay", bases: SB_STAY_BASES, today: TODAY });
-ok(stays.length === SB_STAY_BASES.length && stays.every((s) => s.hotels.href.startsWith("/api/hotels/go?")), "every spring break base has a hotel link through /api/hotels/go");
+ok(stays.length === SB_STAY_BASES.length && stays.every((s) => s.hotels.href.startsWith("/hotels-nearby?")), "every spring break base opens our hotel cards");
 ok(cityStayPicks({ surface: "christmas_hub_stay", today: TODAY }).length >= 6, "the Christmas page keeps its own default bases");
 
 // 5. The hub mounts it all.

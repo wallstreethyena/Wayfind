@@ -15,6 +15,7 @@ import { topPickAward } from "../../lib/topPickAward.js";
 import { priceLabel } from "../../lib/price.js";
 import { railScrollNeedsMore } from "../../lib/railResponse.js";
 import { visibleRails } from "../../lib/railVisibility.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 
@@ -25,7 +26,7 @@ export default function BreakfastRails({ places = [], city = "", hasMore = false
   return (
     <>
       <GuideRailCollection rails={rails} collectionId="breakfast">
-    {rails.map((rail) => (
+    {rails.map((rail, railIndex) => (
         <section key={rail.id} aria-label={rail.title} style={{ marginTop: 22 }}>
           <RailHeading title={rail.title} description={rail.deck}>
             <RailNav railId={rail.id} count={rail.places.length} unit={rail.places.length === 1 ? "ranked place" : "ranked places"} />
@@ -37,9 +38,7 @@ export default function BreakfastRails({ places = [], city = "", hasMore = false
                 }}><RailGuideSlot railId={rail.id}>
                 {rail.places.map((place, index) => {
                   const rank = index + 1;
-                  const photo = place.photo || place.photoUrl || (place.photoRef || place.photo_ref
-                    ? "/api/photo?ref=" + encodeURIComponent(place.photoRef || place.photo_ref) + "&g=2&w=640"
-                    : null);
+                  const photo = shelfCardPhoto(place) || null;
                   const facts = [
                     place.reviews ? compact(place.reviews) + " reviews" : null,
                     priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -48,6 +47,8 @@ export default function BreakfastRails({ places = [], city = "", hasMore = false
                     key={place.id}
                     className="wf-exploding-primary"
                     photo={photo}
+                    eagerMedia={railIndex === 0 && index < 2}
+                    mediaPriority={railIndex === 0 && index === 0 ? "high" : "low"}
                     place={place}
                     title={place.name}
                     eyebrow={rail.title}

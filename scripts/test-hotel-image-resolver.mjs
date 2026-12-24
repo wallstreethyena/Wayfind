@@ -63,9 +63,10 @@ ok(R({ googlePlaceId: PID, photo_ref: REF }, { providers: [throws] }).source ===
 
 // Owned, Google, fallback
 ok(R({ googlePlaceId: PID, photo_url: "https://cdn.wayfind.example/own.jpg", photo_ref: REF }).source === "owned", "O1: an owned copy beats the Google path");
+ok(R({ name: "Hotel Ranola", photo_url: "/place-photos/batch-2026-12-15-hotels/hotel-ranola/door.jpg" }).src === "/place-photos/batch-2026-12-15-hotels/hotel-ranola/door.jpg", "O1b: the hotel's own door photo shows without a Google place id");
 ok(R({ googlePlaceId: PID, photo_url: "https://images.pexels.com/photos/2/x.jpg", photo_ref: REF }).source === "google-ref", "O2: a stock URL is never the owned copy");
-ok(R({ googlePlaceId: PID, photo_ref: REF }).src === `/api/photo?ref=${encodeURIComponent(REF)}&g=2&w=640`, "G1: the property's own ref uses the gated photo proxy");
-ok(R({ googlePlaceId: PID, photo_ref: `places/${OTHER}/photos/x` }).src === `/api/photo?place=${PID}&g=2&w=640`, "G2: another property's ref is refused; the card uses its own ?place= path");
+ok(R({ googlePlaceId: PID, photo_ref: REF }).src === `/api/photo?ref=${encodeURIComponent(REF)}&g=2&w=1200`, "G1: the property's own ref uses the gated photo proxy");
+ok(R({ googlePlaceId: PID, photo_ref: `places/${OTHER}/photos/x` }).src === `/api/photo?place=${PID}&g=2&w=1200`, "G2: another property's ref is refused; the card uses its own ?place= path");
 ok(R({ place_id: PID }).source === "same-place", "G3: identity alone reaches the same-property Google path");
 ok(R(null).src === null && R({}).source === "fallback", "F1: nothing resolves to the branded fallback");
 

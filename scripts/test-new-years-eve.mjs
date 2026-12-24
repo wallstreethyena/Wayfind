@@ -47,7 +47,9 @@ ok(tampa.price === "Free" && tampa.fireworks === true, "Free only from is_free; 
 const k = m.all.find((c) => c.id === "x3");
 ok(k.when === "Thu, Dec 31 · Time not announced yet", "no start time reads 'Time not announced yet', never a guess");
 ok(k.price === "From $27", "a price floor reads From $27");
-ok(m.all.every((c) => !/sold out/i.test(JSON.stringify(c))), "nothing is labeled sold out");
+ok(m.all.filter((c) => c.id !== "selby-gardens-nye-gala-2026").every((c) => !/sold out/i.test(JSON.stringify(c))),
+  "sold out is labeled only for the Selby gala, whose organizer page says so");
+ok(m.all.find((c) => c.id === "selby-gardens-nye-gala-2026")?.soldOut === true, "the Selby gala is marked sold out");
 ok(tampa.detailHref === "/florida-events/nye-test-2026", "a curated card links its Wayfind event page");
 ok(tampa.jsonLd && tampa.jsonLd["@type"] === "Event" && /^2026-12-31T20:00:00-05:00$/.test(tampa.jsonLd.startDate), "curated Event schema carries the Eastern offset");
 
@@ -80,11 +82,19 @@ const org = m.all.filter((c) => c.source === "organizer");
 const noon = org.find(c => c.id === "armature-works-noon-years-eve-2026");
 ok(noon?.price === "Free" && !noon.fireworks && !noon.midnightCountdown && noon.jsonLd.startDate.includes("T10:00") && noon.jsonLd.endDate.includes("T14:00"), "noon powder celebration is separate from nighttime fireworks");
 ok(org.length === NYE_RESEARCHED_2026.length, "every organizer-confirmed listing renders");
+// SEO engine 2026-12-23: finished Christmas pages in beach towns next to a
+// region (Indian Rocks Beach in Pinellas, Merritt Island in Brevard) got no
+// NYE pointer because the town was missing from the city list. Pinellas
+// towns belong to Tampa Bay; Brevard towns sit with Melbourne in Orlando.
+for (const [city, id] of [["Indian Rocks Beach", "tampa-bay"], ["Gulfport", "tampa-bay"], ["Tarpon Springs", "tampa-bay"], ["Merritt Island", "orlando"], ["Cocoa Beach", "orlando"], ["Titusville", "orlando"]]) ok(nyeRegionForCity(city) === id, city + " maps to " + id);
+// Negative controls: unknown towns still map to nothing (no guessed region).
+ok(nyeRegionForCity("Atlantis") === null && nyeRegionForCity("") === null, "an unknown town maps to no region");
 for (const e of NYE_RESEARCHED_2026) {
   ok(/^https:\/\//.test(e.officialUrl), e.id + " has the organizer page it was confirmed on");
   ok(!!nyeRegionForCity(e.city), e.id + " city " + e.city + " maps to a region");
   ok(e.time === null || /^\d{2}:\d{2}$/.test(e.time), e.id + " time is the page's own or null");
-  ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
+  if (e.id === "selby-gardens-nye-gala-2026") ok(e.soldOut === true && /sold out/i.test(e.price || ""), e.id + " is sold out on the organizer page");
+  else ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
 }
 // Owner 2026-12-16 (maximize New Year's partner sales): a listing with no
 // organizer ticket link that is included with park admission sells the park's
@@ -263,6 +273,20 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
     "a degraded or missing model or a bad date gets no pointer");
   ok(/nyeNextLinkFor\(e, await nyePageModel\(\), nyeToday\)/.test(ep) && /!nyeRegionLink && nyeToday\.slice\(5, 7\) === "12"/.test(ep)
     && /data-wf-nye-next=\{nyeNextLink\.id\}/.test(ep), "the event page renders the December NYE pointer from the shared model, only when it has no Dec 31 link");
+
+  // 9. FINISHED event pages carry the same pointer (SEO engine 2026-12-22): after
+  // Dec 20 most free search visits land on ended Christmas pages (EndedEvent.js).
+  const done = { ...xmas, event_status: "completed", start_date: "2026-12-05", end_date: "2026-12-05" };
+  const doneNext = nyeNextLinkFor(done, lm, "2026-12-22");
+  ok(doneNext && doneNext.href === "/new-years-in-florida/tampa-bay", "a finished Clearwater parade row gets the Tampa Bay NYE pointer on Dec 22");
+  ok(nyeNextLinkFor(done, lm, "2027-01-02") === null, "control: no pointer on a finished page after Dec 31");
+  ok(nyeNextLinkFor({ ...done, city: "Kissimmee" }, lm, "2026-12-22") === null, "control: a finished row in a region with no NYE page gets no pointer");
+  const endedFn = (ep.match(/async function endedEventPage[\s\S]*?\n}\n/) || [""])[0];
+  ok(/nyeNextLinkFor\(ended, await nyePageModel\(\), nyeToday\)/.test(endedFn) && /nyeToday\.slice\(5, 7\) === "12"/.test(endedFn)
+    && /<EndedEvent [^>]*nyeNext=\{nyeNextLink\}/.test(endedFn), "the ended page computes the December NYE pointer from the shared model and hands it to EndedEvent");
+  const ee = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
+  ok(/nyeNext = null \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
+    "EndedEvent renders the pointer only when page.js hands one in");
 }
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

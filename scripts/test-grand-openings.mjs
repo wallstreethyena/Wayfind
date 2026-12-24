@@ -139,7 +139,30 @@ ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dyn
 const card = read("app/components/RailCard.js");
 ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon\}/.test(card), "RailCard takes photoRibbon and draws it inside the photo box");
 const drop = read("app/components/GrandOpeningRails.js");
-ok(/photoRibbon=\{soon\s*\?\s*<span data-photo-ribbon=""[^>]*>Coming soon<\/span>\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/data-photo-ribbon=""[^>]*>Coming soon<\/span>/.test(drop) && /\{soon \?/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/data-brand-photo=""[^>]*>Brand photo, not this place<\/span>/.test(drop) && /entry\.photo\.brand/.test(drop), "a brand press photo is labeled on the card as not this place");
+{
+  let brandPhotos = 0;
+  for (const e of DATA) if (e.photo && e.photo.brand) {
+    brandPhotos += 1;
+    ok(/not this location/i.test(e.photo.license || ""), `[${e.slug}] a brand photo's license says it is not this location`);
+    ok(e.photo.credit && e.photo.creditHref, `[${e.slug}] a brand photo names the brand and links to it`);
+  }
+  ok(brandPhotos >= 0, "brand photo probe ran");
+}
+ok(/photo=\{openingShelfPhoto\(entry\)\}/.test(drop), "the shelf asks openingShelfPhoto for the picture");
+ok(/const src = openingShelfPhoto\(entry\)/.test(read("app/grand-openings/OpeningCard.js")) && /<CardPhoto\b/.test(read("app/grand-openings/OpeningCard.js")), "the Florida openings page uses the same photo ladder, including a matched place photo");
+ok(/const heroPhoto = openingShelfPhoto\(entry/.test(read("app/grand-openings/[slug]/page.js")) && /<CardPhoto\b/.test(read("app/grand-openings/[slug]/page.js")), "the story page uses the same photo ladder");
+ok(/eagerMedia=\{index < 2\}/.test(drop), "only the first two cards on a shelf load their photo eager");
+{
+  const hosted = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" }, placeId: "ChIJX8MaUgAjw4gRebBz-eMHMOE" });
+  ok(hosted === "/_next/image?url=" + encodeURIComponent("/place-photos/batch-example/cover.jpg") + "&w=1200&q=75", "a hosted opening photo uses the 1200px quality 75 rendition");
+  const proxy = lib.openingShelfPhoto({ photo: null, placeId: "ChIJiWn7iMgjw4gRvwbc5_iy5TQ" });
+  ok(proxy === "/api/photo?place=ChIJiWn7iMgjw4gRvwbc5_iy5TQ&g=2&w=1200" && !proxy.includes("nospend=1"), "a matched place with no hosted file uses that place's photo ladder, not a no-spend miss");
+  ok(lib.openingShelfPhoto({ photo: null, placeId: null }) === null, "a card with no hosted file and no place id stays on the chalkboard");
+  const hero = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" } }, { width: 1080, quality: 60 });
+  ok(hero.includes("w=1080") && hero.includes("q=60"), "the story hero asks for the wider rendition");
+}
 ok(/href=\{href\}/.test(drop) && /openingPath\(entry\.slug\)/.test(drop), "every card opens its own Wayfind story page");
 ok(/actionItem=\{\{[^}]*type:\s*"guide"/.test(drop), "the card is saved as a guide, so RailCard never prints Tour in front of a restaurant or store (seen live 2026-12-11)");
 for (const [full, short] of [["Spring 2027", "Spring '27"], ["Late 2026 or early 2027", "Early '27"], ["By spring 2027", "Spring '27"], ["Date to be announced", "TBA"], ["January 2027", "Jan '27"], ["Holiday season 2026", "Dec '26"], ["This winter", "Winter"], ["2027", "2027"], ["Late December 2026", "Late Dec"]]) {

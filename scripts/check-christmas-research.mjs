@@ -99,6 +99,31 @@ const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
     && detail.driving_destination.lat === 27.4670822 && detail.driving_destination.lng === -82.6783617,
   "Cortez: driving actions use the organizer’s preserve lot instead of the museum point");
 }
+
+{
+  const id = "lights-of-lake-park-estates-2026";
+  const address = "Lake Park Dr and 109th Ave N, Largo, FL 33777";
+  const row = CHRISTMAS_RESEARCH_CANONICAL.find((entry) => entry.id === id);
+  const event = researchEvent(row);
+  const dirs = new URL(appleDirectionsUrl(event));
+  ok(row && row.state === "recurring_unconfirmed" && row.city === "Largo" && !CHRISTMAS_PUBLISHED_RESEARCH.some((entry) => entry.event_id === id),
+    "Lake Park Estates stays on the watchlist, and the town is Largo");
+  ok(row.venue_name === "Lake Park Estates" && !/Seminole/.test([row.city, row.venue_name, row.address].join(" ")),
+    "the shown place is Lake Park Estates in Largo, not Seminole");
+  ok(row.parking_access.includes("There is no parking inside the neighborhood") && row.parking_access.includes("Walk in on the public streets and sidewalks")
+    && row.parking_access.includes("No parking is available for this event") && row.parking_access.includes("Parking along roadways is strongly discouraged"),
+    "parking uses the FAQ: no parking inside the neighborhood, walk in, do not park along the roads");
+  ok(event.city === "Largo" && event.venue === "Lake Park Estates" && event.address === address && event.parking_tip === row.parking_access
+    && event.driving_destination.address === address && event.driving_destination.name === "Lake Park Dr and 109th Ave N",
+    "the event shape carries the FAQ intersection, Largo, and the parking words");
+  ok(dirs.searchParams.get("daddr") === address && dirs.searchParams.get("q") === "Lake Park Dr and 109th Ave N"
+    && event.lat == null && event.lng == null && event.coord_kind === "address_only",
+    "directions open the FAQ intersection, and the city centre is not used as a pin");
+  ok(row.start_date == null && row.end_date == null && row.schedule === "unannounced" && row.times === "unannounced",
+    "dates and hours stay unannounced because the FAQ does not name a 2026 run");
+  ok(!CHRISTMAS_DASH_RX.test(row.parking_access) && !CHRISTMAS_DASH_RX.test(event.address) && !CHRISTMAS_DASH_RX.test(event.parking_tip),
+    "Lake Park Estates copy has no punctuation dash");
+}
 const selbyPicks = [
   { id: "ChIJbUvbfQBBw4gRI9UHNWn6MK0", name: "Michelle’s Brown Bag Cafe", distMi: 0.2 },
   { id: "ChIJy6vf9_dBw4gRGg1sXR5UTGU", name: "Project Coffee", distMi: 0.3 },

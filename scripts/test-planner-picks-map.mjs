@@ -99,7 +99,7 @@ ok(/const PlannerPicksMap = lazy\(\(\) => import\("\.\/PlannerPicksMap\.js"\)\)/
 ok(!/import\s+PlannerPicksMap/.test(sheet), "map is not statically imported");
 ok(/<PlannerPicksMap pins=\{pins\} \/>/.test(sheet) && /pins\.length \?/.test(sheet), "map renders only with pins");
 ok(sheet.indexOf("<PlannerPicksMap") < sheet.indexOf("<PlannerRecs"), "map sits above the picks");
-ok(/visitorPoint\(readStoredCenter\(\), Date\.now\(\)\)/.test(sheet), "distance reads only the stored point");
+ok(/visitorPoint\(currentSpot\(\), Date\.now\(\)\)/.test(sheet), "distance reads the chat\'s one answer to where they are");
 ok(/<PlannerVibeChips disabled=\{busyNow\} onPick=\{\(text\) => submitPlannerPrompt\(text\)\}/.test(sheet), "vibes use the normal send path");
 ok(/shouldShowVibes\(\{ hasVisitorMessage: messages\.some\(\(m\) => threadRole\(m\) === "user"\)/.test(sheet), "vibes hide after the visitor speaks");
 const map = strip(readFileSync("app/components/PlannerPicksMap.js", "utf8"));
