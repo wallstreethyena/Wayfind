@@ -1555,3 +1555,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3803 read the owner's "no photos" as "every card needs a picture" and filled the gap with stock pictures chosen by kind of outing, breaking the Oct 8 rule in lib/eventPlaceholder.js (no stock photo that could read as the event). The test then asserted a photo on every card, so it locked the wrong fix in.
 - Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
 - Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · "Where to stay" box read as a wall of buttons
+- What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
+- Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
+- Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
+- Status: NEW
