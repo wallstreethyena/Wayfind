@@ -2738,6 +2738,7 @@ node scripts/test-datamanager-validation-probe.mjs
 node scripts/test-data-manager-ingest-contract.mjs
 node scripts/test-viator-visitor-hash.mjs
 node scripts/check-schedule-note-days.mjs
+node scripts/test-holiday-performance-days.mjs
 node scripts/check-event-assessment-policy.mjs
 # Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
 node scripts/check-place-city.mjs
@@ -3120,6 +3121,7 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
 node scripts/test-grand-openings.mjs
+node scripts/test-snippet-hidden-chrome.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
 # 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
@@ -3146,6 +3148,8 @@ node scripts/test-seo-wave2-graph.mjs
 node scripts/test-event-nearby-picks.mjs
 # "More near here tonight" on every live event page (owner, voice 2026-12-23).
 node scripts/test-event-tonight-nearby.mjs
+node scripts/test-event-page-flow.mjs
+node scripts/test-event-detail-standard.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
@@ -3192,6 +3196,10 @@ node scripts/test-improvement-loop.mjs
 node scripts/test-landing-shared-rails.mjs
 # 2026-12-22 improvement pick: Florida town hubs render the shared rail markers.
 node scripts/test-florida-town-shared-rails.mjs
+# 2026-12-23 improvement pick: landing place-index reads stay cacheable.
+node scripts/test-landing-place-index-cache.mjs
+# Landing saved-summary reads stay cacheable, so city pages can stay ISR.
+node scripts/test-landing-summary-cache.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
@@ -3222,8 +3230,18 @@ node scripts/test-hotel-exact-links.mjs
 node scripts/test-claude-connector.mjs
 # Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
 node scripts/test-card-photo-retina.mjs
+node scripts/test-public-photo-license.mjs
+
+# Claude Slack bot (2026-12-23): $5/day ceiling, one channel, escaped output, signed events, fail-closed routes.
+node scripts/check-claude-slack-bot.mjs
 # /how-it-works (2026-12-23): real-place 3D map truth, three.js kept off every
 # other route, page reachable and complete without the 3D layer.
 node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
+# Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
+node scripts/test-selby-nye-sold-out.mjs
+# Related picks at the bottom of /florida-events/* pages (2026-12-23).
+node scripts/test-event-related-picks.mjs
+# Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
+node scripts/test-holiday-page.mjs

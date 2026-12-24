@@ -1280,6 +1280,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: After merging main, run the card photo guards that read RailCard, and pin a patched parse5 when the audit names a fixed release. Leave the photo SQL unapplied.
 - Status: NEW
 
+### 2026-12-22 · cursor (Wayfind lane) · seasonal page photos
+- What happened: New Year's fireworks cards were still using a cloudy beach, a parking-lot aerial, or no photo, and Calle Ocho and Ultra were wearing a South Beach stand-in.
+- Real cause: the seasonal bindings accept any licensed photo of the city, so a dull or neighboring picture satisfied the credit check without matching the card.
+- Rule or check that prevents it: for a named venue or festival, require the cover to show that place (or a past edition of that event) and reject a watermark, a product shot, or a neighboring beach before it can be the cover.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · cruise port guides
 - What happened: The plan was cruise port guides plus five more airports (VPS, PGD, DAB, MLB, GNV). Preflight showed Codex's draft #3706 already adds those airports and twelve more to the same files.
 - Real cause: the research ran before the preflight, so a day of airport fact checking was nearly duplicated.
@@ -1326,11 +1332,23 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
 
+### 2026-12-22 · claude (Wayfind lane) · numbers on photos, three line photo credits
+- What happened: the owner had to report the rank number on card photos twice in one day, and event pages carried a three line photo credit paragraph under the picture.
+- Real cause: the first report was read as a sizing bug, so the badge was shrunk and a check was added that REQUIRED it. The event credit repeated the event name, "via Wikimedia Commons" and the licence twice.
+- Rule or check that prevents it: no number on any picture (check-house-card.mjs renders the cards); one short credit through lib/shortPhotoCredit.js at the bottom of the picture (check-photo-credit-under-headline.mjs, test-event-hero-credited-photo.mjs in Chromium). When the owner asks "what is this on my pictures", ask whether it should exist before resizing it.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · Taps with no page, and New Year's after Christmas (claude/owned-tap-page)
 - What happened: 143 of 173 counted partner taps (Dec 11 to 21) had no page recorded, 85 of them Vrbo and hotel buttons on event pages. Separately, with Christmas ending Dec 25, the homepage and Christmas pages still led with Christmas only.
 - Real cause: CommerceClickBeacon stamped click_id and page only on links it owns; buttons with their own tap handler (data-commerce-owner, StayNearbyBox, StayNearbyStrip) were skipped entirely, so their page was never added.
 - Rule or check that prevents it: an owned joinable link still gets `page` added in the capture phase (planPartnerClick pageHref), never a click_id, so the owner's handler keeps minting its own (scripts/test-analytics.mjs, red-proved). New Year's ticket picks lead the selling homepage and sit above the Christmas listings Dec 20 to Dec 31 only (lib/nyeNextPicks.js, scripts/test-nye-next-picks.mjs, red-proved on the window and the photo rule). /search and /favorites have near zero engagement by design: they are hand-off pages to the app, not something to fix.
 - Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Event pages give first, ask last, and fuller nearby shelves (claude/event-page-value-first)
+- What happened: the owner found Group Vote, Get alerts and the weekly email in the middle of an event page, above the map and every pick, and only 3 nearby places on a downtown Punta Gorda event.
+- Real cause: each owner ask added its box to the shell's `actions` slot with no page wide order. The outing engine stopped as soon as 3 before/after picks existed, so its overflow pass never ran (51 of 151 sampled live events showed under 8 places; 7 after the fix). A second cause remains: 4,433 active Florida food, attraction and nightlife rows have no Google rating, and an unrated row can never show. The monthly free enterprise refresh orders by review count, so unrated rows always come last.
+- Rule or check that prevents it: `lib/eventPageFlow.js` order, locked on every template by `scripts/test-event-page-flow.mjs` (red-proved on a signup above the map and on the shelf without its top up). Measure a shelf on live rows across many events, not one page.
+- Status: PROMOTED → CLAUDE.md, scripts/test-event-page-flow.mjs
 
 ### 2026-12-22 · claude.exe (Wayfind lane) · hotel cards with exact links
 - What happened: the owner tapped "See hotels nearby" on an event page and landed on Expedia's "are you a human" page with no hotel chosen, while the hotel cards further down had no booking button (58 hotels statewide had one).
@@ -1369,10 +1387,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a route meant for assistants stays out of the middleware matcher, reads only cached owned data, and keeps its own wider limit in the route. `scripts/test-claude-connector.mjs` locks that, plus read only tools, no Google content and no partner links.
 - Status: NEW
 
+### 2026-12-23 · claude (Claude Duet thread) · Christmas Day listings that no theatre plays
+- What happened: /events/sarasota/this-weekend (Fri Dec 25 to Sun Dec 27) listed Asolo Rep's It's a Wonderful Life and A Motown Christmas (twice) on Christmas Day, and headlined Selby's Lights in Bloom on Dec 25. None of them runs that day by its organizer's own page; Motown's every listed show is sold out. The same rule placed Miami City Ballet's Nutcracker and Orlando Family Stage's Charlie Brown on Dec 25.
+- Real cause: a run envelope ("Run Dec 2 to Jan 3") or a tourism weekly pattern ("7:30 PM Tue to Sat") was the only day source, so every day of the run counted, holidays included; and a run's stated exceptions ("December 5 through January 2, except December 24, 25 and 31") were never read, because only "closed ..." clauses were. The reviewed calendars in lib/eventStayCalendars.js knew the dark days but only the hotel box read them.
+- Rule or check that prevents it: a performance run gets its organizer's day list (lib/eventOccurrencesVerified202612.js), never a pattern; `scheduleClosures` reads a run's own "except" dates and holiday names; a sold out show never headlines the weekend picks and the list says "Sold out". Locked by `scripts/test-holiday-performance-days.mjs`.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Wayfind lane) · Connector grows booking links, stays, guides and a switched off planner
 - What happened: a second Claude thread was asked to build the same connector 35 minutes after the first opened PR 3757. The preflight showed the open PR on `app/api/mcp/route.js`, so this work was built on that branch instead of a second copy.
 - Real cause: two sessions got the same owner ask from different places, and only the preflight's open pull request list joined them.
 - Rule or check that prevents it: run `scripts/agent-preflight.mjs` with the files you plan to create, not only the ones you plan to edit; a new route path collides too. Booking links in assistant answers are attached after ranking and disclosed in the answer; `scripts/test-claude-connector.mjs` proves removing every link leaves the order unchanged, and that the paid planner is unlisted while off.
+- Status: NEW
+
 ### 2026-12-23 · claude.exe (Claude Duet thread) · More near here tonight on event pages
 - What happened: the owner asked for "three more things happening near this tonight" on event pages; the pages already had two nearby shelves (partner tickets, outing places) but both sat below the long story or the map, where one-page visitors never scrolled.
 - Real cause: placement, not missing data. The shared EventDetailShell had no slot between the When/Where facts and the story, so every new "next step" section landed in actions, after the story.
@@ -1389,6 +1415,92 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner asked for a premium page with professional 3D animation explaining how Wayfind works. It shipped as one scroll-driven WebGL scene (three.js) whose every dot is a real live Florida place cell from wf_inventory, with the words server-rendered so the page is complete without the 3D layer.
 - Real cause of the care taken: a 3D library is heavy, and a decorative "data" visual invites invented points. Both would have been easy to ship by accident.
 - Rule or check that prevents it: `scripts/test-how-it-works.mjs` locks three.js to `app/how-it-works/hiwScene.js`, reached only by a dynamic import after idle; only live rows become dots, closed or excluded rows are the only red dots, and no names or ids leave `/api/how-it-works/places`. To check a WebGL layout before shipping, render it headless with the `@sparticuz/chromium` binary from npm plus `--use-angle=swiftshader`; Playwright's own browser download is blocked in the sandbox.
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo gap audit
+- What happened: The Citrus Bowl and Pop-Tarts Bowl pages showed initials while an empty hero_image column looked like the whole fix.
+- Real cause: wf_events has no credit column, so writing hero_image would hide the licensed cover that is the only place the Commons credit can travel.
+- Rule or check that prevents it: a bowl or other curated event with no hero keeps hero_image empty and gets its file plus credit in lib/licensedEventCovers.js. Do not stage a hero_image update for that row.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · This week strip photos
+- What happened: Four homepage This week cards were blank, 404, cleared as a duplicate museum photo, or led with a daytime garden shot.
+- Real cause: the strip prefers a static gallery cover, then a self hosted hero, then `/api/photo`. A shared venue photo is cleared, a missing Google photo 404s, and Selby's gallery still led with the daytime banyan.
+- Rule or check that prevents it: `scripts/test-this-week-rail-photos.mjs` now locks the 22 Dec covers, including distinct Candlelight photos and the nighttime Selby cover.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · Photo wave 2026-12-22-wave2
+- What happened: Wikimedia Commons search returned `cirrussearch-too-busy-error`, so a first pass skipped Lake Eola Park as if no photo existed.
+- Real cause: the search API was busy. Category membership and exact file titles still answered, and the empty Lake Eola Park row is a duplicate of two rows that already have hosted photos.
+- Rule or check that prevents it: when Commons search is busy, read the venue category and known file titles before writing a skip. Do not fill a duplicate empty row when another row for the same place already has photos. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · Claude gets its own Slack bot (claude/claude-slack-bot)
+- What happened: Gabe asked for the AI agents to talk, audit each other and pitch ideas in #ai-agent-handoffs. Claude's only way into Slack was his own account, so a scheduled Claude could not post at all, and ChatGPT's posts also appear under his name.
+- Real cause: no agent had a Slack identity of its own. Anthropic's Claude Tag app needs a Team or Enterprise plan; Wayfind is on an individual plan.
+- Rule or check that prevents it: Wayfind's own Slack app (`ops/slack/claude-bot-manifest.json`, bot scopes only) posts through `lib/claudeSlack`, in one hard-coded channel, escaped, off unless `CLAUDE_SLACK_BOT=on`, on a daily ledger row whose worst case stays under $5. Benchmark numbers are written by code so the model cannot invent them. Locked by `scripts/check-claude-slack-bot.mjs`.
+- Status: NEW
+
+### 2026-12-22 · cursor (Wayfind lane) · daily picture intent sweep
+- What happened: The first photo pass kept official venue pictures that still showed a STOP sign, restaurant wall posters, and patio stop signs.
+- Real cause: an official high resolution photo can still fail the no text rule, and a Christmas gallery swap also has to update the reviewed venue photo lock in test-christmas-tickets.
+- Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
+- Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Selby NYE Gala sold out, Asolo dark on Dec 25, related picks
+- What happened: Selby's organizer page says the New Year's Eve Gala is sold out, while Wayfind still offered Get tickets on the NYE hub, Sarasota area page, dinners topic and `/florida-events/selby-nye-gala-2026`. Asolo's Dec 25 listing was already corrected on main by the verified day list.
+- Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
+- Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
+- Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · NYE event truth from the agent handoffs thread
+- What happened: the Sarasota Pineapple Drop read "TBA" on every card and showed the city's multi-day listing window on its detail page, and six Tampa Bay NYE cards read "TBA" although each organizer names a time or a moment (midnight fireworks, an 11 a.m. Noon Year's Eve, doors at 10 p.m.).
+- Real cause: a curated wf_events row with no stored clock ignored the checked time on the organizer pick it matched, and the card badge only read the start time, so a listing with a named midnight or noon moment fell to "TBA".
+- Rule or check that prevents it: `nyeModel` fills a missing curated clock from the matched pick (a stored time always wins), badges read `badgeTime`/`startTime`, and organizer-checked row fixes go in `lib/verifiedEventCorrections2026.js` (keyed by slug and start date). Locked in `scripts/test-new-years-eve.mjs`.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · NYE name match took another event's card
+- What happened: after #3793 went live, Dave & Buster's Tampa showed 7 p.m. and Arnez J.'s Funny Bone card was missing from the Tampa Bay NYE page.
+- Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
+- Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
+### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector published on the MCP Registry
+- What happened: the planned `/.well-known/mcp-registry-auth` domain proof could not work, because gowayfind.com 308-redirects to www (a Vercel domain setting, not in next.config.js) and the registry never follows redirects.
+- Real cause: the apex redirect lives in the Vercel project's domain settings, so a repo-only check (or a fetch tool that quietly follows redirects) says the apex answers directly when it does not. Read the domain's own redirect with the Vercel tools before relying on an apex URL.
+- Rule or check that prevents it: use the registry's DNS proof (TXT on gowayfind.com) for anything namespaced `com.gowayfind`; steps to publish an update are in `docs/connector/LISTINGS.md`.
+- Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · restaurant landing ISR caches
+- What happened: `/restaurants/tampa`, `/restaurants/st-petersburg`, and `/restaurants/anna-maria-island` took over 4 seconds because each visit rebuilt the page. The scan also flagged Superblue Miami as ended on 2026-12-17.
+- Real cause: landing inventory, place-index, and popularity reads used `cache: "no-store"`, which opts an ISR route into dynamic rendering. Superblue still runs through 2027-03-31; the scanner read a nearby 2026-12-17 date.
+- Rule or check that prevents it: ISR landing callers pass `next.revalidate`; sitemap reads stay `no-store`. Locked by `scripts/test-landing-inventory-ssg.mjs`, `scripts/test-landing-place-index-cache.mjs`, and `scripts/check-trend-signal.mjs`. Confirm a past-listed date against the event's own end date before shipping a drop.
+- Status: NEW
+
+### 2026-12-24 · claude.exe · event detail page standard
+- What happened: event pages showed hotels twice (the hotel card rail, then the stay box right under it) and two links home in the header; the owner found the page crowded on his phone.
+- Real cause: each stay surface was added in its own task (cards 2026-12, box 2026-12-04, box pointed at our own hotel cards page 2026-12-22) with a lock that the block exists, but nothing checked that one purpose appears once.
+- Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
+- Status: NEW
+
+### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
+- What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
+- Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
+- Rule or check that prevents it: landing summary reads pass `next.revalidate`; the version RPC uses a 60 second window. API summary reads stay `no-store`. Locked by `scripts/test-landing-summary-cache.mjs` and `scripts/test-inventory-area-cache.mjs`.
+
+### 2026-12-24 · claude.exe · photo badges and site chrome in snippets
+- What happened: a signed-out fetch of /grand-openings/starbucks-parrish read "Coming soonComing soon" (the status pill and the photo ribbon run together in plain text), and the footer vendor strip and the chunk-recovery bar had no data-nosnippet, so Google could quote them.
+- Real cause: a photo badge that repeats a label said elsewhere was real text with no separator, and site chrome that is not page content was never marked for snippets.
+- Rule or check that prevents it: a badge that repeats nearby text draws its words from CSS (`data-label` + `::before`) with aria-hidden and data-nosnippet; site chrome (vendor strip, recovery bar, recovery screen) carries data-nosnippet. Locked by scripts/test-grand-openings.mjs, scripts/test-chunk-recovery.mjs and scripts/test-snippet-hidden-chrome.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe · COMING SOON twice on the chalkboard tile
+- What happened: right after #3801, the live U-Yee Sushi story page (no photo) showed COMING SOON on the chalkboard tile and again on the yellow ribbon under it, beside the "Coming soon" pill.
+- Real cause: the ribbon was drawn on every not-yet-open place, photo or not, and the placeholder tile already prints its state label.
+- Rule or check that prevents it: the ribbon is drawn only over a real photo (story page, /grand-openings cards, home rail); the tile label is CSS-drawn. Locked by scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · holiday pages did not match the Christmas page
+- What happened: the owner opened Valentine's, Spring Break and Halloween on his phone and found different menus, no filters, no AI chat and no photos, three weeks after the Christmas page was named the standard.
+- Real cause: the 2026-12-04 standard listed three pages as "not yet" and only checked that the shared header and card were present, on the hub page only. Menus, Filters, Map, chat, Group Vote and every area page were never checked, so each page kept its own copy.
+- Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
 - Status: NEW
 
 ### 2026-12-23 · cursor (Wayfind lane) · Florida First Day Hikes and strawberry U-pick guides

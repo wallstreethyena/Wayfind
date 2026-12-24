@@ -9,17 +9,18 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience a:focus-visible,.wf-event-experience button:focus-visible{outline:3px solid #ff782f;outline-offset:5px}
 .wf-event-brand{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px}
 .wf-event-brand img{width:145px;height:auto}
+.wf-event-brand[data-wf-brand-link="none"]>div{flex:1 1 auto;justify-content:space-between}
 .wf-event-hero{display:block;margin:24px auto 40px;max-width:980px;border:1px solid #27313d;border-radius:24px;background:#111821;overflow:hidden}
 /* The wrapper owns portrait geometry; intrinsic image dimensions cannot stretch the rail. */
-/* Credits describe the visible photo in normal flow, below the entire rail.
-   Full attribution must wrap on phones rather than being clipped over an image. */
-.wf-event-media{position:relative;min-width:0;max-width:100%}.wf-event-media>p{padding:0 24px}.wf-event-media [data-event-hero-credit]{position:static;margin:0!important;padding:12px 24px 16px!important;border:0;background:transparent;color:#c9d1d9!important;font-size:13px!important;font-weight:500;line-height:1.5;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;text-shadow:none}
+/* Owner, 2026-12-22 (global): the credit is one short line at the bottom of the picture. */
+.wf-event-media{position:relative;min-width:0;max-width:100%}.wf-event-media>p{padding:0 24px}
+.wf-event-photo-caption{padding:12px 24px 4px;color:#c9d1d9;font-size:13px;line-height:1.5}
 .wf-event-media h2{font-size:20px;font-weight:600;margin:0 0 16px}
 .wf-event-photo-rail{display:flex;align-items:flex-start;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x pan-y;padding:0 0 16px;max-width:100%;border-radius:18px}
 .wf-event-photo-rail::-webkit-scrollbar{display:none}
 .wf-event-photo-rail:focus-visible{outline:3px solid #ff782f;outline-offset:4px}
 .wf-event-photo{position:relative;flex:0 0 252px;width:252px;height:448px;max-width:100%;background:#141a16;border:1px solid #27313d;border-radius:18px;overflow:hidden;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
-.wf-event-photo img{display:block;width:100%;height:100%;object-fit:cover;background:#111612}.wf-event-photo-credit{position:absolute;left:6px;right:8px;bottom:6px;z-index:2;margin:0;padding:0;background:transparent;color:rgba(255,255,255,.6);font-size:9.5px;font-weight:500;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6);pointer-events:none}.wf-event-photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}
+.wf-event-photo img{display:block;width:100%;height:100%;object-fit:cover;background:#111612}.wf-event-photo-credit,.wf-event-media [data-event-hero-credit]{position:absolute;left:6px;right:8px;bottom:6px;z-index:2;margin:0!important;padding:0!important;background:transparent;color:rgba(255,255,255,.6)!important;font-size:9.5px!important;font-weight:500;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6);pointer-events:none}.wf-event-photo-credit a,.wf-event-media [data-event-hero-credit] a{color:inherit!important;font-weight:inherit!important;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}.wf-event-media[data-past-first-photo] [data-event-hero-credit]:not([data-credit-every-photo],.wf-event-photo-credit){display:none}
 /* Owner report 2026-11-16: the old full-width first photo + 216px photos under a
    proximity snap made swipes land between mixed widths. Owner follow-up the same
    night: no photo may be cut off at the edge ("I want the images not to be cut
@@ -132,6 +133,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div{flex:1 1 auto;min-width:0;flex-wrap:nowrap!important;justify-content:flex-end;margin-bottom:0!important}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav{flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav::-webkit-scrollbar{display:none}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand[data-wf-brand-link="none"]>div{justify-content:space-between}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav>a,.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>:not(nav){flex:0 0 auto;white-space:nowrap}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-section-nav{margin-bottom:10px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-hero{margin:12px 0 26px}

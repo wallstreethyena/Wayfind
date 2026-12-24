@@ -18,7 +18,7 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
   SB_SECTIONS, SB_PLACES, SB_STAY_BASES, SB_EVENT_SECTIONS, springBreakSections,
-  springBreakPlaceRows, springBreakEventSection, springBreakTopPicks, inEventSection,
+  springBreakPlaceRows, springBreakEventSection, springBreakEventShots, springBreakTopPicks, inEventSection,
 } from "../lib/springBreakCategories.js";
 import { cityStayPicks } from "../lib/stayCities.js";
 
@@ -68,9 +68,11 @@ const cards = [
 ];
 const fake = { all: cards };
 const parties = springBreakEventSection("parties", fake);
-ok(parties.rows.length === 1 && parties.rows[0].id === "ultra-miami-2027", "Ultra is a spring break party card (Miami area photo)");
-ok(parties.rows[0].photos[0].context === "area", "an area photo is labelled as an area photo on the card");
+ok(parties.rows.length === 1 && parties.rows[0].id === "ultra-miami-2027", "Ultra is a spring break party card");
+ok(parties.rows[0].photos[0].context === "archive" && /Ultra Music Festival/.test(parties.rows[0].photos[0].alt) && /Bayfront Park/.test(parties.rows[0].photos[0].alt), "Ultra shows a past edition of the festival at Bayfront Park, not a stand-in beach");
 ok(parties.rows[0].cta && parties.rows[0].cta.kind === "organizer" && parties.rows[0].cta.href === "https://ultramusicfestival.com/tickets", "the organizer ticket link is kept as is");
+const calle = springBreakEventShots({ id: "calle-ocho-2027", city: "Miami" }, null);
+ok(calle.length === 2 && calle[0].context === "venue" && /Little Havana/.test(calle[0].alt) && calle[1].src !== calle[0].src, "Calle Ocho uses two Little Havana photos, not the South Beach area stand-in");
 const fest = springBreakEventSection("festivals-parades", fake);
 ok(fest.more.some((e) => e.id === "hollywood-st-patricks-festival-2027" && e.chip === "Parade"), "Hollywood St. Patrick's parade is listed (no licensed Hollywood photo, so no card)");
 ok(fest.rows.some((r) => r.id === "new-town-st-patricks-parade-2027" && r.chip === "Parade" && r.photos[0].context === "area"), "a parade in a city with a licensed photo is a card with an area photo");
@@ -78,7 +80,7 @@ ok(fest.more.some((e) => e.id === "chasco-fiesta-2027" && e.href === "/florida-e
 ok(inEventSection("festivals-parades", cards[3]) && !inEventSection("parties", cards[3]), "a new St. Patrick's parade joins Festivals and parades on its own");
 ok(!inEventSection("festivals-parades", cards[0]), "a party never lands in Festivals and parades");
 ok(SB_EVENT_SECTIONS.parties.every((id) => !SB_EVENT_SECTIONS["festivals-parades"].includes(id)), "no edition is in both event lists");
-for (const r of [...parties.rows, ...fest.rows]) ok(r.photos.length === 1 && r.photos[0].src && r.photos[0].credit, `${r.id}: event card has a photo`);
+for (const r of [...parties.rows, ...fest.rows]) ok(r.photos.length >= 1 && r.photos[0].src && r.photos[0].credit, `${r.id}: event card has a photo`);
 
 // Whole page model: sections in order, top picks all with photos and buttons.
 const sections = springBreakSections(fake, { today: TODAY });
@@ -93,10 +95,10 @@ ok(cityStayPicks({ surface: "christmas_hub_stay", today: TODAY }).length >= 6, "
 
 // 5. The hub mounts it all.
 const hub = readFileSync(new URL("../app/spring-break-in-florida/page.js", import.meta.url), "utf8");
-const parts = readFileSync(new URL("../app/spring-break-in-florida/SpringBreakSections.js", import.meta.url), "utf8");
-ok(/<SpringBreakSections[\s/>]/.test(hub) && /<SpringBreakCategoryNav[\s/>]/.test(hub), "the hub mounts the category nav and sections");
-ok(/<TopPicks[\s/>]/.test(hub) && /springBreakTopPicks\(/.test(hub), "the hub mounts the top picks row");
+ok(/<HolidayPage[\s/>]/.test(hub) && /picks=\{picks\}/.test(hub) && /springBreakTopPicks\(/.test(hub), "the hub is the shared holiday page with its top picks row");
+const { SPRING_BREAK_TYPES } = await import("../lib/springBreakHoliday.js");
+ok(SB_SECTIONS.filter((s) => !s.stay).every((s) => SPRING_BREAK_TYPES.some((t) => t.id === s.id && t.label === s.title)) && /data-sb-categories/.test(hub), "every category is a Filters choice and is linked under the list");
 ok(/<StayCityPicks[\s/>]/.test(hub) && /bases:\s*SB_STAY_BASES/.test(hub), "the hub offers hotels and Vrbo homes by beach town");
-ok(/<TicketCard[\s/>]/.test(parts) && !/commission/i.test(parts), "sections use the standard listing card and print no commission line");
+ok(!/may earn a commission/i.test(hub), "the page prints no commission line on its cards");
 
 console.log(`test-spring-break-categories: OK (${n} assertions; ${SB_PLACES.length} places in ${SB_SECTIONS.filter((s) => !s.events && !s.stay).length} place sections, ${SB_STAY_BASES.length} stay bases)`);

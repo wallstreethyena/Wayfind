@@ -7,6 +7,7 @@ import { nyePageModel } from "../../lib/newYearsEveData";
 import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeFaqSchema, nyeHubFaq, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
+import { illustrationFor } from "../../lib/holidayRows.js";
 import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
 import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
@@ -23,6 +24,7 @@ import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks";
 import { NYE_BG_GRADIENT, NYE_DOODLE_CSS, NYE_FIREWORKS_TILE_SVG, nyeYearEmblemSvg } from "../../lib/newYearsBackdrop";
 import { christmasSvgUrl } from "../../lib/christmasBackdrop";
 import NewYearsFireworks from "../components/NewYearsFireworks.js";
+import PlanWithFriends from "../components/PlanWithFriends";
 import NewYearsHolidayBrowse from "../components/NewYearsHolidayBrowse";
 import NewYearsEveRails from "../components/NewYearsEveRails";
 import { WF_PLACE_CARD_CSS } from "../components/css";
@@ -45,7 +47,7 @@ const titleFor = nyeHubTitleFor;
 // The <title> twin that fits a phone (<=60 chars including brand, lib/seoTitleFit.js).
 const searchTitleFor = (year) => fitSeoTitle(nyeHubSearchTitleCandidates(year), { budget: 50 });
 const INITIAL_LIMIT = 18;
-const TICKET_CHROME = { eventPage: "Full event page" };
+const NYE_LOOKS = ["nye-champagne-confetti-table", "nye-party-balloons"];
 
 export function generateMetadata() {
   const year = siteTodayParts().y;
@@ -135,20 +137,27 @@ function FeaturedTickets({ rows }) {
 // the topic's listings (app/new-years-in-florida/[region]/page.js passes it).
 // Next.js calls the hub with { params, searchParams } only, so the hub itself
 // never gets a topic.
-export default async function Page({ topic: topicSlug = null } = {}) {
-  const model = await nyePageModel({ includeCuratedRows: true });
+// `area` (owner 2026-12-24, "all of the pages need to match"): an area page
+// (/new-years-in-florida/tampa-bay ...) is THIS page too, narrowed to the area's
+// listings, with the area's own summary, questions and links.
+export default async function Page({ topic: topicSlug = null, area = null } = {}) {
+  const model = await nyePageModel({ includeCuratedRows: true, ...(area ? { strict: true } : {}) });
   const year = model.year ?? siteTodayParts().y;
   const topic = topicSlug ? nyeTopic(topicSlug) : null;
-  const title = topic ? topic.h1(year) : titleFor(year);
-  const pageDescription = topic ? topic.description(year) : description;
-  const pagePath = topic ? nyeTopicPath(topic.slug) : NYE_HUB_PATH;
+  const title = area ? area.view.title : topic ? topic.h1(year) : titleFor(year);
+  const pageDescription = area ? area.view.description : topic ? topic.description(year) : description;
+  const pagePath = area ? area.view.path : topic ? nyeTopicPath(topic.slug) : NYE_HUB_PATH;
   // Start time, part of the day and Remind me facts on every card (owner
   // 2026-12-01: work like the Christmas page). Read from each listing's own data.
   const allRows = withNyeRowExtras(nyeHolidayTicketRows(model, { curatedRows: model.curatedRows }), model.all, { today: model.today });
   const rowsById = new Map(allRows.map((row) => [row.id, row]));
-  const topicCards = topic ? nyeTopicCards(topic, model, rowsById) : null;
+  const topicCards = area ? area.view.cards : topic ? nyeTopicCards(topic, model, rowsById) : null;
   const topicIds = topicCards ? new Set(topicCards.map((card) => card.id)) : null;
-  const rows = topicIds ? allRows.filter((row) => topicIds.has(row.id)) : allRows;
+  const listed = topicIds ? allRows.filter((row) => topicIds.has(row.id)) : allRows;
+  const rows = area ? listed.map((row) => (!row.photos.length && area.photosById?.get(row.id) ? { ...row, photos: [area.photosById.get(row.id)] } : row)) : listed;
+  // No blank photo box: a listing with no photo of its own shows a licensed
+  // picture labelled "Illustrative photo". Those never lead the top picks.
+  const cards = rows.map((row) => (row.photos.length ? row : { ...row, photos: [illustrationFor([row.name, row.chip].join(" "), row.id, NYE_LOOKS)].filter(Boolean) }));
   const liveTopics = nyeLiveTopics(model, rowsById).filter((t) => t.slug !== topic?.slug);
   const photosById = new Map(rows.filter((row) => row.photos.length).map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
@@ -156,7 +165,7 @@ export default async function Page({ topic: topicSlug = null } = {}) {
   // with a real photo, so the row stays full while photos are added.
   const featuredIds = new Set(featured.map((row) => row.id));
   const picks = [...featured, ...rows.filter((row) => !featuredIds.has(row.id) && row.cta?.kind === "affiliate" && !row.isFree && row.photos[0])];
-  const rails = topic ? [] : nyeThemedRails(model.all);
+  const rails = topic || area ? [] : nyeThemedRails(model.all);
   // The shared dock is available through Jan 1. On this page it opens Wayfind.
   const helpAvailable = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
   const regions = model.regions
@@ -164,23 +173,25 @@ export default async function Page({ topic: topicSlug = null } = {}) {
     .filter((region) => region.count > 0);
   const elsewhere = topicIds ? rows.filter((row) => row.regionId === "elsewhere").length : model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
-  const regionLinks = regions.filter((region) => region.hasPage);
+  // An area page links to the other areas; the hub and topic pages to every area they list.
+  const regionLinks = (area ? model.regions.filter((region) => region.id !== area.view.id) : regions).filter((region) => region.hasPage);
   const sarasotaArea = regions.find((region) => region.id === "sarasota-bradenton");
   const sarasotaArticle = year === 2026 ? sarasotaArea?.blog : null;
-  const relatedArticles = regions.filter((region) => (
+  const relatedArticles = area ? [] : regions.filter((region) => (
     region === sarasotaArea ? sarasotaArticle && !region.hasPage : region.blog
   ));
-  const itemList = nyeItemListSchema((topicCards || model.all).slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: SITE_URL + pagePath });
-  const faq = topic ? nyeTopicFaq(topic, topicCards, model) : nyeHubFaq(model);
-  const breadcrumbs = topic ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+  const itemList = nyeItemListSchema(area ? topicCards : (topicCards || model.all).slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: SITE_URL + pagePath });
+  const faq = area ? area.faq : topic ? nyeTopicFaq(topic, topicCards, model) : nyeHubFaq(model);
+  const crumb = area ? "New Year's Eve in " + area.view.label : topic ? topic.h1(year) : null;
+  const breadcrumbs = crumb ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
     { "@type": "ListItem", position: 2, name: "New Year's Eve in Florida", item: URL_ },
-    { "@type": "ListItem", position: 3, name: topic.h1(year), item: SITE_URL + pagePath },
+    { "@type": "ListItem", position: 3, name: crumb, item: SITE_URL + pagePath },
   ] } : null;
   const faqSchema = nyeFaqSchema(faq);
 
   return (
-    <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
+    <main className={theme.page} data-nye-hub="" data-wf-own-theme="" {...(area ? { "data-nye-region": area.view.id } : {})}>
       <script dangerouslySetInnerHTML={{ __html: GOOGLE_AD_SCRIPT }} />
       <style dangerouslySetInnerHTML={styleHtml(PAGE_CSS)} />
       <TicketCardStyles />
@@ -197,13 +208,13 @@ export default async function Page({ topic: topicSlug = null } = {}) {
       <div className={theme.content}>
         <div className="xm-main">
           <div className="nye-year-wrap" dangerouslySetInnerHTML={{ __html: nyeYearEmblemSvg(year + 1) }} />
-          <StatewideHolidayIntro title={topic ? title : <>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"
-            summary={topic ? nyeTopicSummary(topic, topicCards) : "Fireworks, early family countdowns and parties across Florida on December 31. Online ticket picks come first."}
+          <StatewideHolidayIntro title={crumb ? title : <>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"
+            summary={area ? area.summary : topic ? nyeTopicSummary(topic, topicCards) : "Fireworks, early family countdowns and parties across Florida on December 31. Online ticket picks come first."}
             notice={<p className="xm-resale" data-resale-note="">{RESALE_NOTE}</p>}
             quickLinks={<StatewideHolidayQuickLinks ticketsId={picks.some((row) => row.photos?.[0]) ? "xm-top-picks" : "nye-listings"} filtersId="nye-filters-trigger" />}
             actions={<>
               {helpAvailable ? <NewYearsHelp className="xm-ask" /> : null}
-              <div className="xm-share">{topic
+              <div className="xm-share">{area ? area.share : topic
                 ? <ShareButton url={pageShareUrl(pagePath)} title={title} text={pageDescription} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE, topic: topic.slug }} />
                 : <ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} />}</div>
             </>}>
@@ -212,22 +223,33 @@ export default async function Page({ topic: topicSlug = null } = {}) {
         </div>
         <div className={styles.frame}>
           {model.degraded ? <div className={styles.browseIntro}><p role="status">Some local listings are temporarily unavailable.</p></div> : null}
-          <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT}
-            signup={<NewsletterSignup source="new-years" theme="nye" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "4px 0", maxWidth: "none" }} />} />
-          <NewYearsBookNight regions={regions.map((region) => region.id)} topic={topic?.slug || null} today={model.today} year={year}
-            heading={topic ? "Book the rest of the night" : "Book the rest of your New Year's Eve"} />
+          {/* Group Vote above the list, as on Christmas (holiday page standard, owner 2026-12-24). */}
+          <PlanWithFriends surface={NYE_SURFACE} title="Going with friends? Let the group pick." sub="Pick a few New Year's Eve spots, send one link to your group text, and everyone votes on the plan. Friends vote without an account." style={{ margin: "16px 0 22px" }} />
+          <NewYearsHolidayBrowse rows={cards} regions={areaOptions} sharePath={pagePath} initialLimit={INITIAL_LIMIT}
+            signup={<NewsletterSignup source="new-years" theme="nye" back={pagePath} heading="Never miss a holiday weekend" style={{ padding: 0, margin: "4px 0", maxWidth: "none" }} />} />
+          {area?.freeShows.length ? (
+            <section className={styles.more} aria-labelledby="free-shows">
+              <h2 id="free-shows">Free New Year&rsquo;s Eve fireworks in {area.view.label}</h2>
+              {area.freeShows.map((show) => <p key={show.href} style={{ fontSize: 14, lineHeight: 1.55, color: "#D8DCF0", margin: "10px 0 0" }}>
+                <strong style={{ color: "#FFF6E8" }}>{show.label}</strong><br />{show.detail}{" "}<a href={show.href}>Official event details</a>
+              </p>)}
+            </section>
+          ) : null}
+          {area ? <NewYearsBookNight region={area.view.id} today={model.today} year={year} heading={`Book the rest of your night in ${area.view.label}`} id="nye-region-book" />
+            : <NewYearsBookNight regions={regions.map((region) => region.id)} topic={topic?.slug || null} today={model.today} year={year}
+              heading={topic ? "Book the rest of the night" : "Book the rest of your New Year's Eve"} />}
           <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
           {liveTopics.length ? (
             <nav className={styles.regionNav} aria-label="New Year's Eve plans by kind" data-nye-topic-nav="">
-              <h2>{topic ? <>More New Year&rsquo;s Eve plans</> : <>Find your kind of New Year&rsquo;s Eve</>}</h2>
+              <h2>{crumb ? <>More New Year&rsquo;s Eve plans</> : <>Find your kind of New Year&rsquo;s Eve</>}</h2>
               <ul>
-                {topic ? <li><a href={NYE_HUB_PATH}>All plans</a></li> : null}
+                {crumb ? <li><a href={NYE_HUB_PATH}>All plans</a></li> : null}
                 {liveTopics.map((t) => <li key={t.slug}><a href={t.path}>{t.label}</a></li>)}
               </ul>
             </nav>
           ) : null}
           <nav className={styles.regionNav} aria-label="New Year's Eve guides by area" data-nye-area-nav="">
-            <h2>{regionLinks.length ? <>Explore New Year&rsquo;s Eve by area</> : <>Plan your night</>}</h2>
+            <h2>{regionLinks.length > 1 ? <>Explore New Year&rsquo;s Eve by area</> : <>Plan your night</>}</h2>
             <ul>
               {/* The itinerary builder's door, first in the row, as on the Christmas hub. */}
               <li><a href="/plan-my-day" data-plan-my-day-link="">Plan my day</a></li>
@@ -248,8 +270,8 @@ export default async function Page({ topic: topicSlug = null } = {}) {
           {/* Flying in for New Year's (owner 2026-12-16). Below the rails; changes none of the standard pieces. */}
           <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="nye_airports" kicker="Flying in for New Year's?" title="Rent a car or book your airport ride" style={{ margin: "22px 0" }} />
           {faq.length ? (
-            <section className={styles.more} aria-labelledby="nye-faq-heading" data-nye-faq="">
-              <h2 id="nye-faq-heading">{topic ? title : <>New Year&rsquo;s Eve {year} in Florida</>}: common questions</h2>
+            <section className={styles.more} aria-labelledby="nye-faq-heading" data-nye-faq="" data-nye-region-faq={area ? "" : undefined}>
+              <h2 id="nye-faq-heading">{area ? <>New Year&rsquo;s Eve in {area.view.label}</> : topic ? title : <>New Year&rsquo;s Eve {year} in Florida</>}: common questions</h2>
               {faq.map((item) => (
                 <div key={item.q} style={{ marginTop: 12 }}>
                   <h3 style={{ fontSize: 15.5, fontWeight: 700, color: "#FFF6E8", margin: "0 0 4px" }}>{item.q}</h3>
@@ -261,6 +283,7 @@ export default async function Page({ topic: topicSlug = null } = {}) {
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve &amp; early 2027 ideas</h2>
             <ul>
+              {(area?.links || []).map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
               <li><a href="/florida/this-weekend">This weekend in Florida: upcoming holiday events</a></li>
               {relatedArticles.map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
@@ -274,7 +297,7 @@ export default async function Page({ topic: topicSlug = null } = {}) {
           </section>
           <p className="xm-resale-foot" data-resale-footnote="">{RESALE_NOTE}</p>
         </div>
-        {year === 2026 && !topic ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} className={styles.guide} seoOnly /> : null}
+        {year === 2026 && !crumb ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} className={styles.guide} seoOnly /> : null}
       </div>
     </main>
   );

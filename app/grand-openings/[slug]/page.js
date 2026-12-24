@@ -86,9 +86,10 @@ export default function GrandOpeningStory({ params }) {
     <div className="go-hero" style={{ background: tile.tint }}>
       {heroPhoto
         ? <CardPhoto src={heroPhoto} alt={entry.photo && entry.photo.alt || entry.name} loading="eager" style={{ objectFit: "cover" }} />
-        : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" aria-hidden="true">{tile.label}</span></>}
-      {entry.photo && entry.photo.brand ? <span className="go-brand" data-brand-photo="">Brand photo, not this place</span> : null}
-      {state === "soon" ? <span className="go-ribbon">Coming soon</span> : null}
+        : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" data-label={tile.label} aria-hidden="true" data-nosnippet="" /></>}
+      {/* Decorative photo badges: the status pill above and the credit line below already say these in text, so the badges draw their words from CSS (data-label); with no photo the chalkboard tile already says Coming soon, so no ribbon is drawn over it, and stay out of the page text, screen readers and Google snippets ("Coming soonComing soon", Gemini 2026-12-23). */}
+      {entry.photo && entry.photo.brand ? <span className="go-brand" data-brand-photo="" data-label="Brand photo, not this place" aria-hidden="true" data-nosnippet="" /> : null}
+      {state === "soon" && heroPhoto ? <span className="go-ribbon" data-label="Coming soon" aria-hidden="true" data-nosnippet="" /> : null}
     </div>
     {entry.photo && entry.photo.brand ? <p className="go-credit" data-brand-note="">Brand photo, not this place.</p> : null}
     {entry.photo && entry.photo.credit

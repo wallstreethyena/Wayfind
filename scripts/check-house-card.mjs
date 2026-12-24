@@ -78,10 +78,11 @@ ok(/top food pick/i.test(html) || /top nightlife pick/i.test(html),
   "rank-1 house card emits TOP {CATEGORY} PICK (got excerpt: " + html.replace(/\s+/g, " ").slice(html.toLowerCase().indexOf("pick") - 40, html.toLowerCase().indexOf("pick") + 20) + ")");
 ok(!/best\s+\w+\s+pick/i.test(html), "rank-1 house card must not emit BEST … PICK");
 ok(!html.includes("🏆"), "rank-1 house card must not emit a trophy glyph");
-ok(!html.includes("wf-place-card-rank"),
-  "rank number is not painted on the photo");
-ok(html.includes('data-rank="1"'),
-  "rank stays on the card as data-rank, not a yellow circle next to the title");
+// Owner, 2026-12-22 (global): no number on top of any picture.
+const mediaNumber = (markup) => /<span\b[^>]*>\s*#?\d{1,3}\s*<\/span>/.test(markup.slice(markup.indexOf("wf-place-card-media"), markup.indexOf("wf-place-card-content")));
+ok(mediaNumber('<div class="wf-place-card-media"><img><span class="x" aria-label="Rank 2">2</span></div><div class="wf-place-card-content">'), "positive control: the probe sees a number drawn on the photo");
+ok(!mediaNumber(html) && !html.includes("wf-place-card-rank"), "the house card draws no number on the photo");
+ok(html.includes('data-rank="1"'), "rank stays on the card as data-rank, never drawn");
 ok(html.includes("wf-place-card-media"),
   "positive control: house card wraps the photo in wf-place-card-media");
 ok(html.includes("wf-place-card-score") && html.includes("wayfind-score-badge"),
@@ -189,39 +190,19 @@ for (const f of AWARD_SITES) {
     const mediaBlock = (src.match(/wf-place-card-media[\s\S]{0,900}/) || [""])[0];
     ok(!/wf-place-card-score/.test(mediaBlock),
       f + " score overlay must NOT live inside wf-place-card-media (owner: not in front of the image)");
-    if (f === "app/components/IconicPlaceCard.js") {
-      // RENDERED, not proximity: on main the media block already used 892 of
-      // this regex's 900-char window, so any honest addition inside it (the
-      // evergreen no-photo tile, 2026-10-01) overflowed a heuristic while the
-      // DOM stayed correct. Render the real card in every media shape and
-      // assert the rank node sits INSIDE the media element.
-      const { renderToStaticMarkup } = await import("react-dom/server");
-      const React = (await import("react")).default;
-      const inMedia = (html) => {
-        const start = html.indexOf('<div class="wf-place-card-media"');
-        if (start < 0) return false;
-        let depth = 0, i = start;
-        const re = /<div\b|<\/div>/g; re.lastIndex = start;
-        for (let m; (m = re.exec(html));) { depth += m[0] === "</div>" ? -1 : 1; if (depth === 0) { i = m.index; break; } }
-        return html.slice(start, i).includes('class="wf-place-card-rank"');
-      };
-      for (const [label, place] of [
-        ["with a photo", { id: "ChIJHouseCardRank000000000x", name: "Rank Probe", photo: "/api/photo?place=ChIJHouseCardRank000000000x&g=2&w=640" }],
-        ["monogram", { name: "Rank Probe" }],
-        ["evergreen no-photo tile", { name: "Rank Probe", photoNoSpend: true }],
-      ]) {
-        const html = renderToStaticMarkup(React.createElement(Iconic, { place: { rating: 4.6, reviews: 900, ...place }, rank: 3 }));
-        ok(!inMedia(html) && !html.includes("wf-place-card-rank"), f + " rank overlay must stay off the photo (RENDERED, " + label + ")");
-        ok(html.includes('data-rank="3"'), f + " keeps data-rank (RENDERED, " + label + ")");
-      }
-    } else {
-      const Rail = (await loadComponent(new URL("../app/components/RailCard.js", import.meta.url).pathname, new URL("..", import.meta.url).pathname)).default;
-      for (const photo of ["/api/photo?place=x&g=2&w=640", null]) {
-        const html = renderToStaticMarkup(React.createElement(Rail, { title: "Rank Probe", photo, href: "/p/x", rank: 3 }));
-        ok(!html.includes("wf-place-card-rank"),
-          f + " rank overlay must stay off the photo (RENDERED, " + (photo ? "with a photo" : "monogram") + ")");
-      }
-    }
+    ok(!/wf-place-card-rank/.test(src), f + " draws no rank number (owner, 2026-12-22: no number on top of the pictures)");
+  }
+  // RENDERED, every media shape.
+  const Rail = (await loadComponent(path.join(ROOT, "app/components/RailCard.js"), ROOT)).default;
+  for (const [label, el] of [
+    ["house card with a photo", React.createElement(Iconic, { place: { rating: 4.6, reviews: 900, id: "ChIJHouseCardRank000000000x", name: "Rank Probe", photo: "/api/photo?place=ChIJHouseCardRank000000000x&g=2&w=640" }, rank: 3 })],
+    ["house card monogram", React.createElement(Iconic, { place: { rating: 4.6, reviews: 900, name: "Rank Probe" }, rank: 3 })],
+    ["house card evergreen tile", React.createElement(Iconic, { place: { rating: 4.6, reviews: 900, name: "Rank Probe", photoNoSpend: true }, rank: 3 })],
+    ["rail card with a photo", React.createElement(Rail, { title: "Rank Probe", photo: "/x.webp", href: "/p/x", rank: 3 })],
+    ["rail card monogram", React.createElement(Rail, { title: "Rank Probe", photo: null, href: "/p/x", rank: 3 })],
+  ]) {
+    const markup = renderToStaticMarkup(el);
+    ok(markup.includes("wf-place-card-media") && !mediaNumber(markup), label + " draws no number on the photo (RENDERED)");
   }
 }
 {
@@ -319,4 +300,4 @@ for (const f of AWARD_SITES) {
     "home PlaceCard must not fetch a shared category+city stock photo");
 }
 
-console.log(`check-house-card: OK — ${pass} assertions (TOP {CATEGORY} PICK only; score on the card corner, rank off the photo; no Image-1 compact row; no gold BEST chip; no unbound FOCUS; no city stock photo API)`);
+console.log(`check-house-card: OK — ${pass} assertions (TOP {CATEGORY} PICK only; score on the card corner, no number on the photo; no Image-1 compact row; no gold BEST chip; no unbound FOCUS; no city stock photo API)`);

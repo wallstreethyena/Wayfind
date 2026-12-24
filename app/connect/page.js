@@ -55,11 +55,12 @@ export default function ConnectPage() {
 
       <h2 className={styles.h2}>Add it in a minute</h2>
       <ol className={styles.steps}>
-        <li>On a computer, open Claude and choose <b>Plugins</b>.</li>
-        <li>Choose <b>Add</b>, then <b>Add custom connector</b>.</li>
+        <li>Open Claude on the web or the desktop app and go to <b>Customize</b>, then <b>Connectors</b>.</li>
+        <li>Choose <b>Add custom connector</b>.</li>
         <li>Name it <b>Wayfind</b> and paste this address:<code className={styles.code}>{CONNECTOR_URL}</code></li>
-        <li>Save it, then ask Claude a question about Florida, on your computer or your phone.</li>
+        <li>Choose <b>Add</b>, then ask Claude a question about Florida, on your computer or your phone.</li>
       </ol>
+      <p className={styles.p}>On a Claude Team or Enterprise plan, an owner adds it once in <b>Organization settings</b>, then <b>Connectors</b>, and everyone else connects it from <b>Customize</b>. The free plan allows one custom connector.</p>
 
       <h2 className={styles.h2}>Try asking</h2>
       <ul className={styles.asks}>{ASKS.map((q) => <li key={q}>{q}</li>)}</ul>

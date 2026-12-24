@@ -15,6 +15,10 @@ no usable photo. Official venue or organizer website photos are credited
 | aitana-live-nation.jpg | Official artist portrait of Aitana | Photo: Live Nation | https://www.livenation.com/event/vvG1VZ_F28Qvf6/aitana |
 | mahaffey-theater-auditorium.jpg | Auditorium of the Mahaffey Theater, St. Petersburg | Photo: U.S. Department of Veterans Affairs, public domain, via Wikimedia Commons | https://commons.wikimedia.org/wiki/File:NVCAF_Stage_Show_-_inside_the_theater,_St_Petersburg_Florida_2022.jpg |
 | kia-center-arena.jpg | Downtown Orlando arena now known as Kia Center | Photo: Visitor7 via Wikimedia Commons, CC BY SA 3.0 | https://commons.wikimedia.org/wiki/File:Amway_Center-2.jpg |
+| orlando-museum-of-art-garden.jpg | Orlando Museum of Art from the garden, curved facade and sculpture | Photo: MrX via Wikimedia Commons, CC BY SA 3.0 | https://commons.wikimedia.org/wiki/File:Orlando_Museum_of_Art.jpg |
+| forbici-tampa-hyde-park.jpg | Forbici Modern Italian in Hyde Park Village, Tampa, at dusk | Photo: Forbici Modern Italian | https://www.eatforbici.com/forbici-tampa |
+| selby-lights-in-bloom-night.jpg | Banyan walk at Marie Selby Botanical Gardens lit for Lights in Bloom, 12 December 2024 | Photo: Kimberli Mäkäräinen via Wikimedia Commons, CC BY SA 4.0 | https://commons.wikimedia.org/wiki/File:Marie_Selby_Botanical_Gardens_12DEC2024.jpg |
+| light-up-the-bayou-luminaries.jpg | Lit lambatha bags along Spring Bayou, Tarpon Springs | Photo: Light Up the Bayou | https://www.lightupthebayou.org/ |
 
 Official website stills were resized and cropped to 1280x853. No logos, flyers,
 watermarks, or close faces of children were used. The official Mahaffey BEAT

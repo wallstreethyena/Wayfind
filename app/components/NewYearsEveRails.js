@@ -3,6 +3,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { railClickContext } from "../../lib/posterTickets.js";
 import { EDITORIAL_CONTEXT_PHOTOS } from "../../lib/editorialContextPhotos.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 const PHOTO_CONTEXT = { venue: "Venue photo", archive: "Past edition", performer: "Performer photo", area: "Area photo", illustration: "Illustrative photo" };
 const ILLUSTRATIONS = {
   downtown: ["fireworks-crowd-silhouette", "fireworks-behind-palms"],
@@ -21,7 +22,7 @@ function NYECard({ card, railId, index, reviewedPhoto }) {
   const illustration = EDITORIAL_CONTEXT_PHOTOS.find((photo) => photo.key === illustrationKeys[index % illustrationKeys.length]);
   const image = reviewedPhoto?.src || card.photo || illustration?.src;
   const credit = reviewedPhoto
-    ? [PHOTO_CONTEXT[reviewedPhoto.context], reviewedPhoto.credit, reviewedPhoto.license, reviewedPhoto.modificationNotice && "Adapted"].filter(Boolean).join(" · ")
+    ? [PHOTO_CONTEXT[reviewedPhoto.context], reviewedPhoto.credit, publicPhotoLicense(reviewedPhoto.license), reviewedPhoto.modificationNotice && "Adapted"].filter(Boolean).join(" · ")
     : card.photo ? card.photoAttr : illustration?.credit && "Illustration · " + illustration.credit;
   const photoPosition = reviewedPhoto?.position || (card.photo ? undefined : illustration?.position);
   const creditHref = reviewedPhoto?.creditHref || (card.photo ? card.photoAttrHref : illustration?.creditHref);

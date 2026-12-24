@@ -53,6 +53,7 @@ export default function RecoveryScreen({ error, reset, boundary }) {
       role="alert"
       aria-live="assertive"
       data-wf-recovery="1"
+      data-nosnippet=""
       style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, background: BG, color: TEXT, padding: 24, textAlign: "center", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif", boxSizing: "border-box" }}
     >
       <div style={{ fontSize: 18, fontWeight: 800 }}>That took a wrong turn</div>

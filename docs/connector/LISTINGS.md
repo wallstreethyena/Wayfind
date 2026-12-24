@@ -1,7 +1,8 @@
-# Wayfind connector listings: ready to submit, NOT submitted
+# Wayfind connector listings
 
-Submitting either listing publishes Wayfind in a public directory, so each one
-waits for the owner's yes. Nothing here has been sent.
+Status (2026-12-23, owner said yes): the MCP Registry entry is PUBLISHED.
+The Anthropic directory entry needs the owner's signed-in Claude account and his
+agreement to the directory terms, so he submits it with the text below.
 
 ## 1. Anthropic connector directory (Claude)
 
@@ -30,8 +31,13 @@ Portal: the Claude connector submission portal (claude.com/docs/connectors/build
 
 File: docs/connector/server.json (name `com.gowayfind/wayfind`).
 
-Publishing under the `com.gowayfind` name needs proof that Wayfind owns the
-domain: host a public key at `https://gowayfind.com/.well-known/mcp-registry-auth`
-(`v=MCPv1; k=ed25519; p=<public key>`), then `mcp-publisher login http
---domain=gowayfind.com` and `mcp-publisher publish`. The private key stays with
-the owner and is never committed.
+PUBLISHED 2026-12-23 as `com.gowayfind/wayfind` 1.0.0 (status active):
+https://registry.modelcontextprotocol.io/v0/servers?search=com.gowayfind
+
+Domain proof is a DNS TXT record on gowayfind.com (Vercel DNS, comment "MCP
+Registry domain proof"), not the `/.well-known/mcp-registry-auth` file: the
+apex 308-redirects to www and the registry does not follow redirects. The
+private key was thrown away after publishing. To publish an update: make a new
+Ed25519 key, replace that TXT record's `p=` value with the new public key, sign
+the current RFC 3339 timestamp, POST it to `/v0/auth/dns`, then POST the new
+server.json (higher `version`) to `/v0/publish` with the returned token.

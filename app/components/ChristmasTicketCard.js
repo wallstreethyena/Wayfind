@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventActionFields } from "../../lib/shareContext.js";
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
@@ -15,6 +16,7 @@ import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 // Owner 2026-11-17: "make it look more like the Viator card" and "too long from top to bottom":
 // every card the same shape, the photo on top at full width (16:9, never a cropped portrait
@@ -117,7 +119,10 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
   const [engaged, setEngaged] = useState(false);
   const engage = () => { if (!engaged) setEngaged(true); };
-  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  const loaded = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  // Holiday pages send a labelled, licensed stand in with each card
+  // (lib/holidayRows.js): it shows only when every photo of the card failed.
+  const photos = loaded.length || !row.standIn || failed.has(row.standIn.src) ? loaded : [row.standIn];
   const onScroll = (event) => {
     engage();
     const el = event.currentTarget;
@@ -174,10 +179,10 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
-                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
-                {photo.license ? <> · {photo.licenseUrl
-                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
-                  : photo.license}</> : null}
+                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{shortPhotoCredit(photo.credit, { linked: true })}</PhotoCreditLink> : shortPhotoCredit(photo.credit)}
+                {publicPhotoLicense(photo.license) && !shortPhotoCredit(photo.credit).includes(publicPhotoLicense(photo.license)) ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{publicPhotoLicense(photo.license)}</PhotoCreditLink>
+                  : publicPhotoLicense(photo.license)}</> : null}
                 {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}
