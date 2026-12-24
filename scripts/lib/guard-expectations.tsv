@@ -359,7 +359,7 @@ scripts/check-no-monoculture.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	47c8d3e9
 scripts/check-no-product-review.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	6	0	0	74a2f5af9230366f2fd2641585f04e2f440e68c50c756aa3e5bee25a6821ca72
 scripts/check-no-sideways-scroll.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	7f8e4f82315661162dfe1164e52fc813e1ea6ece41d6550fd2bea3501d41494c
 scripts/check-no-sitewide-autolinker.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	80bc3cca8dfc00439d53d2988aba2cf6cc02bd4a857456e19b357be40054600d
-scripts/check-no-stand-in-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	593004f3cf7d34fae21d9ff8c028b8689cadc09ebf64e50aeaf499d68703d8aa
+scripts/check-no-stand-in-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	1c1dcdaab74c8253de7f4c83442e711d244c4ab2ca3f4508111d1dea6e7e29c0
 scripts/check-no-stuck-loading.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	1ffdc14bc9356bb43919b92c25fc53e719bcf3205c3eec88ef037a2e25792727
 scripts/check-no-terminal-loading.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	10	1	0	8e20c5e0a675a98f6d397fe21bc1825350f7764450ef9fb33b2042293308934f
 scripts/check-no-third-party-rating-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	7	0	0	946143838a7ce166eb243f08be93ee2c1f5c26e27193338e4790a14e11d56aad
