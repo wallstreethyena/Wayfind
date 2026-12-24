@@ -1514,3 +1514,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
 - Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · Andaman and Taj Mahal tours shown as "nearby" on a Florida event page
+- What happened: the Kennedy Space Center drone show page's "Things to book nearby" showed a 6 day Andaman Islands package, an Andaman honeymoon package and a Taj Mahal tour from Delhi as "Merritt Island area · about 11 mi away", with Viator buttons.
+- Real cause: three Viator destination ids imported on Aug 19 were filed under Florida town names they are not: 23571 "Merritt Island" is the Andaman Islands and Delhi, 22368 "Winter Park" is Park City, Utah, and 22370 "Lake Buena Vista" is Buena Vista, Colorado (Browns Canyon rafting, 1,114 reviews, would have read "Lake Buena Vista area"). The year round picks trusted the id to city table.
+- Rule or check that prevents it: before adding a Viator destination id to any Florida table, read its top titles in wf_experiences and confirm they are in that town. The three ids are listed in `YEAR_ROUND_NOT_FLORIDA_IDS` and locked out of `YEAR_ROUND_DESTINATIONS` and the catalogue read by `scripts/test-event-yearround-picks.mjs`. The rows' `city` column still says the Florida town (correcting it needs the owner's yes), so other readers that match tours by city may still show them.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Christmas Eve said "Next Mon, Jan 4" for Busch Gardens
+- What happened: /florida-events/busch-gardens-christmas-town-2026 printed "Next Mon, Jan 4" and prefilled hotels Jan 4 to 5 on Dec 24, while Christmas Town ran every day Dec 10 to Jan 4. ZooTampa printed "Today" on Dec 24, a closed night. The Festival of Lights page listed old hours for its closing week.
+- Real cause: `parseSelectNights` read the cross-month run "Dec 11 to Jan 4" as the two nights Dec 11 and Jan 4, and that third-party prose parse outranked the official calendar registered under the listing's slug. The ticket line read the raw day list while the hotel box filtered closures, so the two could name different days. ZooTampa's "Today" was a Dec 23 ISR copy (Dec 23 was open) served after Eastern midnight.
+- Rule or check that prevents it: a cross-month run is every day in it, except the season envelope (a run spanning the row's start..end) and undated rows; the verified registry (`verifiedRegistryDatesFor`) outranks a research parse; every "when can I go" surface reads `upcomingListedDays` (ticket line via `opts.days`, hotel box via `eventStaySchedule`); the midnight cron marks event detail routes stale in the first Eastern hour (`lib/eventDayRevalidate.js`). Locked by `scripts/test-event-next-date.mjs` and `scripts/check-seasonal-surfaces.mjs`. Generated FAQ questions say no "best" and place-page guide links never print a bare "the guide" (`scripts/test-event-page-standards.mjs`, `scripts/test-place-page-layout.mjs`).
+- Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · CJ token characters stored in a pulse note
+- What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
+- Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
+- Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
+- What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
+- Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
+- Rule or check that prevents it: the landing row carries locality and postal city; a place whose own record names another covered town (lib/landingTown.js) loses the owner's distance tiers (0.1 past 8 mi, 0.2 from 10, 0.3 from 15, 0.4 past 25) inside the shown score, one list, highest first (owner: "higher score first", "Globally"). Locked by scripts/test-landing-own-town-first.mjs.
+- Status: NEW

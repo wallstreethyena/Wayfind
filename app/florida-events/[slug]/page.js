@@ -45,7 +45,7 @@ import { januaryPageModel } from "../../../lib/floridaMonthEventsData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
-import { eventStaySchedule } from "../../../lib/eventStaySchedule.js";
+import { eventStaySchedule, upcomingListedDays } from "../../../lib/eventStaySchedule.js";
 import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
@@ -470,14 +470,20 @@ export default async function CuratedEventPage({ params }) {
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
   // prints nothing here, and a sold out page gets no line at all.
+  // ONE day list for "when can I go": the ticket line's "Today" / "Next Sat,
+  // Dec 26" and both hotel boxes' check-in night read the same answer, computed
+  // once in US Eastern (lib/eventStaySchedule.js, 2026-12-24 Busch Gardens).
+  const pageToday = siteTodayStr();
+  const listedDays = upcomingListedDays(e, pageToday);
+  const staySchedule = eventStaySchedule(e, pageToday);
   const decisionLine = (() => {
     if (sellerDate) return sellerDate.text;
     if (!ticket || ticketsUnavailable(e)) return null;
-    if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
+    if (!e.christmas_research_id) return ticketDecisionLine(e, pageToday, { days: listedDays });
     const xp = christmasTicketPrice(e);
     if (xp.soldOut) return null;
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
-    return ticketDecisionLine(e, siteTodayStr(), { price });
+    return ticketDecisionLine(e, pageToday, { price, days: listedDays });
   })();
   const resaleTicket = sellerDate || tampaRnb ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
@@ -490,7 +496,7 @@ export default async function CuratedEventPage({ params }) {
   // gates and inputs as the <EventWhere> stay box below.
   const stayTop = soldOut || e.venue_pending ? null : stayOptions({
     surface: "florida_event_stay_top", homesSurface: homesSurfaceFor("florida_event_stay_top"),
-    content: e.event_id || params.slug, ...eventStaySchedule(e, siteTodayStr()),
+    content: e.event_id || params.slug, ...staySchedule,
     lat: mapPoint ? mapPoint.lat : null, lng: mapPoint ? mapPoint.lng : null,
     address: [e.venue || e.event_name, where].filter(Boolean).join(", "),
     approximate: isApproximateLocation(e), city: e.city,
@@ -706,7 +712,7 @@ export default async function CuratedEventPage({ params }) {
           { label: "When", value: whenLine },
           { label: "Where", value: <>{placeHeading ? <div>{placeHeading}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: publicCost },
-          { label: "Source check", value: <span style={{ fontSize: 14 }}>
+          { label: "Last checked", value: <span style={{ fontSize: 14 }}>
             {verifiedCheckDate(e.last_verified_at, siteTodayStr()) || "Date unknown"}
             {safeUrl(e.source_url) ? <> · <a href={safeUrl(e.source_url)} style={S.link} target="_blank" rel="nofollow noopener">View source</a></> : null}
             <br /><a style={S.link} href={"mailto:hello@gowayfind.com?subject=" + encodeURIComponent("Event correction: " + params.slug) + "&body=" + encodeURIComponent(SITE_URL + "/florida-events/" + params.slug + "\n\nWhat needs correcting? ")}>Report a mistake</a>
@@ -959,7 +965,7 @@ export default async function CuratedEventPage({ params }) {
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
         stay={soldOut || e.venue_pending ? null : {
           surface: "florida_event_stay", content: e.event_id || params.slug, slug: params.slug,
-          ...eventStaySchedule(e, siteTodayStr()),
+          ...staySchedule,
         }}
       />
       )}
