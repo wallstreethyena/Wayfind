@@ -80,6 +80,19 @@ const bindings = JSON.parse(fs.readFileSync(path.join(ROOT, "data/new-years-eve-
 const REAL = new Set(["event", "venue", "archive", "performer", "area"]);
 for (const [id, b] of Object.entries(bindings)) ok(REAL.has(b.context), `new-years-eve-photos-2026.json ${id}: context "${b.context}" is a real photo of that listing`);
 
+// Christmas cards (Dec 24 photo audit): photos of another place or of nothing
+// at all are out of the static galleries, and the Universal Studios HOLLYWOOD
+// shots stored on the Universal Orlando place are refused on every card rail.
+const xmas = await import(path.join(ROOT, "lib/christmasPlacePhotos.js"));
+const REMOVED = ["ev_cd74b532fedab282", "site_ccb405a1ade7e469", "site_d1c84f237be2e176", "site_0e620ed03fe16322", "ev_eacbee9e00181416", "ev_aab34e3759ae9ca8", "ev_31538c95fa02a854", "ev_58a42620c5b3ed09", "ev_f268a6363cf8f6b0", "ev_0955d7d25e19bc45", "ev_88ee2944eb40c0c2", "ev_b0581fc3b11e201b", "ev_7c2d6045fe661ce1", "ev_009bd0a90c788daa", "pl_464fff71c3ff749d_q", "ev_464fdfd6c35c2bce", "ev_fe71d9e935ae2eeb", "ev_b00607068c8d0b0f"];
+const galleryText = fs.readFileSync(path.join(ROOT, "lib/christmasPlacePhotos.js"), "utf8") + fs.readFileSync(path.join(ROOT, "lib/christmasStaticGalleryAdditions.js"), "utf8");
+for (const id of REMOVED) ok(!galleryText.includes(id + "."), `christmas gallery: ${id} (another place or not the event) is out`);
+ok(xmas.CHRISTMAS_WRONG_PLACE_SRC.size >= 6, "the Universal Studios Hollywood shots are on the refused list");
+const hollywood = [...xmas.CHRISTMAS_WRONG_PLACE_SRC][0];
+const keep = "/place-photos/batch-2026-11/ChIJvRBCrN9-54gRGZuuaCLGrQE/xmas_35be2ed231b575bb.jpg";
+const rail = xmas.christmasCardRail([{ src: "https://www.gowayfind.com" + hollywood }, { src: hollywood + "?w=640" }, { src: keep }]);
+ok(rail.length === 1 && rail[0].src === keep, "a refused photo is dropped from a card rail with or without a host or size, a control photo stays");
+
 // Grand Openings (Dec 24 sweep): a chain's press photo of another location is a
 // stand in too ("Brand photo, not this place"). A new place shows its own
 // photo or the chalkboard tile.
