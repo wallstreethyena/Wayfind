@@ -40,6 +40,8 @@ import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } fr
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { NYE_HUB_PATH, isNyeCuratedRow, nyeNextLinkFor, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
 import { nyePageModel } from "../../../lib/newYearsEveData.js";
+import { januaryNextLinkFor } from "../../../lib/floridaMonthEvents.js";
+import { januaryPageModel } from "../../../lib/floridaMonthEventsData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
@@ -332,8 +334,16 @@ async function endedEventPage(slug) {
   if (nyeToday.slice(5, 7) === "12") {
     try { nyeNextLink = nyeNextLinkFor(ended, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
   }
+  // SEO engine 2026-12-24 (New Year bridge): the NYE pointer turns off after
+  // Dec 31; from Jan 1 to Jan 31 the same slot points to the January page at
+  // the reader's own area (lib/floridaMonthEvents.januaryNextLinkFor). Same
+  // hourly cached curated read; a thin month or a failed read drops the link.
+  let januaryNextLink = null;
+  if (nyeToday.slice(5, 7) === "01") {
+    try { januaryNextLink = januaryNextLinkFor(ended, await januaryPageModel({ today: nyeToday }), nyeToday); } catch { januaryNextLink = null; }
+  }
   const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today });
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} />;
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
