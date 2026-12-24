@@ -706,7 +706,7 @@ export default async function CuratedEventPage({ params }) {
           { label: "When", value: whenLine },
           { label: "Where", value: <>{placeHeading ? <div>{placeHeading}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: publicCost },
-          { label: "Source check", value: <span style={{ fontSize: 14 }}>
+          { label: "Last checked", value: <span style={{ fontSize: 14 }}>
             {verifiedCheckDate(e.last_verified_at, siteTodayStr()) || "Date unknown"}
             {safeUrl(e.source_url) ? <> · <a href={safeUrl(e.source_url)} style={S.link} target="_blank" rel="nofollow noopener">View source</a></> : null}
             <br /><a style={S.link} href={"mailto:hello@gowayfind.com?subject=" + encodeURIComponent("Event correction: " + params.slug) + "&body=" + encodeURIComponent(SITE_URL + "/florida-events/" + params.slug + "\n\nWhat needs correcting? ")}>Report a mistake</a>
