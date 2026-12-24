@@ -21,6 +21,7 @@ import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
 import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
+import { townPins } from "../lib/floridaTownPoints.js";
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
 import { nyeSarasotaPhoto } from "../lib/newYearsSarasotaPhotos.js";
@@ -294,8 +295,8 @@ ok(/const URL_KEYS = \["type", "area", "when", "sort"\]/.test(browse) && /next\.
 // 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
 // up and the design still does not look like the christmas page").
 const xmTickets = read("app/components/ChristmasTickets.js");
-const halloween = read("app/components/BoHalloweenHaunt.js");
-for (const [name, source] of [["New Year's Eve", hub], ["Christmas", xmTickets], ["Halloween", halloween]]) {
+const holidayPage = read("app/components/HolidayPage.js"); // Halloween, Valentine's, Spring Break and Fall
+for (const [name, source] of [["New Year's Eve", hub], ["Christmas", xmTickets], ["The shared holiday page", holidayPage]]) {
   ok(/import\s+StatewideHolidayHeader[,\s]/.test(source)
     && [...source.matchAll(/<StatewideHolidayHeader\b/g)].length === 1,
     name + " renders the same statewide header once");
@@ -441,6 +442,7 @@ try {
     "./useChristmasLocation": () => null,
     "../../lib/newYearsEveExtras": { matchesNyeWhen, nyeDaypartCounts },
     "../../lib/newYearsEveNear": { exactFloridaPin, nyeNearOrder },
+    "../../lib/floridaTownPoints": { townPins },
     "./NewYearsHolidayBrowse.module.css": {},
   });
   const view = React.createElement(Browse, {

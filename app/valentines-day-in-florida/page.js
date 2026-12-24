@@ -1,28 +1,29 @@
 import { SITE_URL } from "../../lib/site";
-import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
-import ShareButton from "../components/ShareButton";
+import HolidayPage, { HolidayFaq, HolidayLinks, HolidaySchema, HolidayTable } from "../components/HolidayPage";
+import StayCityPicks from "../components/StayCityPicks.js";
+import AirportRides from "../components/AirportRides";
+import NewsletterSignup from "../components/NewsletterSignup";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
-import ValentinesListings, { ValentinesFaq, ValentinesTopPicks } from "../components/ValentinesListings";
-import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
+import { cityStayPicks } from "../../lib/stayCities.js";
+import { homesSurfaceFor } from "../../lib/stayNearby.js";
+import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
-import { seasonalSearchHub } from "../../lib/seasonalSearch";
+import ShareButton from "../components/ShareButton";
 import { valentinesPageModel } from "../../lib/valentinesData";
+import { VALENTINES_COPY, valentinesHoliday } from "../../lib/valentinesHoliday.js";
 import {
-  VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema, valentinesSearchTitle,
+  VALENTINES_DAY, VALENTINES_HUB_PATH, VALENTINES_STAY_SURFACE, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema, valentinesSearchTitle,
   valentinesQuickSummary, valentinesQuickTableRows,
 } from "../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../lib/newYearsEve";
-import styles from "../guides/guides.module.css";
-import { styleHtml } from "../../lib/styleHtml";
-import { WF_PLACE_CARD_CSS } from "../components/css";
 
 // 2026-11-27 (owner: "a Valentine's in Florida page ... so that we can sell
-// the events"; "I want him to rank in the top"). Built months early so it has
-// time to rank. It answers the whole search on one page: the date and the long
-// weekend, romantic experiences to book by area, the events running Feb 12 to
-// 15, 2027, where to eat, and the common questions (lib/valentines.js). Per
-// request from the hourly cached lists: a build-time read is a deliberate skip
-// and must never be served.
+// the events"; "I want him to rank in the top"). 2026-12-24 (owner): "completely
+// different also from the christmas look ... christmas page is the default
+// standard", so the hub is the shared holiday page (app/components/HolidayPage.js)
+// with a Valentine's theme. The answers Google reads (quick summary, area table,
+// FAQ, area pages) sit under the listings. Per request from the hourly cached
+// lists: a build-time read is a deliberate skip and must never be served.
 export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + VALENTINES_HUB_PATH;
@@ -41,13 +42,8 @@ export const metadata = {
 
 export default async function Page() {
   const model = await valentinesPageModel();
-  const hub = seasonalSearchHub("valentines-day-in-florida");
-  const hero = guideContextPhoto("valentines-day-in-florida", { name: title }, { title, region: "Florida" }, { topic: "valentines" });
-  const areas = model.regions.filter((r) => r.count > 0).length;
-  const free = model.events.filter((c) => c.price === "Free").length;
+  const holiday = await valentinesHoliday(model, model.curatedRows);
   const faq = valentinesFaq(model);
-  const quickSummary = valentinesQuickSummary(model);
-  const tableRows = valentinesQuickTableRows(model);
   const breadcrumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -57,85 +53,43 @@ export default async function Page() {
     ],
   };
   const itemList = seasonItemListSchema(model.events, { siteUrl: SITE_URL, name: "Valentine's weekend 2027 events in Florida", url: URL_ });
-  const schema = [breadcrumbs, valentinesFaqSchema(faq), ...(itemList.numberOfItems ? [itemList] : [])];
+  const stays = cityStayPicks({ surface: VALENTINES_STAY_SURFACE, today: model.today });
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    <SeasonalEditorialPage
-      title={title} region="Florida" image={hero}
-      facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a Florida date" }}
-      summary={<>
-        <section className={styles.q1Answer} data-q1-answer-box="" aria-label="Quick answer">
-          <strong>Quick answer</strong>
-          <p>{quickSummary}</p>
-        </section>
-        <p>{hub.intro}</p>
-        <p>
-          {model.experiences.length} romantic experiences you can book{model.events.length ? ` and ${model.events.length} events on Valentine's weekend${free ? ` (${free} free)` : ""}` : ""}, across {areas} parts of Florida. Pick your area below.
-        </p>
-      </>}
-      jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
-      actions={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}
+    <HolidaySchema data={[breadcrumbs, valentinesFaqSchema(faq), ...(itemList.numberOfItems ? [itemList] : [])]} />
+    <HolidayPage theme="valentines" path={VALENTINES_HUB_PATH} surface={VALENTINES_SURFACE} data-valentines-hub=""
+      title={<>Valentine&rsquo;s Day in Florida 2027: Events, Dinners and Date Ideas</>}
+      summary={`Sunset cruises, candlelit concerts, romantic dinners and Valentine's weekend events across Florida, February 12 to 15, 2027. Valentine's Day is a Sunday.`}
+      share={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}
+      ask={{ startDate: VALENTINES_DAY }} picks={holiday.picks} picksFallback="Valentine's date"
+      group={{ title: "Planning it together? Vote on the date.", sub: "Pick a few Valentine's ideas, send one link, and vote on the place and the night. It works for two or for a double date, and nobody needs an account." }}
+      browse={{ rows: holiday.rows, types: holiday.types, tabs: holiday.tabs, areas: holiday.areas, copy: VALENTINES_COPY, hashPrefixes: ["vday-"] }}
     >
-      <style data-vday-card-css="" dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
-      <div data-valentines-hub="">
-        <ValentinesTopPicks cards={model.topPicks} surface={VALENTINES_SURFACE} />
-        {tableRows.length ? (
-          <section className={styles.section} aria-labelledby="vday-quick-table">
-            <div className={styles.sectionHead}>
-              <h2 id="vday-quick-table">Valentine&rsquo;s Day 2027 in Florida by area</h2>
-              <span>Feb 12 to 15, 2027</span>
-            </div>
-            <div style={{ overflowX: "auto", overscrollBehaviorX: "contain" }} data-q1-table-wrap="">
-              <table className={styles.q1Table} data-q1-table="">
-                <caption className={styles.q1SrOnly}>Florida regions for Valentine&rsquo;s Day 2027</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Florida Area</th>
-                    <th scope="col">Bookable Tours</th>
-                    <th scope="col">Weekend Events</th>
-                    <th scope="col">Starting Price</th>
-                    <th scope="col">Best For</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableRows.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row"><a href={row.href}>{row.label}</a></th>
-                      <td>{row.experiences}</td>
-                      <td>{row.events}</td>
-                      <td>{row.startingPrice}</td>
-                      <td>{row.bestFor}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ) : null}
-        <ValentinesListings model={model} surface={VALENTINES_SURFACE} />
-        <section className={styles.section} aria-labelledby="vday-faq">
-          <div className={styles.sectionHead}><h2 id="vday-faq">Valentine&rsquo;s Day in Florida: common questions</h2></div>
-          <ValentinesFaq faq={faq} />
-        </section>
-        <section className={styles.section} aria-labelledby="vday-more">
-          <div className={styles.sectionHead}><h2 id="vday-more">More ways to plan</h2></div>
-          <ul className={styles.relatedLinks}>
-            {model.regions.filter((r) => r.hasPage).map((r) => <li key={r.id}><a href={r.path}>Valentine&rsquo;s Day in {r.label}</a></li>)}
-            <li><a href="/spring-break-in-florida">Spring break 2027 in Florida</a></li>
-            <li><a href="/florida/weekend/florida-state-fair-tampa">Florida State Fair weekend in Tampa</a></li>
-            <li><a href="/florida/weekend/daytona-500">Daytona 500 weekend plan</a></li>
-            <li><a href="/guides/sarasota-bradenton-spring-training">Sarasota and Bradenton spring training 2027</a></li>
-            <li><a href="/compare/tampa-vs-st-petersburg">Compare Tampa vs St. Petersburg</a></li>
-            <li><a href="/compare/sarasota-vs-st-petersburg">Compare Sarasota vs St. Petersburg</a></li>
-            <li><a href="/compare/siesta-key-vs-anna-maria-island">Compare Siesta Key vs Anna Maria Island</a></li>
-            <li><a href="/compare/miami-beach-vs-fort-lauderdale-beach">Compare Miami Beach vs Fort Lauderdale Beach</a></li>
-            <li><a href="/things-to-do/tampa">Things to do in Tampa</a></li>
-            <li><a href="/things-to-do/sarasota">Things to do in Sarasota</a></li>
-            <li><a href="/florida-events">Every upcoming Florida event, checked against official sources</a></li>
-          </ul>
-        </section>
-      </div>
-      <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly omitBreadcrumb />
-    </SeasonalEditorialPage>
+      <StayCityPicks picks={stays} surface={VALENTINES_STAY_SURFACE} homesSurface={homesSurfaceFor(VALENTINES_STAY_SURFACE)} cssLoaded
+        title="Where to stay for Valentine&rsquo;s weekend" sub="Presidents Day makes it a long weekend. Pick a base and book a hotel or a whole home." />
+      <HolidayLinks id="vday-areas" title={<>Valentine&rsquo;s Day by area</>} data-vday-area-nav="" links={[
+        { href: "/plan-my-day", label: "Plan my day" },
+        ...model.regions.filter((r) => r.hasPage).map((r) => ({ href: r.path, label: r.label })),
+      ]} />
+      <HolidayTable id="vday-quick-table" title={<>Valentine&rsquo;s Day 2027 in Florida by area</>} summary={valentinesQuickSummary(model)}
+        caption="Florida regions for Valentine's Day 2027" head={["Florida area", "Bookable tours", "Weekend events", "Starting price", "Best for"]}
+        rows={valentinesQuickTableRows(model).map((r) => ({ id: r.id, label: r.label, href: r.href, cells: [r.experiences, r.events, r.startingPrice, r.bestFor] }))} />
+      <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="valentines_airports" kicker="Flying in for Valentine's?" title="Rent a car or book your airport ride" style={{ margin: "26px 0" }} />
+      <NewsletterSignup source="valentines" theme="holiday" back={VALENTINES_HUB_PATH} heading="Never miss a holiday weekend" style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
+      <HolidayFaq id="vday-faq" title={<>Valentine&rsquo;s Day in Florida: common questions</>} faq={faq} />
+      <HolidayLinks id="vday-more" title="More ways to plan" links={[
+        { href: "/spring-break-in-florida", label: "Spring break 2027 in Florida" },
+        { href: "/florida/weekend/florida-state-fair-tampa", label: "Florida State Fair weekend in Tampa" },
+        { href: "/florida/weekend/daytona-500", label: "Daytona 500 weekend plan" },
+        { href: "/guides/sarasota-bradenton-spring-training", label: "Sarasota and Bradenton spring training 2027" },
+        { href: "/compare/tampa-vs-st-petersburg", label: "Tampa vs St. Petersburg" },
+        { href: "/compare/sarasota-vs-st-petersburg", label: "Sarasota vs St. Petersburg" },
+        { href: "/compare/siesta-key-vs-anna-maria-island", label: "Siesta Key vs Anna Maria Island" },
+        { href: "/compare/miami-beach-vs-fort-lauderdale-beach", label: "Miami Beach vs Fort Lauderdale Beach" },
+        { href: "/things-to-do/tampa", label: "Things to do in Tampa" },
+        { href: "/things-to-do/sarasota", label: "Things to do in Sarasota" },
+        { href: "/florida-events", label: "Every upcoming Florida event" },
+      ]} />
+      <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly omitBreadcrumb className="wf-hp-block" />
+    </HolidayPage>
   </>;
 }

@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scannedAt": "2026-12-22T11:33:12.496Z",
+  "scannedAt": "2026-12-23T11:29:16.450Z",
   "origin": "https://www.gowayfind.com",
-  "today": "2026-12-22",
-  "sitemapUrlCount": 2441,
+  "today": "2026-12-23",
+  "sitemapUrlCount": 2445,
   "complete": true,
   "stoppedReason": null,
-  "durationMs": 1570512,
+  "durationMs": 1428080,
   "limits": {
     "concurrency": 2,
     "minIntervalMs": 250,
@@ -22,134 +22,44 @@
     "maxBodyBytes": 3000000
   },
   "fetched": {
-    "get": 402,
-    "head": 2039,
+    "get": 407,
+    "head": 2038,
     "images": 40,
     "outbound": 30,
     "extraInternal": 30
   },
   "slowSuppressed": 0,
-  "added": 2,
-  "updated": 11,
+  "added": 3,
+  "updated": 1,
   "findings": [
     {
-      "id": "placeholder-05d15526f377",
-      "category": "broken_or_placeholder_image",
-      "ruleKey": "placeholder",
-      "page": "https://www.gowayfind.com/greenville-sc",
-      "place": "",
-      "problem": "2 photo placeholder or initials signals on this page (monogram 2, unavailable 0, fallback image 0, placeholder text 0).",
-      "evidence": "{\"count\":2,\"monograms\":2,\"unavailable\":0,\"fallbackSrc\":0,\"words\":0}",
-      "blockedBy": ""
-    },
-    {
-      "id": "past-listed-97139f071f3b",
+      "id": "past-listed-a63bd4a7d400",
       "category": "expired_or_past_event",
       "ruleKey": "past-listed",
-      "page": "https://www.gowayfind.com/florida/this-weekend",
+      "page": "https://www.gowayfind.com/spring-break-in-florida/miami",
       "place": "",
-      "problem": "1 listed event ended before 2026-12-22: Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02).",
-      "evidence": "Now Snowing Nightly in Celebration /florida-events/now-snowing-celebration-2026 (ended 2026-12-02)",
+      "problem": "1 listed event ended before 2026-12-23: Details /florida-events/fever-superblue-miami-immersive-art-experiences-miami-268290 (ended 2026-12-17).",
+      "evidence": "Details /florida-events/fever-superblue-miami-immersive-art-experiences-miami-268290 (ended 2026-12-17)",
       "blockedBy": ""
     },
     {
-      "id": "rails-c5aa75342328",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/parrish",
+      "id": "slow-f3ce2c7d9ba0",
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "page": "https://www.gowayfind.com/restaurants/parrish",
       "place": "",
-      "problem": "/florida/parrish does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
+      "problem": "This URL took 4495 ms to read, over the 4000 ms lead threshold.",
+      "evidence": "4495 ms",
       "blockedBy": ""
     },
     {
-      "id": "rails-da434628fae3",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/bradenton",
+      "id": "slow-9206c6d8f4b1",
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "page": "https://www.gowayfind.com/restaurants/anna-maria-island",
       "place": "",
-      "problem": "/florida/bradenton does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-518688b9701b",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/palmetto",
-      "place": "",
-      "problem": "/florida/palmetto does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-cdc908c88954",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/ellenton",
-      "place": "",
-      "problem": "/florida/ellenton does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-8e5cccbd126a",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/lakewood-ranch",
-      "place": "",
-      "problem": "/florida/lakewood-ranch does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-3cce009594d8",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/anna-maria-island",
-      "place": "",
-      "problem": "/florida/anna-maria-island does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-b1be63531cef",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/cortez",
-      "place": "",
-      "problem": "/florida/cortez does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-591ca65552be",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/longboat-key",
-      "place": "",
-      "problem": "/florida/longboat-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-3fb9a821447c",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/siesta-key",
-      "place": "",
-      "problem": "/florida/siesta-key does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
-      "blockedBy": ""
-    },
-    {
-      "id": "rails-4fc05b4f34dd",
-      "category": "layout_ux_inconsistency",
-      "ruleKey": "rails",
-      "page": "https://www.gowayfind.com/florida/venice",
-      "place": "",
-      "problem": "/florida/venice does not render the shared rail markers Florida uses (wf-rail, wf-rail-heading, and data-rail).",
-      "evidence": "missing shared rail markers",
+      "problem": "This URL took 4183 ms to read, over the 4000 ms lead threshold.",
+      "evidence": "4183 ms",
       "blockedBy": ""
     },
     {
@@ -158,7 +68,7 @@
       "ruleKey": "copy-best",
       "page": "https://www.gowayfind.com/florida-events",
       "place": "",
-      "problem": "187 pages show the word best in body copy. Examples: https://www.gowayfind.com/florida-events, https://www.gowayfind.com/guides, https://www.gowayfind.com/valentines-day-in-florida, https://www.gowayfind.com/best-beaches/manatee-sarasota, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/st-pete-restaurants, https://www.gowayfind.com/restaurants/parrish. Excerpt: nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north.",
+      "problem": "186 pages show the word best in body copy. Examples: https://www.gowayfind.com/florida-events, https://www.gowayfind.com/guides, https://www.gowayfind.com/valentines-day-in-florida, https://www.gowayfind.com/best-beaches/manatee-sarasota, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/st-pete-restaurants, https://www.gowayfind.com/restaurants/parrish. Excerpt: nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north.",
       "evidence": "nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north",
       "blockedBy": ""
     },
@@ -168,7 +78,7 @@
       "ruleKey": "copy-best-search",
       "page": "https://www.gowayfind.com/beaches/anna-maria-island",
       "place": "",
-      "problem": "94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
+      "problem": "93 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 78 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
       "evidence": "Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna",
       "blockedBy": ""
     }

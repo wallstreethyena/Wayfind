@@ -9,6 +9,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience a:focus-visible,.wf-event-experience button:focus-visible{outline:3px solid #ff782f;outline-offset:5px}
 .wf-event-brand{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px}
 .wf-event-brand img{width:145px;height:auto}
+.wf-event-brand[data-wf-brand-link="none"]>div{flex:1 1 auto;justify-content:space-between}
 .wf-event-hero{display:block;margin:24px auto 40px;max-width:980px;border:1px solid #27313d;border-radius:24px;background:#111821;overflow:hidden}
 /* The wrapper owns portrait geometry; intrinsic image dimensions cannot stretch the rail. */
 /* Owner, 2026-12-22 (global): the credit is one short line at the bottom of the picture. */
@@ -132,6 +133,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div{flex:1 1 auto;min-width:0;flex-wrap:nowrap!important;justify-content:flex-end;margin-bottom:0!important}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav{flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav::-webkit-scrollbar{display:none}
+.wf-event-experience:not([data-editorial-guide]) .wf-event-brand[data-wf-brand-link="none"]>div{justify-content:space-between}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>nav>a,.wf-event-experience:not([data-editorial-guide]) .wf-event-brand>div>:not(nav){flex:0 0 auto;white-space:nowrap}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-section-nav{margin-bottom:10px}
 .wf-event-experience:not([data-editorial-guide]) .wf-event-hero{margin:12px 0 26px}
