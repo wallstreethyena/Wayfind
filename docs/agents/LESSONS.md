@@ -1480,6 +1480,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
+- What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
+- Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
+- Rule or check that prevents it: landing summary reads pass `next.revalidate`; the version RPC uses a 60 second window. API summary reads stay `no-store`. Locked by `scripts/test-landing-summary-cache.mjs` and `scripts/test-inventory-area-cache.mjs`.
+
 ### 2026-12-24 · claude.exe · photo badges and site chrome in snippets
 - What happened: a signed-out fetch of /grand-openings/starbucks-parrish read "Coming soonComing soon" (the status pill and the photo ribbon run together in plain text), and the footer vendor strip and the chunk-recovery bar had no data-nosnippet, so Google could quote them.
 - Real cause: a photo badge that repeats a label said elsewhere was real text with no separator, and site chrome that is not page content was never marked for snippets.
