@@ -7,7 +7,7 @@
 // "#1 Kids Empire Bradenton" (wf_inventory ChIJA7aoMgAXw4gRdvEXDPTzHKg,
 // locality "South Bradenton"). Owner rule the same day ("higher score first",
 // "Globally"): every city page keeps ONE list, highest score first, and a
-// place in another town loses 0.2 from 10 miles out, 0.3 from 15, 0.4 past 25,
+// place in another town loses a step past 8 miles, 0.2 from 10, 0.3 from 15, 0.4 past 25,
 // inside the shown score.
 //
 // Asserted by CALLING the real ranker with fixture rows (no network, no DB).
@@ -29,7 +29,7 @@ import { join, dirname } from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
-import { otherTownOf, townText, outOfTownMinus, OUT_OF_TOWN_NEAR_MINUS } from "../lib/landingTown.js";
+import { otherTownOf, townText, outOfTownMinus, outOfTownExtraMinus, OUT_OF_TOWN_NEAR_MINUS, OUT_OF_TOWN_8MI_MINUS } from "../lib/landingTown.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0;
@@ -53,6 +53,7 @@ const rows = [
   mk("fx-in-2", "Ringling Fixture", 4.8, 9000, "Sarasota", 2),
   mk("fx-in-20", "Far Sarasota Fixture", 4.8, 9000, "Fruitville", 20),
   mk("fx-out-5", "Bradenton Five", 4.8, 9000, "South Bradenton", 5),
+  mk("fx-out-9", "Bradenton Nine", 4.8, 9000, "South Bradenton", 9),
   mk("fx-out-12", "Bradenton Twelve", 4.8, 9000, "Bradenton", 12),
   mk("fx-out-16", "Bradenton Sixteen", 4.8, 9000, "Bradenton", 16),
   mk("fx-out-20", "Venice Twenty", 4.8, 9000, "Venice", 20),
@@ -67,7 +68,8 @@ const minusOf = (id) => control[id] && got[id] ? control[id].governed_score - go
 const expect = [
   ["fx-in-2", 0, "an in-town place keeps its score"],
   ["fx-in-20", 0, "an in-town place 20 mi out keeps the law's own 0.2 and nothing more"],
-  ["fx-out-5", OUT_OF_TOWN_NEAR_MINUS, "another town under 10 mi loses the near-town setting"],
+  ["fx-out-5", OUT_OF_TOWN_NEAR_MINUS, "another town within 8 mi loses the near-town setting"],
+  ["fx-out-9", Math.max(OUT_OF_TOWN_8MI_MINUS, OUT_OF_TOWN_NEAR_MINUS), "another town past 8 mi loses the 8-mile setting"],
   ["fx-out-12", 2, "another town from 10 mi loses 0.2"],
   ["fx-out-16", 3, "another town from 15 mi loses 0.3"],
   ["fx-out-20", 1, "another town at 20 mi: 0.3 in all, the law's 0.2 past 17 counted toward it"],
@@ -81,7 +83,10 @@ ok(list.every((p, i) => i === 0 || !(p.governed_score > list[i - 1].governed_sco
 ok(list[0] && list[0].id === "fx-in-2", `the best-scored Sarasota place leads (got ${list[0] && list[0].name})`);
 
 // The tier function itself.
-ok(outOfTownMinus(9.9) === OUT_OF_TOWN_NEAR_MINUS && outOfTownMinus(10) === Math.max(2, OUT_OF_TOWN_NEAR_MINUS) && outOfTownMinus(14.9) === Math.max(2, OUT_OF_TOWN_NEAR_MINUS), "0.2 from 10 miles");
+ok(outOfTownMinus(8) === OUT_OF_TOWN_NEAR_MINUS && outOfTownMinus(8.01) === Math.max(OUT_OF_TOWN_8MI_MINUS, OUT_OF_TOWN_NEAR_MINUS) && outOfTownMinus(9.9) === Math.max(OUT_OF_TOWN_8MI_MINUS, OUT_OF_TOWN_NEAR_MINUS), "the 8-mile tier starts past 8 miles");
+ok(OUT_OF_TOWN_8MI_MINUS >= 1, "the 8-mile tier is at least the smallest step a shown score can carry (0.1)");
+ok(outOfTownMinus(10) === 2 && outOfTownMinus(14.9) === 2, "0.2 from 10 miles");
+ok(outOfTownExtraMinus(20) === 1 && outOfTownExtraMinus(30) === 2 && outOfTownExtraMinus(12) === 2, "the law's 0.2 past 17 miles counts toward the tier, never on top");
 ok(outOfTownMinus(15) === 3 && outOfTownMinus(25) === 3, "0.3 from 15 miles, through 25");
 ok(outOfTownMinus(25.01) === 4 && outOfTownMinus(80) === 4, "0.4 past 25 miles");
 
@@ -103,7 +108,7 @@ const sControl = byId(await run([{ ...kids, locality: "Sarasota" }, ...sarasotaR
 const sList = await run([kids, ...sarasotaRows]);
 const k = sList.find((p) => p.id === KIDS_EMPIRE);
 ok(k && k.outOfTown === "Bradenton", `Kids Empire Bradenton is read as Bradenton's (got ${k && k.outOfTown})`);
-ok(k && sControl[KIDS_EMPIRE] && sControl[KIDS_EMPIRE].governed_score - k.governed_score === outOfTownMinus(k.distMi), "it loses exactly the owner's deduction for its distance");
+ok(k && sControl[KIDS_EMPIRE] && sControl[KIDS_EMPIRE].governed_score - k.governed_score === outOfTownExtraMinus(k.distMi), "it loses exactly the owner's deduction for its distance");
 const bestHome = Math.max(...sList.filter((p) => !p.outOfTown).map((p) => p.governed_score));
 ok(sList[0] && (!sList[0].outOfTown || sList[0].governed_score > bestHome), `/things-to-do/sarasota is led by a Sarasota place unless another town outscores every one after the deduction (led by ${sList[0] && sList[0].name})`);
 for (const id of ["fx-evasive", "fx-siesta-ws"]) ok(sList.find((p) => p.id === id && !p.outOfTown), `${id} (Census place) stays Sarasota's own`);
