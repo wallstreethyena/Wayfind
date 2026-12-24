@@ -337,7 +337,23 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   ok(/outside the gates/.test(bsp.parking_tip) && /\$10/.test(bsp.parking_tip) && /closes at 8 p\.m\./.test(bsp.schedule_note), "Light Up BSP carries the parking split and the 8 p.m. entry cutoff");
   // The rendered badge uses the badge clock.
   const listing = readFileSync(new URL("../app/components/NewYearsEveListings.js", import.meta.url), "utf8");
-  ok(/eventClockLabel\(card\.time \|\| card\.badgeTime\)/.test(listing), "the card badge reads the badge clock when there is no start time");
+  ok(/eventClockLabel\(card\.time \|\| card\.badgeTime\)/.test(listing) && /badgeTime === "00:00" \? "Midnight"/.test(listing),
+    "the card badge reads the badge clock when there is no start time, and midnight reads Midnight");
+  // A name made only of NYE words never matches an organizer pick (Dave & Buster's took Arnez J.'s card, Dec 24).
+  const daveRow = row({ event_id: "fever-new-years-eve-at-dave-tampa-864995", slug: "fever-new-years-eve-at-dave-tampa-864995",
+    event_name: "New Year's Eve at Dave & Buster's", city: "Tampa", venue: "Dave & Buster's Tampa", start_time: null });
+  const dm = nyeModel([daveRow], DEC, { now: NOW_DEC });
+  const daveCard = dm.all.find((c) => c.slug === daveRow.slug);
+  ok(daveCard && !daveCard.editionPickId && daveCard.time === null, "Dave & Buster's is not matched to another Tampa pick by a generic name");
+  ok(dm.all.some((c) => c.id === "arnez-j-funny-bone-nye-2026"), "Arnez J.'s card stays listed next to Dave & Buster's");
+  ok(daveCard && withVerifiedEventCorrections(daveRow).start_time === "16:00", "control: Dave & Buster's own corrected 4 p.m. comes from its row");
+  ok(m.all.find((c) => c.slug === "downtown-sarasota-new-years-eve-pineapple-drop-2026")?.editionPickId === "sarasota-pineapple-drop-2026",
+    "control: a distinctive name still matches its organizer pick");
+  // Sort: a midnight badge sorts after the night's timed listings, a noon badge at noon.
+  const tb = m.all.filter((c) => c.region === "tampa-bay");
+  const idx = (id) => tb.findIndex((c) => c.id === id);
+  ok(idx("tampa-riverwalk-nye-2026") > idx("pirate-water-taxi-fireworks-cruise-2026") && idx("lost-pearl-countdown-2026") < idx("pirate-water-taxi-fireworks-cruise-2026"),
+    "midnight badges sort last in the night and the noon countdown sorts at noon");
   const ce = readFileSync(new URL("../lib/curatedEvents.js", import.meta.url), "utf8");
   ok(/withVerifiedEventCorrections\(withVerifiedNyeSchedule\(/.test(ce), "curated rows pass through the verified corrections on every surface");
 }
