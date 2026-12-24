@@ -195,6 +195,30 @@ const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["famil
 ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
 
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
+// Dec 24: one event listed twice (a curated card with no photo and the organizer
+// or Ticketmaster card with the reviewed photo). The known slugs fold into one card
+// that carries the reviewed photo; the Ticketmaster twin keeps its partner button.
+{
+  const twins = [
+    ["tampa-riverwalk-new-years-eve-fireworks-2026", "Tampa Riverwalk New Year's Eve Fireworks", "Tampa", "tampa-riverwalk-nye-2026"],
+    ["sloppy-joes-conch-shell-drop-key-west-2026", "Sloppy Joe's 33rd Annual New Year's Eve Conch Shell Drop", "Key West", "key-west-conch-drop-2026"],
+    ["orchestra-miami-new-years-eve-celebration-2026", "Orchestra Miami New Year's Eve Celebration", "Miami Beach", "orchestra-miami-nye-2026"],
+  ];
+  const folded = nyeModel(twins.map(([slug, name, city]) => row({ event_id: slug, slug, event_name: name, city, venue: name })), TODAY, { now: NOW });
+  for (const [slug, , , pickId] of twins) {
+    const card = folded.all.find((c) => c.id === slug);
+    ok(card?.editionPickId === pickId && !folded.all.some((c) => c.id === pickId), `${slug}: one card, matched to ${pickId}`);
+    ok(nyeHolidayTicketRows(folded).find((r) => r.id === slug).photos[0]?.src === eventPhotoBindings[pickId]?.src || eventPhotoBindings[pickId]?.guide, `${slug}: shows the reviewed photo of that event`);
+  }
+  const lettuceId = "lettuce-new-years-eve-miami-beach-bandshell-2026";
+  const withLettuce = nyeModel([row({ event_id: lettuceId, slug: lettuceId, event_name: "Lettuce New Year's Eve", city: "Miami Beach", venue: "Miami Beach Bandshell" })], TODAY, { now: NOW });
+  const lettuceCards = withLettuce.all.filter((c) => /lettuce/i.test(c.name));
+  ok(lettuceCards.length === 1 && lettuceCards[0].id === lettuceId, "Lettuce at the Bandshell shows once");
+  ok(String(lettuceCards[0].ticket?.rel || "").includes("sponsored") && /\/api\/ticketmaster\//.test(lettuceCards[0].ticket.href), "the folded Lettuce card keeps the Ticketmaster partner button");
+  ok(nyeHolidayTicketRows(withLettuce).find((r) => r.id === lettuceId).photos[0]?.src === eventPhotoBindings.tm_Z7r9jZ1AAZbk3.src, "the folded Lettuce card shows the band's reviewed photo");
+  ok(nyeModel([], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1AAZbk3"), "control: with no curated Lettuce row the Ticketmaster card stays");
+}
+
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
 ok(pages.includes("orlando") && pages.includes("miami"), "Orlando and Miami have pages without the curated read");
