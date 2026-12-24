@@ -833,7 +833,7 @@ scripts/test-event-tonight-nearby.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	1
 scripts/test-event-truth-held-recheck.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	df8f23b3afc1faa055918159247c01896f5b24ea1f7a49993aa34ccfe9c2cdc6
 scripts/test-event-venue-nearby-api.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	75e43a29bd91f6d43c5e0a895786c77864f72fe05b8903c1e6146fff88da8a93
 scripts/test-event-yearround-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	df7767506799733d6653ce90c21f25007c350f5849802c77a1044cfd28db861c
-scripts/test-events-contract.mjs	0	CALL	blocks-ci-and-deploy	1	-	55	0	0	1691b6123928b3093ca4c82ffa2f0bd8f5ec31651aefcbab2c9c703e716afa14
+scripts/test-events-contract.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	bc8e43f22580c198dc045a8787fc650b8f4aed4acd9051c556a8002dc41f5bea
 scripts/test-events-expanded-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	90	0	0	311c14d0151bb8096668998d941908ec4114b8972851ee893e7ecd6c296970b2
 scripts/test-events-fall-feed-image.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	a47e6406cc56ebd0602d4c419d058c431fdd856e58da015376b0d32594211975
 scripts/test-events-hub-not-prerendered.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	13	0	0	d0625a279c8da8753aeb8658e1465ad5016b67653f2e14264062ef1ee498ea8f
