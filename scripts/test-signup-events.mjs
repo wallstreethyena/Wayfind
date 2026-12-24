@@ -23,8 +23,9 @@ recordSignup(SIGNUP_EVENTS.newsletter, req, { source: "event_end", page: "/", cr
 ok(sent.length === 1 && sent[0].event === "newsletter_signup" && sent[0].opts.personless === true && sent[0].opts.distinctId, "one event; no cookie means no new person");
 recordSignup("anything_else", req, {}, { capture });
 ok(sent.length === 1, "only the two signup events can be sent");
-recordSignup(SIGNUP_EVENTS.newsletter, req, {}, { capture: () => { throw new Error("down"); } });
-ok(true, "a measurement failure never reaches the signup");
+let threw = null;
+try { recordSignup(SIGNUP_EVENTS.newsletter, req, {}, { capture: () => { throw new Error("down"); } }); } catch (e) { threw = e; }
+ok(threw === null, "a measurement failure never reaches the signup");
 
 // WIRING: recorded once, after a refused signup has already returned, and after the bot and synthetic exits.
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
