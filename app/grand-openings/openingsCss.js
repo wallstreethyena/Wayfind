@@ -23,6 +23,7 @@ export const OPENINGS_CSS = `
 .go-pic-icon{font-size:40px;line-height:1}
 .go-pic-label{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.85)}
 .go-ribbon{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:#FACC15;color:#111;font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+.go-ribbon[data-label]::before,.go-brand[data-label]::before,.go-pic-label[data-label]::before{content:attr(data-label)}
 .go-brand{position:absolute;left:8px;top:8px;z-index:4;max-width:68%;padding:4px 7px;background:rgba(4,8,15,.88);color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;line-height:1.2;border-radius:6px}
 .go-when{position:absolute;top:10px;right:10px;background:rgba(4,8,15,.82);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:5px 9px;font-size:12px;font-weight:800;color:#fff}
 .go-card-body{padding:12px 14px 15px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit !important}
