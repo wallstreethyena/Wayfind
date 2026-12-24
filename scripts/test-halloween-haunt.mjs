@@ -8,6 +8,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
+import { halloweenHoliday } from "../lib/halloweenHoliday.js";
 import { eventTicketHref } from "../lib/eventTicketDeals.js";
 import { RESERVED_GO_SLUGS, resolveGoSlug } from "../lib/goShortlinks.js";
 import { seasonalSearchHub } from "../lib/seasonalSearch.js";
@@ -181,7 +182,7 @@ for (const file of ["app/halloween-tickets/page.js", "app/go/halloween-tickets/p
 }
 const page = readFileSync("app/halloween-in-florida/page.js", "utf8");
 ok(!page.includes("<SeasonalSearchHub"), "the editorial hub is not rendered on the ticket page");
-ok(page.includes("<ShareButton") && page.includes('pageShareUrl("/halloween-in-florida")'), "the page shares its own route");
+ok(page.includes('<ShareButton url={pageShareUrl("/halloween-in-florida")}'), "the page shares its own route");
 ok(page.includes('canonical: SITE_URL + "/halloween-in-florida"'), "canonical stays on the real page");
 ok(!DASH.test("Florida Haunted Houses and Scream Park Tickets | Wayfind"), "page title is dash free");
 
@@ -257,82 +258,62 @@ ok(googleStripPhoto({ name: "X" }, { source: "google", src: "/api/photo/stored/a
 ok(mergeHauntPhotos({ photo: null }, Array.from({ length: MAX_HAUNT_PHOTOS + 4 }, (_, i) => ({ src: "/api/photo/stored/p" + i + "?v=" + "a".repeat(64) }))).length === MAX_HAUNT_PHOTOS, "strip is capped at MAX_HAUNT_PHOTOS");
 const failing = await withHauntPhotos(model, { read: async () => { throw new Error("store down"); } });
 ok(failing.haunts.every((r, i) => r.photos.length === model.haunts[i].photos.length), "a store failure leaves the owner photo only, never throws");
-const html = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: photoModel }));
+const SHARE = createElement("button", { type: "button" }, "Share");
+const html = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: photoModel, share: SHARE }));
+// 2026-12-24 (owner): the Christmas page is the standard, so this page is the
+// shared holiday page (scripts/test-holiday-page.mjs locks the layout). Here:
+// the Halloween facts, buttons and rights inside it.
 ok(html.includes("<svg") && html.includes("boo-bulb"), "string lights render");
-ok(html.includes("/images/boo/boo_v1_hype_guide.png"), "Boo art sits in the planning help section");
+ok(/<main class="wf-hp" data-holiday-theme="halloween"/.test(html), "the page is the shared holiday page in the Halloween theme");
 ok(html.includes('data-analytics-page="halloween_haunts"'), "surface id stays on the page");
-ok(/<a class="xm-goto" href="\/">Go to Wayfind/.test(html), "the shared Go to Wayfind pill links to the main site");
-ok(/<a class="wf-wordmark(?: is-seasonal)?" href="\/"/.test(html), "the shared wordmark links home");
-ok(/class="wf-topbar xm-topbar"/.test(html) && /class="xm-main"/.test(html) && /class="xm-hero"/.test(html), "the page uses the shared Christmas header, width and intro");
-ok(!html.includes('class="wf-navtab"') && !html.includes('class="wf-search-row'), "the shared header leaves room for immediate ticket and filter actions");
-ok((html.match(/<h1[\s>]/g) || []).length === 1, "exactly one page title");
-ok(html.includes('href="#boo-results"') && html.includes('id="boo-results" data-holiday-jump-target=""')
-  && html.includes('href="#boo-filters"') && html.includes('id="boo-filters" data-holiday-jump-target=""'), "the first-screen actions reach live results and focusable filter controls");
-ok(html.indexOf('href="#boo-results"') < html.indexOf('id="boo-vault"'), "ticket and filter actions appear above the listing vault");
 ok(!html.includes('data-boo-fly=""') && !html.includes("Hide Boo") && !html.includes("Open Boo Chat"), "no floating Boo card or in page chat (site wide companion owns it)");
 for (const gone of ["Next Gag", "Roast This Price", "Spin a Spooky Deal", "Let Boo Haunt My Scroll", "GHOST BUDGET", "VIP Guide", "Night Pirate", "Reel Tour", "Verified Catalog", "OFFICIAL HAUNT TICKET VAULT", "TALK TO BOO", "Official details"]) {
   ok(!html.includes(gone), "removed: " + gone);
 }
-ok(html.includes("Let Boo Pick Your Scare") && html.includes("Tampa Bay Tonight") && html.includes("Value Scream Park") && html.includes("Orlando Tonight") && html.includes("Scares With Kids"), "pick toolbar (aria label and buttons)");
-ok((html.match(/class="boo-ask xm-ask"/g) || []).length === 1, "exactly one Ask Boo button");
-for (const label of ["Ask Boo", "All Haunts", "Major Scream Parks", "Local Haunted Trails", "Family Friendly", "Book Now &amp; Save", "Get Tickets", "Official Tickets", "Full event page"]) {
-  ok(html.includes(label), "renders " + label);
-}
-ok(html.includes("Wayfind may earn a commission when you book through partner links."), "affiliate disclosure");
 ok(!html.includes("data-holiday-now"), "in-season ticket results do not show the post-season handoff");
-ok((html.match(/Wayfind may earn a commission when you book through partner links\./g) || []).length === 1, "page disclosure appears once");
-const affiliateHaunts = model.haunts.filter((row) => row.cta.kind === "affiliate");
-ok((html.match(/which never changes our picks or their order\./g) || []).length === affiliateHaunts.length, "pick disclosure sits on each partner haunt button (" + affiliateHaunts.length + ") and not on organizer links");
+ok((html.match(/Wayfind may earn a commission when you book through partner links\./g) || []).length === 1, "page disclosure appears once, and no card prints a commission line");
+const holiday = halloweenHoliday(photoModel);
+for (const label of ["Tampa Bay Tonight", "Value Scream Park", "Orlando Tonight", "Scares With Kids", "Major Scream Parks", "Local Haunted Trails", "Family Friendly"]) {
+  ok(holiday.types.some((t) => t.label === label), "Filters offers " + label);
+}
+const { TicketCard } = await loadComponent(path.join(root, "app/components/ChristmasTicketCard.js"), root);
+const cardOf = (row) => renderToStaticMarkup(createElement(TicketCard, { row, chrome: { eventPage: "Full event page" }, idPrefix: "hp-", headingLevel: 3, surface: "halloween_haunts" }));
+ok(photoModel.haunts.every((h, i) => holiday.rows[i].id === h.id), "the haunts lead the list in their own order, most popular first");
 for (const row of model.haunts) {
-  ok(html.includes(row.name.replace(/'/g, "&#x27;")) || html.includes(row.name), "renders " + row.name);
-  const kind = row.price && row.price.kind;
-  if (kind === "from") ok(html.includes(row.priceLabel) && html.includes(">from<") && html.includes(row.priceLabel.match(/\$[\d,]+(?:\.\d+)?/)[0]), "renders from + price for " + row.id);
-  else if (kind === "range") ok(html.includes(row.priceLabel), "renders " + row.priceLabel);
-  else ok(html.includes(row.admissionNote), "no numeric price shows the admission note for " + row.id);
-  ok(html.includes('data-haunt-id="' + row.id + '"'), "card renders for " + row.id + " even without a photo");
+  const listed = holiday.rows.find((r) => r.id === row.id);
+  const card = cardOf(listed);
+  ok(card.includes(row.name.replace(/'/g, "&#x27;")) || card.includes(row.name), "renders " + row.name);
+  ok(card.includes(row.timing), "renders " + row.timing);
   ok(row.photo === null || (row.photo.src && row.photo.alt && !DASH.test(row.photo.alt)), row.id + " photo is a real mapped source or null");
+  ok(listed.photos.length > 0, row.id + " never shows a blank photo box");
   const prow = photoModel.haunts.find((r) => r.id === row.id);
   ok(Array.isArray(prow.photos) && prow.photos.length <= MAX_HAUNT_PHOTOS, row.id + " photos is an array within the cap");
   for (const ph of prow.photos) {
     ok(/^(https:\/\/|\/)/.test(ph.src) && ph.alt && !DASH.test(ph.alt), row.id + " photo has an absolute or site path and dash free alt");
     ok(ph.source !== "google" || (ph.credit && /^\/api\/photo\/stored\//.test(ph.src)), row.id + " Google photo carries its author credit");
-    if (ph.credit) ok(html.includes(ph.credit), row.id + " photo credit renders on the photo");
+    ok(!ph.src.includes("api/photo?"), row.id + " never uses the paid /api/photo lane");
+    ok((listed.photos.find((p) => p.src === ph.src) || {}).credit === (ph.credit || ""), row.id + " keeps each photo's credit");
   }
-  if (row.photo) ok(prow.photos[0].src === row.photo.src, row.id + " existing photo stays photo 1");
-  ok(html.includes(row.timing), "renders " + row.timing);
+  if (row.photo) ok(prow.photos[0].src === row.photo.src && listed.photos[0].src === row.photo.src, row.id + " existing photo stays photo 1");
   const href = row.cta.href.replace(/&/g, "&amp;");
-  ok(html.includes('href="' + href + '"'), "renders href " + row.id);
-  const anchor = html.match(new RegExp('<a class="boo-buy xm-buy(?: is-muted)?" href="' + href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"[^>]*>'));
-  ok(anchor, row.id + " buy anchor renders");
-  const viaAt = html.indexOf('class="boo-via xm-via"', html.indexOf(anchor[0]));
-  const between = html.slice(html.indexOf(anchor[0]), viaAt);
+  const buy = card.match(/<a [^>]*class="xm-buy[^>]*>/)?.[0] || "";
   if (row.cta.kind === "affiliate") {
-    ok(anchor[0].includes('target="_blank"') && anchor[0].includes('rel="sponsored nofollow noopener"'), row.id + " partner button opens in a new tab");
-    ok(between.includes("which never changes our picks or their order."), row.id + " disclosure is next to the partner button");
+    ok(buy.includes('href="' + href + '"') && buy.includes('target="_blank"') && /rel="[^"]*sponsored[^"]*"/.test(buy), row.id + " partner button goes to its tracked link in a new tab, marked sponsored");
+    ok(card.includes(row.cta.via), row.id + " names the seller");
   } else {
-    ok(!anchor[0].includes("target=") && !/sponsored/.test(anchor[0]), row.id + " organizer link stays a same page official link");
-    ok(!between.includes("which never changes our picks"), row.id + " organizer button has no affiliate disclosure");
+    ok(!/sponsored/.test(buy) && !buy.includes("/api/commerce/go"), row.id + " official or event page link is never marked as a partner's");
+    ok(buy || card.includes(row.eventHref), row.id + " still opens a page");
   }
-  ok(html.includes(row.cta.label.replace(/&/g, "&amp;") + "</a>") && html.includes(row.cta.via), row.id + " buy button label and seller line");
+  if (row.price?.kind === "from" && listed.price.kind === "from") ok(card.includes(row.priceLabel.match(/\$[\d,]+(?:\.\d+)?/)[0]), "renders the from price for " + row.id);
 }
-ok((html.match(/class="boo-buy xm-buy(?: is-muted)?"/g) || []).length === model.haunts.length, "every haunt card has a buy button");
-ok((html.match(/class="boo-buy xm-buy is-muted"/g) || []).length === model.haunts.filter((r) => r.bookable === false).length, "only partner-unavailable haunts get the muted button");
-ok(/data-haunt-alternatives=""[\s\S]*?href="#haunt-spooktacular"[\s\S]*?href="#haunt-brick"[\s\S]*?href="#haunt-seaLifePirates"/.test(html), "Mickey card links its three bookable family alternatives");
-ok((html.match(/data-photo-strip=""/g) || []).length === model.haunts.length, "the photo strip renders once per card");
-ok(html.includes("scroll-snap-type:x mandatory") && html.includes("aspect-ratio:16/9")
-  && html.includes('class="boo-card xm-card"') && html.includes('class="boo-photo xm-photo"')
-  && html.includes('class="boo-vault-grid xm-grid"'), "haunts use the shared Christmas ticket card and swipeable gallery geometry");
-ok(!html.includes("grid-template-columns:40% minmax(0,1fr)"), "the retired private card columns cannot override the holiday geometry");
-ok(html.includes("Photo by Lizzie Applegate on Google Maps") && html.includes("Photo by A Petrified Forest Scare Trail on Google Maps"), "Google author credit renders");
-// Cards are ordered by popularity (2026-10-30), so slice to the NEXT card, whichever it is.
-const peppaStart = html.indexOf('data-haunt-id="peppa"');
-const peppaNext = html.indexOf('data-haunt-id="', peppaStart + 1);
-const peppaCard = html.slice(peppaStart, peppaNext === -1 ? undefined : peppaNext);
-ok(peppaStart >= 0 && peppaCard.length > 0, "probe control: the Peppa card is found");
-ok((peppaCard.match(/class="boo-slide xm-slide"/g) || []).length === photoModel.haunts.find((r) => r.id === "peppa").photos.length && (peppaCard.match(/<i class="/g) || []).length === (peppaCard.match(/class="boo-slide xm-slide"/g) || []).length, "dots match slides");
-ok(/lazy/.test(peppaCard), "slides after the first lazy load");
-for (const row of photoModel.haunts) ok(row.photos.every((p) => !p.src.includes("api/photo?")), row.id + " never uses the paid /api/photo lane");
-ok(!html.includes("wf-place-card"), "ticket rows are not place cards");
+{
+  const mickey = holiday.rows.find((r) => r.id === "mickey");
+  const card = cardOf(mickey);
+  ok(mickey.price.soldOut === true && mickey.cta === null && !/\/api\/commerce\/go|disneyworld\.disney/.test(card), "sold out Mickey is stamped and sells nothing");
+  const names = model.haunts.find((h) => h.id === "mickey").alternatives.map((id) => model.haunts.find((h) => h.id === id).name.replace(/'/g, "&#x27;"));
+  ok(names.length === 3 && names.every((name) => card.includes(name)), "Mickey's card names its three bookable family alternatives");
+}
+ok(cardOf(holiday.rows.find((r) => r.id === "peppa")).includes("Lizzie Applegate"), "Google author credit renders");
 
 function visibleText(markup) {
   const stripped = markup.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ");
@@ -348,18 +329,13 @@ const visible = visibleText(html);
 const dashHit = visible.match(/[^\n]{0,40}[-\u2013\u2014][^\n]{0,40}/);
 ok(!DASH.test(visible), "rendered visible copy has no dash" + (dashHit ? ": " + dashHit[0] : ""));
 
-const componentSource = readFileSync("app/components/BoHalloweenHaunt.js", "utf8");
-ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ XM_CARD_CSS \+ CSS/.test(componentSource) && /\.boo-page \.xm-card/.test(componentSource), "Halloween colors layer over the shared holiday styles");
-ok(/prefers-reduced-motion:reduce/.test(componentSource) && /boo-cycle/.test(componentSource) && /boo-flick/.test(componentSource), "festival lights cycle, flicker and respect reduced motion");
-ok(!/00F5D4|FF2A85|FFD166/i.test(componentSource), "no cyan or hot pink left");
-ok(/var\(--wf-sans\)/.test(componentSource), "page uses the site font variable");
+const componentSource = readFileSync("app/components/BoHalloweenHaunt.js", "utf8") + readFileSync("app/components/HolidayAsk.js", "utf8");
+const lights = readFileSync("app/components/HalloweenLights.js", "utf8");
+ok(/prefers-reduced-motion/.test(lights) && /boo-cycle/.test(lights) && /boo-flick/.test(lights), "festival lights cycle, flicker and respect reduced motion");
 ok(!/\bBo\b/.test(visible), "visible copy says Boo, not Bo");
 ok(!/ANTHROPIC_API_KEY|LLM_API_KEY|api\.anthropic\.com/.test(componentSource), "the page does not hold the model key or the provider host");
 ok(!componentSource.includes("/api/bo-haunt"), "page does not call the Boo route (site wide companion owns chat)");
-ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource), "Ask Boo opens the site wide companion");
-ok(/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(componentSource), "pick buttons are a real two column grid");
-ok(!/askLive|setChatOpen|boo-fly|HauntAnimatronic|COSTUME_TABS/.test(componentSource), "removed toys are gone from the source");
-ok(/aria-pressed=\{selectedPickId === item\.id\}/.test(componentSource) && /scrollIntoView/.test(componentSource), "picks select a shortlist and scroll to the cards");
+ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource) && html.includes("Ask Boo"), "in season the chat button is Ask Boo and opens the site wide companion");
 
 const dashedReply = stripBoDashes("Howl-O-Scream – gate price — $45.99");
 ok(!DASH.test(dashedReply) && dashedReply.includes("Howl O Scream"), "red-prove: dashes are scrubbed out of a Boo reply");
@@ -586,42 +562,22 @@ for (const t of allTours) {
 }
 ok(!allTours.some((t) => /creatures of the night|not so scary/i.test(t.name)), "the ZooTampa and Mickey events exist once, as haunt cards");
 
-// Ghost tours behind a chip with the real count; haunts and events by default
-const { default: HauntPage } = await loadComponent(path.join(root, "app/components/BoHalloweenHaunt.js"), root);
-const defaultHtml = renderToStaticMarkup(createElement(HauntPage, { model: liveModel }));
+// One list: haunts and events first, then every ghost tour, with tabs for each.
+const pageOf = (m, extra = {}) => renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: m, share: SHARE, ...extra }));
+const liveRows = halloweenHoliday(liveModel);
+const defaultHtml = pageOf(liveModel);
 const chipCount = liveModel.tours.length;
 ok(chipCount === snapshotTours().filter((t) => t.group === "ghost").length && chipCount >= 30, "ghost tour count is the snapshot ghost group (" + chipCount + ")");
-ok(defaultHtml.includes("Ghost tours (" + chipCount + ")"), "filter row shows the Ghost tours chip with count " + chipCount);
-ok((defaultHtml.match(/data-haunt-id="/g) || []).length === 17, "default view keeps all 17 haunt cards");
-const featuredIds = new Set(liveModel.featuredTours.map((t) => t.id));
-const gridGhostCount = liveModel.tours.filter((t) => !featuredIds.has(t.id)).length;
-ok(liveModel.featuredTours.length > 0 && gridGhostCount === chipCount - liveModel.featuredTours.length, "featured picks are a subset of the ghost tour catalogue");
-ok((defaultHtml.match(/data-tour-id="/g) || []).length === liveModel.eventTours.length + chipCount && !defaultHtml.includes("data-featured-tour="), "default view stacks haunted attractions and the ONE ghost tour grid (featured picks lead it, no separate block)");
-ok(defaultHtml.includes("Florida Ghost Tours") && defaultHtml.includes('id="boo-tours"'), "ghost tour section renders on the default view");
-const chipHtml = renderToStaticMarkup(createElement(HauntPage, { model: liveModel, initialFilter: "tours" }));
-const endedOnChip = liveModel.eventTours.filter((t) => !(t.cta && t.cta.href)).length;
-ok((chipHtml.match(/data-tour-id="/g) || []).length === chipCount + endedOnChip, "chip view lists every ghost tour once, plus the ended event card");
-ok(liveModel.featuredTours.every((t) => (chipHtml.match(new RegExp('data-tour-id="' + t.id + '"', "g")) || []).length === 1) && !chipHtml.includes("data-featured-tour="), "each featured pick renders once, inside the ghost tour grid");
-ok(!/data-haunt-id="/.test(chipHtml), "chip view shows tours only");
-const oct29 = await withHalloweenTours(halloweenHauntModel({ now: "2026-10-29T12:00:00-04:00" }), { env: {} });
-const oct29Html = renderToStaticMarkup(createElement(HauntPage, { model: oct29 }));
-ok(oct29.haunts.length === 17 && (oct29Html.match(/data-haunt-id="/g) || []).length === 17, "Oct 29 page renders all 17 haunt cards");
-ok(oct29Html.includes('id="boo-tours"'), "Oct 29 default view also renders the ghost tour section");
+ok(defaultHtml.includes('<span>Ghost tours</span> <span class="xm-temporal-cnt">(' + chipCount + ")</span>"), "the menu shows Ghost tours with its count " + chipCount);
+ok(liveRows.rows.filter((r) => model.haunts.some((h) => h.id === r.id)).length === 17, "the list keeps all 17 haunts");
+ok(new Set(liveRows.rows.map((r) => r.id)).size === liveRows.rows.length, "every haunt and tour is listed once");
 const nov2 = await withHalloweenTours(halloweenHauntModel({ now: "2026-11-02T12:00:00-05:00" }), { env: {} });
-const nov2Html = renderToStaticMarkup(createElement(HauntPage, { model: nov2, showHolidayNow: true }));
-const nov2Chip = nov2Html.match(/<button[^>]*data-filter-id="tours"[^>]*>/);
-ok(nov2.haunts.length === 0 && nov2Chip && /aria-pressed="true"/.test(nov2Chip[0]), "Nov 2 opens on the Ghost tours chip because no haunt is still live");
-const nov2Featured = new Set(nov2.featuredTours.map((t) => t.id));
-const nov2Grid = nov2.tours.filter((t) => !nov2Featured.has(t.id)).length;
-ok(!/data-haunt-id="/.test(nov2Html) && (nov2Html.match(/data-tour-id="/g) || []).length === nov2.tours.length + nov2.eventTours.length && nov2Grid >= 0 && nov2.tours.length > 0, "Nov 2 renders each remaining ghost tour once, the ended event card, and no haunt card");
-const nov2Pier = nov2Html.slice(nov2Html.indexOf('data-tour-id="180859P9"'), nov2Html.indexOf("</article>", nov2Html.indexOf('data-tour-id="180859P9"')));
-ok(nov2Pier.includes(">Season ended<") && !nov2Pier.includes("boo-buy") && !nov2Pier.includes("boo-pricerow"), "Nov 2 ended event card says Season ended and omits price and booking");
-ok(nov2Html.indexOf('id="boo-tours"') < nov2Html.indexOf('id="boo-archive-title"'), "current ghost tour tickets precede the Halloween archive");
-ok(nov2Html.includes("data-holiday-now") && nov2Html.includes('href="/christmas-in-florida"') && nov2Html.includes("Christmas in Florida is on now")
+const nov2Html = pageOf(nov2, { showHolidayNow: true });
+ok(nov2.haunts.length === 0 && halloweenHoliday(nov2).rows.length === nov2.tours.length && nov2.tours.length > 0, "Nov 2: the year round ghost tours carry the page, each once, and no haunt is left");
+ok(nov2Html.includes("Halloween nights have ended for the season") && nov2Html.includes("Ask Wayfind") && !nov2Html.includes("Ask Boo"), "Nov 2 says the season ended, and the chat button is Ask Wayfind");
+ok(/data-halloween-past[\s\S]*Season ended\./.test(nov2Html) && nov2Html.indexOf('id="browse"') < nov2Html.indexOf("data-halloween-past"), "Nov 2 names the ended event under the bookable tours");
+ok(nov2Html.includes("data-holiday-now") && nov2Html.includes('href="/christmas-in-florida"')
   && nov2Html.includes('href="/guides/things-to-do-orlando-not-theme-parks"') && nov2Html.includes('href="/guides/things-to-do-sarasota"'), "post-season traffic keeps the Christmas and evergreen guide links");
-const groupOf = (id) => (liveModel.eventTours.some((t) => t.id === id) ? "haunt event" : liveModel.tours.some((t) => t.id === id) ? "ghost tour" : model.haunts.some((h) => h.id === id) ? "haunt" : "none");
-ok(groupOf("180859P9") === "haunt event" && groupOf("38620P1") === "ghost tour" && groupOf("howlTampa") === "haunt", "Fear at the Pier stays an ended event card; ghost tours and haunts stay grouped");
-ok(/filters\.map/.test(readFileSync("app/components/BoHalloweenHaunt.js", "utf8")) && /aria-pressed/.test(defaultHtml), "chip lives in the existing filter row");
 
 // Every buy href is one of OUR go routes; organizer links are an explicit allow list
 const GO_ROUTE = /^\/api\/(?:commerce|viator|ticketmaster|hotels)\/go\?/;
@@ -637,15 +593,9 @@ for (const t of allTours) {
   }
   ok(GO_ROUTE.test(t.cta.href) && t.cta.href.includes("provider=viator"), t.id + " buy href is our go route");
 }
-const buyHrefs = [...(defaultHtml + chipHtml).matchAll(/class="boo-buy xm-buy(?: is-muted)?" href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
-const eventBuys = liveModel.eventTours.filter((t) => t.cta && t.cta.href).length;
-ok(buyHrefs.length === 17 + eventBuys + chipCount + chipCount, "every rendered buy button was checked (" + buyHrefs.length + ")");
-for (const href of buyHrefs) ok(GO_ROUTE.test(href) || ORGANIZER_ALLOW.has(href), "rendered buy href is a go route or an allowed organizer link: " + href.slice(0, 60));
-
-// Tracking: the page mounts the one delegated beacon, and no card carries its own second tracker
-const hauntSource = readFileSync("app/components/BoHalloweenHaunt.js", "utf8");
-ok(/<CommerceClickBeacon surface="halloween_haunts" \/>/.test(hauntSource), "page mounts CommerceClickBeacon for surface halloween_haunts (one commerce_cta_clicked per tap)");
-ok(/data-commerce-owner=\{row\.cta\.kind === "organizer" \? "BoHalloweenHaunt" : undefined\}/.test(hauntSource) && (hauntSource.match(/emitCommerce\(/g) || []).length === 1 && /row\.cta\.kind === "organizer" \? \(\) => organizerTap\(row\)/.test(hauntSource), "only organizer links (outside our go routes, invisible to the beacon) emit their own single event; go links are the beacon's alone, no double count");
+const buyHrefs = liveRows.rows.flatMap((row) => [...cardOf(row).matchAll(/<a [^>]*class="xm-buy[^>]*>/g)].map((m) => m[0].match(/href="([^"]+)"/)[1].replace(/&amp;/g, "&")));
+ok(buyHrefs.length >= liveRows.rows.length - 1, "every rendered buy button was checked (" + buyHrefs.length + ")");
+for (const href of buyHrefs) ok(GO_ROUTE.test(href) || ORGANIZER_ALLOW.has(href) || href.startsWith("/florida-events/"), "rendered button is a go route, an allowed organizer link or our event page: " + href.slice(0, 60));
 
 // Internal verifier traffic is automation, never human (real redirect still happens: check-redirect-traffic-class)
 ok(isInternalVerifier("Mozilla/5.0 WayfindVerify") && isInternalVerifier("node") && isInternalVerifier(" Node "), "verifier UAs are classified internal");

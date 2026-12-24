@@ -95,10 +95,10 @@ ok(cityStayPicks({ surface: "christmas_hub_stay", today: TODAY }).length >= 6, "
 
 // 5. The hub mounts it all.
 const hub = readFileSync(new URL("../app/spring-break-in-florida/page.js", import.meta.url), "utf8");
-const parts = readFileSync(new URL("../app/spring-break-in-florida/SpringBreakSections.js", import.meta.url), "utf8");
-ok(/<SpringBreakSections[\s/>]/.test(hub) && /<SpringBreakCategoryNav[\s/>]/.test(hub), "the hub mounts the category nav and sections");
-ok(/<TopPicks[\s/>]/.test(hub) && /springBreakTopPicks\(/.test(hub), "the hub mounts the top picks row");
+ok(/<HolidayPage[\s/>]/.test(hub) && /picks=\{picks\}/.test(hub) && /springBreakTopPicks\(/.test(hub), "the hub is the shared holiday page with its top picks row");
+const { SPRING_BREAK_TYPES } = await import("../lib/springBreakHoliday.js");
+ok(SB_SECTIONS.filter((s) => !s.stay).every((s) => SPRING_BREAK_TYPES.some((t) => t.id === s.id && t.label === s.title)) && /data-sb-categories/.test(hub), "every category is a Filters choice and is linked under the list");
 ok(/<StayCityPicks[\s/>]/.test(hub) && /bases:\s*SB_STAY_BASES/.test(hub), "the hub offers hotels and Vrbo homes by beach town");
-ok(/<TicketCard[\s/>]/.test(parts) && !/commission/i.test(parts), "sections use the standard listing card and print no commission line");
+ok(!/may earn a commission/i.test(hub), "the page prints no commission line on its cards");
 
 console.log(`test-spring-break-categories: OK (${n} assertions; ${SB_PLACES.length} places in ${SB_SECTIONS.filter((s) => !s.events && !s.stay).length} place sections, ${SB_STAY_BASES.length} stay bases)`);
