@@ -1543,3 +1543,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: researchers write `wf_events.schedule_note` for the next verifier, and `visitorScheduleNote` only knew field names and "left null/blank" bookkeeping. Plain-word research ("stored", "not printed on the page read", "per the city release", "prints no year") passed through, and "Dec. 26" was read as a sentence end, so a cut could leave half a date. The compare page printed the raw column.
 - Rule or check that prevents it: every surface prints `visitorScheduleNote(schedule_note)`, never the column; research clauses, citations and source-debate sentences are cut, visitor facts kept word for word. A new research phrase goes into `RESEARCH` or `SOURCE_DEBATE` with a real note in `scripts/test-seo-event-page-fixes.mjs` (research-wording guard over every sample). #3808, #3811. `lib/eventWhyGo.js` still feeds the raw note to the blurb writer; changing it resets cached blurbs, so it was left alone.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Weekend guide sold museum train rides on days with no runs
+- What happened: /events/sarasota/this-weekend showed "Get tickets" cards for Florida Railroad Museum train rides on Sat Dec 26 and Sun Dec 27 (ls_frm_sat_2026-12-26, ls_frm_sun_2026-12-27). The museum's own FareHarbor calendar (Willow Express, item 260375) has no departures in December 2026 or Jan 1 to 8, 2027 (Skynet, #ai-agent-handoffs; re-read 2026-12-24).
+- Real cause: the "Local staples" generator emits every Saturday and Sunday for three weeks with no knowledge of the museum's seasonal gap.
+- Rule or check that prevents it: `STAPLE_NO_RUN` in lib/eventResolve.js lists organizer-confirmed no-run ranges; `generateStaples` never emits those dates, so no card, related pick or date-driven hotel box can be built on them. Runs resume Sat Jan 9. Locked by scripts/test-events-contract.mjs (8a).
+- Status: NEW
