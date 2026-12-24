@@ -1462,4 +1462,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: after #3793 went live, Dave & Buster's Tampa showed 7 p.m. and Arnez J.'s Funny Bone card was missing from the Tampa Bay NYE page.
 - Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
 - Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
+### 2026-12-23 · claude.exe (Wayfind lane) · Wayfind connector published on the MCP Registry
+- What happened: the planned `/.well-known/mcp-registry-auth` domain proof could not work, because gowayfind.com 308-redirects to www (a Vercel domain setting, not in next.config.js) and the registry never follows redirects.
+- Real cause: the apex redirect lives in the Vercel project's domain settings, so a repo-only check (or a fetch tool that quietly follows redirects) says the apex answers directly when it does not. Read the domain's own redirect with the Vercel tools before relying on an apex URL.
+- Rule or check that prevents it: use the registry's DNS proof (TXT on gowayfind.com) for anything namespaced `com.gowayfind`; steps to publish an update are in `docs/connector/LISTINGS.md`.
 - Status: NEW
