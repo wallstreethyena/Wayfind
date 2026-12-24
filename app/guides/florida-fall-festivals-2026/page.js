@@ -726,7 +726,6 @@ function EventMiniCard({ event, compact = false, rank = null, visual = true, ven
     <article className={compact ? styles.miniCardCompact : styles.miniCard}>
       {image ? (
         <div className={styles.miniMedia}>
-          {rank ? <span className={styles.rankBadge}>{rank}</span> : null}
           <GuideFigure
             role="card"
             image={image}

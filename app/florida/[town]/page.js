@@ -91,7 +91,7 @@ export default async function Page({ params }) {
   // narrowed to ids actually shown in topTen above. Card hrefs (appUrl,
   // /?q=) are untouched. Empty on any Supabase hiccup (fail-soft) or when
   // nothing in this list is eligible.
-  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds()) : new Set();
+  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds(500, { fetchInit: { next: { revalidate: 86400 } } })) : new Set();
   const { ids: placeNavIds, names: placeNavNames } = selectEligiblePlaceLinks(topTen, eligiblePlaceIds);
   const nearby = Object.entries(TOWN_HUBS).filter(([k]) => k !== key);
   const nyeLink = nyeRegionCrossLinkFor(params.town, siteTodayStr());

@@ -11,6 +11,8 @@ import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStil
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import EventTonightNearby from "../../components/EventTonightNearby.js";
 import { loadEventTonightNearby } from "../../../lib/eventTonightNearby.js";
+import EventRelatedPicks from "../../components/EventRelatedPicks.js";
+import { eventRelatedPicks } from "../../../lib/eventRelatedPicks.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
 import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
@@ -320,7 +322,18 @@ async function endedEventPage(slug) {
   // drawing searches for days after the night itself. Its reader missed it,
   // so the page offers next weekend's picks, preset to the event's area.
   const signup = <NewsletterSignup source="event_ended" region={regionForEvent(ended)} back={`/florida-events/${ended.slug}`} heading={endedStatusWord(ended) === "Ended" ? "Missed it? Get next weekend's picks" : "Get next weekend's picks instead"} style={{ padding: 0, margin: "0 0 26px", maxWidth: "none" }} />;
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} />;
+  // SEO engine 2026-12-22: after Dec 20 most free search visits land on
+  // FINISHED Christmas pages, which never got the December NYE pointer the
+  // live page carries (#3422). Same shared model and no 404 rule
+  // (lib/newYearsEve.nyeNextLinkFor): only a region with its own NYE page,
+  // nothing after Dec 31, a failed read just drops the link.
+  let nyeNextLink = null;
+  const nyeToday = String(today || "");
+  if (nyeToday.slice(5, 7) === "12") {
+    try { nyeNextLink = nyeNextLinkFor(ended, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
+  }
+  const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today });
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
@@ -595,6 +608,9 @@ export default async function CuratedEventPage({ params }) {
   // night nearby first, then the outing places above (lib/eventTonightNearby.js).
   // Not on a sold out page (it leads with Still happening near you instead).
   // Nothing already in the ticket shelf repeats here. A failed read shows nothing.
+  let relatedRows = [];
+  try { relatedRows = await fetchCuratedEvents(); } catch { relatedRows = []; }
+  const relatedPicks = eventRelatedPicks({ event: e, rows: relatedRows, pairings, today: siteTodayStr() });
   const tonightRow = soldOut ? null : await loadEventTonightNearby({
     event: {
       city: e.city, name: e.event_name,
@@ -992,6 +1008,8 @@ export default async function CuratedEventPage({ params }) {
       ) : null}
 
       <EventFaq items={faq} name={e.short_title || e.event_name} pageUrl={shareUrl} />
+
+      <EventRelatedPicks picks={relatedPicks} city={e.city} />
 
       <EventNextSteps>
       <section style={S.shareEnd}>

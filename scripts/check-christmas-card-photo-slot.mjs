@@ -18,6 +18,7 @@
 //      network failure and an undecodable image: each ends in the tile
 //      (data-photo-fallback="unavailable", the Christmas glyph), no <img>, no
 //      credit. A good Google photo replaces the tile (positive control).
+import { shortPhotoCredit } from "../lib/shortPhotoCredit.js";
 import { readFileSync, readdirSync as readdirSyncFs } from "node:fs";
 import path from "node:path";
 import { mock } from "node:test";
@@ -111,8 +112,8 @@ for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
         if (!image) ok(/data-event-tile/.test(slot) && slot.includes(tile.label) && !/<img/.test(slot), `${where2}: the designed event tile, no image`);
         else ok(/<img[^>]+src="/.test(slot) && slot.includes(image.replace(/&/g, "&amp;")), `${where2}: the photo renders in the slot`);
         const credit = /<p class="xm-credit"[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] || "";
-        if (image && attr) ok(credit.includes(attr), `${where2}: a licensed photo keeps its required credit`);
-        else if (image && image.startsWith("/api/photo")) ok(credit.includes("Photo from Google Maps"), `${where2}: a Google photo says so`);
+        if (image && attr) ok(credit.includes(shortPhotoCredit(attr)), `${where2}: a licensed photo keeps its required credit`);
+        else if (image && image.startsWith("/api/photo")) ok(credit.includes("Google Maps"), `${where2}: a Google photo says so`);
         else ok(!/[A-Za-z]/.test(credit.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, "")), `${where2}: no credit without a photo`);
         continue;
       }
@@ -151,7 +152,7 @@ if (!browser) {
   console.log("  note: Chromium unavailable, layer B (credited lane failures) NOT executed");
 } else {
   const compile = (file) => ts.transpileModule(read(file), { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-  const MODULES = { partnerImageUrl: "lib/partnerImageUrl.js", imageHostPolicy: "lib/imageHostPolicy.js", startImageUrl: "lib/startImageUrl.js", eventGridVenuePhoto: "lib/eventGridVenuePhoto.js", placePhoto: "lib/placePhoto.js", photoAnswers: "lib/photoAnswers.js", cardPhotoRequest: "lib/cardPhotoRequest.js", PhotoCreditLink: "app/components/PhotoCreditLink.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js" };
+  const MODULES = { partnerImageUrl: "lib/partnerImageUrl.js", imageHostPolicy: "lib/imageHostPolicy.js", startImageUrl: "lib/startImageUrl.js", eventGridVenuePhoto: "lib/eventGridVenuePhoto.js", placePhoto: "lib/placePhoto.js", photoAnswers: "lib/photoAnswers.js", cardPhotoRequest: "lib/cardPhotoRequest.js", shortPhotoCredit: "lib/shortPhotoCredit.js", publicPhotoLicense: "lib/publicPhotoLicense.js", PhotoCreditLink: "app/components/PhotoCreditLink.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js" };
   const harness = "window.__src={" + Object.entries(MODULES).map(([k, f]) => JSON.stringify(k) + ":function(exports,module,require){" + compile(f) + "\n}").join(",") + "};"
     + "window.__cache={};window.__req=function(id){if(id==='react')return React;if(id==='react-dom')return ReactDOM;var b=id.split('/').pop().replace(/\\.js$/,'');if(!__src[b])throw new Error('harness: unresolved '+id);if(__cache[b])return __cache[b].exports;var m={exports:{}};__cache[b]=m;__src[b](m.exports,m,__req);return m.exports;};"
     + "window.__cardPhotoRecovery=__req('cardPhotoRecovery');window.__seq=0;window.__mount=function(id){var c=document.createElement('div');c.id='case'+(++__seq);c.className='wf-place-card-media';c.style.cssText='position:relative;overflow:hidden;width:140px;height:176px';document.getElementById('root').appendChild(c);ReactDOM.createRoot(c).render(React.createElement(__req('CardPhoto').default,{src:'/api/photo?place='+id+'&w=640',alt:'',fallbackCategory:'christmas',style:{width:'100%',height:'100%',objectFit:'cover'}}));return c.id;};";

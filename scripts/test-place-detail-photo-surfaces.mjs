@@ -64,12 +64,11 @@ try{
  eq(image(ready).props.style.objectFit,PLACE_DETAIL_PHOTO_STANDARD.image.objectFit,'shared image fill');
  eq(media(ready).props.style.width,'100%','full width pending strip');eq(media(ready).props.style.height,96,'short stable pending and late strip');
  eq(image(ready).props.style.objectFit,'contain','all original edges are visible');
- ok(ready.nodes().some(n=>n.props.style===PLACE_DETAIL_PHOTO_STANDARD.creditSpace),'credit has space before decode');
  eq(credit(ready),undefined,'credit waits for decoded visible image');
  image(ready).props.onLoad();ready.render();eq(credit(ready).props.credit.name,photo(A).credit.name,'credit paired with loaded exact source');
  const nodes=ready.nodes();
- ok(!!media(ready)&&nodes.indexOf(media(ready))<nodes.findIndex(n=>n.type==='h1')&&nodes.findIndex(n=>n.type==='h1')<nodes.indexOf(credit(ready))&&!walk(media(ready)).includes(credit(ready)),'credit follows the headline outside the photo');
- eq(credit(ready).props.inline,true,'detail credit wraps in the text column');
+ ok(!!media(ready)&&nodes.indexOf(media(ready))<nodes.findIndex(n=>n.type==='h1')&&walk(media(ready)).includes(credit(ready)),'credit sits on the photo (owner 2026-12-22)');
+ eq(credit(ready).props.onPhoto,true,'detail credit is the one short line on the picture');
  const open=nodes.find(n=>n.type==='button'&&n.props['aria-label']?.startsWith('View full'));
  open.props.onClick();ready.render();const viewer=ready.nodes().find(n=>typeof n.type==='function'&&n.type.name==='FullPhoto');
  eq(viewer.props.photo.src,image(ready).props.src,'viewer reuses source; no second API lookup');eq(viewer.props.photo.credit.name,credit(ready).props.credit.name,'viewer reuses matching credit');
@@ -154,8 +153,7 @@ try{
  ok(rail.nodes().some(n=>Object.prototype.hasOwnProperty.call(n.props,'data-place-detail-photo-rail')),'multiple photos sit in a horizontal rail');
  rail.nodes().find(n=>'data-place-detail-photo-rail' in n.props).props.ref({});
  rail.render();
- const railText=walk(rail.nodes().find(n=>'data-place-detail-text' in n.props));
- ok(railText.findIndex(n=>n.type==='h1')>=0&&railText.indexOf(credit(rail))>railText.findIndex(n=>n.type==='h1'),'gallery credit follows the name');
+ ok(walk(media(rail)).includes(credit(rail)),'gallery credit sits on the photo');
  eq(credit(rail).props.credit,{name:'Rail author',uri:'https://example.org/author',source:'licensed'},'gallery keeps the active photo attribution');
  rail.unmount();
  const stored=`/api/photo/stored/${A}?v=${'ab'.repeat(32)}`;

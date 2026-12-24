@@ -1332,6 +1332,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Clipp now reads either CJ token name (asserted in `scripts/test-self-healing-truth-engine.mjs`, red-proved). The drone show maps to Undercover Tourist deal 17 (KSC admission); the shop's decision is re-reviewed and held to the listing's end.
 - Status: NEW
 
+### 2026-12-22 · claude (Wayfind lane) · numbers on photos, three line photo credits
+- What happened: the owner had to report the rank number on card photos twice in one day, and event pages carried a three line photo credit paragraph under the picture.
+- Real cause: the first report was read as a sizing bug, so the badge was shrunk and a check was added that REQUIRED it. The event credit repeated the event name, "via Wikimedia Commons" and the licence twice.
+- Rule or check that prevents it: no number on any picture (check-house-card.mjs renders the cards); one short credit through lib/shortPhotoCredit.js at the bottom of the picture (check-photo-credit-under-headline.mjs, test-event-hero-credited-photo.mjs in Chromium). When the owner asks "what is this on my pictures", ask whether it should exist before resizing it.
+- Status: NEW
+
 ### 2026-12-22 · claude.exe (Wayfind lane) · Taps with no page, and New Year's after Christmas (claude/owned-tap-page)
 - What happened: 143 of 173 counted partner taps (Dec 11 to 21) had no page recorded, 85 of them Vrbo and hotel buttons on event pages. Separately, with Christmas ending Dec 25, the homepage and Christmas pages still led with Christmas only.
 - Real cause: CommerceClickBeacon stamped click_id and page only on links it owns; buttons with their own tap handler (data-commerce-owner, StayNearbyBox, StayNearbyStrip) were skipped entirely, so their page was never added.
@@ -1440,9 +1446,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: inspect every kept photo at full size, drop any frame with readable signs or logos, and update the Christmas venue photo record when a generic venue fallback is replaced.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Selby NYE Gala sold out, Asolo dark on Dec 25, related picks
+- What happened: Selby's organizer page says the New Year's Eve Gala is sold out, while Wayfind still offered Get tickets on the NYE hub, Sarasota area page, dinners topic and `/florida-events/selby-nye-gala-2026`. Asolo's Dec 25 listing was already corrected on main by the verified day list.
+- Real cause: NYE researched rows kept a ticket URL after the organizer sold out, and Christmas research had no sold-out visitFacts for the gala. Event pages had nearby shelves higher up, but no bottom Related picks block for the next event, city guide and vetted places.
+- Rule or check that prevents it: `scripts/test-selby-nye-sold-out.mjs` locks the sold-out label, missing ticket button and permanent slug; `scripts/test-event-related-picks.mjs` locks ended events out of Related picks.
+- Status: NEW
+
+### 2026-12-23 · claude.exe (Wayfind lane) · NYE event truth from the agent handoffs thread
+- What happened: the Sarasota Pineapple Drop read "TBA" on every card and showed the city's multi-day listing window on its detail page, and six Tampa Bay NYE cards read "TBA" although each organizer names a time or a moment (midnight fireworks, an 11 a.m. Noon Year's Eve, doors at 10 p.m.).
+- Real cause: a curated wf_events row with no stored clock ignored the checked time on the organizer pick it matched, and the card badge only read the start time, so a listing with a named midnight or noon moment fell to "TBA".
+- Rule or check that prevents it: `nyeModel` fills a missing curated clock from the matched pick (a stored time always wins), badges read `badgeTime`/`startTime`, and organizer-checked row fixes go in `lib/verifiedEventCorrections2026.js` (keyed by slug and start date). Locked in `scripts/test-new-years-eve.mjs`.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · NYE name match took another event's card
+- What happened: after #3793 went live, Dave & Buster's Tampa showed 7 p.m. and Arnez J.'s Funny Bone card was missing from the Tampa Bay NYE page.
+- Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
+- Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
+- Status: NEW
+
 ### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave4
 - What happened: A Commons garden photo of Mounts Botanical Garden still had an orange cone and a white tarp in the bed.
 - Real cause: a licensed venue photo can still fail the editorial bar even when the file page names the right garden.
 - Rule or check that prevents it: inspect every kept frame at full size and reject cones, tarps, and readable signs. Key licensed and official covers on the database `event_id`, which can differ from the public slug. Leave `photo_url` empty and do not apply the batch SQL.
 - Status: NEW
-

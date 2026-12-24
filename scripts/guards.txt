@@ -3194,6 +3194,8 @@ node scripts/test-improvement-loop.mjs
 node scripts/test-landing-shared-rails.mjs
 # 2026-12-22 improvement pick: Florida town hubs render the shared rail markers.
 node scripts/test-florida-town-shared-rails.mjs
+# 2026-12-23 improvement pick: landing place-index reads stay cacheable.
+node scripts/test-landing-place-index-cache.mjs
 # 2026-12-21 improvement pick: visible copy on the flagged pages no longer says right now.
 node scripts/test-copy-right-now.mjs
 # 2026-12-21 improvement pick: shared body copy no longer uses the word best.
@@ -3224,6 +3226,7 @@ node scripts/test-hotel-exact-links.mjs
 node scripts/test-claude-connector.mjs
 # Card photos request a retina width (owner 2026-12-23: homepage and South Pointe Park photos looked pixelated).
 node scripts/test-card-photo-retina.mjs
+node scripts/test-public-photo-license.mjs
 
 # Claude Slack bot (2026-12-23): $5/day ceiling, one channel, escaped output, signed events, fail-closed routes.
 node scripts/check-claude-slack-bot.mjs
@@ -3232,3 +3235,7 @@ node scripts/check-claude-slack-bot.mjs
 node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
+# Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
+node scripts/test-selby-nye-sold-out.mjs
+# Related picks at the bottom of /florida-events/* pages (2026-12-23).
+node scripts/test-event-related-picks.mjs
