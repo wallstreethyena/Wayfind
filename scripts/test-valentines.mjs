@@ -18,6 +18,8 @@ import {
 import { SPRING_BREAK_REGIONS } from "../lib/springBreak.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch.js";
 import { LANDING_CITIES } from "../lib/landingCities.js";
+import { VALENTINES_DOODLE_SVG, VALENTINES_GARLAND_SVG, VALENTINES_THEME_CSS, VALENTINES_TWINKLE_SVG } from "../lib/valentinesTheme.js";
+import { holidayLayoutOverrides } from "../lib/holidayPageStandard.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -133,6 +135,18 @@ const rpUrl = new URL("../app/valentines-day-in-florida/[region]/page.js", impor
 ok(existsSync(rpUrl) && /hasPage\)\s*notFound\(\)/.test(readFileSync(rpUrl, "utf8")), "a thin area 404s");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
 ok(/valentinesRegionPageIds\(/.test(sm) && /\.\.\.valentines/.test(sm), "the sitemap lists the area pages by the same rule");
+
+// The Valentine's look (owner 2026-12-24): doodles on deep rose, on the hub and
+// every area page, colors only.
+const layoutPath = fileURLToPath(new URL("../app/valentines-day-in-florida/layout.js", import.meta.url));
+const layoutSrc = readFileSync(layoutPath, "utf8");
+ok(/<div className="wf-vday" data-wf-own-theme="valentines">\{children\}<\/div>/.test(layoutSrc) && /styleHtml\(VALENTINES_THEME_CSS\)/.test(layoutSrc), "the hub and area pages wear the Valentine's theme and keep the Christmas backdrop off");
+for (const svg of [VALENTINES_DOODLE_SVG, VALENTINES_GARLAND_SVG, VALENTINES_TWINKLE_SVG]) {
+  const parsed = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document.documentElement;
+  ok(parsed.nodeName === "svg" && parsed.querySelectorAll("path").length > 0 && VALENTINES_THEME_CSS.includes(encodeURIComponent(svg)), "the theme art is valid SVG and is what the stylesheet draws");
+}
+ok(holidayLayoutOverrides(VALENTINES_THEME_CSS).length === 0 && holidayLayoutOverrides(".wf-vday .xm-card{width:10px}").length === 1, "the theme never moves or resizes a shared holiday piece");
+ok(!VALENTINES_THEME_CSS.includes("wf-place-card") && /prefers-reduced-motion:reduce/.test(VALENTINES_THEME_CSS), "place cards keep the house look and the hearts hold still when motion is off");
 
 // The actual statewide markup must use the shared card while preserving the
 // bookable product, offer details, and visible disclosure without JavaScript.

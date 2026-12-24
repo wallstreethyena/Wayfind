@@ -1485,3 +1485,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
 - Rule or check that prevents it: landing summary reads pass `next.revalidate`; the version RPC uses a 60 second window. API summary reads stay `no-store`. Locked by `scripts/test-landing-summary-cache.mjs` and `scripts/test-inventory-area-cache.mjs`.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle background
+- What happened: the Valentine's hub was still the plain dark guide canvas, and its area pages wore the Christmas red with snow, because only the hub carried `data-seasonal-search`.
+- Real cause: the season backdrop steps aside per page root, and the area pages never declared their own theme.
+- Rule or check that prevents it: a holiday section sets its theme once in its `layout.js` with `data-wf-own-theme`, so the hub and every area page match. Locked in `scripts/test-valentines.mjs`.
+- Status: NEW
