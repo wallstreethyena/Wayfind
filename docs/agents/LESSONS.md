@@ -1457,3 +1457,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a curated wf_events row with no stored clock ignored the checked time on the organizer pick it matched, and the card badge only read the start time, so a listing with a named midnight or noon moment fell to "TBA".
 - Rule or check that prevents it: `nyeModel` fills a missing curated clock from the matched pick (a stored time always wins), badges read `badgeTime`/`startTime`, and organizer-checked row fixes go in `lib/verifiedEventCorrections2026.js` (keyed by slug and start date). Locked in `scripts/test-new-years-eve.mjs`.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · NYE name match took another event's card
+- What happened: after #3793 went live, Dave & Buster's Tampa showed 7 p.m. and Arnez J.'s Funny Bone card was missing from the Tampa Bay NYE page.
+- Real cause: the curated-to-organizer match compared the first three words of each name, so every "New Year's Eve at/with ..." listing in one city shared the key "new years eve"; Dave & Buster's matched Arnez J.'s pick, hid his card, and (once the pick time filled missing clocks) took his 7 p.m.
+- Rule or check that prevents it: a key made only of NYE words never matches; names also match on their distinctive words. Locked in `scripts/test-new-years-eve.mjs` with a Dave & Buster's / Arnez J. fixture and a Pineapple Drop control.
+- Status: NEW

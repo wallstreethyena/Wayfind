@@ -11,7 +11,8 @@ import styles from "./NewYearsEveListings.module.css";
 // A card's date block: its own badge (spring break: "Mar 14" / "to Mar 22"),
 // else the New Year's Eve clock ("9pm" / "Dec 31").
 function Card({ card, surface, photo }) {
-  const clock = eventClockLabel(card.time || card.badgeTime);
+  // A midnight badge reads "Midnight", never "12am Dec 31" (the start of the day).
+  const clock = !card.time && card.badgeTime === "00:00" ? "Midnight" : eventClockLabel(card.time || card.badgeTime);
   const top = card.badge ? card.badge.top : (clock || "TBA");
   const bottom = card.badge ? card.badge.bottom : "Dec 31";
   return <article className={styles.card} data-nye-card={card.source}>
