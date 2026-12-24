@@ -75,7 +75,7 @@ const calle = springBreakEventShots({ id: "calle-ocho-2027", city: "Miami" }, nu
 ok(calle.length === 2 && calle[0].context === "venue" && /Little Havana/.test(calle[0].alt) && calle[1].src !== calle[0].src, "Calle Ocho uses two Little Havana photos, not the South Beach area stand-in");
 const fest = springBreakEventSection("festivals-parades", fake);
 ok(fest.more.some((e) => e.id === "hollywood-st-patricks-festival-2027" && e.chip === "Parade"), "Hollywood St. Patrick's parade is listed (no licensed Hollywood photo, so no card)");
-ok(fest.rows.some((r) => r.id === "new-town-st-patricks-parade-2027" && r.chip === "Parade" && r.photos[0].context === "area"), "a parade in a city with a licensed photo is a card with an area photo");
+ok(fest.more.some((e) => e.id === "new-town-st-patricks-parade-2027" && e.chip === "Parade") && !fest.rows.some((r) => r.photos.some((p) => p.context === "area")), "a parade with no photo of its own is listed by name, never drawn with a city photo standing in (owner 2026-12-24)");
 ok(fest.more.some((e) => e.id === "chasco-fiesta-2027" && e.href === "/florida-events/chasco-fiesta-2027"), "an event with no licensed photo is listed by name and date, not drawn as an empty card");
 ok(inEventSection("festivals-parades", cards[3]) && !inEventSection("parties", cards[3]), "a new St. Patrick's parade joins Festivals and parades on its own");
 ok(!inEventSection("festivals-parades", cards[0]), "a party never lands in Festivals and parades");

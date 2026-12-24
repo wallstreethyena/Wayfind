@@ -3248,3 +3248,4 @@ node scripts/test-selby-nye-sold-out.mjs
 node scripts/test-event-related-picks.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
+node scripts/check-no-stand-in-photos.mjs
