@@ -123,7 +123,7 @@ struct PlansView: View {
                     ForEach(rest, id: \.self) { plan in
                         row(plan).frame(maxHeight: .infinity)
                             .overlay(alignment: .bottom) {
-                                if plan != rest.last { Rectangle().fill(.primary.opacity(0.12)).frame(height: 0.5).padding(.leading, stubWidth - 4) }
+                                if plan != rest.last { Rectangle().fill(.primary.opacity(0.12)).frame(height: 0.5).padding(.leading, stubWidth - 8) }
                             }
                     }
                 }
@@ -180,20 +180,26 @@ struct PlansView: View {
                     Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.3).foregroundStyle(.secondary)
                     Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 20)).tracking(-0.3)
                 }
-                .frame(width: stubWidth - 8)
+                .frame(width: stubWidth - 8 - 6).padding(.trailing, 6)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(p.name).font(.system(size: 15, weight: .medium)).lineLimit(1)
-                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), p.free ? "Free" : nil)).font(.system(size: 13)).lineLimit(1).foregroundStyle(.secondary)
+                    Text(p.name).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85).allowsTightening(true)
+                    Text(rowMeta(p)).font(.system(size: 13)).lineLimit(1).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if let m = entry.miles(p) {
-                    Text(m).font(.system(size: 13)).foregroundStyle(.secondary).monospacedDigit().fixedSize().padding(.leading, 10).padding(.trailing, 8)
-                }
+                .padding(.trailing, 6)
             }
             .foregroundStyle(.primary)
             .contentShape(Rectangle())
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The date already stands at the left, so only Today and Tomorrow are said
+    /// again. A later day says where it is when its hour is not known.
+    private func rowMeta(_ p: Plan) -> String {
+        let soon = p.day <= Florida.day(Florida.midnight(after: entry.date).addingTimeInterval(3600))
+        let when = soon ? PlansEntry.joined(entry.dayWord(p), entry.time(p)) : entry.time(p) ?? p.city ?? entry.dayWord(p)
+        return PlansEntry.joined(when, entry.miles(p) ?? (when == p.city ? nil : p.city), p.free ? "Free" : nil)
     }
 
     private var nothing: some View {
