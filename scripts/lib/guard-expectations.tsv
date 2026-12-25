@@ -88,7 +88,7 @@ scripts/check-citypass.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	0	0	0d8c182546f207
 scripts/check-claude-md-owner-sections.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	12	0	0	a94b1ac9af172ec9f94cfee80c4f570d87a334150a872538212b5885ba97bdd3
 scripts/check-claude-slack-bot.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	b9a5ddda392750f8d1f4e66e639749a3199a65a77c06a389e084dd573aff6bd2
 scripts/check-client-writes-have-policies.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	3	1	0	46db82c5841a98f27be9cd3ba7aea88b3b802145534e092603ed9b0d608cd0da
-scripts/check-clipp-deals.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	115	0	0	2a888d958cdabc7bd85afa68f6f43e4b1172b1a119ac4e3581fa8e1119dd77e5
+scripts/check-clipp-deals.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	121	0	0	2d32db299206149b1879e0ac9e9786c5e33a0fe27bc07fc3a8065a731cdf18b0
 scripts/check-collection-look.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	62	1	0	50ee03e73e333de1ec6a8e5d8071e73e6f72cff41f0c0a2a985cad27d7e5df0c
 scripts/check-commerce-events.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Revenue QA	17	1	0	19527220538c5fb3dfe1262cbfa6311cf028a97c559d2eecf4b17042283476a2
 scripts/check-commerce-redirect.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	52	1	2	63dab8bc422cd8d0d9e4fe15595fd83165c652d5d8b7ff77ebfa0303000f2030
@@ -1377,7 +1377,7 @@ scripts/test-seasonal-venue-spend.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	4
 scripts/test-secret-output-guard.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	da1918de719a42249cfe743a5deb9d75fe0110a1b38467c897b69f0aac17f348
 scripts/test-seed.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	2aba20e1c5dc6ac4b71a63c544adea5d3f7dd507c2bdd453ed782da8eb8399ec
 scripts/test-selby-nye-sold-out.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	fc43ea2a59e1254255b562ac4c73edc4591c2894296913ab0d489bf03a291dc6
-scripts/test-self-healing-truth-engine.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	195	0	0	75a552846bcf6540c28a03efbc8d190122324a6fe65253fbc0081f06b0c8173c
+scripts/test-self-healing-truth-engine.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	198	0	0	4a2ff5f0c8179632550d8c4c9032ba80113485b70a3962fbc4d90a8d555e8756
 scripts/test-sentry-lazy.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	1	5	05fcaee8b5b31fabff27a56d33f86f6b2dc3b3a9cab77d305a3740244fda6059
 scripts/test-sentry-mapkit-nan-weather.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	e02f094c97ea0bab1607b0fdffb27679d3916f81e81eb3053d31b432cca48fef
 scripts/test-sentry-mapkit-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	aa8d1e20761b0fd73344ef7fc4437127a513638d65bda5e322910b069a2af7f5
