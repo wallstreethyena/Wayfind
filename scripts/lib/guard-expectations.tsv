@@ -1242,8 +1242,8 @@ scripts/test-planner-book-actions.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	3
 scripts/test-planner-conversation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	07da6bcdf28f09f2690b0771b0a7de8e8fb2b65d4b307343439b54f54f64263f
 scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	96	0	0	09559422b1cfa3a813adc07b44d56ac8fea1a8f74e5c5ac50a89b740864bc10a
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3bfe6319682300b5648ebf19f36e02b300dc8247e3eeccf02396e4386488017d
-scripts/test-planner-picks-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	123	0	0	26243f682ca46211412bc763e7a2abd0e080ff85592f25779fa6ce00b36ca508
-scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	159	0	0	3d11373dfbc8f8545c78fffc85d73785d5340126871188478f3371d16dc4e255
+scripts/test-planner-picks-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	153	0	0	f399de2a3f1caaec6a535ca8c444db75d1cf3bdb1b20b1be49e9b5d992653836
+scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	160	0	0	0dcd9d121fc3887437030fce1898742daa819288a6dcad4760b0d977a44ec897
 scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	133	0	0	418b77e479783ad3bb5be299df27b76e6d79367255b5e78f94c430f2557baea0
 scripts/test-plist-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	60eca4881e8f46ca518cce4708a8e6c9f530af4e7b8bead1cc4d53d04066f3cf
 scripts/test-popularity.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	7870002a209202401d6786ba3df16131fad8528baeeaf82e2d6a4b821fa4c867
@@ -1339,6 +1339,7 @@ scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	b04e
 scripts/test-santa-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	a39c3be132f3536b9cd464d2d3d910aa3ba504ac7aab11fc7da53fa3135553d1
 scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d94879ad00f35511c901bed59aae7f03a76831f07d8949cbdb824700237fedf3
 scripts/test-santa-multi-part.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3de450c013a07e1d802957a618e8018d77cfa164781cb5f8d4b5605ca992d81b
+scripts/test-santa-never-blind.mjs	0	CALL	blocks-ci-and-deploy	1	-	40	0	0	c2e2764970875ea3376d237281af2106cdef3b2f3a9166646e79ab275b240610
 scripts/test-santa-one-thread.mjs	0	RENDER	blocks-ci-and-deploy	1	-	73	0	0	d73ad8b9e23485c78eb6cea7a196027f83ae819dc28bafff3dbeadda9d2cc397
 scripts/test-santa-openai-failover.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	605555ec4a95596638a2e5cc95db1e3cd60ea7f8e45bf9c66af00826489e4873
 scripts/test-santa-orlando-planner.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	2c082c302a903d464a69c41df98b24578652f1d8b08b0d462a4a969206825dda
