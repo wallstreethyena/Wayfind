@@ -12,6 +12,8 @@ import { rankedFor, whyLine, LANDING_CITIES, landingPair } from "../../../lib/la
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import IconicPlaceCard from "../../components/IconicPlaceCard";
+import RailHeading from "../../components/RailHeading.js";
+import { RailDots } from "../../components/RailCard.js";
 import ShareButton from "../../components/ShareButton";
 import { WF_PLACE_CARD_CSS } from "../../components/css";
 // SEO recovery (2026-09-23) — see lib/landing.js's own import of this for the
@@ -89,7 +91,7 @@ export default async function Page({ params }) {
   // narrowed to ids actually shown in topTen above. Card hrefs (appUrl,
   // /?q=) are untouched. Empty on any Supabase hiccup (fail-soft) or when
   // nothing in this list is eligible.
-  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds()) : new Set();
+  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds(500, { fetchInit: { next: { revalidate: 86400 } } })) : new Set();
   const { ids: placeNavIds, names: placeNavNames } = selectEligiblePlaceLinks(topTen, eligiblePlaceIds);
   const nearby = Object.entries(TOWN_HUBS).filter(([k]) => k !== key);
   const nyeLink = nyeRegionCrossLinkFor(params.town, siteTodayStr());
@@ -105,7 +107,7 @@ export default async function Page({ params }) {
         <ShareButton
           url={pageShareUrl("/florida/" + params.town)}
           title={`${t.title}, Florida`}
-          text={`${t.title}, Florida: the one thing to do and the top-rated places right now. On Wayfind.`}
+          text={`${t.title}, Florida: the one thing to do and the top-rated places. On Wayfind.`}
           label="Share"
           tone="dark"
           event="page_share"
@@ -116,9 +118,9 @@ export default async function Page({ params }) {
 
       {topTen.length >= 3 ? (
         <>
-          <h2 style={S.h2}>The top-rated places right now</h2>
+          <RailHeading title="The top-rated places" />
           <p style={S.p}>Ranked by rating and review volume with Wayfind&apos;s junk filter. Rankings are never for sale. Tap any pick for live hours and the full list on GoWayfind.com.</p>
-          <ul className="wf-place-card-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ul className="wf-place-card-list wf-rail" data-rail={`florida-${params.town}`} role="region" aria-label={`Top-rated places in ${t.title}`} style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {topTen.map((p, i) => {
             const why = whyLine(p, "spot");
             return (
@@ -131,6 +133,7 @@ export default async function Page({ params }) {
             );
           })}
           </ul>
+          {topTen.length > 1 ? <RailDots railId={`florida-${params.town}`} count={topTen.length} /> : null}
           {placeNavIds.length ? (
             <nav aria-label="Place pages in this list" style={{ margin: "10px 0 0" }}>
               <p style={S.links}><b style={{ color: "#FFFFFF" }}>Place pages in this list:</b>{" "}

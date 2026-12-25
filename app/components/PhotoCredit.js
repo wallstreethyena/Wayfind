@@ -9,6 +9,7 @@
 // pill there either). Layout keys a caller passes cannot pin or box that line.
 // Locked by scripts/check-photo-credit-under-headline.mjs.
 
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 const line = {
   display: "block", maxWidth: "100%", fontSize: 11.5, fontWeight: 600, lineHeight: 1.45,
   opacity: 0.78, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
@@ -44,7 +45,7 @@ export default function PhotoCredit({ credit, style, onPhoto = false, inline = f
       Photo: <L href={credit.uri} quiet={onPhoto}>{name}</L>
       {isGoogle
         ? <> · <L href={credit.mapsUri} quiet={onPhoto}>Google Maps</L></>
-        : (credit.license ? <> · {credit.license}</> : null)}
+        : (publicPhotoLicense(credit.license) ? <> · {publicPhotoLicense(credit.license)}</> : null)}
     </>
   );
   // Size the words independently of any adjacent booking disclosure.

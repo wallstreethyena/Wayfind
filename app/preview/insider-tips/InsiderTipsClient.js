@@ -80,8 +80,8 @@ function Heart({ on }) {
 }
 
 function TipCard({ c, saved, onSave, onBroken }) {
-  const optPhoto = optimizeStartPhotoSrc(c.photo, { width: 480, quality: 65 });
-  const photoSrcSet = responsiveStartPhotoSrcSet(c.photo, [384, 480], { quality: 65 });
+  const optPhoto = optimizeStartPhotoSrc(c.photo, { width: 1200, quality: 75 });
+  const photoSrcSet = responsiveStartPhotoSrcSet(c.photo, [828, 1080, 1200], { quality: 75 });
   const [useRaw, setUseRaw] = useState(false);
   const photoSrc = useRaw ? c.photo : optPhoto;
   const onPhotoError = () => {
@@ -104,8 +104,8 @@ function TipCard({ c, saved, onSave, onBroken }) {
             loading="lazy"
             fetchpriority="low"
             decoding="async"
-            width="480"
-            height="360"
+            width="1200"
+            height="800"
             onError={onPhotoError}
           />
           {c.town ? <span className="it-place">{Icon.place}{c.town}</span> : null}
@@ -147,7 +147,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
   const affiliate = t.cta.kind === "affiliate";
   const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
-  const optPhoto = optimizeStartPhotoSrc(t.photo, { width: 384, quality: 72 });
+  const optPhoto = optimizeStartPhotoSrc(t.photo, { width: 1200, quality: 75 });
   const [useRaw, setUseRaw] = useState(false);
   const photoSrc = useRaw ? t.photo : optPhoto;
   const isLcp = index === 0;
@@ -158,7 +158,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const head = (
     <>
       <div className="it-tmedia">
-        <img className="it-tphoto" src={photoSrc} alt={t.title} loading={index < 2 ? "eager" : "lazy"} fetchpriority={isLcp ? "high" : "low"} decoding="async" width="384" height="240" onError={onPhotoError} />
+        <img className="it-tphoto" src={photoSrc} alt={t.title} loading={index < 2 ? "eager" : "lazy"} fetchpriority={isLcp ? "high" : "low"} decoding="async" width="1200" height="750" onError={onPhotoError} />
         {t.topRated ? <span className="it-tbadge">{Icon.award}Top rated on Wayfind</span> : null}
         {t.urgency ? <span className="it-turgent">{t.urgency}</span> : null}
       </div>
@@ -319,11 +319,14 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   const loading = phase !== "done";
   const weekendTiles = (sell && Array.isArray(sell.weekend) ? sell.weekend : []).filter((t) => t && t.photo && !broken.has(t.id));
   const christmasRows = sell && Array.isArray(sell.christmas) ? sell.christmas : [];
+  // New Year's Eve tickets lead the page Dec 20 to Dec 31 (owner 2026-12-22): the
+  // server sends rows only in that window (lib/nyeNextPicks.js).
+  const nyeRows = sell && Array.isArray(sell.nye) ? sell.nye : [];
   const area = answer && answer.metroLabel && answer.metroLabel !== "Florida" ? answer.metroLabel : "Florida";
 
   return (
     <main className="it-page" data-insider-preview="1" data-ai={answer && answer.ai ? "on" : "off"} data-model={(answer && answer.model) || ""}>
-      {christmasRows.length ? <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} /> : null}
+      {christmasRows.length || nyeRows.length ? <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} /> : null}
       <IconSprite />
       {appLink ? (
         <nav className="it-bar" aria-label="Wayfind">
@@ -337,6 +340,18 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
           <h1 className="it-h1">Things to do in Florida this weekend</h1>
           <p className="it-sub">Find local tips for your Florida town.</p>
         </header>
+
+        {nyeRows.length ? (
+          <section className="it-nye" aria-labelledby="it-nye-h" data-sell-nye="">
+            <div className="it-sellhead">
+              <h2 id="it-nye-h">New Year&rsquo;s Eve tickets in Florida</h2>
+              <a className="it-more" href="/new-years-in-florida">See all New Year&rsquo;s Eve events{Icon.arrow}</a>
+            </div>
+            <ul className="it-xgrid">
+              {nyeRows.map((row, i) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-n-" headingLevel={3} priority={i === 0} /></li>)}
+            </ul>
+          </section>
+        ) : null}
 
         {weekendTiles.length ? (
           <section className="it-sell" aria-labelledby="it-sell-h" data-sell-weekend="">

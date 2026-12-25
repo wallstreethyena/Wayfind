@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseRequestedVisitWindow, planDayRequestedTiming } from "../lib/planDayRequestedTime.js";
+import { parseRequestedVisitWindow, planDayRequestedTiming, hasSingleExactTicketSession } from "../lib/planDayRequestedTime.js";
 import { parsedFromNotes, validateNotesIntent } from "../lib/planMyDay.js";
 import { buildDeterministicPlan, normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 const day="2026-12-19", today="2026-12-17";
@@ -27,4 +27,19 @@ const ids=(plan)=>plan?.days?.flatMap(d=>d.stops.map(s=>s.id))??[];
 assert(!ids(buildDeterministicPlan(bounded,[candidate],{timing})).includes(candidate.id));
 assert(ids(buildDeterministicPlan(loose,[candidate],{timing:planDayRequestedTiming(loose)})).includes(candidate.id));
 assert.equal(planDayRequestedTiming({...bounded,destination:{lat:30.42,lng:-87.21}}).slots({...compatible,lat:30.42,lng:-87.21,timeZone:"America/Chicago"},day)[0],"5:30 PM");
+// Literal event time is not a whole-day start; noon/midnight are explicit bounds.
+assert.equal(parseRequestedVisitWindow("Sarasota ballet at 7:30pm"),null);
+assert.equal(parseRequestedVisitWindow("Tampa show from 6pm to 7pm"),null);
+assert.deepEqual(parseRequestedVisitWindow("Sarasota from 9am to noon"),{startMinute:540,endMinute:720,invalid:false});
+assert.deepEqual(parseRequestedVisitWindow("Sarasota from 6pm to midnight"),{startMinute:1080,endMinute:1440,invalid:false});
+assert.deepEqual(parseRequestedVisitWindow("Sarasota start at 10am, dinner at 6pm"),{startMinute:600,endMinute:null,invalid:false});
+const midnight=notes("from 6pm to midnight");
+assert.deepEqual(planDayRequestedTiming(midnight).slots({...candidate,startTime:"22:00",endTime:"00:00"},day),["10:00 PM"]);
+assert.deepEqual(planDayRequestedTiming(midnight).slots({...candidate,startTime:"22:00",endTime:"00:30"},day),[]);
+// Never promote a generic series or wrong-session ticket in the timed planner.
+assert.equal(hasSingleExactTicketSession(candidate,day,"7:30 PM"),true);
+assert.equal(hasSingleExactTicketSession(candidate,day,"8:30 PM"),false);
+assert.equal(hasSingleExactTicketSession({...candidate,endDate:"2026-12-20"},day,"7:30 PM"),false);
+assert.equal(hasSingleExactTicketSession({...candidate,visitSchedule:{date_hours:{[day]:[["19:30","21:00"],["16:30","18:00"]]}}},day,"7:30 PM"),false);
+assert.equal(hasSingleExactTicketSession({...candidate,closedDates:[day]},day,"7:30 PM"),false);
 console.log("test-plan-day-requested-time: PASS");

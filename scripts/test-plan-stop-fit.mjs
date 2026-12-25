@@ -243,6 +243,3 @@ if (failed) {
   process.exit(1);
 }
 console.log("test-plan-stop-fit: PASS");
-
-// Public Plan My Day bounds must stay covered by the existing release guard.
-await import('./test-plan-day-requested-time.mjs');

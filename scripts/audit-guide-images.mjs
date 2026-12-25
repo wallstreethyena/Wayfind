@@ -189,8 +189,8 @@ const EVENT_MANIFEST_FALLBACKS = Object.freeze({
 });
 
 const fallHero = {
-  src: "https://images.unsplash.com/photo-1537991458814-f9f068c1fd52?auto=format&fit=crop&fm=jpg&q=82&w=1600&h=1067",
-  creditHref: "https://unsplash.com/photos/orange-pumpkin-lot-mVGhlNZGoLA",
+  src: "/guides/florida-fall-festivals-2026/davie-pumpkins.jpg",
+  creditHref: "https://commons.wikimedia.org/wiki/File:Davie,_FL,_USA_-_panoramio.jpg",
 };
 
 function eventImage(event, venuePhotos = null) {

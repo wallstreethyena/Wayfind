@@ -54,7 +54,7 @@ const GLOBALS = new Set([
   "IntersectionObserver","ResizeObserver","MutationObserver","PerformanceObserver","performance",
   "CustomEvent","Event","EventTarget","MessageChannel","BroadcastChannel","WebSocket","Worker",
   "atob","btoa","crypto","postMessage","open","close","print","devicePixelRatio","innerWidth","innerHeight",
-  "HTMLElement","Node","Element","DOMParser","XMLSerializer","SVGElement","Notification","caches",
+  "HTMLElement","Node","Element","DOMParser","DOMPoint","XMLSerializer","SVGElement","Notification","caches",
   // node / bundler
   "process","Buffer","module","exports","require","__dirname","__filename","global",
   // framework

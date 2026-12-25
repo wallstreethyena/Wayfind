@@ -10,8 +10,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { posterSeasonLive, posterSeasonWindow, railOnPosterTrack, POSTER_SEASONS, newYearsPosterYear } from "../lib/posterSeasons.js";
-import { DAYPARTS, DAYPART_IDS, orderFor, halloweenLeads, christmasLeads } from "../lib/dayparts.js";
+import { posterSeasonLive, posterSeasonWindow, railOnPosterTrack, POSTER_SEASONS, newYearsPosterYear, christmasHubLive, posterDropLive } from "../lib/posterSeasons.js";
+import { DAYPARTS, DAYPART_IDS, orderFor, halloweenLeads, christmasLeads, newYearLeads } from "../lib/dayparts.js";
+import { siteTodayStr } from "../lib/siteTime.js";
 import { RAILS } from "../lib/rails.js";
 import { activeSeasonalHubs } from "../lib/seasonalSearch.js";
 
@@ -36,7 +37,7 @@ for (const y of [2026, 2027, 2028]) {
   const promotedFall = (date) => activeSeasonalHubs(undefined, date).some((hub) => hub.slug === "fall-in-florida");
   ok(promotedFall(`${y}-08-15`) && promotedFall(`${y}-11-10`) && !promotedFall(`${y}-11-11`) && !promotedFall(`${y}-08-14`), `${y}: Fall navigation follows the annual display dates`);
   ok(hw.start === `${y}-10-10` && hw.end === `${y}-10-31`, `${y}: halloween window Oct 10 .. Oct 31`);
-  ok(xm.start === `${y}-10-13` && xm.end === `${y + 1}-01-01`, `${y}: christmas window Oct 13 .. Jan 1 ${y + 1} (got ${xm.end})`);
+  ok(xm.start === `${y}-10-13` && xm.end === `${y}-12-25`, `${y}: christmas window Oct 13 .. Dec 25 (got ${xm.end})`);
   for (const [id, w] of [["augtober", fall], ["halloween", hw], ["christmas", xm], ["newyear", posterSeasonWindow("newyear", y)]]) {
     ok(posterSeasonLive(id, w.start), `${y} ${id}: start day ${w.start} live`);
     ok(!posterSeasonLive(id, day(w.start, -1)), `${y} ${id}: day before start not live`);
@@ -45,19 +46,25 @@ for (const y of [2026, 2027, 2028]) {
     // mid-season, and the far side of the year
     ok(posterSeasonLive(id, day(w.start, 3)), `${y} ${id}: three days in is live`);
   }
-  ok(posterSeasonLive("christmas", `${y + 1}-01-01`) && !posterSeasonLive("christmas", `${y + 1}-01-02`), `${y}: christmas live Jan 1 ${y + 1}, gone Jan 2`);
+  ok(!posterSeasonLive("christmas", `${y + 1}-01-01`) && !posterSeasonLive("christmas", `${y + 1}-01-02`), `${y}: christmas gone Jan 1 and Jan 2`);
   ok(posterSeasonLive("christmas", `${y}-12-25`) && !posterSeasonLive("christmas", `${y}-06-15`), `${y}: christmas live Dec 25, not in June`);
-  ok(!posterSeasonLive("christmas", `${y}-01-02`) && posterSeasonLive("christmas", `${y}-01-01`), `${y}: the previous season's Jan 1 is live and Jan 2 is not`);
+  ok(!posterSeasonLive("christmas", `${y}-01-02`) && !posterSeasonLive("christmas", `${y}-01-01`), `${y}: the previous season's Jan 1 and Jan 2 are not live`);
+  const before = siteTodayStr(new Date(`${y}-12-26T04:59:59Z`));
+  const after = siteTodayStr(new Date(`${y}-12-26T05:00:00Z`));
+  ok(christmasLeads(before) && newYearLeads(after) && !posterSeasonLive("christmas", after) && posterSeasonLive("newyear", after), `${y}: exact Eastern midnight switch`);
+  ok(christmasHubLive(after) && christmasHubLive(`${y+1}-01-01`) && !christmasHubLive(`${y+1}-01-02`), `${y}: editorial hub stays live independently through Jan 1`);
+  ok(posterDropLive("christmas", before) && !posterDropLive("christmas", after) && posterDropLive("today", after), `${y}: Christmas collection retires, ordinary selections survive`);
   ok(posterSeasonLive("breakfast", `${y}-03-03`) && posterSeasonLive("tonight", `${y}-07-04`), `${y}: non-seasonal rails are always live`);
   ok(!halloweenLeads(`${y}-10-24`) && halloweenLeads(`${y}-10-25`) && halloweenLeads(`${y}-10-31`) && !halloweenLeads(`${y}-11-01`), `${y}: halloweenLeads is active Oct 25..Oct 31 every year`);
-  ok(!christmasLeads(`${y}-10-31`) && christmasLeads(`${y}-11-01`) && christmasLeads(`${y}-12-31`) && christmasLeads(`${y + 1}-01-01`) && !christmasLeads(`${y + 1}-01-02`), `${y}: Christmas leads Nov 1 through Jan 1, inclusive`);
+  ok(!christmasLeads(`${y}-10-31`) && christmasLeads(`${y}-11-01`) && christmasLeads(`${y}-12-25`) && !christmasLeads(`${y}-12-26`) && !christmasLeads(`${y}-12-31`) && !christmasLeads(`${y + 1}-01-01`) && !christmasLeads(`${y + 1}-01-02`), `${y}: Christmas leads Nov 1 through Dec 25, inclusive`);
   for (const band of DAYPART_IDS) {
     // Execute the exact ordered and filtered track on every date, including
     // leap year, rather than checking only a helper or a few boundary dates.
     for (let d = `${y}-01-01`; d.startsWith(String(y)); d = day(d, 1)) {
       const t = track(band, d);
-      const expected = d.endsWith('-01-01') || d.slice(5) >= '11-01';
-      ok((t[0] === 'christmas') === expected, `${band} ${d}: Christmas first exactly Nov 1 through Jan 1 (got ${t[0]})`);
+      const expected = d.slice(5) >= '11-01' && d.slice(5) <= '12-25';
+      ok((t[0] === 'newyear') === (d.slice(5) >= '12-26' && d.slice(5) <= '12-31'), `${band} ${d}: NYE first exactly Dec26–31`);
+      ok((t[0] === 'christmas') === expected, `${band} ${d}: Christmas first exactly Nov 1 through Dec 25 (got ${t[0]})`);
     }
     const t24 = track(band, `${y}-10-24`);
     const t25 = track(band, `${y}-10-25`);
@@ -68,7 +75,7 @@ for (const y of [2026, 2027, 2028]) {
   }
 }
 ok(posterSeasonLive("augtober", "garbage") && posterSeasonLive("halloween", ""), "a malformed date fails open (never blanks the track)");
-for (const invalid of [undefined, null, "", "garbage", "2026-1-01", "2026-11-1", "xxxx-11-01"]) ok(!christmasLeads(invalid), `invalid date ${String(invalid)} never promotes Christmas`);
+for (const invalid of [undefined, null, "", "garbage", "2026-1-01", "2026-11-1", "xxxx-11-01"]) ok(!christmasLeads(invalid) && !newYearLeads(invalid), `invalid date ${String(invalid)} never promotes Christmas`);
 ok(Object.keys(POSTER_SEASONS).sort().join() === "augtober,christmas,halloween,newyear,season", "the window table covers Fall, Halloween, Christmas, New Year and Summer Picks");
 
 // The specific calls from the request, through the real predicate
@@ -95,8 +102,8 @@ for (const band of DAYPART_IDS) {
   ok(track(band, "2026-11-23")[0] === "christmas" && !track(band, "2026-11-23").includes("augtober"), `${band}: Fall retired now, Nov 23 2026`);
   for (const date of ["2026-11-11", "2026-11-23", "2027-01-01", "2027-08-14"]) ok(!track(band, date).includes("augtober"), `${band}: Fall remains retired on ${date}`);
   ok(track(band, "2027-08-15").includes("augtober"), `${band}: Fall returns Aug 15 2027`);
-  ok(track(band, "2026-12-31")[0] === "christmas", `${band}: Christmas first Dec 31`);
-  ok(track(band, "2027-01-01")[0] === "christmas", `${band}: Christmas still first Jan 1 2027`);
+  ok(track(band, "2026-12-31")[0] === "newyear" && !track(band, "2026-12-31").includes("christmas"), `${band}: NYE first Dec 31, Christmas gone`);
+  ok(!track(band, "2027-01-01").includes("christmas") && !track(band, "2027-01-01").includes("newyear"), `${band}: normal shelf Jan 1 2027`);
   ok(!track(band, "2027-01-02").includes("christmas") && !track(band, "2027-01-02").includes("halloween") && !track(band, "2027-01-02").includes("augtober"), `${band}: all three seasonal posters gone Jan 2 2027`);
   ok(track(band, "2027-07-15").filter((id) => POSTER_SEASONS[id]).join() === "season", `${band}: July carries only the Summer Picks seasonal poster`);
   ok(!track(band, "2026-11-03").includes("season") && !track(band, "2027-05-31").includes("season") && track(band, "2027-06-01").includes("season") && track(band, "2027-08-31").includes("season") && !track(band, "2027-09-01").includes("season"), `${band}: Summer Picks absent in November and May 31, present Jun 1 through Aug 31, absent Sep 1`);
@@ -114,5 +121,5 @@ ok(!/\.seasonalThrough/.test(dr), "DaypartRail no longer carries its own hallowe
 const rl = strip(readFileSync(path.join(ROOT, "lib/rails.js"), "utf8"));
 ok(!/seasonalThrough\s*:\s*"20\d\d-/.test(rl), "lib/rails.js carries no dated seasonalThrough literal");
 
-console.log(`\ncheck-poster-seasons: ${fail ? "FAIL" : "OK"} - ${pass} assertions; windows computed for 2026/2027/2028 (Thanksgiving ${Object.values(THANKS).join(", ")}), annual Christmas-first Nov 1-Jan 1 and October Halloween priority executed in 4 bands, predicate executed; DaypartRail wiring is static`);
+console.log(`\ncheck-poster-seasons: ${fail ? "FAIL" : "OK"} - ${pass} assertions; windows computed for 2026/2027/2028 (Thanksgiving ${Object.values(THANKS).join(", ")}), annual Christmas-first Nov 1-Dec 25, NYE-first Dec 26-31 and October Halloween priority executed in 4 bands, predicate executed; DaypartRail wiring is static`);
 process.exit(fail ? 1 : 0);

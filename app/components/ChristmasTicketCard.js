@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventActionFields } from "../../lib/shareContext.js";
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
@@ -14,7 +15,9 @@ import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../lib/madeira
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
+export { ticketCardParts, ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 // Owner 2026-11-17: "make it look more like the Viator card" and "too long from top to bottom":
 // every card the same shape, the photo on top at full width (16:9, never a cropped portrait
@@ -88,6 +91,24 @@ export const XM_CARD_CSS = `
 .xm-actions>button[aria-pressed="true"] svg{color:#C0102A}
 .xm-actions>button:focus-visible,.xm-card button:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 .xm-card a:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
+.xm-card :is(h2,h3){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.xm-credit{text-align:right}
+.xm-bottom{container-type:inline-size}
+.xm-bottom>.xm-buy,.xm-bottom>.xm-buybox,.xm-slot-buy{flex:0 0 56px;height:56px;min-height:0}
+.xm-buybox>.xm-buy{flex:1 1 auto;min-height:0;padding-top:2px}
+.xm-buybox>.xm-buyalt{flex:0 0 auto}
+.xm-bottom>.xm-price,.xm-slot-price{flex:0 0 22px;height:22px;min-height:0;line-height:22px;white-space:nowrap;overflow:hidden}
+.xm-pricerow{flex-wrap:nowrap}
+.xm-note.xm-price{display:block;text-overflow:ellipsis}
+.xm-viaslot,.xm-slot-via{flex:0 0 36px;height:36px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-width:0}
+.xm-viaslot>.xm-via{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0;line-height:18px;text-align:center}
+.xm-viaslot>.xm-via+.xm-via,.xm-viaslot:has(>.xm-via+.xm-via)>.xm-via{-webkit-line-clamp:1}
+.xm-bottom>.xm-actions,.xm-slot-actions{flex:0 0 44px;height:44px}
+.xm-actions{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.xm-actions>button{height:44px;padding:0 6px;font-size:12px;gap:5px;overflow:hidden}
+.xm-actions>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:340px){.xm-actions:has(>:nth-child(3))>button{flex-direction:column;gap:2px;padding:3px 2px;font-size:10.5px;line-height:1.15;border-radius:12px}.xm-actions .xm-ask-more{display:none}}
+.xm-slot{display:block}
 ${SOLD_OUT_STAMP_CSS}`;
 
 export function TicketCardStyles() {
@@ -117,7 +138,9 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
   const [engaged, setEngaged] = useState(false);
   const engage = () => { if (!engaged) setEngaged(true); };
-  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  // Only photos of this event or its venue. When none loads, the card shows
+  // its designed tile, never a stand in picture (owner 2026-12-24).
+  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src) && p.context !== "illustration");
   const onScroll = (event) => {
     engage();
     const el = event.currentTarget;
@@ -168,16 +191,15 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               />
             ) : null}
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
-            {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
             {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
             {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
-                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
-                {photo.license ? <> · {photo.licenseUrl
-                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
-                  : photo.license}</> : null}
+                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{shortPhotoCredit(photo.credit, { linked: true })}</PhotoCreditLink> : shortPhotoCredit(photo.credit)}
+                {publicPhotoLicense(photo.license) && !shortPhotoCredit(photo.credit).includes(publicPhotoLicense(photo.license)) ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{publicPhotoLicense(photo.license)}</PhotoCreditLink>
+                  : publicPhotoLicense(photo.license)}</> : null}
                 {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}
@@ -259,11 +281,13 @@ function CardActions({ row, item, shareSurface, sharePath }) {
             directInvite: true,
           });
         }}
-      ><InviteIcon /><span>Ask someone</span></button>
+      ><InviteIcon /><span>Ask<span className="xm-ask-more"> someone</span></span></button>
     </div>
   );
 }
 
+// Footer slots shared by every rail: lib/ticketCardSlots.js (owner 2026-12-24,
+// "make sure the buttons are aligned always"). `slots` reserves empty slots.
 // row.cta is the ticket way in (affiliate /go route or organizer ticket page),
 // or null. With no ticket the main button is the event page (row.eventHref) or
 // the official source (row.sourceHref), and the secondary link is omitted so
@@ -271,6 +295,7 @@ function CardActions({ row, item, shareSurface, sharePath }) {
 export function TicketCard({
   row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2, visitDate = null,
   surface = SURFACE, commerceSurface = surface, sharePath = "https://www.gowayfind.com/christmas-in-florida",
+  slots = null,
 }) {
   const { price, cta, secondaryCta } = row;
   const affiliate = !!cta && cta.kind === "affiliate";
@@ -305,7 +330,9 @@ export function TicketCard({
     ) : price.kind === "note" ? (
       <p className="xm-note xm-price" data-price-note="">{price.text}</p>
     ) : <p className="xm-price" aria-hidden="true" />;
-  const showFooter = !!(cta || fallback || price || saveItem);
+  const reserve = slots && typeof slots === "object" ? slots : {};
+  const hasVia = !!cta || secondaryTicketPrimaryMatches(cta, secondaryCta);
+  const showFooter = !!(cta || fallback || price || saveItem || reserve.buy || reserve.price || reserve.via || reserve.actions);
   return (
     <article id={idPrefix + row.id} data-ticket-id={row.id} className="xm-card">
       <PhotoStrip row={row} priority={priority} failed={photoState.bad} onPhotoState={onPhotoState} />
@@ -367,18 +394,23 @@ export function TicketCard({
               href={fallback.href}
               {...(fallback.external ? { target: "_blank", rel: "nofollow noopener" } : {})}
             >{fallback.label}</a>
-          ) : null}
-          {price || cta || fallback ? priceEl : null}
-          {cta ? <p className="xm-via">{cta.via}{eventHref ? <>{" · "}<a className="xm-event" href={eventHref}>{chrome.eventPage}</a></> : null}</p> : null}
-          {secondaryTicketPrimaryMatches(cta, secondaryCta) ? (
-            <p className="xm-via" data-secondary-resale="">
-              <a href={secondaryCta.href} target="_blank" rel="sponsored nofollow noopener">
-                {secondaryCta.label} at TicketSmarter
-              </a>
-              {" · "}{secondaryCta.via}
-            </p>
-          ) : null}
-          {saveItem ? <CardActions row={row} item={saveItem} shareSurface={surface === SURFACE ? "christmas" : surface} sharePath={sharePath} /> : null}
+          ) : reserve.buy ? <div className="xm-slot xm-slot-buy" aria-hidden="true" /> : null}
+          {price || cta || fallback ? priceEl : reserve.price ? <div className="xm-slot xm-slot-price" aria-hidden="true" /> : null}
+          {hasVia ? (
+            <div className="xm-viaslot">
+              {cta ? <p className="xm-via">{cta.via}{eventHref ? <>{" · "}<a className="xm-event" href={eventHref}>{chrome.eventPage}</a></> : null}</p> : null}
+              {secondaryTicketPrimaryMatches(cta, secondaryCta) ? (
+                <p className="xm-via" data-secondary-resale="">
+                  <a href={secondaryCta.href} target="_blank" rel="sponsored nofollow noopener">
+                    {secondaryCta.label} at TicketSmarter
+                  </a>
+                  {" · "}{secondaryCta.via}
+                </p>
+              ) : null}
+            </div>
+          ) : reserve.via ? <div className="xm-slot xm-slot-via" aria-hidden="true" /> : null}
+          {saveItem ? <CardActions row={row} item={saveItem} shareSurface={surface === SURFACE ? "christmas" : surface} sharePath={sharePath} />
+            : reserve.actions ? <div className="xm-slot xm-slot-actions" aria-hidden="true" /> : null}
         </div> : null}
       </div>
     </article>

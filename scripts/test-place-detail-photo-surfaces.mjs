@@ -64,12 +64,11 @@ try{
  eq(image(ready).props.style.objectFit,PLACE_DETAIL_PHOTO_STANDARD.image.objectFit,'shared image fill');
  eq(media(ready).props.style.width,'100%','full width pending strip');eq(media(ready).props.style.height,96,'short stable pending and late strip');
  eq(image(ready).props.style.objectFit,'contain','all original edges are visible');
- ok(ready.nodes().some(n=>n.props.style===PLACE_DETAIL_PHOTO_STANDARD.creditSpace),'credit has space before decode');
  eq(credit(ready),undefined,'credit waits for decoded visible image');
  image(ready).props.onLoad();ready.render();eq(credit(ready).props.credit.name,photo(A).credit.name,'credit paired with loaded exact source');
  const nodes=ready.nodes();
- ok(!!media(ready)&&nodes.indexOf(media(ready))<nodes.findIndex(n=>n.type==='h1')&&nodes.findIndex(n=>n.type==='h1')<nodes.indexOf(credit(ready))&&!walk(media(ready)).includes(credit(ready)),'credit follows the headline outside the photo');
- eq(credit(ready).props.inline,true,'detail credit wraps in the text column');
+ ok(!!media(ready)&&nodes.indexOf(media(ready))<nodes.findIndex(n=>n.type==='h1')&&walk(media(ready)).includes(credit(ready)),'credit sits on the photo (owner 2026-12-22)');
+ eq(credit(ready).props.onPhoto,true,'detail credit is the one short line on the picture');
  const open=nodes.find(n=>n.type==='button'&&n.props['aria-label']?.startsWith('View full'));
  open.props.onClick();ready.render();const viewer=ready.nodes().find(n=>typeof n.type==='function'&&n.type.name==='FullPhoto');
  eq(viewer.props.photo.src,image(ready).props.src,'viewer reuses source; no second API lookup');eq(viewer.props.photo.credit.name,credit(ready).props.credit.name,'viewer reuses matching credit');
@@ -105,7 +104,7 @@ try{
  const durableSource=compile(strip(file('lib/placePage.js')));
  const placeholder=()=>null;
  const data={id:A,name:'Durable Place',hours:[],category:'Food',lat:1,lng:2};
- const deps={React,notFound:()=>{throw new Error('unexpected404');},SITE_URL:'https://fixture.test',pageShareUrl:x=>x,ShareButton:placeholder,ReturnToWayfind:placeholder,PlacePageTake:placeholder,loadPlace:async()=>data,placePagePartner:()=>null,placeCity:()=>null,isIndexable:()=>false,badgeEligible:()=>false,listEligiblePlaces:async()=>[],featuredInFor:()=>null,PlacePageBookLink:placeholder,PlaceParkingMap:placeholder,placeLocalBusinessLd:()=>({}),PlaceDetailPhotoHeader:'shared-header',PlaceDealOffer:placeholder,placeDealFor:()=>null,PLACE_PAGE_DEAL_SURFACE:'place_page_deal',displayHourLines,guideChromeLabel,phoneHref,safeWebsite,websiteHost,placeSourcingProvenance,placeUsefulnessSummary,placePath};
+ const deps={React,notFound:()=>{throw new Error('unexpected404');},SITE_URL:'https://fixture.test',pageShareUrl:x=>x,ShareButton:placeholder,ReturnToWayfind:placeholder,PlacePageTake:placeholder,loadPlace:async()=>data,placePagePartner:()=>null,placeCity:()=>null,isIndexable:()=>false,badgeEligible:()=>false,listEligiblePlaces:async()=>[],featuredInFor:()=>null,PlacePageBookLink:placeholder,PlaceParkingMap:placeholder,PlaceNearbyTickets:placeholder,placeNearbyTicketsFor:async()=>[],PlaceNearbyTours:placeholder,placeNearbyToursFor:async()=>[],placeLocalBusinessLd:()=>({}),PlaceDetailPhotoHeader:'shared-header',PlaceDealOffer:placeholder,placeDealFor:()=>null,PLACE_PAGE_DEAL_SURFACE:'place_page_deal',placeStayOptions:()=>null,PLACE_STAY_SURFACE:'place_page_stay',PLACE_STAY_HOMES_SURFACE:'place_page_homes',StayNearbyBox:placeholder,displayHourLines,guideChromeLabel,phoneHref,safeWebsite,websiteHost,placeSourcingProvenance,placeUsefulnessSummary,placePath};
  const page=new Function(...Object.keys(deps),durableSource+';return PlacePage;')(...Object.values(deps));const durable=walk(await page({id:A}));
  const mounted=durable.find(n=>n.type==='shared-header');ok(mounted,'durable page actually mounts shared header');eq(mounted.props.placeId,A,'durable exact identity');eq(mounted.props.name,data.name,'durable headline retained');ok(!durable.some(n=>n.type==='h1'),'durable headline owned once by header');
  // Extract actual paid dialog JSX via AST and execute it with an active place.
@@ -154,8 +153,7 @@ try{
  ok(rail.nodes().some(n=>Object.prototype.hasOwnProperty.call(n.props,'data-place-detail-photo-rail')),'multiple photos sit in a horizontal rail');
  rail.nodes().find(n=>'data-place-detail-photo-rail' in n.props).props.ref({});
  rail.render();
- const railText=walk(rail.nodes().find(n=>'data-place-detail-text' in n.props));
- ok(railText.findIndex(n=>n.type==='h1')>=0&&railText.indexOf(credit(rail))>railText.findIndex(n=>n.type==='h1'),'gallery credit follows the name');
+ ok(walk(media(rail)).includes(credit(rail)),'gallery credit sits on the photo');
  eq(credit(rail).props.credit,{name:'Rail author',uri:'https://example.org/author',source:'licensed'},'gallery keeps the active photo attribution');
  rail.unmount();
  const stored=`/api/photo/stored/${A}?v=${'ab'.repeat(32)}`;

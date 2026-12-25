@@ -27,7 +27,7 @@ import { track } from "../../../lib/track";
 // Image resolution lives in lib so a guard can import it and check every branch
 // against the real filesystem — see lib/dealCardImage.js.
 import LicensedPhoto from "../../components/LicensedPhoto";
-import { cardImage, dealIllustration } from "../../../lib/dealCardImage";
+import { cardImage } from "../../../lib/dealCardImage";
 import { useCommerceImpression } from "../../components/useCommerceImpression";
 
 // One affiliate card. A component of its own because useCommerceImpression is a
@@ -40,11 +40,14 @@ import { useCommerceImpression } from "../../components/useCommerceImpression";
 // attach nothing — a free card emits no commerce event at all.
 function DealCard({ d, onCardClick }) {
   const impRef = useCommerceImpression(d.commerce || null);
+  // The merchant's own committed photo, or none: a card without one renders
+  // the text-only layout, never a stock or category picture (lib/dealCardImage).
+  const photo = cardImage(d);
   return (
     <li>
       <a
         ref={impRef}
-        className="wf-gd-card"
+        className={photo ? "wf-gd-card" : "wf-gd-card wf-gd-card--nophoto"}
         href={d.url}
         data-deal-card={d.id}
         data-merchant={d.business}
@@ -52,10 +55,11 @@ function DealCard({ d, onCardClick }) {
         target={d.external ? "_blank" : undefined}
         onClick={() => onCardClick(d)}
       >
-        <span className="wf-gd-photo">
-          <LicensedPhoto className="wf-gd-img" src={cardImage(d)} alt={dealIllustration(d)?.alt || "Offer illustration"} width={96} height={96} sizes="96px" />
-          {dealIllustration(d) ? <small className="wf-gd-credit">Illustrative photo · {dealIllustration(d).credit}</small> : null}
-        </span>
+        {photo ? (
+          <span className="wf-gd-photo">
+            <LicensedPhoto className="wf-gd-img" src={photo} alt={d.business || ""} width={96} height={96} sizes="96px" />
+          </span>
+        ) : null}
         <div className="wf-gd-body">
           <div className="wf-gd-top">
             <span className="wf-gd-title">{d.title}</span>
@@ -132,7 +136,7 @@ export default function GuideDealCards({ slug, region, deals }) {
 
   return (
     <section className="wf-gd-wrap" ref={blockRef} aria-label={`Live deals in ${region}`}>
-      <h2 className="wf-gd-h">Live right now in {region}</h2>
+      <h2 className="wf-gd-h">Live deals in {region}</h2>
       <ul className="wf-gd-list">
         {deals.map((d) => (
           <DealCard key={d.id} d={d} onCardClick={onCardClick} />

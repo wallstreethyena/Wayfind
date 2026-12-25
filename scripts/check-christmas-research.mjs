@@ -99,6 +99,31 @@ const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
     && detail.driving_destination.lat === 27.4670822 && detail.driving_destination.lng === -82.6783617,
   "Cortez: driving actions use the organizer’s preserve lot instead of the museum point");
 }
+
+{
+  const id = "lights-of-lake-park-estates-2026";
+  const address = "Lake Park Dr and 109th Ave N, Largo, FL 33777";
+  const row = CHRISTMAS_RESEARCH_CANONICAL.find((entry) => entry.id === id);
+  const event = researchEvent(row);
+  const dirs = new URL(appleDirectionsUrl(event));
+  ok(row && row.state === "recurring_unconfirmed" && row.city === "Largo" && !CHRISTMAS_PUBLISHED_RESEARCH.some((entry) => entry.event_id === id),
+    "Lake Park Estates stays on the watchlist, and the town is Largo");
+  ok(row.venue_name === "Lake Park Estates" && !/Seminole/.test([row.city, row.venue_name, row.address].join(" ")),
+    "the shown place is Lake Park Estates in Largo, not Seminole");
+  ok(row.parking_access.includes("There is no parking inside the neighborhood") && row.parking_access.includes("Walk in on the public streets and sidewalks")
+    && row.parking_access.includes("No parking is available for this event") && row.parking_access.includes("Parking along roadways is strongly discouraged"),
+    "parking uses the FAQ: no parking inside the neighborhood, walk in, do not park along the roads");
+  ok(event.city === "Largo" && event.venue === "Lake Park Estates" && event.address === address && event.parking_tip === row.parking_access
+    && event.driving_destination.address === address && event.driving_destination.name === "Lake Park Dr and 109th Ave N",
+    "the event shape carries the FAQ intersection, Largo, and the parking words");
+  ok(dirs.searchParams.get("daddr") === address && dirs.searchParams.get("q") === "Lake Park Dr and 109th Ave N"
+    && event.lat == null && event.lng == null && event.coord_kind === "address_only",
+    "directions open the FAQ intersection, and the city centre is not used as a pin");
+  ok(row.start_date == null && row.end_date == null && row.schedule === "unannounced" && row.times === "unannounced",
+    "dates and hours stay unannounced because the FAQ does not name a 2026 run");
+  ok(!CHRISTMAS_DASH_RX.test(row.parking_access) && !CHRISTMAS_DASH_RX.test(event.address) && !CHRISTMAS_DASH_RX.test(event.parking_tip),
+    "Lake Park Estates copy has no punctuation dash");
+}
 const selbyPicks = [
   { id: "ChIJbUvbfQBBw4gRI9UHNWn6MK0", name: "Michelle’s Brown Bag Cafe", distMi: 0.2 },
   { id: "ChIJy6vf9_dBw4gRGg1sXR5UTGU", name: "Project Coffee", distMi: 0.3 },
@@ -189,7 +214,13 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   const current = christmasBrowseListings([], today);
   const regionalNav = christmasRegionLinks(today);
   const sitemap = new Set(christmasResearchSitemapRows("https://www.gowayfind.com", today).map((row) => row.url));
-  for (const id of ids) {
+  // December 25, 2026 duplicate sweep: four of these listings were folded into
+  // a wf_events page with the same event (CHRISTMAS_DB_RESEARCH_IDS); their
+  // research URL redirects there (scripts/test-christmas-twins.mjs), so they are
+  // no longer research-only poster cards.
+  const folded = ids.filter((id) => isDbClaimedResearchId(id));
+  ok(folded.length === 4, "four December 13 additions were folded on December 25: " + folded.join(", "));
+  for (const id of ids.filter((x) => !folded.includes(x))) {
     const found = current.filter((card) => card.id === id);
     const card = found[0];
     const row = christmasResearchEventBySlug(id);
@@ -240,11 +271,18 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     event_status: "scheduled", source_tier: 1, verification_confidence: "high",
     official_event_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/",
     source_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/" };
-  const listings = christmasBrowseListings([oven], today);
+  // December 25, 2026: the Oaks by the Bay research listing folded into its
+  // wf_events page (same park, same Nov 27 to Jan 2 run). The row as stored.
+  const oaksId = "oaks-by-the-bay-holiday-lights-panama-city-2026";
+  const oaks = { event_id: oaksId, slug: oaksId, event_name: "Oaks by the Bay Holiday Lights Display",
+    city: "Panama City", state: "FL", venue: "Oaks by the Bay Park", address: "2715 W 10th St, Panama City, FL",
+    start_date: "2026-11-27", end_date: "2027-01-02", event_status: "scheduled", source_tier: 3, verification_confidence: "medium",
+    official_event_url: "https://panamacity.gov/m/newsflash/Home/Detail/831", source_url: "https://www.panamacity.gov/Calendar.aspx?EID=7733" };
+  const listings = christmasBrowseListings([oven, oaks], today);
   const onDate = (date) => filterChristmasBrowse(listings, parseChristmasBrowseQuery({ date }), today);
   const nightly = [
     ["pensacola-downtown-first-city-lights-2026", "Pensacola", "https://www.visitpensacola.com/events/signature-events/"],
-    ["st-andrews-oaks-by-the-bay-lighting-2026", "Panama City", "https://www.panamacity.gov/Calendar.aspx?EID=7733"],
+    [oaksId, "Panama City", "https://panamacity.gov/m/newsflash/Home/Detail/831"],
     [ovenId, "Tallahassee", "https://www.talgov.com/parks/winter_festival"],
   ];
   const dayOnly = [
@@ -256,7 +294,7 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   const christmasDay = onDate(day);
   for (const [id, city, source] of [...nightly, ...dayOnly]) {
     const matches = christmasDay.filter((card) => card.id === id && card.city === city);
-    const detail = christmasEventPageRow(id === ovenId ? oven : null, id);
+    const detail = christmasEventPageRow(id === ovenId ? oven : id === oaksId ? oaks : null, id);
     ok(matches.length === 1 && matches[0].detailHref === `/florida-events/${id}`
       && detail?.official_event_url === source && detail.address,
     `${city}: one Christmas Day card with the right town, event page, address and official source`);
@@ -902,7 +940,8 @@ function CITIES() {
   // resolve one way or the other, and there must be at least 600 of them.
   const researchLinked = cards.filter((c) => c.detailHref).length;
   const dbLinked = cards.filter((c) => !c.detailHref && bySlug.has(c.id) && christmasEventPageRow(bySlug.get(c.id), c.id)).length;
-  ok(researchLinked >= 350 && researchLinked + dbLinked === cards.length && cards.length >= 600 && unresolved.length === 0, `every card resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")}; ${researchLinked} research + ${dbLinked} wf_events of ${cards.length})`);
+  // December 25, 2026: 57 research cards moved onto their wf_events page (duplicate sweep), so the research floor is 300.
+  ok(researchLinked >= 300 && researchLinked + dbLinked === cards.length && cards.length >= 600 && unresolved.length === 0, `every card resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")}; ${researchLinked} research + ${dbLinked} wf_events of ${cards.length})`);
   const victim = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && !r.season_undated);
   const squatter = { event_id: "other-event-2026", slug: victim.slug, event_name: "A different event", city: "Elsewhere", start_date: "2026-11-01", end_date: "2026-11-01", event_status: "scheduled", source_tier: 1, verification_confidence: "high", card_hook: "x", tags: [] };
   const collided = mergeChristmasResearch([squatter]).find((r) => r.event_id === victim.event_id);

@@ -47,7 +47,9 @@ ok(tampa.price === "Free" && tampa.fireworks === true, "Free only from is_free; 
 const k = m.all.find((c) => c.id === "x3");
 ok(k.when === "Thu, Dec 31 · Time not announced yet", "no start time reads 'Time not announced yet', never a guess");
 ok(k.price === "From $27", "a price floor reads From $27");
-ok(m.all.every((c) => !/sold out/i.test(JSON.stringify(c))), "nothing is labeled sold out");
+ok(m.all.filter((c) => c.id !== "selby-gardens-nye-gala-2026").every((c) => !/sold out/i.test(JSON.stringify(c))),
+  "sold out is labeled only for the Selby gala, whose organizer page says so");
+ok(m.all.find((c) => c.id === "selby-gardens-nye-gala-2026")?.soldOut === true, "the Selby gala is marked sold out");
 ok(tampa.detailHref === "/florida-events/nye-test-2026", "a curated card links its Wayfind event page");
 ok(tampa.jsonLd && tampa.jsonLd["@type"] === "Event" && /^2026-12-31T20:00:00-05:00$/.test(tampa.jsonLd.startDate), "curated Event schema carries the Eastern offset");
 
@@ -80,11 +82,19 @@ const org = m.all.filter((c) => c.source === "organizer");
 const noon = org.find(c => c.id === "armature-works-noon-years-eve-2026");
 ok(noon?.price === "Free" && !noon.fireworks && !noon.midnightCountdown && noon.jsonLd.startDate.includes("T10:00") && noon.jsonLd.endDate.includes("T14:00"), "noon powder celebration is separate from nighttime fireworks");
 ok(org.length === NYE_RESEARCHED_2026.length, "every organizer-confirmed listing renders");
+// SEO engine 2026-12-23: finished Christmas pages in beach towns next to a
+// region (Indian Rocks Beach in Pinellas, Merritt Island in Brevard) got no
+// NYE pointer because the town was missing from the city list. Pinellas
+// towns belong to Tampa Bay; Brevard towns sit with Melbourne in Orlando.
+for (const [city, id] of [["Indian Rocks Beach", "tampa-bay"], ["Gulfport", "tampa-bay"], ["Tarpon Springs", "tampa-bay"], ["Merritt Island", "orlando"], ["Cocoa Beach", "orlando"], ["Titusville", "orlando"]]) ok(nyeRegionForCity(city) === id, city + " maps to " + id);
+// Negative controls: unknown towns still map to nothing (no guessed region).
+ok(nyeRegionForCity("Atlantis") === null && nyeRegionForCity("") === null, "an unknown town maps to no region");
 for (const e of NYE_RESEARCHED_2026) {
   ok(/^https:\/\//.test(e.officialUrl), e.id + " has the organizer page it was confirmed on");
   ok(!!nyeRegionForCity(e.city), e.id + " city " + e.city + " maps to a region");
   ok(e.time === null || /^\d{2}:\d{2}$/.test(e.time), e.id + " time is the page's own or null");
-  ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
+  if (e.id === "selby-gardens-nye-gala-2026") ok(e.soldOut === true && /sold out/i.test(e.price || ""), e.id + " is sold out on the organizer page");
+  else ok(!/sold out/i.test(e.hook + " " + (e.price || "")), e.id + " claims no availability");
 }
 // Owner 2026-12-16 (maximize New Year's partner sales): a listing with no
 // organizer ticket link that is included with park admission sells the park's
@@ -185,6 +195,30 @@ const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["famil
 ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
 
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
+// Dec 24: one event listed twice (a curated card with no photo and the organizer
+// or Ticketmaster card with the reviewed photo). The known slugs fold into one card
+// that carries the reviewed photo; the Ticketmaster twin keeps its partner button.
+{
+  const twins = [
+    ["tampa-riverwalk-new-years-eve-fireworks-2026", "Tampa Riverwalk New Year's Eve Fireworks", "Tampa", "tampa-riverwalk-nye-2026"],
+    ["sloppy-joes-conch-shell-drop-key-west-2026", "Sloppy Joe's 33rd Annual New Year's Eve Conch Shell Drop", "Key West", "key-west-conch-drop-2026"],
+    ["orchestra-miami-new-years-eve-celebration-2026", "Orchestra Miami New Year's Eve Celebration", "Miami Beach", "orchestra-miami-nye-2026"],
+  ];
+  const folded = nyeModel(twins.map(([slug, name, city]) => row({ event_id: slug, slug, event_name: name, city, venue: name })), TODAY, { now: NOW });
+  for (const [slug, , , pickId] of twins) {
+    const card = folded.all.find((c) => c.id === slug);
+    ok(card?.editionPickId === pickId && !folded.all.some((c) => c.id === pickId), `${slug}: one card, matched to ${pickId}`);
+    ok(nyeHolidayTicketRows(folded).find((r) => r.id === slug).photos[0]?.src === eventPhotoBindings[pickId]?.src || eventPhotoBindings[pickId]?.guide, `${slug}: shows the reviewed photo of that event`);
+  }
+  const lettuceId = "lettuce-new-years-eve-miami-beach-bandshell-2026";
+  const withLettuce = nyeModel([row({ event_id: lettuceId, slug: lettuceId, event_name: "Lettuce New Year's Eve", city: "Miami Beach", venue: "Miami Beach Bandshell" })], TODAY, { now: NOW });
+  const lettuceCards = withLettuce.all.filter((c) => /lettuce/i.test(c.name));
+  ok(lettuceCards.length === 1 && lettuceCards[0].id === lettuceId, "Lettuce at the Bandshell shows once");
+  ok(String(lettuceCards[0].ticket?.rel || "").includes("sponsored") && /\/api\/ticketmaster\//.test(lettuceCards[0].ticket.href), "the folded Lettuce card keeps the Ticketmaster partner button");
+  ok(nyeHolidayTicketRows(withLettuce).find((r) => r.id === lettuceId).photos[0]?.src === eventPhotoBindings.tm_Z7r9jZ1AAZbk3.src, "the folded Lettuce card shows the band's reviewed photo");
+  ok(nyeModel([], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1AAZbk3"), "control: with no curated Lettuce row the Ticketmaster card stays");
+}
+
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
 ok(pages.includes("orlando") && pages.includes("miami"), "Orlando and Miami have pages without the curated read");
@@ -263,6 +297,89 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
     "a degraded or missing model or a bad date gets no pointer");
   ok(/nyeNextLinkFor\(e, await nyePageModel\(\), nyeToday\)/.test(ep) && /!nyeRegionLink && nyeToday\.slice\(5, 7\) === "12"/.test(ep)
     && /data-wf-nye-next=\{nyeNextLink\.id\}/.test(ep), "the event page renders the December NYE pointer from the shared model, only when it has no Dec 31 link");
+
+  // 9. FINISHED event pages carry the same pointer (SEO engine 2026-12-22): after
+  // Dec 20 most free search visits land on ended Christmas pages (EndedEvent.js).
+  const done = { ...xmas, event_status: "completed", start_date: "2026-12-05", end_date: "2026-12-05" };
+  const doneNext = nyeNextLinkFor(done, lm, "2026-12-22");
+  ok(doneNext && doneNext.href === "/new-years-in-florida/tampa-bay", "a finished Clearwater parade row gets the Tampa Bay NYE pointer on Dec 22");
+  ok(nyeNextLinkFor(done, lm, "2027-01-02") === null, "control: no pointer on a finished page after Dec 31");
+  ok(nyeNextLinkFor({ ...done, city: "Kissimmee" }, lm, "2026-12-22") === null, "control: a finished row in a region with no NYE page gets no pointer");
+  const endedFn = (ep.match(/async function endedEventPage[\s\S]*?\n}\n/) || [""])[0];
+  ok(/nyeNextLinkFor\(ended, await nyePageModel\(\), nyeToday\)/.test(endedFn) && /nyeToday\.slice\(5, 7\) === "12"/.test(endedFn)
+    && /<EndedEvent [^>]*nyeNext=\{nyeNextLink\}/.test(endedFn), "the ended page computes the December NYE pointer from the shared model and hands it to EndedEvent");
+  const ee = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
+  ok(/nyeNext = null(?:, januaryNext = null)? \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
+    "EndedEvent renders the pointer only when page.js hands one in");
+}
+
+// Event truth, Slack #ai-agent-handoffs Dec 23: no "TBA" badge where the
+// organizer names a time, one occurrence per event, and a curated row with no
+// clock takes its matched organizer pick's checked time (asserted on the CALL).
+{
+  const { withVerifiedEventCorrections } = await import("../lib/verifiedEventCorrections2026.js");
+  const DEC = "2026-12-23";
+  const NOW_DEC = new Date("2026-12-23T17:00:00Z");
+  const pineRow = row({ event_id: "downtown-sarasota-new-years-eve-pineapple-drop-2026", slug: "downtown-sarasota-new-years-eve-pineapple-drop-2026",
+    event_name: "Downtown Sarasota New Year's Eve Pineapple Drop", city: "Sarasota", venue: "Selby Five Points Park and Main Street",
+    start_time: null, end_date: "2027-01-01", subcategory: "new-years-eve",
+    schedule_note: "City calendar lists the listing window as Dec 29, 11 AM to Jan 1, 1 AM; the block party start time on Dec 31 is not printed, so start_time is left null." });
+  const fixed = withVerifiedEventCorrections(pineRow);
+  ok(fixed.start_time === "13:00" && fixed.end_time === "01:00" && fixed.end_date === "2027-01-01", "Pineapple Drop row reads the Dec 31 1 p.m. to 1 a.m. occurrence");
+  ok(/1 to 5 p\.m\./.test(fixed.card_hook) && /1 to 5 p\.m\./.test(fixed.schedule_note) && /11 a\.m\./.test(fixed.schedule_note) && !/Dec 29/.test(fixed.schedule_note),
+    "Pineapple Drop keeps the wristband window and the city's 11 a.m. line separate, and drops the multi-day window");
+  ok(!/rides? (?:open|start)[^.]*11/i.test(fixed.schedule_note), "the 11 a.m. city line never claims rides open at 11");
+  ok(withVerifiedEventCorrections({ ...pineRow, start_date: "2027-12-31" }) === pineRow || withVerifiedEventCorrections({ ...pineRow, start_date: "2027-12-31" }).start_time === null,
+    "control: a re-dated row is not corrected");
+  // The pick fallback: a curated row with no clock and its matched pick.
+  const m = nyeModel([pineRow], DEC, { now: NOW_DEC });
+  const pineCard = m.all.find((c) => c.slug === "downtown-sarasota-new-years-eve-pineapple-drop-2026");
+  ok(pineCard && pineCard.time === "13:00" && /1pm/.test(pineCard.when), "a curated Pineapple Drop row with no clock shows the organizer pick's 1 p.m.");
+  const timedRow = row({ event_id: "x", slug: "x", event_name: "Downtown Sarasota New Year's Eve Pineapple Drop", city: "Sarasota", start_time: "18:00:00" });
+  const timedCard = nyeModel([timedRow], DEC, { now: NOW_DEC }).all.find((c) => c.slug === "x");
+  ok(timedCard && timedCard.time === "18:00", "control: a stored row time always wins over the pick");
+  // Badge clocks for the Tampa Bay cards that read TBA.
+  const card = (id) => m.all.find((c) => c.id === id);
+  ok(card("tampa-riverwalk-nye-2026")?.badgeTime === "00:00" && card("tampa-riverwalk-nye-2026")?.time === null, "Riverwalk badge is midnight, its start time stays unset");
+  ok(card("clearwater-light-it-up-2026")?.badgeTime === "00:00", "Light It Up Clearwater badge is midnight");
+  ok(card("discip-ritz-ybor-2026")?.time === "22:00" && /Doors 10pm/.test(card("discip-ritz-ybor-2026").when), "Discip shows doors at 10 p.m.");
+  ok(card("busch-gardens-tampa-nye-2026")?.badgeTime === "11:00" && card("busch-gardens-tampa-nye-2026")?.time === null
+    && /Fireworks time not posted/.test(card("busch-gardens-tampa-nye-2026").when), "Busch Gardens badge is the 11 a.m. Noon Year's Eve; fireworks time says not posted");
+  ok(card("lost-pearl-countdown-2026")?.badgeTime === "12:00" && /not posted departure times/.test(card("lost-pearl-countdown-2026").hook),
+    "Cannonball cruise badge is the noon countdown and says departures are not posted");
+  ok(card("mote-sea-noon-years-eve-2026")?.badgeTime === null, "control: a listing with no named moment still has no badge clock (TBA)");
+  const dave = withVerifiedEventCorrections(row({ slug: "fever-new-years-eve-at-dave-tampa-864995", start_time: null }));
+  ok(dave.start_time === "16:00" && /4 to 7 p\.m\./.test(dave.card_hook) && /9 p\.m\. to 1 a\.m\./.test(dave.card_hook), "Dave & Buster's Tampa shows both sessions");
+  // Waterside and Predalina.
+  const ws = card("waterside-place-nye-2026");
+  ok(ws?.rails?.includes("family") && /one midnight drone show/.test(ws.hook) && /6:30 p\.m\. to 1:30 a\.m\./.test(ws.hook) && !/free admission/i.test(ws.hook) && ws.price == null,
+    "Waterside is family tagged, has one midnight drone show and the trolley tip, and claims no free admission");
+  const pr = card("predalina-nye-2026");
+  ok(/5 to 8 p\.m\./.test(pr?.hook) && /9 p\.m\./.test(pr.hook) && /Dusk seating 5pm · Countdown seating 9pm/.test(pr.when) && pr.price == null,
+    "Predalina labels the 5 p.m. and 9 p.m. seatings separately, with no price");
+  const bsp = withVerifiedEventCorrections(row({ slug: "light-up-bsp-2026", start_date: "2026-12-18", end_date: "2026-12-31" }));
+  ok(/outside the gates/.test(bsp.parking_tip) && /\$10/.test(bsp.parking_tip) && /closes at 8 p\.m\./.test(bsp.schedule_note), "Light Up BSP carries the parking split and the 8 p.m. entry cutoff");
+  // The rendered badge uses the badge clock.
+  const listing = readFileSync(new URL("../app/components/NewYearsEveListings.js", import.meta.url), "utf8");
+  ok(/eventClockLabel\(card\.time \|\| card\.badgeTime\)/.test(listing) && /badgeTime === "00:00" \? "Midnight"/.test(listing),
+    "the card badge reads the badge clock when there is no start time, and midnight reads Midnight");
+  // A name made only of NYE words never matches an organizer pick (Dave & Buster's took Arnez J.'s card, Dec 24).
+  const daveRow = row({ event_id: "fever-new-years-eve-at-dave-tampa-864995", slug: "fever-new-years-eve-at-dave-tampa-864995",
+    event_name: "New Year's Eve at Dave & Buster's", city: "Tampa", venue: "Dave & Buster's Tampa", start_time: null });
+  const dm = nyeModel([daveRow], DEC, { now: NOW_DEC });
+  const daveCard = dm.all.find((c) => c.slug === daveRow.slug);
+  ok(daveCard && !daveCard.editionPickId && daveCard.time === null, "Dave & Buster's is not matched to another Tampa pick by a generic name");
+  ok(dm.all.some((c) => c.id === "arnez-j-funny-bone-nye-2026"), "Arnez J.'s card stays listed next to Dave & Buster's");
+  ok(daveCard && withVerifiedEventCorrections(daveRow).start_time === "16:00", "control: Dave & Buster's own corrected 4 p.m. comes from its row");
+  ok(m.all.find((c) => c.slug === "downtown-sarasota-new-years-eve-pineapple-drop-2026")?.editionPickId === "sarasota-pineapple-drop-2026",
+    "control: a distinctive name still matches its organizer pick");
+  // Sort: a midnight badge sorts after the night's timed listings, a noon badge at noon.
+  const tb = m.all.filter((c) => c.region === "tampa-bay");
+  const idx = (id) => tb.findIndex((c) => c.id === id);
+  ok(idx("tampa-riverwalk-nye-2026") > idx("pirate-water-taxi-fireworks-cruise-2026") && idx("lost-pearl-countdown-2026") < idx("pirate-water-taxi-fireworks-cruise-2026"),
+    "midnight badges sort last in the night and the noon countdown sorts at noon");
+  const ce = readFileSync(new URL("../lib/curatedEvents.js", import.meta.url), "utf8");
+  ok(/withVerifiedEventCorrections\(withVerifiedNyeSchedule\(/.test(ce), "curated rows pass through the verified corrections on every surface");
 }
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

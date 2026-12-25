@@ -64,7 +64,7 @@ for (const c of cards) {
 ok(nyeExperiences({ region: "orlando" }).every((c) => c.region === "orlando"), "an area page shows only its area's experiences");
 ok(nyeExperiences({ topic: "fireworks" }).length >= 2, "the fireworks page offers fireworks experiences");
 const hotels = nyeHotelLinks(["tampa-bay", "florida-keys", "nowhere"], { today: "2026-12-16" });
-ok(hotels.length === 2 && hotels.every((h) => h.href.startsWith("/api/hotels/go?mode=area&surface=nye_hotels") && h.href.includes("checkin=2026-12-31") && h.href.includes("checkout=2027-01-01")), "hotel buttons search the night of Dec 31 through /api/hotels/go");
+ok(hotels.length === 2 && hotels.every((h) => h.href.startsWith("/hotels-nearby?") && h.href.includes("from=nye_hotels") && h.href.includes("checkin=2026-12-31") && h.href.includes("checkout=2027-01-01")), "hotel buttons open our hotel cards for the night of Dec 31");
 ok(nyeHotelLinks(["tampa-bay"], { today: "2027-01-02" }).length === 0, "after the night has passed there is no Dec 31 hotel button");
 
 // 5. Theme park admission.
@@ -74,15 +74,18 @@ for (const [id, offer] of [["seaworld-orlando-nye-2026", "62"], ["legoland-flori
   ok(row?.cta?.kind === "affiliate" && row.cta.href.includes("provider=undercover_tourist&offer=" + offer) && row.cta.href.includes("surface=nye_hub"), `${id} sells park admission through Undercover Tourist`);
 }
 const organizer = rows.find((r) => r.id === "selby-gardens-nye-gala-2026");
-ok(organizer?.cta?.kind === "organizer", "an organizer's own ticket link stays the organizer's");
+ok(organizer && !organizer.cta && organizer.price?.soldOut === true && organizer.price?.text === "Sold out",
+  "Selby Gardens New Year's Eve Gala is sold out and carries no ticket button");
+const westin = rows.find((r) => r.id === "westin-sarasota-nye-soiree-2026");
+ok(westin?.cta?.kind === "organizer", "an organizer's own ticket link stays the organizer's");
 
 // 6. Wiring.
 const hub = read("app/new-years-in-florida/page.js");
 const segment = read("app/new-years-in-florida/[region]/page.js");
-ok(/export default async function Page\(\{ topic: topicSlug = null \} = \{\}\)/.test(hub) && /nyeTopicCards\(topic, model, rowsById\)/.test(hub), "the hub renders a topic narrowed to its listings");
-ok(/<NewYearsBookNight[\s\S]{0,80}regions=/.test(hub) && /data-nye-topic-nav=""/.test(hub), "the hub shows the booking box and the topic links");
+ok(/export default async function Page\(\{ topic: topicSlug = null, area = null \} = \{\}\)/.test(hub) && /nyeTopicCards\(topic, model, rowsById\)/.test(hub), "the hub renders a topic narrowed to its listings");
+ok(/<NewYearsBookNight regions=/.test(hub) && /data-nye-topic-nav=""/.test(hub), "the hub shows the booking box and the topic links");
 ok(/import NewYearsHub from "\.\.\/page\.js"/.test(segment) && /<NewYearsHub topic=\{topic\.slug\} \/>/.test(segment), "topic pages render the hub's own page");
-ok(/<NewYearsBookNight region=\{region\.id\}/.test(segment), "area pages show their own booking box");
+ok(/<NewYearsBookNight region=\{area\.view\.id\}/.test(hub) && /<NewYearsHub area=/.test(segment), "area pages show their own booking box");
 ok(/nyeLiveTopics\(nye\)/.test(read("app/sitemap.js")), "live topic pages are in the site map");
 
 console.log(`test-new-years-topics: OK — ${checks} checks; ${live.length} live topics (${live.map((t) => t.slug + " " + t.count).join(", ")}); ${cards.length} experiences`);

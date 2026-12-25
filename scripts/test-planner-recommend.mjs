@@ -65,8 +65,9 @@ const musicMonday = "2026-12-14";
 eq(requestedLiveMusicDates("restaurants with live music in Tampa tomorrow", musicToday), [musicMonday], "Tampa tomorrow is its own calendar day");
 eq(requestedLiveMusicDates("restaurants with live music next Friday", musicToday), ["2026-12-25"], "next weekday follows the shared planner calendar rule");
 eq(requestedLiveMusicDates("find live music the day after tomorrow", musicToday), ["2026-12-15"], "a two-day offset never degrades to tomorrow");
-eq(requestedLiveMusicDates("live music in Tampa on Christmas Eve", musicToday), null, "an unresolved named date requires clarification");
-eq(requestedLiveMusicDates("Tampa New Year’s Eve live music", musicToday), null, "named dates need clarification without a preposition too");
+eq(requestedLiveMusicDates("live music in Tampa on Christmas Eve", musicToday), ["2026-12-24"], "Christmas Eve is a date");
+eq(requestedLiveMusicDates("live music in Tampa on Easter", musicToday), null, "an unresolved named date requires clarification");
+eq(requestedLiveMusicDates("Tampa New Year’s Eve live music", musicToday), ["2026-12-31"], "New Year's Eve is a date without a preposition too");
 eq(requestedLiveMusicDates("restaurants with live music in Tampa", musicToday), [], "an undated request still searches the catalog");
 eq(readAsk("find live music at restaurants in Tampa tonight").subject, "food", "the music must occur at the requested kind of venue");
 const musicEvent = {
@@ -113,14 +114,14 @@ eq(openStatusAt(noHours, NOW), "unknown", "no hours is unknown, never open");
 eq(openStatusAt({ ...lunch, hoursVerifiedAt: null }, NOW), "unknown", "unverified hours are unknown");
 eq(openStatusAt({ ...lunch, businessStatus: "CLOSED_PERMANENTLY" }, NOW), "closed", "a closed business is closed");
 // Wayfind's own verified hours with a "holiday hours may differ" note: an ordinary Saturday is still answered, a
-// holiday eve stays unknown, a listed holiday closure is closed (live 2026-11-28: every pick read "Hours not listed").
+// holiday eve is only "usual" (never open), a listed holiday closure is closed (live 2026-11-28: every pick read "Hours not listed").
 const day7 = (d) => ({ open: { day: d, hour: 7, minute: 0 }, close: { day: d, hour: 14, minute: 30 } });
 const owned = { schema: 1, periods: [0, 1, 2, 3, 4, 5, 6].map(day7), timezone: "America/New_York", source: "wayfind_editorial_hours", verifiedAt: "2026-11-13T15:00:00.000Z", expiresAt: null, specialHours: [{ date: "2026-11-26", closed: true }, { date: "2026-12-25", closed: true }], specialHoursUncertainty: "holiday_hours_may_differ" };
 const breakfast = { id: "b1", name: "Breakfast Spot", itemType: "place", businessStatus: "OPERATIONAL", ownedHours: owned };
 eq(openStatusAt(breakfast, Date.parse("2026-11-28T14:00:00Z")), "open", "owned hours with a holiday note: open Saturday 9 AM");
 eq(openStatusAt(breakfast, Date.parse("2026-11-28T20:06:00Z")), "closed", "and closed Saturday 3:06 PM, after 2:30");
 eq(openStatusAt(breakfast, Date.parse("2026-11-26T15:00:00Z")), "closed", "closed on the listed Thanksgiving closure");
-eq(openStatusAt(breakfast, Date.parse("2026-12-24T15:00:00Z")), "unknown", "a holiday eve with no listed hours stays unknown");
+eq(openStatusAt(breakfast, Date.parse("2026-12-24T15:00:00Z")), "usual", "a holiday eve with no listed hours is only \"usual\", never open");
 eq(openStatusAt({ ...breakfast, ownedHours: { ...owned, verifiedAt: null } }, Date.parse("2026-11-28T14:00:00Z")), "unknown", "owned hours with no verified date are unknown");
 
 // ---- 4. exactly the count, never closed now, weather and time aware ---------------------------------------
@@ -202,7 +203,7 @@ ok(/\.map\(\(c\) => withVerifiedHours\(c, nowMs\)\)/.test(route) && /resolveOwne
 ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/.test(route) && /siteDayOfWeek\(now, timeZone\)/.test(route), "the server reads weather, local time and weekday on every pick request");
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
-ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
+ok(/homeCity: spot\?\.loc \|\| null/.test(sheet) && /const spot = currentSpot\(\);/.test(sheet), "the chat sends where they are");
 ok(/const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet)
   && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| findTablesRequest\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
 "a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");

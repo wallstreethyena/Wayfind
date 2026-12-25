@@ -11,6 +11,7 @@ import NewsletterSignup from "../components/NewsletterSignup";
 import { loadInsiderTips, plainAnswerFrom, quickPicks } from "../../lib/insiderTipsPreview";
 import { loadSellModel } from "../../lib/insiderSellPreview";
 import { VISITOR_HOME_TICKET_SURFACE } from "../../lib/christmasWeekendTile.js";
+import SnowmanVisitLoader from "../components/SnowmanVisitLoader";
 
 // Same reasoning as app/start/page.js: regenerated every ten minutes.
 export const revalidate = 600;
@@ -25,6 +26,10 @@ export const metadata = {
 export default async function ThisWeekendPage() {
   const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
   const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
-  const signup = <NewsletterSignup source="this-weekend" back="/this-weekend" heading="Get the best of each weekend, free" />;
-  return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />;
+  const signup = <NewsletterSignup source="this-weekend" back="/this-weekend" heading="Get each weekend's picks, free" />;
+  return <>
+    <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />
+    {/* The snowman (owner 2026-12-22), same as the homepage this page mirrors. */}
+    <SnowmanVisitLoader />
+  </>;
 }

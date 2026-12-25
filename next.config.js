@@ -165,6 +165,8 @@ const nextConfig = {
     "/api/cron/atlas-build": ["./data/atlas/priority-place-ids.json"],
     // Wayfind Planner reads seasonal research & first-party Atlas cards on the server via fs.
     "/api/planner": ["./data/christmas-2026-research.json", "./data/atlas/editorial-cards.json"],
+    // Which places get the few free hours lookups each month (lib/hoursFreshnessQueue.js).
+    "/api/cron/inventory-refresh": ["./data/atlas/priority-place-ids.json", "./data/first-party-actions.json", "./data/anchors.json", "./data/christmas-2026-research.json"],
   },
   // 2026-11-11: /api/og/movie once traced ALL of public/ (1.1 GB) and Vercel refused every
   // production deploy. It needs only public/movies, listed above. These excludes keep the big
@@ -295,6 +297,11 @@ const nextConfig = {
         source: "/.well-known/apple-app-site-association",
         destination: "/api/aasa",
       },
+      // The Wayfind connector's public card (lib/connectorCard.js): where to
+      // find /api/mcp and what it offers. Two paths, one document: the plain
+      // name and the server card path MCP tooling looks for.
+      { source: "/.well-known/mcp.json", destination: "/api/mcp/server-card" },
+      { source: "/.well-known/mcp/server-card.json", destination: "/api/mcp/server-card" },
       // Affiliate product linkers reject a page whose path does not look
       // like a product. These are internal rewrites: 200 on the requested
       // URL, no redirect, onto the haunt page that carries Product JSON LD.
@@ -377,8 +384,14 @@ const nextConfig = {
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,
+      // 2026-12-22: static image files are excluded too. Vercel's image
+      // optimizer fetches its source photo from the deployment's own
+      // *.vercel.app host, so this bounce answered every /_next/image request
+      // with a 308 to the full-size file: no photo on the site was ever
+      // resized (checked live: production 308, preview 200 resized JPEG).
+      // An image is not a page, so serving it on a stale host is harmless.
       {
-        source: "/:path((?!api/cron|api/hooks).*)",
+        source: "/:path((?!api/cron|api/hooks)(?!.*\\.(?:jpe?g|png|webp|avif|gif|svg|ico)$).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],
         destination: "https://www.gowayfind.com/:path",
         permanent: true,
