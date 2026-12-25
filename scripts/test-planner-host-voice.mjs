@@ -448,21 +448,28 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       ],
       events: [event("free-test-event", "Free Family Test Event", true), event("paid-test-event", "Paid Family Test Event", false)],
     }));
-    const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" });
+    // Only the fixture catalog may answer here. Wayfind's own atlas places carry verified hours, so a real
+    // restaurant that is open "tomorrow" outranks fixture rows without hours, and whether it does depends on
+    // the date the test runs (Ocean Prime closes Dec 24 and 25). Stub the atlas so the result never moves.
+    const catalogRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, { sourceOverrides: new Map([
+      [path.join(REPO, "lib/plannerLocalInventory.js"), `export const getFirstPartyAtlasPlaces = () => []; export const firstPartyCall = () => null;
+        export const getPublishedChristmasResearchRows = () => []; export const inferFloridaCityFromAddress = () => null;`],
+    ]) });
+    const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" }, catalogRoute);
     ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
-    const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" });
+    const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" }, catalogRoute);
     ok(liveDining.json.mode === "recommend" && liveDining.json.ask?.subject === "food"
       && liveDining.json.picks?.length === 0 && /couldn’t verify.*live music/i.test(liveDining.json.reply),
     "a restaurant's evergreen live music tag cannot confirm a show for tomorrow");
-    const undatedMusic = await post({ message: "Give me two restaurants with live music in Tampa" });
+    const undatedMusic = await post({ message: "Give me two restaurants with live music in Tampa" }, catalogRoute);
     ok(undatedMusic.json.mode === "recommend" && undatedMusic.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
       "an undated request can still discover places tagged with live music");
-    const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" });
+    const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" }, catalogRoute);
     ok(liveMuseum.json.mode === "recommend" && liveMuseum.json.ask?.subject === "museums"
       && liveMuseum.json.picks?.length === 0, "a museum request with no music matches does not suggest restaurants or bars");
-    const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } });
+    const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } }, catalogRoute);
     ok(similar.json.mode === "recommend" && similar.json.picks?.[0]?.id === "water-match", "a similar request excludes the seed and prioritizes a shared vibe");
-    const events = await post({ message: "Give me two free family events in Tampa tomorrow" });
+    const events = await post({ message: "Give me two free family events in Tampa tomorrow" }, catalogRoute);
     const [pick] = events.json.picks || [];
     ok(events.json.picks?.length === 1 && pick.id === "event:free-test-event" && pick.name === "Free Family Test Event" && pick.status === "later", "a date-bound event request preserves the event identity and excludes a paid event");
     ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "ordinary catalog picks use the owned inventory without a model call");
