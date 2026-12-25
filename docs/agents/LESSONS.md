@@ -700,6 +700,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
 - Status: NEW
 
+### 2026-12-14 · codex · Multicolor New Year's Eve fireworks
+- What happened: The opening fireworks read mostly gold on both desktop and phone.
+- Real cause: The fixed amber glow dominated the accent colors, and every-other-particle drawing on phones could skip an entire accent.
+- Rule or check that prevents it: Check actual rendered colors at both viewport widths, then verify the show clears and reduced motion keeps it hidden.
 ### 2026-12-14 · speed · /?app=1 TBT, inner scrollport landing, and partner thumbnail optimization
 - What happened: Live `/?app=1` had `~2.5-3.0s` TBT (`10.5s` `styleLayout`, `14,182` DOM nodes), `scrollIntoView()` spilled onto `document` booting GA4/Meta early, and external TripAdvisor/Supabase card thumbnails wasted `329 KiB`.
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
