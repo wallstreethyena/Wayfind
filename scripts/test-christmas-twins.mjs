@@ -157,6 +157,12 @@ ok(FOLDED_DEC25.length === 57, "57 reviewed twins in the December 25 sweep, got 
   ok(retiredChristmasEventTarget("conch-train-holiday-lights-tour-2026") === "holiday-sights-festive-nights-tour-key-west-2026", "the Conch Tour Train research page redirects to the page checked Dec 24");
   ok(retiredChristmasEventTarget("heathcote-garden-of-lights-2026") === "garden-of-lights-heathcote-fort-pierce-2026", "Heathcote Garden of Lights has one page");
   ok(retiredChristmasEventTarget("key-west-harbor-walk-of-lights-2026") === "harbor-walk-of-lights-key-west-2026", "Key West Harbor Walk of Lights has one page");
+  // The kept pages show ONE set of facts, the newest check (Dec 24 official reads).
+  const keptPage = (id, name, city, start, end) => christmasEventPageRow({ event_id: id, slug: id, event_name: name, city, state: "FL", start_date: start, end_date: end, event_status: "scheduled" }, id);
+  const conch = keptPage("holiday-sights-festive-nights-tour-key-west-2026", "Holiday Sights & Festive Nights Tour (Conch Tour Train)", "Key West", "2026-12-08", "2026-12-27");
+  ok(/\$34\.95 adults/.test(conch?.christmas_price_line || "") && !/32\.25/.test(JSON.stringify(conch)), "the Conch Tour Train page shows $34.95 adults, never the old $32.25: " + conch?.christmas_price_line);
+  const heath = keptPage("garden-of-lights-heathcote-fort-pierce-2026", "Garden of Lights at Heathcote Botanical Gardens", "Fort Pierce", "2026-12-04", "2026-12-28");
+  ok(heath?.end_date === "2026-12-28" && /\$15 adults/.test(heath?.christmas_price_line || "") && /28/.test(heath?.schedule_note || heath?.when_label || ""), "Heathcote's page body matches its header: Dec 28 and the adult price: " + heath?.end_date + " " + heath?.christmas_price_line + " / " + heath?.schedule_note);
   ok(christmasStaticPhotos("holiday-sights-festive-nights-tour-key-west-2026")[0]?.src === christmasStaticPhotos("conch-train-holiday-lights-tour-2026")[0]?.src && christmasStaticPhotos("conch-train-holiday-lights-tour-2026").length > 0, "the kept Conch Tour Train page shows the reviewed gallery");
 }
 
