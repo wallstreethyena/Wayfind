@@ -128,6 +128,12 @@ enum PlanPhotos {
     }
 
     private static func one(_ src: String) async -> UIImage? {
+        // One more try: a photo resized for the first time can take a moment.
+        if let image = await fetch(src) { return image }
+        return await fetch(src)
+    }
+
+    private static func fetch(_ src: String) async -> UIImage? {
         let file = folder.appendingPathComponent(name(src))
         if let data = try? Data(contentsOf: file), let image = decode(data) { return image }
         guard let url = URL(string: src), url.scheme == "https", url.host == "www.gowayfind.com",
