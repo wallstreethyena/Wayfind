@@ -19,12 +19,19 @@ const INTENT_COPY = Object.freeze({
   tonight: "Pick a city and we'll rank tonight's spots there by the Wayfind Score.",
 });
 
-export default function IntentLocationChooser({ intent = "", locating = false }) {
+export default function IntentLocationChooser({
+  intent = "",
+  locating = false,
+  onSelectCity = null,
+  onUseLocation = null,
+  gpsStatus = null,
+}) {
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const search = searchParams ? searchParams.toString() : "";
-  const [gpsState, setGpsState] = useState("idle"); // idle | asking | denied
+  const [gpsState, setGpsState] = useState("idle"); // idle | asking | denied | outside
   const shown = useRef(false);
+  const effectiveGpsState = gpsStatus || gpsState;
 
   const cities = useMemo(() => INTENT_CHOOSER_CITIES.map((city) => ({
     ...city,
@@ -47,6 +54,11 @@ export default function IntentLocationChooser({ intent = "", locating = false })
   }
 
   const useMyLocation = () => {
+    if (onUseLocation) {
+      try { track("intent_location_chooser_gps", { intent }); } catch (error) {}
+      onUseLocation();
+      return;
+    }
     if (typeof navigator === "undefined" || !navigator.geolocation) { setGpsState("denied"); return; }
     setGpsState("asking");
     try { track("intent_location_chooser_gps", { intent }); } catch (error) {}
@@ -71,15 +83,22 @@ export default function IntentLocationChooser({ intent = "", locating = false })
       <div className="wf-intent-loc-cities">
         {cities.map((city) => (
           <a key={city.slug} href={city.href} className="wf-intent-loc-city"
-            onClick={() => { try { track("intent_location_chooser_pick", { intent, city: city.slug }); } catch (error) {} }}>
+            onClick={(event) => {
+              try { track("intent_location_chooser_pick", { intent, city: city.slug }); } catch (error) {}
+              if (onSelectCity && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                event.preventDefault();
+                onSelectCity(city);
+              }
+            }}>
             {city.name}
           </a>
         ))}
       </div>
-      <button type="button" className="wf-intent-loc-gps" onClick={useMyLocation} disabled={gpsState === "asking"}>
-        {gpsState === "asking" ? "Finding you…" : "Use my location"}
+      <button type="button" className="wf-intent-loc-gps" onClick={useMyLocation} disabled={effectiveGpsState === "asking"}>
+        {effectiveGpsState === "asking" ? "Finding you…" : "Use my location"}
       </button>
-      {gpsState === "denied" ? <p className="wf-intent-loc-note">Location is off on this device. Pick a city above instead.</p> : null}
+      {effectiveGpsState === "denied" ? <p className="wf-intent-loc-note">Location is off on this device. Pick a city above instead.</p> : null}
+      {effectiveGpsState === "outside" ? <p className="wf-intent-loc-note">Your current location is outside our Florida coverage. Pick a city above instead.</p> : null}
     </section>
   );
 }
