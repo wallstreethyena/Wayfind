@@ -3250,6 +3250,8 @@ node scripts/test-santa-never-blind.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# One card layout for every card rail: buttons always on the same line, one action row (owner 2026-12-24).
+node scripts/test-card-rail-alignment.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
