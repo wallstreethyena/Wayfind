@@ -1225,6 +1225,7 @@ scripts/test-place-hero-preload.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	815a6
 scripts/test-place-link-name.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	e2448f97d0e8ea6ae8beab78c39809570493f3efbe99c34b0f88198ea05f1ac3
 scripts/test-place-name-ingest.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	e31f4a68142df4bd812681a02acf27c0c65a2ff4a0dbec39b681ea6a4301b10f
 scripts/test-place-nearby-tickets.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	88cd6dd5d80b8bb48c8918096622f0ee81a7f19339a6d2aef49bfc5ae09e7811
+scripts/test-place-nearby-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	961fe844ce13043ae6e49b766b61b62d975e629cc52ed9ac320cbbc874dae8a9
 scripts/test-place-page-book-click-id.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	42	0	0	33f86756cc5c143473bcf3ea844f117e21581b383a0fb1187c69a260dc897c04
 scripts/test-place-page-layout.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	8e3b3f793ae57fe6ebacf6d45765214ca01b7c55386da022b54099254833dac8
 scripts/test-place-photo-replay.mjs	0	CALL	blocks-ci-and-deploy	1	-	130	0	0	cf698ed6c177ba9d6b4bd2a1a45797c4aba919957abb51e051c9500b4152ba30
