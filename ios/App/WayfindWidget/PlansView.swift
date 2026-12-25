@@ -163,7 +163,7 @@ struct PlansView: View {
     }
 
     private func credit(_ p: Plan) -> some View {
-        Text(p.photo?.credit ?? "").font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.8))
+        Text(p.photo?.credit ?? "").font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).foregroundStyle(.white.opacity(0.8))
     }
 
     private func perforation(vertical: Bool) -> some View {
