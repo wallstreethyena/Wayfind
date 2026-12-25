@@ -11,6 +11,10 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 
+// Vercel runs the guards inside a production build, and React refuses act() there (2026-12-25: this guard was green in
+// CI and stopped the deploy). React picks its build when it is first imported, below, so the mode is set before that.
+process.env.NODE_ENV = "test";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0;
 const fail = [];
