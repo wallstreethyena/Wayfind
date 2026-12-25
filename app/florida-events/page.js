@@ -7,6 +7,7 @@ import CardPhoto from "../components/CardPhoto.js";
 import FloridaEventsDirectory from "../components/FloridaEventsDirectory";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import { siteTodayStr } from "../../lib/siteTime";
+import { JANUARY_PATH, januaryYear } from "../../lib/floridaMonthEvents.js";
 // v7.45 — The Florida Events hub. Server-rendered so crawlers read every card
 // and every date without executing JavaScript.
 //
@@ -114,6 +115,9 @@ export default async function FloridaEventsHub() {
   const showNewYear = today ? nyeSeasonActive(today) : false;
   const md = today.slice(5);
   const showChristmas = md >= "11-01" && md <= "12-25";
+  // SEO engine 2026-12-23: the January roundup (lib/floridaMonthEvents.js) from Dec 1 to Jan 31.
+  const showJanuary = md >= "12-01" || (md >= "01-01" && md <= "01-31");
+  const janYear = today ? januaryYear(today) : null;
   const pageUrl = `${SITE_URL}/florida-events`;
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -144,7 +148,7 @@ export default async function FloridaEventsHub() {
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>Wayfind Events</div>
       <h1 style={S.h1}>Florida Events</h1>
-      <p style={S.sub}>Plan <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, city by city, or just <a style={S.link} href="/events/tampa/this-weekend">Tampa Bay</a> or <a style={S.link} href="/events/sarasota/this-weekend">Sarasota &amp; Bradenton</a>.</p>
+      <p style={S.sub}>Plan <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, city by city, or just <a style={S.link} href="/events/tampa/this-weekend">Tampa Bay</a> or <a style={S.link} href="/events/sarasota/this-weekend">Sarasota &amp; Bradenton</a>.{showJanuary && janYear ? <> Planning ahead? See <a style={S.link} href={JANUARY_PATH} data-january-link="">Florida events in January {janYear}</a>.</> : null}</p>
       {tourStops.length > 0 && (
         <section aria-label="Forrest Frank ticket dates">
           <h2 style={S.railTitle}>Forrest Frank ticket dates</h2>
@@ -206,6 +210,25 @@ export default async function FloridaEventsHub() {
       {/* Every eligible event, not just the eight per rail: the rails cap, so
           without this the rest were linked from the sitemap alone. */}
       {model.skipped ? null : <FloridaEventsDirectory events={model.eligible} today={siteTodayStr(now)} />}
+
+      {/* 2026-12-15 (SEO engine, RSI iter 1): crawlable links to two Q1 2027 festivals
+          that had no static link from this hub. Server rendered anchors, no client JS.
+          Each drops out after its last day. Dates are from the organisers' own sites. */}
+      {(() => {
+        const upcoming2027 = [
+          { href: "/florida-events/fellsmere-frog-leg-festival-2027", label: "Fellsmere Frog Leg Festival 2027", when: "Jan. 21 to 24, free entry and parking", last: "2027-01-24" },
+          { href: "/florida-events/clewiston-sugar-festival-2027", label: "Clewiston Sugar Festival 2027", when: "March 12 to 13, free and family friendly", last: "2027-03-13" },
+        ].filter((f) => today <= f.last);
+        if (!upcoming2027.length) return null;
+        return (
+          <section aria-label="Upcoming 2027 Florida festivals" data-florida-events-2027-links="">
+            <h2 style={S.railTitle}>Upcoming 2027 Florida festivals</h2>
+            <ul style={{ margin: "0 0 6px", paddingLeft: 20 }}>
+              {upcoming2027.map((f) => <li key={f.href}><a style={S.link} href={f.href}>{f.label}</a>: {f.when}</li>)}
+            </ul>
+          </section>
+        );
+      })()}
 
       <p style={S.foot} data-florida-events-links="">
         Planning around one of these? Explore{" "}

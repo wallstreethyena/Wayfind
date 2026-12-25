@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "scannedAt": "2026-12-23T11:29:16.450Z",
+  "origin": "https://www.gowayfind.com",
+  "today": "2026-12-23",
+  "sitemapUrlCount": 2445,
+  "complete": true,
+  "stoppedReason": null,
+  "durationMs": 1428080,
+  "limits": {
+    "concurrency": 2,
+    "minIntervalMs": 250,
+    "timeoutMs": 12000,
+    "placeSample": 24,
+    "eventDetailSample": 24,
+    "guideSample": 16,
+    "grandOpeningSample": 16,
+    "imageChecks": 40,
+    "outboundChecks": 30,
+    "extraInternalChecks": 30,
+    "slowMs": 4000,
+    "maxBodyBytes": 3000000
+  },
+  "fetched": {
+    "get": 407,
+    "head": 2038,
+    "images": 40,
+    "outbound": 30,
+    "extraInternal": 30
+  },
+  "slowSuppressed": 0,
+  "added": 3,
+  "updated": 1,
+  "findings": [
+    {
+      "id": "past-listed-a63bd4a7d400",
+      "category": "expired_or_past_event",
+      "ruleKey": "past-listed",
+      "page": "https://www.gowayfind.com/spring-break-in-florida/miami",
+      "place": "",
+      "problem": "1 listed event ended before 2026-12-23: Details /florida-events/fever-superblue-miami-immersive-art-experiences-miami-268290 (ended 2026-12-17).",
+      "evidence": "Details /florida-events/fever-superblue-miami-immersive-art-experiences-miami-268290 (ended 2026-12-17)",
+      "blockedBy": ""
+    },
+    {
+      "id": "slow-f3ce2c7d9ba0",
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "page": "https://www.gowayfind.com/restaurants/parrish",
+      "place": "",
+      "problem": "This URL took 4495 ms to read, over the 4000 ms lead threshold.",
+      "evidence": "4495 ms",
+      "blockedBy": ""
+    },
+    {
+      "id": "slow-9206c6d8f4b1",
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "page": "https://www.gowayfind.com/restaurants/anna-maria-island",
+      "place": "",
+      "problem": "This URL took 4183 ms to read, over the 4000 ms lead threshold.",
+      "evidence": "4183 ms",
+      "blockedBy": ""
+    },
+    {
+      "id": "copy-best-5b0e19ecc63a",
+      "category": "copy_rule_violation",
+      "ruleKey": "copy-best",
+      "page": "https://www.gowayfind.com/florida-events",
+      "place": "",
+      "problem": "186 pages show the word best in body copy. Examples: https://www.gowayfind.com/florida-events, https://www.gowayfind.com/guides, https://www.gowayfind.com/valentines-day-in-florida, https://www.gowayfind.com/best-beaches/manatee-sarasota, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/guides/best-restaurants-disney-springs, https://www.gowayfind.com/guides/st-pete-restaurants, https://www.gowayfind.com/restaurants/parrish. Excerpt: nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north.",
+      "evidence": "nd walking through them costs nothing. Free admission · The best free holiday night out in Florida, and the strongest reason to drive north",
+      "blockedBy": ""
+    },
+    {
+      "id": "copy-best-search-0a1a4e5f44ae",
+      "category": "copy_rule_violation",
+      "ruleKey": "copy-best-search",
+      "page": "https://www.gowayfind.com/beaches/anna-maria-island",
+      "place": "",
+      "problem": "93 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 78 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
+      "evidence": "Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna",
+      "blockedBy": ""
+    }
+  ]
+}

@@ -169,6 +169,10 @@ const recs = read("app/components/PlannerRecs.js");
   eq([0, 1, 2, 3, 4].map((i) => recDeckSlot(i, 1, 5)), ["left", "front", "right", "stack", "stack"], "past three, the rest wait in the stack");
   eq(recDeckSlot(0, 0, 1), "solo", "one pick is a single card, not a deck");
   eq(recPhotoSrc({ id: "not-a-google-id", photo: null }), null, "a pick with no photo and no Google place id asks for nothing");
+  eq(recPhotoSrc({ id: "enchant-stpete-2026", photo: "/api/photo?ref=places/wfplacediscovery/photos/x" }), null, "an event proxy never starts the client photo lookup");
+  const hosted = recPhotoSrc({ id: "enchant-stpete-2026", photo: "/place-photos/batch-2026-12-14-holiday-shelf/enchant-stpete-2026/hs_ad05bb3e93ffd7f8.jpg" });
+  eq(typeof hosted === "string" && hosted.startsWith("/_next/image") && hosted.includes("w=1200"), true, "a hosted event photo uses the cached optimizer rendition");
+  eq(recs.includes('loading={eager ? "eager" : "lazy"}') && recs.includes("eager={front}"), true, "the visible chat card loads its photo immediately");
   const tree = PlannerRecs({ picks: [
     { id: "a", name: "A", group: "Cheap dinner spots" }, { id: "b", name: "B", group: "Cheap dinner spots" },
     { id: "c", name: "C", group: "Fun spots" }, { id: "d", name: "D", group: "Fun spots" },

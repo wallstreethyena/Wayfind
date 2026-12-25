@@ -21,6 +21,7 @@ import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
 import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
+import { townPins } from "../lib/floridaTownPoints.js";
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
 import { nyeSarasotaPhoto } from "../lib/newYearsSarasotaPhotos.js";
@@ -30,6 +31,28 @@ import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
 import { styleHtml } from "../lib/styleHtml.js";
 import { isNewYearsPath, newYearsPlannerDetail, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
 import { collectPlannerArrival, resolvePlannerOpen } from "../lib/plannerArrival.js";
+
+const require = createRequire(import.meta.url);
+const nativeSetImmediate = globalThis.setImmediate;
+let pendingReactTicks = 0;
+const reactIdleWaiters = [];
+globalThis.setImmediate = (fn, ...args) => {
+  pendingReactTicks += 1;
+  return nativeSetImmediate(() => {
+    try { fn(...args); }
+    finally {
+      pendingReactTicks -= 1;
+      if (pendingReactTicks === 0 && reactIdleWaiters.length) {
+        while (reactIdleWaiters.length) reactIdleWaiters.shift()();
+      }
+    }
+  });
+};
+require("scheduler");
+globalThis.setImmediate = nativeSetImmediate;
+const flushReact = () => (pendingReactTicks === 0
+  ? Promise.resolve()
+  : new Promise((resolve) => { reactIdleWaiters.push(resolve); }));
 
 let n = 0;
 function ok(cond, msg) {
@@ -272,8 +295,8 @@ ok(/const URL_KEYS = \["type", "area", "when", "sort"\]/.test(browse) && /next\.
 // 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
 // up and the design still does not look like the christmas page").
 const xmTickets = read("app/components/ChristmasTickets.js");
-const halloween = read("app/components/BoHalloweenHaunt.js");
-for (const [name, source] of [["New Year's Eve", hub], ["Christmas", xmTickets], ["Halloween", halloween]]) {
+const holidayPage = read("app/components/HolidayPage.js"); // Halloween, Valentine's, Spring Break and Fall
+for (const [name, source] of [["New Year's Eve", hub], ["Christmas", xmTickets], ["The shared holiday page", holidayPage]]) {
   ok(/import\s+StatewideHolidayHeader[,\s]/.test(source)
     && [...source.matchAll(/<StatewideHolidayHeader\b/g)].length === 1,
     name + " renders the same statewide header once");
@@ -382,7 +405,6 @@ const { window } = new JSDOM('<div id="root"></div>', { url: sharedAddress, pret
 const globals = { window, document: window.document, navigator: window.navigator, CustomEvent: window.CustomEvent };
 const previousGlobals = Object.getOwnPropertyDescriptors(globalThis);
 for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
-const require = createRequire(import.meta.url);
 const { hydrateRoot } = require("react-dom/client");
 const { flushSync } = require("react-dom");
 const container = window.document.querySelector("#root");
@@ -420,6 +442,7 @@ try {
     "./useChristmasLocation": () => null,
     "../../lib/newYearsEveExtras": { matchesNyeWhen, nyeDaypartCounts },
     "../../lib/newYearsEveNear": { exactFloridaPin, nyeNearOrder },
+    "../../lib/floridaTownPoints": { townPins },
     "./NewYearsHolidayBrowse.module.css": {},
   });
   const view = React.createElement(Browse, {
@@ -429,7 +452,8 @@ try {
   flushSync(() => {
     root = hydrateRoot(container, view, { onRecoverableError: (error) => hydrationErrors.push(error.message) });
   });
-  await new Promise(setImmediate);
+  ok(pendingReactTicks > 0, "hydration scheduled passive effects through the tracked scheduler");
+  await flushReact();
   const lateTab = select('[data-daypart="late"]');
   const midnightFireworks = tampaBay.filter((row) => row.fireworks && matchesNyeWhen(row, "late"));
   ok(lateTab.getAttribute("aria-pressed") === "true" && lateTab.textContent.includes(`(${midnightFireworks.length})`)

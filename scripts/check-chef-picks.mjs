@@ -57,8 +57,9 @@ ok(C.eyebrow === "Curated by a Top Chef", "eyebrow is the locked owner copy");
 // ── 4. THE WIRING HOLDS ──────────────────────────────────────────────────────
 {
   const home = readFileSync(path.join(REPO, "app/home.js"), "utf8");
-  ok(/chefHookCard\(RON_DUPRAT_TOP7\)/.test(home), "home builds the chef card from the registry");
-  ok(/out\.splice\(Math\.min\(1, out\.length\), 0, _chef\)/.test(home),
+  const hooksBanner = readFileSync(path.join(REPO, "app/components/HooksBanner.js"), "utf8");
+  ok(/chefHookCard\(RON_DUPRAT_TOP7\)/.test(hooksBanner), "HooksBanner builds the chef card from the registry");
+  ok(/out\.splice\(Math\.min\(1, out\.length\), 0, (?:_)?chef\)/.test(hooksBanner),
     "the card is pinned at position 1 — inside the first three, owner directive");
   ok(!/type === "chefpicks"[\s\S]{0,900}presetSort: "curated"/.test(home),
     "owner directive 2026-08-25: the sheet ranks by Wayfind Score — the chef's rank rides as _chefRank, it does not force the sort");

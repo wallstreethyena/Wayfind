@@ -5,6 +5,8 @@
 // exactly as the registry builds them (never built here), honest prices, a
 // dash free page, no empty photo slot, and an order that never reads the
 // partner or the commission.
+import { shortPhotoCredit } from "../lib/shortPhotoCredit.js";
+import { isFeverUrl, isFeverImpactLink, unwrapFeverImpactLink } from "../lib/affiliates.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -57,8 +59,10 @@ for (const photo of JSON.parse(read("docs/curation/christmas-venue-photos-2026-1
       "a repaired photo gets a fresh content-addressed URL for returning browsers: " + photo.local_path);
   }
   for (const id of photo.event_ids) {
-    ok(christmasStaticPhotos(id).some((p) => p.src === photo.local_path && p.context === "venue"),
-      "the event gallery serves its reviewed venue photo URL: " + id);
+    const served = christmasStaticPhotos(id).some((p) => p.src === photo.local_path && (photo.context === "event" || p.context === "venue"));
+    ok(served, photo.context === "event"
+      ? "the event gallery serves its reviewed event photo URL: " + id
+      : "the event gallery serves its reviewed venue photo URL: " + id);
   }
 }
 
@@ -213,8 +217,9 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   void ids;
 }
 
-// Enchant keeps its official FIRST checkout. The Christmas guide temporarily
-// holds resale; other surfaces retain the reviewed dated resale choice.
+// Enchant's first button is the organizer's own ticket, sold on Viator by
+// Enchant Christmas LLC (5502830P10, reviewed 2026-12-16), never resale. The
+// Christmas guide holds resale; the resale helper keeps its dated listings.
 {
   const enchant = base({
     id: "enchant-stpete-2026", title: "Enchant Christmas St. Petersburg",
@@ -223,8 +228,9 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   });
   const m = christmasTicketsModel([enchant], "2026-11-20");
   const row = m.rows[0];
-  ok(row.cta.kind === "organizer" && row.cta.label === "Official Tickets" && row.cta.href === enchant.official_ticket_url,
-    "Enchant official ticket checkout remains primary");
+  ok(row.cta.kind === "affiliate" && row.cta.provider === "viator"
+    && new URL(row.cta.href, "https://www.gowayfind.com").searchParams.get("offer") === "5502830P10",
+    "Enchant's first button is the organizer-supplied Viator ticket, not resale");
   const secondary = secondaryEventTicketAction(enchant, { today: "2026-11-20" });
   ok(row.secondaryCta === null && secondary?.kind === "affiliate" && /^\/api\/commerce\/go\?/.test(secondary.href)
     && new URL(secondary.href, "https://www.gowayfind.com").searchParams.get("provider") === "ticketsmarter"
@@ -263,6 +269,11 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   ok(p("$10 admission, children 5 and under free; $35 ride wristband").amount === 10, "a ride wristband add on is never the from price");
   ok(p("$26.90 per passenger vehicle, up to 8 people").unit === "per passenger vehicle", "the unit rides with the price");
   ok(ticketPrice(base({ id: "q", price_note: "", price_kind: "unannounced", is_free: null, price_label: "Price not announced" })).text === "Price not announced", "no note, unannounced: Price not announced");
+  const daytonaNote = "$33.99 online or $37 at the gate Monday through Thursday; $36.99 online or $42 at the gate for any day, including Saturday. Prices are for one standard vehicle.";
+  const daytonaPrice = p(daytonaNote, { id: "magic-of-lights-daytona-2026" });
+  ok(daytonaPrice.amount === 36.99 && daytonaPrice.unit === "per vehicle (any day)", "Daytona badge uses the any-day fare, not the weekday-only minimum");
+  ok(p(daytonaNote, { event_id: "magic-of-lights-daytona-2026" }).amount === 36.99, "Daytona detail uses the same any-day fare");
+  ok(p("November tickets from $20", { id: "magic-of-lights-daytona-2026" }).kind === "note", "Daytona legacy price never becomes a badge");
   // 2026-11-19: an organizer sold out row says so, never a price or "not announced".
   ok(ticketPrice(base({ id: "so", price_note: "$189", ticket_status: "sold_out" })).text === "Sold out", "sold out: the price line says Sold out");
   ok(ticketPrice(base({ id: "so2", ticket_status: "on_sale", price_note: "$189" })).text !== "Sold out", "on sale: never Sold out");
@@ -361,7 +372,10 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
     const live = card.season_undated !== true && (card.occurrence_dates?.length ? card.occurrence_dates.some((d) => d >= today) : (card.end_date || (card.closing_unannounced ? "9999-12-31" : card.start_date)) >= today);
     ok(live, today + ": " + row.id + " is upcoming or ongoing");
     ok(/^\/api\/[a-z0-9/_-]+\/go\?/i.test(row.cta.href) || /^https:\/\/[^/\s]+\.[^/\s]+/.test(row.cta.href), row.id + " href is our /api/*/go or an https official page: " + row.cta.href);
-    ok(row.cta.kind !== "organizer" || (new URL(row.cta.href).hostname === new URL(card.official_ticket_url).hostname && new URL(row.cta.href).pathname.replace(/\/$/, "") === new URL(card.official_ticket_url).pathname.replace(/\/$/, "")), row.id + " organizer link is the row's own official_ticket_url");
+    // A Fever page leaves through Fever's Impact link (owner 2026-12-18); it still opens the row's own page.
+    const orgHref = row.cta.kind === "organizer" ? unwrapFeverImpactLink(row.cta.href) : "";
+    ok(row.cta.kind !== "organizer" || (new URL(orgHref).hostname === new URL(card.official_ticket_url).hostname && new URL(orgHref).pathname.replace(/\/$/, "") === new URL(card.official_ticket_url).pathname.replace(/\/$/, "")), row.id + " organizer link is the row's own official_ticket_url");
+    ok(row.cta.kind !== "organizer" || !isFeverUrl(card.official_ticket_url) || isFeverImpactLink(row.cta.href), row.id + " a Fever organizer link goes through Fever's Impact link: " + row.cta.href);
     ok(["Get Park Tickets", "Get Tickets", "Book Tour ↗", "Official Tickets"].includes(row.cta.label), row.id + " label approved: " + row.cta.label);
     for (const [k, v] of Object.entries({ name: row.name, chip: row.chip, city: row.city, venue: row.venue, when: row.when, price: row.price.text, unit: row.price.unit || "", via: row.cta.via, label: row.cta.label })) {
       ok(typeof v === "string" && !DASH.test(v), row.id + " " + k + " is dash free: " + v);
@@ -559,7 +573,7 @@ ok(!html.includes('type="date"') && !html.includes('aria-label="Price"') && !htm
 // <select> and "Nearest to me" button.
 ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.includes('aria-haspopup="dialog"') && !html.includes('aria-label="Region"') && !html.includes("Nearest to me"), "Filters opens the standard filter pill, with no region select or nearest button beside it");
 {
-  const f = strip(read("app/components/ChristmasFilter.js"));
+  const f = strip(read("app/components/ChristmasFilter.js")) + read("lib/holidayBrowseCss.js"); // the sheet's CSS is shared with every holiday page
   ok(/Filters/.test(f) && /"Best near you"/.test(f) && /"Tickets first"/.test(f) && /onSet\("sort", "tickets"\)/.test(f) && /onSet\("when"/.test(f) && /onSet\("region"/.test(f) && /onSet\("category"/.test(f),
     "Filters offers categories, date, region, best near you and an opt in Tickets first order");
   ok(!/xm-menu-lights|@keyframes|<Wreath|xm-choice-wreath|animation:/.test(f) && /PAGE_TIME_PILLS = new Set\(\["tonight", "weekend", "opening-soon"\]\)/.test(f), "the sheet is calm: no animated lights, wreaths or spotlight, and no duplicate time pills");
@@ -943,7 +957,9 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const { default: Where } = await loadComponent(path.join(root, "app/components/EventWhere.js"), root, {
       sourceOverrides: new Map(Object.entries({
         EventVenueMapLoader: "export default function Map(){return null}",
-        EventStays: 'import Cards from "./EventStayCards.js"; export default function Stays({stayDates}){return <Cards places={[{id:"fixture"}]} stayDates={stayDates}/>}',
+        // EventStays draws the hotel cards INSIDE the stay box (event detail
+        // page standard, 2026-12-24): the stub keeps that contract.
+        EventStays: 'import Cards from "./EventStayCards.js"; import Box from "./StayNearbyBox.js"; export default function Stays({stayDates, box}){const cards=<Cards places={[{id:"fixture"}]} stayDates={stayDates}/>; return box ? <Box {...box} cards={cards} sectionId="event-stays" sectionName="Nearby stays"/> : cards}',
         EventPlaceRail: 'export default function Rail({description,children}){return <div data-rail-label={description}>{children}</div>}',
         useEditorialHooks: "export default function useHooks(){return {}}",
         IconicPlaceCard: "export default function Card({cta}){return <li>{cta}</li>}",
@@ -971,7 +987,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       for (const search of ["?date=2026-12-15", "?date=2026-12-12&date=2026-12-17", "?date=2026-12-06", "?date=invalid&lat=1&surface=other&click_id=fake"]) {
         window.history.replaceState({}, "", detailHref + search);
         await act(async () => window.dispatchEvent(new window.PopStateEvent("popstate")));
-        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.01800" && hotel().get("surface") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
+        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.0180" && hotel().get("from") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
       }
     } finally {
       if (mounted) await act(async () => mounted.unmount());
@@ -1005,8 +1021,8 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(enchantCard.ticketRow.secondaryCta === null && !enchantHtml.includes("data-secondary-resale"),
     "Enchant emits no Christmas secondary resale action or button");
   ok(!/ticketsmarter/i.test(enchantHtml), "Enchant renders no Christmas TicketSmarter destination");
-  ok(enchantHtml.includes('href="' + enchant.official_ticket_url + '"') && enchantHtml.includes("Official Tickets"),
-    "Enchant's real official checkout remains visible");
+  ok(enchantHtml.includes("/api/commerce/go?provider=viator&amp;offer=5502830P10") && !enchantHtml.includes('href="' + enchant.official_ticket_url + '"'),
+    "Enchant's real card sells the organizer-supplied Viator ticket through the tracked route");
   ok(enchantHtml.includes('href="' + enchant.detailHref + '"'), "Enchant keeps its event detail link unchanged");
   for (const [label, patch] of [
     ["free", { is_free: true }], ["sold out", { ticket_status: "sold_out" }],
@@ -1108,8 +1124,8 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     ok((h.match(/class="xm-buy"/g) || []).length <= 1, card.id + ": at most one main button");
     ok(!DASH.test(v) && !/[–—]/.test(v), card.id + ": rendered copy is dash free");
     ok(!/Directions/i.test(h), card.id + ": no Directions button");
-    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(card.photoAttr), card.id + ": a licensed photo keeps its credit");
-    if (card.kind !== "place") ok(/\$\d|Free|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
+    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(text(shortPhotoCredit(card.photoAttr, { linked: /^https:\/\//.test(card.photoAttrHref || "") }))), card.id + ": a licensed photo keeps its credit");
+    if (card.kind !== "place") ok(/\$\d|Free|Sold out|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
   }
   ok(drawn > 400, "rendered the whole browse through the one card (" + drawn + " cards)");
 }

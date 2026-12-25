@@ -200,7 +200,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   for (const image of images) { image.props.onClick(); ok(openedPhoto === image.props.src, label + ': tapping keeps the original photo source for its full-size viewer'); }
   const media = nodes.find(n => 'data-detail-photo-media' in n.props);
   ok(!!media === expandedHero, label + ': full media exists only for a real photo or pending acquisition');
-  if (expandedHero || compactHero) ok(nodes.some(n => n.props.style === PLACE_DETAIL_PHOTO_STANDARD.creditSpace), label + ': reserves the credit space before a credit arrives');
+  ok(!nodes.some(n => n.props.style === PLACE_DETAIL_PHOTO_STANDARD.creditSpace), label + ': no empty credit gap under the name (the credit sits on the photo, owner 2026-12-22)');
   if (media) for (const [key, value] of Object.entries(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame)) ok(media.props.style[key] === value, label + ': media uses shared ' + key);
   ok(!nodes.some(n => 'data-detail-photo-preview' in n.props), label + ': no square thumbnail preview');
   const title = nodes.find(n => n.children.includes('Fixture place'));
@@ -232,10 +232,10 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const media = nodes.find(n => 'data-detail-photo-media' in n.props);
   const credit = nodes.find(n => n.type === 'fixture-credit');
   const title = nodes.find(n => n.children.includes('Fixture place'));
-  // Keep the credit and commission together below the place name.
+  // The credit is on the photo; the commission line stays below the place name.
   const creditLine = nodes.find(n => 'data-detail-credit-line' in n.props);
-  ok(!!credit && credit.props.inline === true && !!creditLine && walk(creditLine).includes(credit) && !walk(media).includes(credit), 'a credited photo shows its credit in the line under the photo, not on it');
-  ok(creditLine.children.flat().includes('Fixture commission sentence.') && creditLine.children.flat().includes('. '), 'the commission sentence joins the credit in that same line');
+  ok(!!credit && credit.props.onPhoto === true && !!creditLine && walk(media).includes(credit) && !walk(creditLine).includes(credit), 'a credited photo shows its credit on the photo (owner 2026-12-22)');
+  ok(creditLine.children.flat().includes('Fixture commission sentence.'), 'the commission sentence keeps its line under the name');
   ok(!!media && !!title && nodes.indexOf(media) < nodes.indexOf(title) && nodes.indexOf(title) < nodes.indexOf(creditLine) && nodes.indexOf(creditLine) < nodes.findIndex(n => n.type === ctx.FeedbackSlot), 'the combined line follows the name before feedback');
   ok(!creditLine.props.style.position && !creditLine.props.style.background, 'the combined line is plain in-flow text');
 }

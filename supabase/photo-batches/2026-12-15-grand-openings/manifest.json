@@ -1,0 +1,48 @@
+{
+  "batch": "batch-2026-12-15-grand-openings",
+  "note": "Grand Openings shelves, Dec 15 2026. Texas Roadhouse Parrish only is already in inventory, so this file is the apply record for that place. Chewy Vet Care Parrish, Sephora Heritage Harbour and Whole Foods Heritage Harbour are not inventory rows, so their photos live on the grand opening entry and are not inserted as new places. photo_url is not written.",
+  "places": {
+    "ChIJiWn7iMgjw4gRvwbc5_iy5TQ": {
+      "name": "Texas Roadhouse",
+      "locality": "Parrish",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_front.jpg",
+          "bytes": 35451,
+          "phash": "c3ffffc38300ff00",
+          "width": 600,
+          "height": 452,
+          "source": "local_news_photo",
+          "license": "photo from a local news report of this Parrish restaurant",
+          "license_url": null,
+          "source_ref": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/",
+          "author": "Moccasin Wallow Media",
+          "title": "Texas Roadhouse Parrish",
+          "storage_path": null,
+          "attribution_url": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/",
+          "attribution_text": "Photo: Moccasin Wallow Media",
+          "original_url": "https://moccasinwallow.com/wp-content/uploads/2026/11/texasroadhousemain.jpg",
+          "rights_note": "Front of the Parrish restaurant at 8245 Moccasin Wallow Road, published with the Nov 16 2026 opening report"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_curbside.jpg",
+          "bytes": 49522,
+          "phash": "ffffe7838100f0f8",
+          "width": 600,
+          "height": 291,
+          "source": "local_news_photo",
+          "license": "photo from a local news report of this Parrish restaurant",
+          "license_url": null,
+          "source_ref": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/",
+          "author": "Moccasin Wallow Media",
+          "title": "Texas Roadhouse Parrish curbside",
+          "storage_path": null,
+          "attribution_url": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/",
+          "attribution_text": "Photo: Moccasin Wallow Media",
+          "original_url": "https://i.imgur.com/8c33pb9.jpeg",
+          "rights_note": "Curbside lane of the same Parrish restaurant, captioned in the Nov 16 2026 opening report"
+        }
+      ]
+    }
+  }
+}

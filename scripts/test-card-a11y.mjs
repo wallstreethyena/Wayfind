@@ -12,6 +12,8 @@ const ok = (c, m) => { if (!c) fail(m); pass++; };
 
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
 const actionSheets = readFileSync(new URL("../app/components/sheets/HomeActionSheets.js", import.meta.url), "utf8");
+const cuisineSheet = readFileSync(new URL("../app/components/sheets/CuisineSheet.js", import.meta.url), "utf8");
+const hooksBanner = readFileSync(new URL("../app/components/HooksBanner.js", import.meta.url), "utf8");
 const kit = readFileSync(new URL("../app/components/kit.js", import.meta.url), "utf8");
 const map = readFileSync(new URL("../app/components/screens/Map.js", import.meta.url), "utf8");
 
@@ -51,10 +53,11 @@ ok(has("onClick={() => openDetail(exHero)}"), "featured hero is keyboard-operabl
 const bn = readFileSync(new URL("../app/components/BestNearby.js", import.meta.url), "utf8");
 ok(/<a href=\{href\}[^>]*>/.test(bn.replace(/\n/g, " ")) && /<button onClick=\{onClick\}/.test(bn.replace(/\n/g, " ")), "BestNearby rows are native button/anchor elements");
 ok(!/onClick=\{\(\) => openDetail\(p\)\}(?![^\n]*role="button")/.test(home), "no clickable place div-row without the keyboard triple");
-ok(home.includes("setCuisineSheet(null); openDetail(p); }} " + AFF), "cuisine-sheet rows are keyboard-operable");
+ok(cuisineSheet.includes("onClick={() => onSelect(p)} " + AFF), "cuisine-sheet rows are keyboard-operable");
 ok(actionSheets.includes("onClick={() => saveToList(l.id)} " + AFF), "save-to-list rows are keyboard-operable");
-const tileHits = (home.match(/onClick=\{\(\) => onOpen && onOpen\(h\)\} role="button" tabIndex=\{0\} onKeyDown=\{KB_CLICK\}/g) || []).length;
-ok(tileHits >= 2, `both hook/mood tile variants are keyboard-operable (found ${tileHits}/2)`);
+const tileHits = (hooksBanner.match(/onClick=\{\(\) => onOpen && onOpen\(h\)\} role="button" tabIndex=\{0\} onKeyDown=\{KB_CLICK\}/g) || []).length;
+ok(tileHits >= 1, `hook tile is keyboard-operable (found ${tileHits})`);
+ok(cuisineSheet.includes("KB_CLICK") && hooksBanner.includes("KB_CLICK"), "extracted cuisine-sheet and hook-banner import KB_CLICK");
 
 ok(!/<div onClick=\{onDetail\} style=/.test(home), "PlaceCard opener never reverts to a bare <div onClick={onDetail} style=");
 ok(!/<div onClick=\{onDetail\} role="button"/.test(home), "PlaceCard never wraps the card in role=button again");

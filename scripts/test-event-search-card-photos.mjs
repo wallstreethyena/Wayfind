@@ -84,8 +84,8 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
   assert.equal(card.photo, cover);
 }
 
-// Enchant St. Pete is still held and still has no stored photo. A year-round
-// hero must not become the search card.
+// Enchant St. Pete now has the maze photos, so the hold is lifted. Search
+// leads with that file rather than the year-round Places URL.
 {
   const row = {
     event_id: "enchant-stpete-2026",
@@ -94,12 +94,12 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
     place_id: "ChIJkXdv95vhwogR3e84WZCqrJ4",
     hero_image: "/api/photo?place=ChIJkXdv95vhwogR3e84WZCqrJ4&w=640",
   };
-  assert.equal(eventStaticCover(row), "");
-  assert.equal(CHRISTMAS_INTENT_IMAGE_HOLDS.has(row.event_id), true);
-  assert.equal(fallEventCardImageSrc(row), null);
-  assert.equal(eventVenueImageSrc(row), "");
+  const cover = eventStaticCover(row);
+  assert.match(cover, /\/place-photos\/batch-2026-12-14-holiday-shelf\/enchant-stpete-2026\/hs_ad05bb3e93ffd7f8\.jpg$/);
+  publicFile(cover);
+  assert.equal(CHRISTMAS_INTENT_IMAGE_HOLDS.has(row.event_id), false);
   const card = await searchCard(row);
-  assert.equal(card.photo, undefined);
+  assert.equal(card.photo, cover);
 }
 
 // NightGarden's hold was the pumpkin venue shot. The official night photos
@@ -147,7 +147,6 @@ const VENUE_COVERS_2026_12_07 = [
   "palm-beach-food-and-wine-festival-2026",
   "galbani-taste-of-little-italy-2027",
   "fiesta-day-2027",
-  "st-pete-tacos-and-tequila-festival-2027",
   "taste-of-st-augustine-2027",
   "community-nutcracker-jacksonville-2026",
   "st-george-island-brewfest-2027",
@@ -159,6 +158,8 @@ const VENUE_COVERS_2026_12_07 = [
 const DROPPED_VENUE_COVERS = [
   "tampa-bay-juneteenth-festival-2027",
   "isle-of-eight-flags-shrimp-festival-2027",
+  // 2026-12-16: the festival moved from Vinoy Park to St. Petersburg Distillery, so the Vinoy Park cover would show the wrong venue.
+  "st-pete-tacos-and-tequila-festival-2027",
 ];
 for (const id of VENUE_COVERS_2026_12_07) {
   const row = { event_id: id, slug: id, event_name: "Stored cover probe " + id.replace(/[^a-z]/g, ""), hero_image: "" };
@@ -166,9 +167,9 @@ for (const id of VENUE_COVERS_2026_12_07) {
   assert.equal(photos.length, 1, id);
   publicFile(photos[0].src);
   const pageCredit = eventRailPhotoCredit(photos[0]);
-  assert.ok(pageCredit && /Photo: .+ via Wikimedia Commons$/.test(pageCredit.text), id + " page credit " + JSON.stringify(pageCredit));
+  assert.ok(pageCredit && /^(?:Venue photo|Photo): \S/.test(pageCredit.text) && /^https:\/\/commons\.wikimedia\.org\//.test(pageCredit.href), id + " page credit " + JSON.stringify(pageCredit));
   assert.doesNotMatch(pageCredit.text, /@/, id + " credit has an email");
-  assert.doesNotMatch(pageCredit.text, /[-–—]/, id + " credit has a dash");
+  assert.doesNotMatch(pageCredit.text.replace(/CC BY-SA/g, ""), /[-–—]/, id + " credit has a dash");
   const card = await searchCard(row);
   assert.equal(card.photo, photos[0].src, id + " search card is blank or not the stored cover");
   assert.equal(card.photoAttr, pageCredit.text, id + " search credit");
@@ -183,8 +184,10 @@ for (const id of DROPPED_VENUE_COVERS) {
 // and the search card uses that cover. Credits are the manifest lines.
 const batch2 = Object.entries(CHRISTMAS_STATIC_GALLERY_ADDITIONS).filter(([, list]) =>
   list.some((photo) => String(photo.src).includes("/batch-2026-12-07-events2/")));
-assert.equal(batch2.length, 38, "pass 2 event count");
-assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 46, "pass 2 photo count");
+// Dec 24 photo audit: Wellen Park Festival of the Arts (another business's
+// storefront) and Islamorada Island Fest (a promo composite) left this batch.
+assert.equal(batch2.length, 36, "pass 2 event count");
+assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 44, "pass 2 photo count");
 const turtle = CHRISTMAS_STATIC_GALLERY_ADDITIONS["turtlefest-2027"];
 assert.equal(turtle.length, 2);
 assert.match(turtle[0].src, /ev_a5525280d11b0696\.jpg$/);

@@ -192,6 +192,20 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
+    // Holiday shelf cards fall back to the venue's vault original. The
+    // optimizer resizes that file and keeps the rendition for minimumCacheTTL.
+    // Live Google photo URLs are not listed here. Partner hosts stay too.
+    remotePatterns: [
+      { protocol: "https", hostname: "dynamic-media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media.tacdn.com" },
+      { protocol: "https", hostname: "*.supabase.co" },
+      {
+        protocol: "https",
+        hostname: "gbhtoehdxkzjsmmkisgu.supabase.co",
+        pathname: "/storage/v1/object/public/place-photos/**",
+      },
+    ],
   },
   // v6.08 (PR-C): opt into Next's scroll-position restoration across real route
   // changes. NOTE: the home app opens places in client-side sheets, not route
@@ -281,6 +295,11 @@ const nextConfig = {
         source: "/.well-known/apple-app-site-association",
         destination: "/api/aasa",
       },
+      // The Wayfind connector's public card (lib/connectorCard.js): where to
+      // find /api/mcp and what it offers. Two paths, one document: the plain
+      // name and the server card path MCP tooling looks for.
+      { source: "/.well-known/mcp.json", destination: "/api/mcp/server-card" },
+      { source: "/.well-known/mcp/server-card.json", destination: "/api/mcp/server-card" },
       // Affiliate product linkers reject a page whose path does not look
       // like a product. These are internal rewrites: 200 on the requested
       // URL, no redirect, onto the haunt page that carries Product JSON LD.
@@ -363,8 +382,14 @@ const nextConfig = {
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,
+      // 2026-12-22: static image files are excluded too. Vercel's image
+      // optimizer fetches its source photo from the deployment's own
+      // *.vercel.app host, so this bounce answered every /_next/image request
+      // with a 308 to the full-size file: no photo on the site was ever
+      // resized (checked live: production 308, preview 200 resized JPEG).
+      // An image is not a page, so serving it on a stale host is harmless.
       {
-        source: "/:path((?!api/cron|api/hooks).*)",
+        source: "/:path((?!api/cron|api/hooks)(?!.*\\.(?:jpe?g|png|webp|avif|gif|svg|ico)$).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],
         destination: "https://www.gowayfind.com/:path",
         permanent: true,

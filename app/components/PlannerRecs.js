@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import CardPhoto from "./CardPhoto.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { isGooglePlaceId } from "../../lib/placePhoto.js";
+import { isHostedShelfPhoto, isProxyPhotoSrc } from "../../lib/holidayShelfPhoto.js";
+import { optimizeCardPhotoSrc } from "../../lib/startImageUrl.js";
 import { BAND_COLOR, SCORE_TOKENS, formatScore, getScoreBand, isValidScore, pinGlyphColor } from "../../lib/score.js";
 import { useReserveEntry } from "../../lib/reserveClient.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -21,21 +23,26 @@ const STATUS_COLOR = { open: C.green, today: C.green, unknown: C.muted, later: C
 // returned comes first; a place without one asks only for a photo Wayfind already holds (nospend), so the chat never
 // buys a photo. No photo at all means no photo block, never an empty box and never another place's picture.
 export function recPhotoSrc(p) {
-  if (p && typeof p.photo === "string" && p.photo.trim()) return p.photo.trim();
+  const raw = p && typeof p.photo === "string" ? p.photo.trim() : "";
+  // A file we host paints through the image optimizer. A proxy URL is a client
+  // JSON lookup, which is what left the Santa deck on the diagonal tile.
+  if (raw && isHostedShelfPhoto(raw)) return optimizeCardPhotoSrc(raw, { width: 1200, quality: 75 });
+  if (raw && !isProxyPhotoSrc(raw)) return raw;
   const id = p && typeof p.id === "string" ? p.id : "";
+  if (raw && isProxyPhotoSrc(raw) && isGooglePlaceId(id)) return raw;
   return isGooglePlaceId(id) ? "/api/photo?place=" + encodeURIComponent(id) + "&nospend=1" : null;
 }
 
 // Every card has the same photo block, so every card is the same size (owner 2026-12-09: "everything should be the
 // same size"). A place with no usable photo gets the site's one honest "no photo" tile in that block, never an empty
 // box, never a shorter card and never another place's picture.
-function RecPhoto({ pick }) {
+function RecPhoto({ pick, eager = false }) {
   const src = recPhotoSrc(pick);
   const category = pick.isFood ? "food" : pick.type;
   return (
     <div data-wf-rec-photo={pick.id} style={{ position: "relative", aspectRatio: "16 / 9", background: "#0F1420", overflow: "hidden", flex: "none" }}>
       {src
-        ? <CardPhoto src={src} alt={pick.name} loading="lazy" fallbackCategory={category} draggable={false}
+        ? <CardPhoto src={src} alt={pick.name} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} width={640} height={360} fallbackCategory={category} draggable={false}
             style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
         : <PhotoFallbackTile name={pick.name} category={category} />}
     </div>
@@ -96,7 +103,9 @@ const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 // cards to the tallest one, so no card is ever a different size from its neighbours.
 // With onPick (the Group Vote search) the card is a choice, not a link: its name is plain text, the hours line is
 // left out (search results carry no hours, and none are made up), and the one action is a clear button that picks it.
-function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
+function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, showStatus = false }) {
+  // A table pick names what its own tap does ("Check open times"), so the label can come from the pick.
+  const pickLabel = typeof label === "function" ? label(p) : label;
   const front = slot === "front" || slot === "solo";
   const picking = typeof onPick === "function";
   const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
@@ -104,7 +113,7 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
   return (
     <div data-wf-rec={p.id} data-wf-rec-status={p.status} inert={front ? undefined : ""}
       style={{ display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", pointerEvents: front ? "auto" : "none" }}>
-      <RecPhoto pick={p} />
+      <RecPhoto pick={p} eager={front} />
       <div style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", padding: "10px 12px", minWidth: 0 }}>
         <div style={{ display: "flex", flexDirection: slot === "left" ? "row-reverse" : "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
           <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25, minHeight: "2.5em", color: C.text, overflowWrap: "anywhere", minWidth: 0, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>
@@ -113,7 +122,7 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
           <RecScore score={p.score} compact={!front} />
         </div>
         <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, color: C.muted, marginTop: 4, ...ONE_LINE }}>{meta}</div>
-        {picking ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
+        {picking && !showStatus ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
         <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 18, color: C.light, marginTop: 3, ...ONE_LINE }}>{reason}</div>
         <div data-wf-rec-actions={p.id} style={{ marginTop: "auto", paddingTop: 4, minHeight: 44, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
           {picking ? (
@@ -164,7 +173,7 @@ const SWIPE_PX = 36;
 // brings the next one to the front. All cards share one grid cell, so they are all exactly the same size.
 // The Group Vote search shows its results in this same deck (owner 2026-12-12: "it should look like this"): it
 // passes onPick, and each card's action becomes one button that picks that place.
-export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick this spot" }) {
+export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick this spot", showStatus = false }) {
   const n = picks.length;
   const [front, setFront] = useState(0);
   const downX = useRef(null);
@@ -202,7 +211,7 @@ export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick thi
               onClick={slot === "left" || slot === "right" ? () => setFront(i) : undefined}
               style={{ gridArea: "1 / 1", width: "72%", justifySelf: many ? "center" : "start", borderRadius: 14, willChange: "transform", cursor: slot === "left" || slot === "right" ? "pointer" : undefined,
                 transition: "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease", ...SLOT_STYLE[slot] }}>
-              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} />
+              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} showStatus={showStatus} />
             </div>
           );
         })}

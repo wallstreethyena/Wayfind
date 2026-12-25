@@ -25,36 +25,54 @@ const CSS = `
 @media(max-width:719px){.wf-np-row{grid-auto-columns:min(80vw,300px)}}
 `;
 
-export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top" }) {
+// "Still happening near you" (owner rule 2026-12-16) reuses this section on
+// ended, called off and sold out pages: same cards, its own heading, intro
+// and click surface (lib/eventNearbyPicks.js endedEventStillOn).
+// On an ended, called off or sold out page these cards are the first thing on
+// the phone screen, and the first card's red background (a CSS image) is the
+// largest thing painted, so it is what Google times as LCP. A CSS background is
+// fetched at low priority behind the page's scripts: in a 4x slowed phone test
+// the 8 KB file finished around 2.3 to 2.5 s though the text painted at 1.3 s.
+// Ended pages therefore preload that background at high priority (the same two
+// files the card CSS picks: 640 on 1x screens, 1100 at 1.5x and up) and load
+// the first card's photo eagerly. Pages where this row sits lower down keep the
+// default, so it never competes with their own hero photo.
+export const ENDED_TOP_PLACEMENT = "ended_top";
+export const XM_CARD_BG_SRCSET = "/christmas/card-bg-640.webp?v=3 1x, /christmas/card-bg-1100.webp?v=3 1.5x";
+
+export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top", heading = EVENT_NEARBY_HEADING, intro = null, surface = EVENT_NEARBY_SURFACE }) {
   const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];
   if (!rows.length) return null;
-  const sameDay = rows.find((row) => row.sharedDate && row.distMi <= 15);
+  const sameDay = intro ? null : rows.find((row) => row.sharedDate && row.distMi <= 15);
+  const firstOnScreen = placement === ENDED_TOP_PLACEMENT;
   return (
-    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})}>
+    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})} {...(surface !== EVENT_NEARBY_SURFACE ? { "data-still-happening": rows.length } : {})}>
+      {firstOnScreen ? <link rel="preload" as="image" imageSrcSet={XM_CARD_BG_SRCSET} fetchPriority="high" /> : null}
       <TicketCardStyles />
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <h2 id="wf-nearby-picks-h">{EVENT_NEARBY_HEADING}</h2>
+      <h2 id="wf-nearby-picks-h">{heading}</h2>
       <p className="wf-np-intro">
-        {eventNearbyIntro({ name: eventName, isFree })}
+        {intro || eventNearbyIntro({ name: eventName, isFree })}
         {sameDay ? <> Also on {sameDay.sharedDate}{" · "}
           <a href={"#np-" + sameDay.id}>{sameDay.name}</a>. Check times before booking.
         </> : null}
       </p>
       <div className="wf-np-row" role="list">
-        {rows.map((row) => (
+        {rows.map((row, i) => (
           <div key={row.id} role="listitem">
             <TicketCard
               row={row}
+              priority={firstOnScreen && i === 0}
               chrome={{ eventPage: "Event page" }}
               idPrefix="np-"
               headingLevel={3}
-              surface={EVENT_NEARBY_SURFACE}
+              surface={surface}
               sharePath="https://www.gowayfind.com/christmas-in-florida"
             />
           </div>
         ))}
       </div>
-      <CommerceClickBeacon surface={EVENT_NEARBY_SURFACE} />
+      <CommerceClickBeacon surface={surface} />
     </section>
   );
 }

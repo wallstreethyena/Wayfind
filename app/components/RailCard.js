@@ -39,6 +39,7 @@
 // is invented to fill a slot — an event does not get a fabricated score, it gets
 // the `when` badge in the same box, which is a fact it really carries. That is
 // the same never-fabricate rule the rest of this codebase runs on.
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventPhotoCredit } from "../../lib/eventImageProvenance.js";
 import ExperienceVideoAction from "./ExperienceVideoAction";
 import useEventClock from "./useEventClock.js";
@@ -49,6 +50,7 @@ import { eventVisitStatus } from "../../lib/eventVisitFacts.js";
 import { compactWhen } from "../../lib/whenCompact.js";
 import { useEffect, useRef, useState } from "react";
 import CardPhoto from "./CardPhoto";
+import CardPhotoSlides from "./CardPhotoSlides.js";
 import PlaceCardPhotoFallback, { placeInitials } from "./PlaceCardPhotoFallback.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
 // v8.29.2 — the same fallback hands IconicPlaceCard grew in v8.29. RailCard's
@@ -248,7 +250,7 @@ export function RailNav({ railId, count, unit, total, loaded }) {
       onMeasure: (rail) => {
         const kids = [];
         for (const k of rail.children) {
-          if (k.firstElementChild && !k.classList?.contains?.("wf-place-card") && getComputedStyle(k).display === "contents") {
+          if (k.firstElementChild && k.classList?.contains?.("wf-rail-guide-slot")) {
             kids.push(...k.children);
           } else kids.push(k);
         }
@@ -422,12 +424,12 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
 export default function RailCard({
-  photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
+  photo, photoSlides = null, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
   // lazy image there is a permanently blank one. Opt-out, default unchanged.
-  eagerMedia = false, mediaPriority = null,
+  eagerMedia = false, mediaPriority = null, photoWidth = 0, photoHeight = 0, photoSizes = "",
   saved, liked, disliked, onSave, onLike, onDislike, onShare,
   // v8.29.2 — the row this card is ABOUT. Without it the card has nothing to
   // like; with it, a caller that wires no handler still gets a working thumb
@@ -471,6 +473,7 @@ export default function RailCard({
   // photo and the designed tile alike (the caller styles it, so the banner's
   // styles stay out of the home bundle). Omitted (every other card) adds nothing.
   photoRibbon = null,
+  optimizePartner = false,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
   // Reservation entry (lib/reserveCapability.js): fills the money-action slot ONLY when the caller left it empty
@@ -574,6 +577,7 @@ export default function RailCard({
   const shownPhoto = photoSrcFilter(photo);
   const usingFallback = !!fallbackPhoto && fallbackPhoto.primary === shownPhoto;
   const displayedPhoto = usingFallback ? fallbackPhoto.src : shownPhoto;
+  const mediaBox = photoWidth > 0 ? { width: photoWidth, height: photoHeight || undefined, sizes: photoSizes || undefined } : null;
   // A caller that kept the default crop gets the reviewed focal point for this
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
@@ -595,7 +599,7 @@ export default function RailCard({
   // If a stored photo_ref goes stale, retry the SAME venue through the stable
   // place-id resolver before giving up to the monogram. Caller-supplied event
   // fallbacks still win. Internal slugs are refused by ownedPlacePhotoSrc.
-  const samePlacePhoto = place?.id ? photoSrcFilter(ownedPlacePhotoSrc(place.id, 640)) : "";
+  const samePlacePhoto = place?.id ? photoSrcFilter(ownedPlacePhotoSrc(place.id, 1200)) : "";
   const resolvedPhotoFallback = photoSrcFilter(photoFallback) || (samePlacePhoto && samePlacePhoto !== shownPhoto ? samePlacePhoto : "");
   // The credited lane (/api/photo, CardPhoto) shows its own credit only after
   // its exact image painted; the card adds no "©" there (live 2026-10-14: the
@@ -609,6 +613,7 @@ export default function RailCard({
       setFallbackPhoto({ primary: shownPhoto, src: fallback });
     } else setImgFailed(shownPhoto);
   };
+  const slideList = Array.isArray(photoSlides) ? photoSlides.filter((item) => item && item.src) : [];
   if (!title || liveWhen?.expired) return null;
   // A wired handler always wins; the store is what an unwired card falls back
   // to, so no surface can ship a thumb that does nothing.
@@ -642,6 +647,7 @@ export default function RailCard({
       data-guide-id={variant === "guide" && guideId ? guideId : undefined}
       data-guide-matched-id={variant === "guide" && guideId && guideMatchedId ? guideMatchedId : undefined}
       className={`wf-place-card wf-rail-card${fallCardClass(place && place.id, siteDay)}${spooky ? " wf-spooky-card" : ""}${trendPulseClass(place)}${awardWinnerClass(shownAward)}${variant === "guide" ? " wf-guide-card" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${ReserveSlot ? " has-cta" : ""}${className ? " " + className : ""}`}
+      data-rank={rank || undefined}
       role={separateActions ? undefined : "button"}
       tabIndex={separateActions ? -1 : 0}
       onPointerDown={tapIntent.onPointerDown}
@@ -682,28 +688,35 @@ export default function RailCard({
               which left the fully-sized media box painting nothing. Keyed
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
-          {shownPhoto && imgFailed !== shownPhoto
+          {slideList.length > 1
+            ? <CardPhotoSlides slides={slideList} name={title} layout="card" eager={eagerMedia} />
+            : <>{shownPhoto && imgFailed !== shownPhoto
             ? <CardPhoto
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
                 alt=""
+                {...mediaBox}
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
+                optimizePartner={optimizePartner}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 onError={handleImageError}
                 fallbackCategory={photoFallbackCategory}
                 style={shownPhotoStyle}
               />
             : placeholder ? <EventPlaceholderTile tile={placeholder} />
-              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
+              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}</>}
+          {/* After the photo, never before it: the media stylesheet stretches the
+              FIRST child to fill the slot (scripts/check-card-photo-framing.mjs).
+              Owner 2026-12-23: the rank number no longer sits on the photo. */}
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}
           {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto
-            ? (photoAttrHref
+            ? (slideList.length < 2
+              ? (photoAttrHref
                 ? <a
                     className="wf-place-card-photo-attr"
                     href={photoAttrHref}
@@ -712,8 +725,9 @@ export default function RailCard({
                     title={"Photo: " + photoAttr}
                     aria-label={"Photo credit: " + photoAttr + " (new tab)"}
                     onClick={(e) => e.stopPropagation()}
-                  >{photoAttr}</a>
-                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+                  >{shortPhotoCredit(photoAttr, { linked: true })}</a>
+                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{shortPhotoCredit(photoAttr)}</span>)
+              : null)
             : null}
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

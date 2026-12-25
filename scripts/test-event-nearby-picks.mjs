@@ -66,7 +66,7 @@ const milesBetween = (a, b) => {
 const TAMPA = { lat: 27.9476, lng: -82.4616 };
 const parade = { id: "test-tampa-parade-2026", slug: "test-tampa-parade-2026", start_date: "2026-12-12", end_date: "2026-12-12" };
 const picks = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById });
-ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to 3 picks (" + picks.length + ")");
+ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to " + EVENT_NEARBY_MAX + " picks (" + picks.length + ")");
 ok(picks.every((p) => p.cta && p.cta.kind === "affiliate" && GO.test(p.cta.href)), "every pick books through one of our own /go routes (an approved partner)");
 ok(picks.every((p) => surfaceOf(p.cta.href) === EVENT_NEARBY_SURFACE), "every pick carries the event page surface, so its taps count apart from the Christmas page");
 ok(picks.every((p) => !/https?:\/\//.test(p.cta.href)), "no partner URL reaches the page");
@@ -94,8 +94,8 @@ ok(picks.filter((p) => p.id.startsWith("viator-tour-")).length <= 2 && picks.som
 // A far ticket never jumps ahead of tours that start in town (St. Augustine:
 // the only dated partner ticket is about 37 mi away).
 const STAUG = { lat: 29.8921, lng: -81.3110 };
-const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById });
-ok(staug.length === EVENT_NEARBY_MAX && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
+const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById, max: 3 });
+ok(staug.length === 3 && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
 
 // Tampa Bay: straight-line miles alone put both St. Petersburg tours on
 // Palma Sola's page. A dated Tampa ticket must not fill the gap, either.
@@ -217,8 +217,65 @@ try {
   ok(/Things to book nearby/.test(html) && /is free to attend/.test(html), "rendered heading and free line");
   ok(!/data-event-tile/.test(html) && (html.match(/data-photo-strip/g) || []).length === picks.length, "every rendered card has a photo strip, no placeholder tile");
   ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
+  // LCP (2026-12-23): on an ended page the first card is on screen and its CSS background is the
+  // largest paint, so that page preloads the background at high priority and loads photo 1 eagerly.
+  // Lower placements keep the defaults so they never compete with the page's own hero photo.
+  const eagerCount = (h) => (h.match(/loading="eager"/g) || []).length;
+  const bgPreload = (h) => /<link rel="preload" as="image"[^>]*imageSrcSet="\/christmas\/card-bg-640\.webp\?v=3 1x, \/christmas\/card-bg-1100\.webp\?v=3 1\.5x"[^>]*fetchPriority="high"/i.test(h);
+  const endedHtml = renderToStaticMarkup(createElement(EventNearbyPicks, { picks, eventName: "Tampa Boat Parade", placement: "ended_top" }));
+  ok(bgPreload(endedHtml), "ended page: the first card background is preloaded at high priority with the card CSS's own two files");
+  ok(eagerCount(endedHtml) === 1 && /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i.test(endedHtml), "ended page: only the first card's first photo loads eagerly at high priority");
+  ok(!bgPreload(html) && eagerCount(html) === 0, "control: the normal (lower) placement preloads nothing and keeps every card photo lazy");
 } catch (err) {
   ok(false, "the section renders: " + (err && err.message));
+}
+
+// Offer visibility measures seen buttons on the same page, never the number
+// of anchors rendered or all visitors to a free parade.
+{
+  const { JSDOM } = await import("jsdom");
+  const { watchEventOffers } = await import(REPO + "lib/eventOfferExposure.js");
+  const dom = new JSDOM(`<div data-event-quick-action>
+     <a data-event-primary-ticket="organizer" href="https://venue.example"><span>Tickets</span></a>
+     <a id="directions" href="#directions">Directions</a></div>
+     <section data-event-nearby-picks><a class="xm-buy" rel="sponsored" href="/api/commerce/go?offer=7">Nearby</a>
+     <a href="#story">Story</a></section>`, { pretendToBeVisual: true });
+  const doc = dom.window.document;
+  const [ticket, directions, nearby] = doc.querySelectorAll("a");
+  const targets = new Set();
+  let notify;
+  class Observer {
+    constructor(callback) { notify = callback; }
+    observe(el) { targets.add(el); }
+    unobserve(el) { targets.delete(el); }
+    disconnect() { targets.clear(); }
+  }
+  let permitted = true;
+  const events = [];
+  const config = { doc, Observer, admission: "free", permitted: () => permitted,
+    capture: (name, props) => events.push({name, ...props}) };
+  const view = (target, intersectionRatio) => notify([{target, intersectionRatio, isIntersecting:true}]);
+  const tap = el => el.dispatchEvent(new dom.window.Event("click", {bubbles:true}));
+  const stop = watchEventOffers(config);
+  ok(targets.size === 2 && !targets.has(directions), "only main and nearby offers observed");
+  tap(ticket); view(ticket, 0.49); tap(ticket);
+  ok(events.length === 0, "an unseen or barely visible offer earns no tap");
+  view(ticket, 0.5); view(ticket, 0.9); tap(ticket.firstChild); tap(ticket);
+  ok(events.length === 2 && events[0].name === "event_offer_seen" && events[1].name === "event_offer_tapped" &&
+      events.every(e => e.offer_role === "event" && e.admission === "free" && e.seller_type === "organizer"), "one observed impression and first later tap per offer");
+  permitted = false; view(nearby, 1); tap(nearby);
+  ok(events.length === 2, "opted out visits do not count");
+  permitted = true; view(nearby, 1); permitted = false; tap(nearby);
+  ok(events.length === 3 && events[2].offer_role === "nearby" && events[2].seller_type === "partner", "nearby offer is separate, consent rechecked on tap");
+  stop(); permitted = true; tap(nearby);
+  ok(events.length === 3 && !targets.size, "no leaks on unmount");
+  const stopPaid = watchEventOffers({...config, admission:"paid"});
+  view(nearby,1); tap(nearby); stopPaid();
+  ok(events.length === 5 && events[4].admission === "paid" && events[4].offer_role === "nearby", "paid pages keep nearby taps separate too");
+  ok(events.every(e => Object.keys(e).length === 4) && nearby.getAttribute("href") === "/api/commerce/go?offer=7", "no raw links or identifiers recorded and no rewriting");
+  ok(!watchEventOffers({...config, Observer:null}), "no observer never fabricates views");
+  ok(/<EventOfferExposure\b/.test(fl) && /data-event-primary-ticket=/.test(fl), "event pages enable measured offer exposure");
+  dom.window.close();
 }
 
 if (fail.length) {

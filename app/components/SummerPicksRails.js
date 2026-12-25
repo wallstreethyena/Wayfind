@@ -9,7 +9,7 @@ import RailLoading from "./RailLoading";
 import ViatorCommerceLink from "./ViatorCommerceLink";
 import PosterEventCard from "./PosterEventCard.js";
 import { directionsUrl } from "./kit";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { experienceWayfindScore } from "../../lib/experiencesData.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js";
@@ -51,7 +51,7 @@ export default function SummerPicksRails({ rails, city, onOpenPlace = null }) {
                   See availability ↗
                 </ViatorCommerceLink>} />;
             }
-            const photo = card.photoUrl || card.photo_url || cardImageSrc(card, 640);
+            const photo = shelfCardPhoto(card) || null;
             const ctaHref = directionsUrl(card);
             const facts = [card.city || null, card.reviews ? `${compact(card.reviews)} reviews` : null].filter(Boolean);
             return <RailCard key={`place:${card.id}`} photo={photo} title={card.name} eyebrow={rail.title}

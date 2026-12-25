@@ -60,7 +60,7 @@ function Bell({ size = 20 }) {
  * @param {string} p.region      lib/newsletter region key for the weekly picks box, or null
  * @param {string} p.name        the event's name (button label for screen readers)
  */
-export default function EventAlertSignup({ slug = null, providerId = null, path, snapshot = null, region = null, name = "" }) {
+export default function EventAlertSignup({ slug = null, providerId = null, path, snapshot = null, region = null, name = "", hasAdmissionDetails = false }) {
   // Off until the owner's switch is on: never offer an email we cannot send.
   if (process.env.EVENT_ALERTS_ENABLED !== "1") return null;
   const key = eventAlertKey({ slug, providerId });
@@ -68,7 +68,9 @@ export default function EventAlertSignup({ slug = null, providerId = null, path,
   if (!key || !page) return null;
   // A cancelled event has nothing left to tell anyone.
   if (isSnapshot(snapshot) && snapshot.status === "cancelled") return null;
-  const pitch = alertPitch(snapshot);
+  const pitch = hasAdmissionDetails && snapshot?.status === "open" && !snapshot.buyable && !snapshot.free
+    ? { head: "Get event updates", sub: "Get an email if the dates or start time change, or the event is cancelled." }
+    : alertPitch(snapshot);
   const free = isSnapshot(snapshot) && snapshot.free === true;
   const buttonLabel = free ? "Get event updates" : "Get alerts";
   const weeklyRegion = normalizeRegion(region);

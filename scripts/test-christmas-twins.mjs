@@ -226,9 +226,63 @@ ok(unclaimedSameIdResearchSlugs(SAME_ID_2026_12_11).length === 0, "claimed same-
 }
 const sitemapSuffixed = new Set(christmasResearchSitemapRows("https://x", "2026-12-11", new Set(SAME_ID_2026_12_11)).map((r) => r.url));
 for (const id of SAME_ID_2026_12_11) ok(!sitemapSuffixed.has("https://x/florida-events/" + id + "-christmas"), `sitemap drops ${id}-christmas`);
+// 2026-12-15 (SEO engine): the 21 indexed "-2026-christmas" twins in Search Console.
+// venice-holiday-parade and siesta-key-holiday-parade claimed their own id with no
+// suffix alias, so retiredChristmasEventTarget answered null and the twin was a soft
+// 404 (Google still held it at 55 impressions). A self claimed id now folds its
+// "-christmas" twin back to the one page, with no hand written alias needed.
+const TWIN_BASES_2026_12_15 = [
+  "riverside-avondale-luminaria", "charlotte-county-chamber-christmas-parade", "key-largo-boat-parade", "crestview-christmas-parade",
+  "mount-dora-christmas-walk", "pinellas-park-holiday-christmas-parade", "palm-bay-holiday-light-parade", "light-up-clermont",
+  "light-up-longboat", "light-up-rockledge", "sarasota-ballet-nutcracker-venice", "dunedin-holiday-parade-old-fashioned-christmas",
+  "merritt-island-holiday-parade", "blackhawk-bluff-christmas-lights", "lakeland-christmas-parade", "titusville-christmas-parade",
+  "venice-christmas-boat-parade", "palm-coast-starlight-parade", "christmas-lane-plant-city", "siesta-key-holiday-parade",
+  "venice-holiday-parade",
+].map((b) => b + "-2026");
+ok(TWIN_BASES_2026_12_15.length === 21 && new Set(TWIN_BASES_2026_12_15).size === 21, "21 distinct indexed twin bases");
+const twinSitemap = christmasResearchSitemapRows("https://x", "2026-12-15", new Set(TWIN_BASES_2026_12_15)).map((r) => r.url);
+for (const id of TWIN_BASES_2026_12_15) {
+  ok(retiredChristmasEventTarget(id + "-christmas") === id, `/florida-events/${id}-christmas 308s to ${id}, got ${retiredChristmasEventTarget(id + "-christmas")}`);
+  ok(retiredChristmasEventTarget(id) === null, `${id} (the canonical) never redirects`);
+  ok(christmasResearchEventBySlug(id + "-christmas") === null, `${id}-christmas renders no second page (no soft 404, no duplicate)`);
+  ok(!twinSitemap.includes("https://x/florida-events/" + id + "-christmas"), `sitemap never lists ${id}-christmas`);
+  ok(!twinSitemap.includes("https://x/florida-events/" + id), `sitemap research rows never list ${id} (wf_events owns it)`);
+}
+// Every self claimed id, not just the 21: its "-christmas" twin redirects, never null.
+for (const [dbId, rid] of Object.entries(CHRISTMAS_DB_RESEARCH_IDS)) {
+  if (dbId !== rid) continue;
+  ok(retiredChristmasEventTarget(dbId + "-christmas") === dbId, `self claimed ${dbId}: the -christmas twin redirects to it`);
+}
+// Oven Park: the wf_events slug is the one page; the research id 308s to it (live check
+// 2026-12-15: tallahassee-oven-park-lights-2026 308 to holiday-light-display-dorothy-b-oven-park-2026).
+ok(retiredChristmasEventTarget("tallahassee-oven-park-lights-2026") === "holiday-light-display-dorothy-b-oven-park-2026", "Oven Park research id redirects to the one canonical page");
+ok(retiredChristmasEventTarget("holiday-light-display-dorothy-b-oven-park-2026") === null, "the Oven Park canonical never redirects");
+// Negative control: an unrelated slug and a never claimed -christmas slug stay null.
+ok(retiredChristmasEventTarget("no-such-event-2026-christmas") === null, "an unknown -christmas slug is not redirected");
 // Dec 11 canary: the Van Wezel research page folds into the Dec 10 wf_events row.
 ok(retiredChristmasEventTarget("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === "leslie-odom-jr-christmas-tour-sarasota-2026", "Leslie Odom Jr research URL redirects to the wf_events page");
 ok(christmasResearchEventBySlug("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === null, "Leslie Odom Jr research row no longer renders its own page");
+
+// The city describes the same walk on its holiday page and in a news post.
+// Keep the scheduled listing and its URL, separate from the weekend market.
+{
+  const keep = "bonita-springs-holiday-stroll-2026";
+  const old = "bonita-holiday-in-the-park-stroll-2026";
+  const db = {
+    event_id: keep, slug: keep, event_name: "Bonita Springs Holiday Stroll",
+    city: "Bonita Springs", start_date: "2026-12-01", end_date: "2027-01-01",
+    event_status: "scheduled", official_event_url: "https://www.cityofbonitasprings.org/services___departments/communications_department/holiday",
+  };
+  const cards = mergeChristmasResearch([db]).filter(r => [keep, old].includes(r.event_id));
+  ok(cards.length === 1 && cards[0].slug === keep && cards[0].christmas_research_id === old, "one Bonita Holiday Stroll card under the scheduled slug");
+  ok(cards[0].is_free && cards[0].end_date === "2027-01-01" && /except during special events/i.test(cards[0].schedule_note), "free walk keeps the city's exception for music");
+  const sitemap = christmasResearchSitemapRows("https://x", "2026-12-21", new Set([keep]));
+  for (const from of [old, old + "-christmas"]) {
+    ok(retiredChristmasEventTarget(from) === keep && !christmasResearchEventBySlug(from), from + " goes to the scheduled walk");
+    ok(!sitemap.some(row => row.url.endsWith("/" + from)), from + " is absent from the sitemap");
+  }
+  ok(!retiredChristmasEventTarget(keep) && !retiredChristmasEventTarget("bonita-kris-kringle-village-2026"), "the walk and the market keep distinct pages");
+}
 
 // December 7, 2026 canary. Eight wf_events rows created December 3 to 6 beside
 // the research listings. The database page stays. Both old URLs redirect to it.

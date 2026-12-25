@@ -49,8 +49,8 @@ const ok = (cond, msg) => {
   const storedHtml = renderToStaticMarkup(e(CardPhoto, { src: "/api/photo/stored/ChIJabc?v=1", alt: "Stored", optimizeLocal: true }));
 
   const imgSrc = (html) => new JSDOM(html).window.document.querySelector("img")?.getAttribute("src") || "";
-  ok(imgSrc(stdHtml) === `/_next/image?url=${encodeURIComponent(localPhoto)}&w=640&q=75`, "CardPhoto(optimizeLocal) routes local /place-photos/ JPG through /_next/image at w=640 q=75");
-  ok(imgSrc(cmpHtml) === `/_next/image?url=${encodeURIComponent(compactPhoto)}&w=384&q=75`, "CardPhoto(optimizeLocal, compact) routes local /place-photos/ WebP through /_next/image at w=384 q=75");
+  ok(imgSrc(stdHtml) === `/_next/image?url=${encodeURIComponent(localPhoto)}&w=1200&q=75`, "CardPhoto(optimizeLocal) routes local /place-photos/ JPG through /_next/image at w=1200 q=75");
+  ok(imgSrc(cmpHtml) === `/_next/image?url=${encodeURIComponent(compactPhoto)}&w=1200&q=75`, "CardPhoto(optimizeLocal, compact) routes local /place-photos/ WebP through /_next/image at w=1200 q=75");
   ok(imgSrc(rawDefaultHtml) === localPhoto, "CardPhoto without optimizeLocal keeps raw src for itinerary and event-plan cards");
   ok(imgSrc(guideHtml) === guidePhoto, "CardPhoto leaves /guides/ photos untouched for the guides lane");
   ok(imgSrc(extHtml) === "https://example.com/p.jpg", "CardPhoto leaves external https:// URLs unchanged");

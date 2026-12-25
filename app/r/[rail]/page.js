@@ -78,7 +78,7 @@ export default function Page({ params }) {
   // a segment-only route and would be an indexable soft-404: see railHref).
   const onward = railHref(r, "fl", null) || "/";
   return (
-    <main style={S.main}>
+    <main className="wf-xmas-canvas" style={S.main}>
       <ShareRedirect to={"/?rail=" + encodeURIComponent(r.id)} />
       {/* Everything below is what a crawler, a no-JS reader, or anyone whose
           redirect is slower than their eyes actually gets. It is a real page
