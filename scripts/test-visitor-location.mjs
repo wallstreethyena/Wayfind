@@ -110,7 +110,9 @@ const wired = [
   ["app/components/IntentPageClient.js", /useVisitorLocation\(/],
   ["app/summer-picks/client.js", /resolveVisitorLocationAsync\(/],
   ["app/components/DateNightIntentPage.js", /resolveVisitorLocation\(\{\}\)/],
-  ["app/components/NightOutIntentPage.js", /resolveVisitorLocation\(\{\}\)/],
+  // /tonight intentionally refuses the guessed Tampa Bay default and resolves
+  // through lib/tonightLocation.js + IntentLocationChooser.
+  ["app/components/NightOutIntentPage.js", /resolveTonightLocation\(/],
   ["app/components/FamilyDayPage.js", /resolveVisitorLocation\(\{\}\)/],
   ["app/components/OneMoveSheet.js", /resolveVisitorLocationAsync\(/],
   ["app/components/SummerIntentRails.js", /TAMPA_BAY_DEFAULT/],

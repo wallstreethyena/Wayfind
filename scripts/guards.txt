@@ -944,6 +944,8 @@ node scripts/test-location-context.mjs
 # One visitor location order for pages that used to render empty with no
 # ?lat/?lng and no saved center. Link, saved center, browser, IP, Tampa Bay.
 node scripts/test-visitor-location.mjs
+# User-specific /tonight location consistency: explicit city wins, no guessed Tampa/Sarasota default, unknown city honesty, race-safe switching.
+node scripts/test-tonight-location-consistency.mjs
 
 # WF-007 / WF-004 — map teardown + home/map inventory parity
 node scripts/test-map-teardown.mjs
@@ -3248,6 +3250,7 @@ node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
 node scripts/test-santa-never-blind.mjs
+node scripts/test-santa-deck-fit-swipe.mjs
 # Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).

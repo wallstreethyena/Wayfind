@@ -10,7 +10,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { firstPartyCall, getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
 import { openStatusAt, plannerHoliday, sameDaySlots } from "../lib/plannerSameDay.js";
 import { rankRecommendations, readAsk, STATUS_LABEL } from "../lib/plannerRecommend.js";
-import { allergyNote, askedCraving, askedSubject, isRefusedPlace, isWrongKind, normalizeAskText, splitRefused, statedAllergy } from "../lib/plannerAsk.js";
+import { allergyNote, askedCraving, askedSubject, isRefusedPlace, isWrongKind, normalizeAskText, splitRefused, standingRefusals, statedAllergy, withoutRefused } from "../lib/plannerAsk.js";
+import { outingForAsk, startsFreshPlan, updatePlannerOuting } from "../lib/plannerOuting.js";
 import { parsePlannerDates, parsePlannerPreferences, townKmFrom } from "../lib/plannerParse.js";
 import { normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 
@@ -110,6 +111,20 @@ eq(["my wife is allergic to shellfish", "peanut allergy, thai food", "allergic t
 eq(splitRefused("shrimp allergy, dinner").refused.map((k) => k.key), ["seafood"], "a shellfish allergy never leads to a seafood house");
 ok(/can't check a kitchen for shellfish/.test(allergyNote("shellfish")) && allergyNote(null) === "", "Santa says what he cannot check");
 eq([days(normalizeAskText("breakfast tmrw")), days(normalizeAskText("dinner tonite"))], [["2026-12-25"], ["2026-12-24"]], "phone spellings of tomorrow and tonight");
+
+// 7. The live run of 2026-12-25: five answers that only broke in a real thread.
+eq(withoutRefused({ kind: "picks", subject: "bars" }, ["beaches", "family"], splitRefused("not a bar, and not the beach").refused), { ask: { kind: "picks", subject: "fun" }, facets: ["family"] }, "words from the model never search for what was refused");
+const held = (...turns) => standingRefusals(turns).map((k) => k.key);
+eq([held("not the beach", "plan my saturday"), held("not the beach", "ok a beach day sunday"), held("forget food, something fun", "plan my saturday"), held("forget food")], [["beach"], [], [], ["food"]], "a refusal holds until they ask for it again");
+eq(withoutRefused({ kind: "picks", subject: "fun" }, ["category:nightlife", "beach"], splitRefused("not a bar").refused).facets, ["beach"], "bars take night out filters with them");
+const beachy = updatePlannerOuting(null, "beach day in Sarasota", { today: "2026-12-25" });
+eq([beachy.preferences.interests, updatePlannerOuting(beachy, "something fun but not the beach", { today: "2026-12-25" }).preferences.interests], [["beach"], []], "a refused kind leaves the memory of the outing");
+ok(isRefusedPlace({ name: "Utamaro", primaryType: "sushi_restaurant" }, splitRefused("shellfish allergy").refused), "no sushi bar for a shellfish allergy");
+eq(["where can we eat saturday night", "coffee tonight", "where can we eat"].map((t) => isWrongKind({ name: "Hashtag", primaryType: "coffee_shop" }, "food", t)), [true, false, false], "a coffee counter is not an evening meal, unless they asked for coffee");
+const saturday = { city: "Sarasota", startDate: "2026-12-26", endDate: "2026-12-26" };
+eq(["whats open tonight for dinner", "dinner on sunday", "dinner ideas"].map((t) => outingForAsk(saturday, t, "2026-12-25").startDate), ["2026-12-25", "2026-12-27", "2026-12-26"], "a day in the message wins over the open plan's day");
+eq(["plan my day on sunday in Venice", "plan my sunday", "plan my saturday", "add dinner to my plan on sunday", "make it cheaper", "ok make that a plan with something before dinner"].map((t) => startsFreshPlan(t, saturday, "2026-12-25")), [true, true, false, false, false, false], "another town or day is another plan; edits stay edits");
+
 ok(!/\(\?<[=!]/.test(code(readFileSync("lib/plannerAsk.js", "utf8"))), "no lookbehind in a file the browser loads: older iPhones cannot parse it");
 
 console.log(`test-santa-never-blind: OK (${count} assertions)`);
