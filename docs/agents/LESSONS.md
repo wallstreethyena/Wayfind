@@ -1603,6 +1603,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
 - Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
 - Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
+
+### 2026-12-25 · claude (Wayfind lane) · duplicate Christmas event pages
+- What happened: the hourly benchmark found the Conch Tour Train tour on two event pages with two prices ($32.25 research page, $34.95 page checked Dec 24), and Gemini found the same split for Heathcote Garden of Lights and Key West Harbor Walk of Lights. A row level scan found 57 such pairs, each page naming itself the main copy.
+- Real cause: the event coverage routine added wf_events rows (Nov 20 to Dec 23) under a new slug for listings the research already had, without a CHRISTMAS_DB_RESEARCH_IDS claim. The live twin check compared Christmas cards only, and these rows never became cards, so nothing flagged them. Folding also moved the card id to the wf_events id, which dropped id keyed extras: the Sarasota Nutcracker's Ticketmaster night and the Conch train's hotel nights.
+- Rule or check that prevents it: unclaimedResearchRowTwins (lib/christmasResearch.js) reads the wf_events rows themselves in the 30 minute canary (scripts/check-christmas-twins-live.mjs). A fold keeps id keyed extras through christmas_research_id (Ticketmaster call sites, reviewedStayDates); scripts/test-christmas-twins.mjs checks every fold's redirect, sitemap, photos, Ticketmaster night and stay nights. Look for a research listing before adding a wf_events row.
 - Status: NEW
 
 ### 2026-12-24 · claude.exe (Wayfind lane) · "Usual hours, call first" on places it was not true of
