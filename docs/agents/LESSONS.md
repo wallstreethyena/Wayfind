@@ -1568,3 +1568,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
 - Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
 - Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · place pages with no tour to book
+- What happened: the booking monitor and Gemini found no Viator button on place pages in Orlando, Miami Beach, Naples, Fort Lauderdale and the Panhandle, while Tampa place pages and the Orlando, Miami and Naples city pages had them.
+- Real cause: the only shelf on a place page ("Things to book near here") lets year round Viator tours FILL what dated events leave. In a busy market every slot went to an event (Orlando: bowl games, Nutcracker, light shows), so no tour ever showed; Tampa only had tours because its Christmas golf cart tours count as dated options. Naples has no qualifying Viator product in wf_experiences at all (1 row, 0 at 4.5 stars on 50 reviews). The Naples city page's Viator cards are Sarasota tours from the nearest market fallback. Not the cause: lib/partnerRevenueEngine.js (sponsored placement prospects, not place page booking).
+- Rule or check that prevents it: trip spots now get their own "Tours near here" section (lib/placeNearbyTours.js) from the same shared source, never crowded out by events; a tour whose title leaves "from" a known town over 20 mi from its Viator destination is dropped (Fort Lauderdale airboat filed under Miami). Locked by scripts/test-place-nearby-tours.mjs, including a Naples place that must get no far tour.
+- Status: NEW
