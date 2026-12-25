@@ -1635,3 +1635,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the label was chosen from the date being a holiday, not from which hours evidence the place had.
 - Rule or check that prevents it: a status label comes from the evidence row (confirmed that day, ordinary week, none, event), never from the date alone, and "call" only shows with a number Wayfind holds. Locked by scripts/test-santa-never-blind.mjs.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · #3835 (hard message run)
+- What happened: Santa read "not the beach" as beach and "not a bar" as bars, ignored a shellfish allergy, and offered Best Buy as fun for kids and Publix as breakfast.
+- Real cause: every word reader matched the noun and skipped the refusal before it; and once the 507 own places loaded live, their shopping, grocery and hotel rows entered asks they do not fit.
+- Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
+- Status: NEW
