@@ -59,6 +59,17 @@ if (sameId.length) {
   console.error("TWIN_NOTE: " + sameId.length + " Christmas id" + (sameId.length === 1 ? " has" : "s have") + " a second -christmas page: " + sameId.slice(0, 3).join(", "));
   process.exit(1);
 }
+// Row level twins (December 25, 2026): a coverage row added under a new slug
+// for a listing the research already had never became a Christmas card, so the
+// card check above could not see it (Conch Tour Train, two pages, two prices).
+const { unclaimedResearchRowTwins } = await import("../lib/christmasResearch.js");
+const rowLevel = unclaimedResearchRowTwins(liveRows);
+for (const d of rowLevel.dbDuplicates) console.log(`check-christmas-twins-live: NOTE — ${d.key}: two wf_events rows for one research listing (${d.reason}); this check does not fold wf_events rows into each other.`);
+if (rowLevel.twins.length) {
+  for (const t of rowLevel.twins) console.error(`check-christmas-twins-live: FAIL — /florida-events/${t.dbId} and /florida-events/${t.researchId} look like one event (${t.reason}, similarity ${t.similarity}). Same event: add "${t.dbId}": "${t.researchId}" to CHRISTMAS_DB_RESEARCH_IDS (lib/christmasResearch.js). Different events: add the pair to REVIEWED_DISTINCT (lib/christmasTwins.js).`);
+  console.error("TWIN_NOTE: " + rowLevel.twins.length + " Christmas event" + (rowLevel.twins.length === 1 ? " has" : "s have") + " a second page: " + rowLevel.twins.slice(0, 3).map((t) => t.dbId).join(", "));
+  process.exit(1);
+}
 if (repeated.length || twins.length) {
   if (repeated.length) console.error("check-christmas-twins-live: FAIL — card id repeated: " + [...new Set(repeated)].join(", "));
   for (const t of twins) console.error(`check-christmas-twins-live: FAIL — suspected twin ${t.key} (similarity ${t.similarity}${t.samePage ? ", same official page" : ""}). Same event: add the wf_events id to CHRISTMAS_DB_RESEARCH_IDS (lib/christmasResearch.js). Different events: add the pair to REVIEWED_DISTINCT (lib/christmasTwins.js).`);
