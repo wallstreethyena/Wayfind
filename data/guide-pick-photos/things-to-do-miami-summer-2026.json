@@ -121,26 +121,6 @@
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
     },
-    "Joia Beach Club on Watson Island": {
-      "src": "/guides/picks/things-to-do-miami-summer-2026/joia-beach-club-on-watson-island.webp",
-      "width": 1024,
-      "height": 683,
-      "alt": "The downtown Miami skyline lit at dusk across Biscayne Bay, seen from Watson Island",
-      "caption": "Downtown Miami across Biscayne Bay at dusk, seen from Watson Island, the island where Joia Beach sits. The club itself is not shown.",
-      "credit": "UltraView Admin",
-      "creditHref": "https://www.flickr.com/photos/69658016@N03/6435187309",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/69658016@N03/6435187309",
-      "author": "UltraView Admin",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Viewed the photo: skyline and bay at dusk, title 'View from Watson Island - Miami, Florida'. Shows the island's bay view, not the club. No people. Live Flickr licence checked: CC BY-SA 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
     "Miami Spice month": {
       "src": "/guides/picks/things-to-do-miami-summer-2026/miami-spice-month.webp",
       "width": 1400,
@@ -174,6 +154,12 @@
       "placeId": null,
       "needsPermissionFrom": "Balloon Museum (Mana Wynwood)",
       "note": "Pass 3 (2026-10-07): Searched Commons and Openverse for 'Mana Wynwood', 'Mana Wynwood Convention Center', 'Balloon Museum Mana Wynwood' and 'Wynwood Miami warehouse building'. Mana results were unrelated motorcycle show photos at a different event (Fearless bikes, Dark Rider flickr set); all Wynwood results are murals or Wynwood Walls, which are public art (not allowed as focal subject) and show the neighborhood, not the venue. No licensed photo of the venue or exhibition exists."
+    },
+    "Joia Beach Club on Watson Island": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Joia Beach",
+      "note": "Photo audit 2026-12-24: the committed photo showed the downtown Miami skyline from Watson Island, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Joia Beach to fill this gap. Removed file: /guides/picks/things-to-do-miami-summer-2026/joia-beach-club-on-watson-island.webp."
     }
   }
 }
