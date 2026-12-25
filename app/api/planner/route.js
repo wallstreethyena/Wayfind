@@ -23,7 +23,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
-import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, ruledOutCity } from "../../../lib/plannerParse.js";
+import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
 import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
@@ -47,7 +47,7 @@ import {
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
 import { bindDaySelection, dayPrompt, outingNext } from "../../../lib/plannerNext.js";
-import { hasRestrictedVisit, EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
+import { hasRestrictedVisit, EVENING_START, plannerHoliday, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
 import {
   DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
   dinnerPriceReason, draftDinnerCandidate, readDinnerBudgetTurn,
@@ -56,7 +56,7 @@ import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
-import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
 import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
@@ -249,6 +249,8 @@ function searchExperienceCatalog(area, { facets, similar, topic = "" }) {
 }
 
 function catalogFacets(text) {
+  // "Open on Christmas Day" names a date, not a Christmas themed place.
+  text = String(text || "").replace(/\b(?:on|for|this)\s+christmas\b(?!\s+(?:lights?|shows?|events?|markets?|things))|\bchristmas\s+(?:day|eve)\b/gi, " ");
   const parts = String(text || "").replace(/\bst\.\s/gi, "st ").split(/[,;.!?]/);
   return experienceFacetsForQuery(parts.map((part) => resolveSearchCity({ query: part }).text).join(", ")).slice(0, 6);
 }
@@ -689,7 +691,9 @@ async function emptyOuting(parsed, date, tonight, limited, deadline) {
 }
 
 async function planSameDay(parsed, window, candidates, { voice, req, deadline }) {
-  const ranked = rankSameDayPlannerCandidates(parsed, window, candidates);
+  const confirmed = rankSameDayPlannerCandidates(parsed, window, candidates);
+  const ranked = confirmed.length || !plannerHoliday(window.date, window.timeZone) ? confirmed
+    : rankSameDayPlannerCandidates(parsed, { ...window, usualHours: true }, candidates);
   // Keep branch-verified all-night diners as a last resort for broad outings.
   const local = ranked.filter(({ candidate }) => !/^(wafflehouse|ihop):/.test(candidate.id));
   const options = local.length ? local : ranked;
@@ -800,11 +804,19 @@ function verifiedPlannerTiming(parsed, today, nowMs) {
       // A tomorrow handoff should not silently widen a local outing to a 58 km road trip.
       if (parsed.dates.days.length === 1 && candidate.distFromCenterKm > 16
         && candidate.city?.toLowerCase() !== parsed.destination?.name?.toLowerCase()) return [];
+      // Wayfind's own place notes carry a town but no point, so the town's own distance decides (a Venice day sent
+      // people to dinner in Sarasota, 27 km away).
+      if (parsed.dates.days.length === 1 && candidate.distFromCenterKm == null && candidate.itemType !== "event"
+        && (townKmFrom(candidate.city, parsed.destination) ?? 0) > 16) return [];
       const key = `${candidate.id}:${date}:${minVisitMinutes ?? ""}`;
       if (!checkedSlots.has(key)) {
         const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
         const earliestMinute = Math.max(remainingToday, evening ? EVENING_START : 0);
-        checkedSlots.set(key, sameDaySlots(candidate, { date, earliestMinute, timeZone, strictFuture: date > today, minVisitMinutes }));
+        const slotWindow = { date, earliestMinute, timeZone, strictFuture: date > today, minVisitMinutes };
+        const confirmed = sameDaySlots(candidate, slotWindow);
+        // On a holiday almost nobody lists holiday hours. The ordinary week is offered then, and every such stop
+        // carries "Check holiday hours", so the day is never empty and never promised.
+        checkedSlots.set(key, confirmed.length || !plannerHoliday(date, timeZone) ? confirmed : sameDaySlots(candidate, { ...slotWindow, usualHours: true }));
       }
       return checkedSlots.get(key);
     },
@@ -1138,15 +1150,16 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
     .map((c) => withVerifiedHours(c, nowMs))
-    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, dayWindow).length > 0);
+    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
   let rankedRaw = rankWith(candidates);
   // Never a dead end (owner 2026-12-23: "Cozy indoor things to do" at 7:53 AM answered "I couldn't find..." and stopped).
   // First the same ask later today, then without the mood words, which few places carry. Never a closed place as open.
   let eased = null;
-  if (!rankedRaw.picks.length && !similar && !dates.length && !future && when.when === "now") {
-    const laterToday = { dayWindowStrict: false, dayWindow: sameDayPlannerWindow({
+  const moodAsked = facets.some((id) => MOOD_FACETS.has(id));
+  if (!rankedRaw.picks.length && !similar && !dates.length && (moodAsked || (!future && when.when === "now"))) {
+    const laterToday = future || when.when !== "now" ? { dayWindow: null } : { dayWindowStrict: false, dayWindow: sameDayPlannerWindow({
       raw: "today", destination: area, dates: { days: [localDate], startDate: localDate, endDate: localDate },
     }, localDate, nowMs) };
     const firm = facets.filter((id) => !MOOD_FACETS.has(id));
@@ -1170,14 +1183,19 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const easedNote = eased ? [
     eased.dropped ? `Nothing on Wayfind near ${area.name || "you"} is marked ${eased.dropped.map((id) => experienceFacet(id)?.label.toLowerCase()).filter(Boolean).join(" or ")} right now, so I went with the closest fit.` : "",
     eased.later ? "These open later today." : "",
-  ].filter(Boolean).join(" ") + " " : "";
+  ].filter(Boolean).join(" ") : "";
+  const holidayName = rankedRaw.picks.some((pick) => pick.statusLabel === STATUS_LABEL.usual) ? plannerHoliday(targetDate || localDate, timeZone) : null;
+  const holidayNote = holidayName ? `${holidayName} hours are not confirmed for these, so call before you go.` : "";
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
-  const reply = easedNote + recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
+  const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
+  const reply = [easedNote, baseReply, holidayNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
     voice,
     reply,
+    // Said whoever writes the words: what was relaxed, and that holiday hours are unconfirmed.
+    notes: { before: easedNote, after: holidayNote },
     picks: ranked.picks,
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
@@ -1236,7 +1254,8 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
     mode: "recommend",
     voice,
     ...(music.length ? { answerKind: "confirmed_live_music" } : {}),
-    reply: [otherReply, ...music.map((r) => r.reply)].filter(Boolean).join(" "),
+    reply: [otherReply, ...music.map((r) => r.reply), results.map((r) => r.notes?.after).find(Boolean)].filter(Boolean).join(" "),
+    notes: { after: results.map((r) => r.notes?.after).find(Boolean) || "" },
     picks: steps.flatMap((step) => step.picks.map((pick) => ({ ...pick, group: label(step) }))),
     parts: steps.map((step) => ({ subject: step.subject, label: label(step), count: step.picks.length })),
     ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
@@ -1274,7 +1293,8 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
   if (!answer.ok) return { ...strip(result), fallbackReason: answer.reason || "unavailable" };
   const checked = parsePickVoice(answer.text, { message, scene, picks: result.picks, said });
   if (!checked.ok) return { ...strip(result), fallbackReason: `ungrounded_words:${checked.reason}` };
-  return { ...result, reply: checked.reply, picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
+  const notes = result.notes || {};
+  return { ...result, reply: [notes.before, checked.reply, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
 }
 
 async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
@@ -2112,6 +2132,8 @@ export async function POST(req) {
   if (forecastLean?.lean) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
   }
+  const holidayDay = proposedPlan.days.find((day) => day.stops?.some((stop) => stop.confidence?.label === "Check holiday hours"));
+  if (timing && holidayDay) proposedPlan.explanation += ` ${plannerHoliday(holidayDay.date)} hours are not confirmed, so call each place first.`;
   const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace, timing);
 
   const responseBody = {
