@@ -20,7 +20,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
 import { mergeChristmasResearch, christmasDbDatedSinceResearch, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_DB_RESEARCH_IDS } from "../lib/christmasResearch.js";
-import { christmasEventPageRow, christmasLiveEventPageRow, christmasEndedResearchPageRow, christmasResearchEnded } from "../lib/christmasEventPage.js";
+import { christmasEventPageRow, christmasLiveEventPageRow, christmasEndedResearchPageRow, christmasResearchEnded, christmasCheckedAt } from "../lib/christmasEventPage.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { eventJsonLdDates } from "../lib/eventTime.js";
 import { isUnservablePhotoSrc } from "../lib/cardPhotoRequest.js";
@@ -73,6 +73,31 @@ for (const [slug, [raw, want]] of Object.entries(NOTES)) {
   const got = visitorScheduleNote(raw);
   ok(got === want, `${slug}: visitor note keeps every visitor sentence word for word (got ${JSON.stringify(got)})`);
   ok(!LEAK.test(got) && !/_/.test(got) && !/coming soon/i.test(got), `${slug}: no null, field name or coming soon reaches the reader`);
+}
+// 2026-12-24 (owner "FIX IT"): the Christmas research file's own words, then the controls.
+for (const [raw, want] of [
+  ["Daily December cruises, one hour; departure times 6, 7:30, 8 and 9 PM (day by day availability not read). 6:00 PM, 7:30 PM, 8:00 PM, 9:00 PM departures", "Daily December cruises, one hour; departure times 6, 7:30, 8 and 9 PM. 6:00 PM, 7:30 PM, 8:00 PM, 9:00 PM departures"],
+  ["Drop at midnight; page prints no start time or admission details. Page meta still says \"Celebrate 2026\" (stale line).", "Drop at midnight."],
+  ["Nightly from Nov 27; end date not stated", "Nightly from Nov 27."],
+  ["Reserve a current Santa session. Detailed daily timetable on event page is labeled 2024 and is not used for 2026; midnight-to-midnight calendar metadata is not an operating schedule.", "Reserve a current Santa session."],
+  ["Daily hours and prices not confirmed; check before you go.", "Daily hours and prices not confirmed; check before you go."],
+  ["First pitch time and prices are not announced yet.", "First pitch time and prices are not announced yet."],
+]) ok(visitorScheduleNote(raw) === want, `research wording: ${JSON.stringify(visitorScheduleNote(raw))}`);
+// Every note a live Christmas page can print, not a sample.
+{
+  const LEFT = /\bnot (?:read|stated|shown|fetched|captured|recorded)\b|\bstale\b|\bmetadata\b/i;
+  const bad = CHRISTMAS_PUBLISHED_RESEARCH.map((r) => christmasEventPageRow(null, r.slug)).filter((r) => r && (LEFT.test(visitorScheduleNote(r.schedule_note)) || LEFT.test(r.christmas_price_line || "")));
+  ok(CHRISTMAS_PUBLISHED_RESEARCH.length > 300 && bad.length === 0, `no research wording in any Christmas note or price line (${bad.map((r) => r.slug).join(", ")})`);
+}
+// "Last checked" is the newest check that confirmed the facts shown, and only that.
+{
+  const page = { last_checked: "2026-10-13", start_date: "2026-12-01", end_date: "2026-12-31", start_time: "18:00:00", price_kind: "paid", price_note: "Adults $37 plus tax, children $27" };
+  const db = { last_verified_at: "2026-12-24T05:44:15+00:00", start_date: "2026-12-01", end_date: "2026-12-31", start_time: "18:00:00", price_min: "37" };
+  const kept = (over, why) => ok(christmasCheckedAt(page, { ...db, ...over }) === "2026-10-13", `a live row that disagrees on ${why} never lends its date`);
+  ok(christmasCheckedAt(page, db) === db.last_verified_at, "a live row that confirmed the same facts gives its newer date");
+  kept({ end_date: "2026-12-30" }, "dates"); kept({ start_time: "17:30:00" }, "start time"); kept({ price_min: "30" }, "price"); kept({ is_free: true }, "free or paid");
+  ok(christmasCheckedAt({ ...page, last_checked: "2026-12-25" }, db) === "2026-12-25", "an older live check never replaces a newer research check");
+  ok(christmasCheckedAt(page, null) === "2026-10-13", "a research only page keeps its own honest date");
 }
 // A parenthetical that carries the bookkeeping goes; the sentence around it stays.
 ok(visitorScheduleNote("Sun Nov 15; doors 6:30 PM (show time not printed, so start_time null). $46.70 / $50.50. All ages.") === "Sun Nov 15; doors 6:30 PM. $46.70 / $50.50. All ages.", "a bookkeeping parenthetical is cut, the facts around it kept");
