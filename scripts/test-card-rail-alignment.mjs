@@ -82,6 +82,7 @@ ok((placeInRail.match(/aria-hidden="true" class="xm-slot|class="xm-slot[^"]*" ar
 const ticketHtml = draw(ticketed, slots);
 ok(/class="xm-viaslot"><p class="xm-via">/.test(ticketHtml), "the partner line sits in its fixed slot");
 ok(/<span>Ask<span class="xm-ask-more"> someone<\/span><\/span>/.test(ticketHtml), "Ask someone can shorten to Ask on a narrow card");
+ok(/@container \(max-width:340px\)\{[^@]*\.xm-actions \.xm-ask-more\{display:none\}/.test(String((await loadComponent(REPO + "app/components/ChristmasTicketCard.js", REPO)).XM_CARD_CSS)), "on a narrow card Ask someone reads Ask with two or three buttons, never cut off");
 
 // 3. CSS.
 const css = String(XM_CARD_CSS);
