@@ -138,6 +138,12 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, sh
             </a>
           ) : null}
           {picking ? null : p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
+          {p.call && p.status !== "open" ? (
+            <a href={p.call.href} data-wf-rec-call={p.id} aria-label={`Call ${p.name}, ${p.call.label}`}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
+              Call {p.call.label}
+            </a>
+          ) : null}
           {!picking && !p.cta && p.href ? (
             <a href={p.href} data-wf-rec-details={p.id} aria-label={`See details: ${p.name}`}
               style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none" }}>

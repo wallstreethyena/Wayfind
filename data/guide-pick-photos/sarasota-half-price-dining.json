@@ -1,46 +1,6 @@
 {
   "slug": "sarasota-half-price-dining",
   "picks": {
-    "Pie On Main": {
-      "src": "/guides/picks/sarasota-half-price-dining/pie-on-main.webp",
-      "width": 1000,
-      "height": 629,
-      "alt": "Shopfronts and awnings along Main Street in downtown Sarasota",
-      "caption": "Main Street in downtown Sarasota, the street Pie On Main sits on, in a photograph from the late 1990s.",
-      "credit": "Roger W",
-      "creditHref": "https://www.flickr.com/photos/24736216@N07/5005430450",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/24736216@N07/5005430450",
-      "author": "Roger W",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Flickr title 'Sarasota - Main Street', tags mainstreet, downtown, florida, 1995, 1999; shows the Main Street shopfront row; not a photo of the business itself. Live Flickr licence checked: CC BY-SA 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
-    "Clipp half-price certificates": {
-      "src": "/guides/picks/sarasota-half-price-dining/clipp-half-price-certificates.webp",
-      "width": 1023,
-      "height": 625,
-      "alt": "Aerial view of downtown Sarasota and the bayfront",
-      "caption": "Downtown Sarasota and the bayfront from the air, in a photograph from 2000. Clipp certificates are used at restaurants around the city.",
-      "credit": "Roger W",
-      "creditHref": "https://www.flickr.com/photos/24736216@N07/5033849130",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/24736216@N07/5033849130",
-      "author": "Roger W",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Flickr title 'Sarasota - Downtown from Air (2000)', tags downtown, florida, gulfofmexico, harbor; shows downtown Sarasota and Sarasota Bay. Illustrative of the service area, not of any one restaurant. Live Flickr licence checked: CC BY-SA 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
     "Gecko's Grill & Pub": {
       "src": "/guides/picks/sarasota-half-price-dining/geckos-grill-hillview-patio.jpg",
       "width": 1280,
@@ -68,6 +28,18 @@
       "placeId": null,
       "needsPermissionFrom": "Gecko's Grill & Pub",
       "note": "No licensed photo is filed under this guide's own entry. Since the 2026-12-04 stockswap batch the page reuses the reviewed, credited venue photo of this same place filed under another guide (lib/guidePickPhotoManifest.js); no Google photo is stored or cached."
+    },
+    "Pie On Main": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Pie On Main",
+      "note": "Photo audit 2026-12-24: the committed photo showed a 1990s view of Main Street, Sarasota, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Pie On Main, 1507 Main St to fill this gap. Removed file: /guides/picks/sarasota-half-price-dining/pie-on-main.webp."
+    },
+    "Clipp half-price certificates": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": null,
+      "note": "Photo audit 2026-12-24: the committed photo showed a 2000 aerial of downtown Sarasota, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of a participating restaurant (the certificate service itself is not a place) to fill this gap. Removed file: /guides/picks/sarasota-half-price-dining/clipp-half-price-certificates.webp."
     }
   }
 }

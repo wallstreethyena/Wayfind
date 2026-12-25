@@ -4,15 +4,15 @@ import StayCityPicks from "../components/StayCityPicks.js";
 import AirportRides from "../components/AirportRides";
 import NewsletterSignup from "../components/NewsletterSignup";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
-import { cityStayPicks } from "../../lib/stayCities.js";
-import { homesSurfaceFor } from "../../lib/stayNearby.js";
+import { cityStayPicks, VALENTINES_STAY_WHY } from "../../lib/stayCities.js";
+import { homesSurfaceFor, stayNightLabel } from "../../lib/stayNearby.js";
 import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import ShareButton from "../components/ShareButton";
 import { valentinesPageModel } from "../../lib/valentinesData";
 import { VALENTINES_COPY, valentinesHoliday } from "../../lib/valentinesHoliday.js";
 import {
-  VALENTINES_DAY, VALENTINES_HUB_PATH, VALENTINES_STAY_SURFACE, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema, valentinesSearchTitle,
+  VALENTINES_DAY, VALENTINES_HUB_PATH, VALENTINES_STAY_NIGHT, VALENTINES_STAY_SURFACE, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema, valentinesSearchTitle,
   valentinesQuickSummary, valentinesQuickTableRows,
 } from "../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../lib/newYearsEve";
@@ -53,7 +53,9 @@ export default async function Page() {
     ],
   };
   const itemList = seasonItemListSchema(model.events, { siteUrl: SITE_URL, name: "Valentine's weekend 2027 events in Florida", url: URL_ });
-  const stays = cityStayPicks({ surface: VALENTINES_STAY_SURFACE, today: model.today });
+  // Valentine's Saturday night is filled in, like the area pages (valentinesStay).
+  const stays = cityStayPicks({ surface: VALENTINES_STAY_SURFACE, start: VALENTINES_STAY_NIGHT, why: VALENTINES_STAY_WHY, today: model.today });
+  const stayNights = stays[0] && stays[0].hotels.dates ? stayNightLabel(stays[0].hotels.dates) : "";
   return <>
     <HolidaySchema data={[breadcrumbs, valentinesFaqSchema(faq), ...(itemList.numberOfItems ? [itemList] : [])]} />
     <HolidayPage theme="valentines" path={VALENTINES_HUB_PATH} surface={VALENTINES_SURFACE} data-valentines-hub=""
@@ -65,7 +67,7 @@ export default async function Page() {
       browse={{ rows: holiday.rows, types: holiday.types, tabs: holiday.tabs, areas: holiday.areas, copy: VALENTINES_COPY, hashPrefixes: ["vday-"] }}
     >
       <StayCityPicks picks={stays} surface={VALENTINES_STAY_SURFACE} homesSurface={homesSurfaceFor(VALENTINES_STAY_SURFACE)} cssLoaded
-        title="Where to stay for Valentine&rsquo;s weekend" sub="Presidents Day makes it a long weekend. Pick a base and book a hotel or a whole home." />
+        title="Where to stay for Valentine&rsquo;s weekend" sub="Presidents Day makes it a long weekend. Pick a base and book a hotel or a whole home." nights={stayNights} />
       <HolidayLinks id="vday-areas" title={<>Valentine&rsquo;s Day by area</>} data-vday-area-nav="" links={[
         { href: "/plan-my-day", label: "Plan my day" },
         ...model.regions.filter((r) => r.hasPage).map((r) => ({ href: r.path, label: r.label })),

@@ -342,7 +342,7 @@ async function endedEventPage(slug) {
   if (nyeToday.slice(5, 7) === "01") {
     try { januaryNextLink = januaryNextLinkFor(ended, await januaryPageModel({ today: nyeToday }), nyeToday); } catch { januaryNextLink = null; }
   }
-  const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today });
+  const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today, exclude: (Array.isArray(stillOn) ? stillOn : []).map((p) => p && p.name).filter(Boolean) });
   return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} />;
 }
 
@@ -626,7 +626,6 @@ export default async function CuratedEventPage({ params }) {
   // Nothing already in the ticket shelf repeats here. A failed read shows nothing.
   let relatedRows = [];
   try { relatedRows = await fetchCuratedEvents(); } catch { relatedRows = []; }
-  const relatedPicks = eventRelatedPicks({ event: e, rows: relatedRows, pairings, today: siteTodayStr() });
   const tonightRow = soldOut ? null : await loadEventTonightNearby({
     event: {
       city: e.city, name: e.event_name,
@@ -637,6 +636,24 @@ export default async function CuratedEventPage({ params }) {
     at: mapPoint, today: siteTodayStr(), pairings, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
   });
+  // Coming up near <city> (owner 2026-12-24): event cards in the shared rail,
+  // never a name the ticket shelf or the tonight row already shows. Places are
+  // not repeated there: they sit in Where and in the tonight row.
+  const relatedPicks = eventRelatedPicks({
+    event: e, rows: relatedRows, pairings, today: siteTodayStr(),
+    exclude: [
+      ...(Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name),
+      ...(tonightRow && Array.isArray(tonightRow.picks) ? tonightRow.picks : []).map((p) => p && p.name),
+    ].filter(Boolean),
+  });
+  // Each place once per page (owner 2026-12-24): a place the tonight row shows
+  // as a card is not listed again in Where's outing picks, unless that would
+  // leave Where with none.
+  const tonightPlaceIds = new Set((tonightRow && Array.isArray(tonightRow.picks) ? tonightRow.picks : [])
+    .filter((p) => p && p.kind === "place").map((p) => String(p.id)));
+  const wherePicks = tonightPlaceIds.size && pairings.some((p) => !tonightPlaceIds.has(String(p.id)))
+    ? pairings.filter((p) => !tonightPlaceIds.has(String(p.id)))
+    : pairings;
   const nearbyPicksSection = (placement) => (
     <EventNearbyPicks picks={shelfPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
       {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})}
@@ -959,7 +976,7 @@ export default async function CuratedEventPage({ params }) {
         lat={mapPoint ? mapPoint.lat : NaN}
         lng={mapPoint ? mapPoint.lng : NaN}
         approximate={isApproximateLocation(e)}
-        picks={pairings}
+        picks={wherePicks}
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
