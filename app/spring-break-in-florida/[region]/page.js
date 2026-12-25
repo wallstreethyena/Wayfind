@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
 import HolidayPage, { HolidayFaq, HolidayLinks, HolidaySchema, HolidayTable } from "../../components/HolidayPage";
+import SpringBreakSky from "../../components/SpringBreakSky";
 import ShareButton from "../../components/ShareButton";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import { springBreakPageModel } from "../../../lib/springBreakData";
@@ -59,7 +60,7 @@ export default async function Page({ params }) {
   const faq = springBreakRegionFaq(region, view);
   return <>
     <HolidaySchema data={[itemList, breadcrumbs, springBreakFaqSchema(faq)]} />
-    <HolidayPage theme="spring-break" path={view.path} surface={SPRING_BREAK_SURFACE} data-spring-break-region={region.id}
+    <HolidayPage decoration={<SpringBreakSky />} theme="spring-break" path={view.path} surface={SPRING_BREAK_SURFACE} data-spring-break-region={region.id}
       title={`Spring Break in ${region.label} 2027: Events and Things to Do`} summary={summary(region, view.cards)}
       share={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" label="Share" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />}
       picks={holiday.rows.filter((row) => row.cta?.kind === "affiliate" && row.photos[0] && !/hotels-nearby/.test(row.cta.href))} picksFallback="Spring break"

@@ -137,13 +137,21 @@ ok(core.modelDisplayName() === "Claude Opus 5.6" && core.CLAUDE_SLACK_MODEL === 
   ok([p1, p2, p3].every((p) => p.system.includes("You run on Claude Opus 5.6 (model id claude-opus-5-6)")), "every prompt must tell the bot which model it runs on");
 }
 
-// 6c. Hourly review window: 8:40 AM to 8:40 PM Eastern, DST-aware
+// 6c. Review window: hourly 8:40 AM to 8:40 PM Eastern, plus 11:40 PM, 2:40 AM and 5:40 AM overnight, DST-aware
 ok(core.inReviewWindow(new Date("2026-12-24T13:40:00Z")) === true, "8:40 AM EST must be inside the review window");
 ok(core.inReviewWindow(new Date("2026-12-24T12:40:00Z")) === false, "7:40 AM EST must be outside the review window");
 ok(core.inReviewWindow(new Date("2026-12-25T01:40:00Z")) === true, "8:40 PM EST must be inside the review window");
 ok(core.inReviewWindow(new Date("2026-12-25T02:40:00Z")) === false, "9:40 PM EST must be outside the review window");
 ok(core.inReviewWindow(new Date("2026-07-01T12:40:00Z")) === true && core.inReviewWindow(new Date("2026-07-01T11:40:00Z")) === false, "8:40 AM EDT inside, 7:40 AM EDT outside");
 ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inReviewWindow(new Date("2026-07-01T01:40:00Z")) === false, "8:40 PM EDT inside, 9:40 PM EDT outside");
+{
+  // Overnight: every 3 hours at 11:40 PM, 2:40 AM and 5:40 AM Eastern, nothing between.
+  const hoursOn = [];
+  for (let h = 0; h < 24; h++) if (core.inReviewWindow(new Date(Date.UTC(2026, 11, 24, h, 40)))) hoursOn.push(h);
+  ok(JSON.stringify(hoursOn) === JSON.stringify([0, 1, 4, 7, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]), "EST review runs must be 13 day hours plus 3 overnight (UTC " + hoursOn.join(",") + ")");
+  ok(hoursOn.length + 1 <= core.DAILY_REQUEST_CAP, "review runs plus the daily benchmark must fit inside the daily request cap");
+  ok(core.inReviewWindow(new Date("2026-07-01T03:40:00Z")) === true && core.inReviewWindow(new Date("2026-07-01T04:40:00Z")) === false, "11:40 PM EDT inside, 12:40 AM EDT outside");
+}
 
 // 6d. Hourly review behaviour with fakes (no network, no spend)
 {
@@ -161,11 +169,11 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
 
   s = fakeSlack({ history: [{ user: "U1", text: "old post", ts: stale, reply_count: 0 }] });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
-  ok(out.replied === false && out.reason === "nothing_new" && reviewAsked === 0 && s.posts.length === 0, "a quiet hour must not call Claude or post");
+  ok(out.replied === false && out.reason === "no_new_roots" && reviewAsked === 0 && s.posts.length === 0, "a quiet hour must not call Claude or post");
 
   s = fakeSlack({ history: [{ bot_id: "BBOT", text: "my daily post", ts: fresh, reply_count: 0 }] });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
-  ok(out.reason === "nothing_new" && reviewAsked === 0, "the bot's own new post must not trigger a review");
+  ok(out.reason === "no_new_roots" && reviewAsked === 0, "the bot's own new post must not trigger a review");
 
   s = fakeSlack({ history: [{ user: "U1", text: "plan", ts: stale, reply_count: 2, latest_reply: fresh }], replies: { [stale]: [{ user: "U1", text: "plan", ts: stale }, { user: "U2", text: "question", ts: String(nowS - 900) }, { bot_id: "BBOT", text: "my answer", ts: fresh }] } });
   out = await server.runReviewLoop(base({ fetchImpl: s.fetchImpl, ask: reviewAsk(longReply) }));
@@ -201,6 +209,163 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
   ok(core.parseReviewAnswer("THREAD: T9\n" + "x".repeat(100), 1).reply === false, "a reply naming an unknown thread must be dropped");
 }
 
+// 6e. Long messages and long threads (Aiden's QA on #3792, 2026-12-24): a
+// synthetic NYE handoff over 2,000 characters with distinct facts at the start,
+// the middle (past 1,600, where a head-only clip lost "Predalina") and the end.
+{
+  const filler = (n) => " Venue notes, parking, ticket links and timing details follow for the team.".repeat(Math.ceil(n / 76)).slice(0, n);
+  const START = "START FACT: Waterside Place fireworks begin at 9 PM.";
+  const MIDDLE = "MIDDLE FACT: Predalina rooftop party starts at 10 PM.";
+  const TAIL = "TAIL FACT: Discip at The RITZ Ybor opens doors at 8 PM.";
+  const handoff = START + filler(1560) + " " + MIDDLE + filler(700) + " " + TAIL;
+  ok(handoff.length > 2000 && handoff.indexOf("Predalina") > 1600, "fixture must be over 2,000 characters with Predalina past 1,600 (" + handoff.length + ")");
+
+  const inHours = new Date("2026-12-24T15:40:00Z");
+  const nowS = inHours.getTime() / 1000;
+  const rootTs = String(nowS - 5 * 3600), fresh = String(nowS - 300);
+  const capture = { user: "", system: "" };
+  const grab = async (p) => { capture.user = p.user; capture.system = p.system; return { ok: true, text: "NO_REPLY" }; };
+  const run = async (rootText, extra = []) => {
+    const s = fakeSlack({
+      history: [{ user: "U1", text: rootText, ts: rootTs, reply_count: extra.length + 1, latest_reply: fresh }],
+      replies: { [rootTs]: [{ user: "U1", text: rootText, ts: rootTs }, ...extra, { user: "U2", text: "Gemini: reviewed the NYE list", ts: fresh }] },
+    });
+    return server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: s.fetchImpl, ask: grab });
+  };
+
+  await run(handoff);
+  ok(capture.user.includes(START) && capture.user.includes(MIDDLE) && capture.user.includes(TAIL), "a 2,374-character handoff must reach the review prompt whole: start, middle (Predalina) and tail");
+  ok(!capture.user.includes(core.CUT_MARK), "a message that fits must not be marked as cut");
+  ok(capture.system.includes(core.CUT_MARK) && /Never claim a fact was not mentioned/.test(capture.system), "the rules must tell the model never to conclude absence from a partial read");
+
+  const huge = START + filler(5000) + " " + MIDDLE + filler(5000) + " " + TAIL;
+  await run(huge);
+  ok(capture.user.includes(START) && capture.user.includes(TAIL), "an over-long message must keep both its start and its tail");
+  ok(capture.user.includes(core.CUT_MARK), "an over-long message must be marked as cut in the middle, never silently truncated");
+
+  const many = Array.from({ length: 40 }, (_, i) => ({ user: "U3", text: "Reply " + i + filler(600), ts: String(nowS - 4 * 3600 + i) }));
+  await run(START + " root of a long thread.", many);
+  ok(capture.user.includes(START), "a long thread must keep its root message");
+  ok(capture.user.includes(core.OMIT_MARK), "a long thread must say how many messages were left out");
+  ok(capture.user.includes("Gemini: reviewed the NYE list"), "a long thread must keep its newest message");
+
+  const mp = core.buildMentionPrompt({ question: "is Predalina listed?", thread: [{ who: "U1", text: handoff }] });
+  ok(mp.user.includes(MIDDLE) && mp.user.includes(TAIL), "a mention reply must see the whole long handoff too");
+}
+
+// 6f. Slack pages long threads (has_more / next_cursor). Follow a few pages;
+// if Slack still has more, the review skips the thread (fail closed, no spend)
+// and a mention reply is told its view is partial.
+{
+  const inHours = new Date("2026-12-24T15:40:00Z");
+  const nowS = inHours.getTime() / 1000;
+  const rootTs = String(nowS - 5 * 3600), fresh = String(nowS - 300);
+  const root = { user: "U1", text: "NYE handoff root", ts: rootTs };
+  const pageMsgs = (n, k) => Array.from({ length: n }, (_, i) => ({ user: "U3", text: "page " + k + " reply " + i, ts: String(nowS - 3000 + k * 100 + i) }));
+  const paged = (pages) => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      const u = String(url);
+      if (u.startsWith("https://api.github.com/")) return new Response("[]", { status: 200 });
+      const method = u.replace("https://slack.com/api/", "");
+      const body = JSON.parse(init.body || "{}");
+      calls.push({ method, body });
+      if (method === "auth.test") return Response.json({ ok: true, user_id: "UBOT", bot_id: "BBOT" });
+      if (method === "conversations.history") return Response.json({ ok: true, messages: [{ ...root, reply_count: 600, latest_reply: fresh }] });
+      if (method === "conversations.replies") {
+        const i = body.cursor ? Number(body.cursor.slice(1)) : 0;
+        const p = pages[i];
+        return Response.json({ ok: true, messages: [root, ...p.messages], has_more: !!p.next, response_metadata: { next_cursor: p.next || "" } });
+      }
+      if (method === "chat.postMessage") return Response.json({ ok: true, ts: "1.2" });
+      return Response.json({ ok: false, error: "unexpected_method" });
+    };
+    return { fetchImpl, calls };
+  };
+  let asks = 0, seen = "";
+  const grab = async (p) => { asks++; seen = p.user; return { ok: true, text: "NO_REPLY" }; };
+
+  // Two pages, then done: both pages reach the prompt, root once.
+  let s2 = paged([{ messages: pageMsgs(3, 0), next: "c1" }, { messages: [...pageMsgs(2, 1), { user: "U2", text: "Gemini: newest reply", ts: fresh }] }]);
+  await server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: s2.fetchImpl, ask: grab });
+  const replyCalls = s2.calls.filter((c) => c.method === "conversations.replies");
+  ok(replyCalls.length === 2 && replyCalls[1].body.cursor === "c1", "a two-page thread must be read with the next_cursor");
+  ok(asks === 1 && seen.includes("page 0 reply 0") && seen.includes("Gemini: newest reply") && seen.split("NYE handoff root").length === 2, "both pages must reach the review, with the root once");
+
+  // More pages than the bound: the review skips the thread and spends nothing.
+  asks = 0;
+  const many = Array.from({ length: server.REPLY_MAX_PAGES + 1 }, (_, k) => ({ messages: pageMsgs(2, k), next: "c" + (k + 1) }));
+  s2 = paged(many);
+  const out = await server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: s2.fetchImpl, ask: grab });
+  ok(asks === 0 && out.replied === false, "a thread Slack did not hand over in full must not be reviewed (fail closed, no spend)");
+  ok(s2.calls.filter((c) => c.method === "conversations.replies").length === server.REPLY_MAX_PAGES, "page reads must stop at REPLY_MAX_PAGES");
+
+  // has_more with no cursor counts as incomplete too.
+  asks = 0;
+  s2 = paged([{ messages: pageMsgs(2, 0), next: "" }].map((p) => ({ ...p, broken: true })));
+  const brokenFetch = async (url, init) => {
+    const r = await s2.fetchImpl(url, init);
+    if (String(url).endsWith("conversations.replies")) { const j = await r.json(); j.has_more = true; return Response.json(j); }
+    return r;
+  };
+  await server.runReviewLoop({ config, posthog, now: inHours, fetchImpl: brokenFetch, ask: grab });
+  ok(asks === 0, "has_more without a cursor must count as an incomplete thread");
+}
+
+// 6g. The review window starts at the previous scheduled slot (5-minute
+// overlap), so the 3-hour overnight gaps and DST changes leave nothing unread
+// (Skynet's QA on #3800).
+{
+  const slotsOn = (fromMs, toMs) => { const out = []; for (let t = fromMs; t <= toMs; t += 3600_000) if (core.inReviewWindow(new Date(t))) out.push(t); return out; };
+  const checkSeams = (label, fromMs, toMs) => {
+    const slots = slotsOn(fromMs, toMs);
+    for (let i = 1; i < slots.length; i++) {
+      const want = Math.floor((slots[i - 1] - core.REVIEW_OVERLAP_MIN * 60_000) / 1000);
+      const got = core.reviewSinceSec(slots[i] + 48_000); // the cron fires a few seconds late
+      if (got !== want) { ok(false, label + ": run at " + new Date(slots[i]).toISOString() + " must read back to the previous slot"); return; }
+    }
+    ok(slots.length > 10, label + ": seams checked (" + slots.length + " slots)");
+  };
+  checkSeams("winter day", Date.UTC(2026, 11, 24, 0, 40), Date.UTC(2026, 11, 26, 0, 40));
+  checkSeams("summer day", Date.UTC(2027, 6, 1, 0, 40), Date.UTC(2027, 6, 3, 0, 40));
+  checkSeams("DST spring (2:40 AM skipped)", Date.UTC(2027, 2, 13, 12, 40), Date.UTC(2027, 2, 15, 12, 40));
+  checkSeams("DST fall (extra hour)", Date.UTC(2027, 10, 6, 12, 40), Date.UTC(2027, 10, 8, 12, 40));
+  // Spring forward: 2:40 AM does not exist on 2027-03-14, so 5:40 AM EDT reads back to 11:40 PM EST.
+  ok(core.reviewSinceSec(Date.UTC(2027, 2, 14, 9, 40)) === Math.floor(Date.UTC(2027, 2, 14, 4, 35) / 1000), "spring forward: 5:40 AM must read back to 11:40 PM");
+  // 11:40 PM EST run reads back to 8:40 PM, so a 9:00 PM handoff is seen.
+  const run = new Date("2026-12-25T04:40:30Z"); // 11:40 PM EST Dec 24
+  const nowS = run.getTime() / 1000;
+  const nine = String(Date.UTC(2026, 11, 25, 2, 0) / 1000); // 9:00 PM EST
+  let asked = 0;
+  const grab = async () => { asked++; return { ok: true, text: "NO_REPLY" }; };
+  let s3 = fakeSlack({ history: [{ user: "U1", text: "NYE handoff for review", ts: nine, reply_count: 0 }], replies: { [nine]: [{ user: "U1", text: "NYE handoff for review", ts: nine }] } });
+  let out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 1 && out.counts && out.counts.reviewed === 1, "a 9:00 PM handoff must be reviewed at the 11:40 PM run");
+  // An older root with a fresh reply two hours ago, at an overnight run.
+  asked = 0;
+  const oldRoot = String(nowS - 10 * 3600), twoHours = String(nowS - 2 * 3600);
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: oldRoot, reply_count: 1, latest_reply: twoHours }], replies: { [oldRoot]: [{ user: "U1", text: "plan", ts: oldRoot }, { user: "U2", text: "Gemini: new evidence", ts: twoHours }] } });
+  await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 1, "an older root with a reply since the previous slot must be reviewed");
+  // Already handled in the previous window: no repeat spend.
+  asked = 0;
+  const before = String(Date.UTC(2026, 11, 25, 1, 0) / 1000); // 8:00 PM EST, before the 8:40 PM slot
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: before, reply_count: 0 }], replies: { [before]: [{ user: "U1", text: "plan", ts: before }] } });
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(asked === 0 && out.reason === "no_new_roots", "a post the previous run already covered must not be reviewed again");
+  // A thread that cannot be read is an error, not "no news".
+  asked = 0;
+  const failing = fakeSlack({ history: [{ user: "U1", text: "NYE handoff", ts: nine, reply_count: 0 }] });
+  const failFetch = async (url, init) => String(url).endsWith("conversations.replies") ? Response.json({ ok: false, error: "ratelimited" }) : failing.fetchImpl(url, init);
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: failFetch, ask: grab });
+  ok(asked === 0 && out.ok === false && out.reason === "slack_thread_read_failed" && out.counts.read_errors === 1, "a thread read error must be reported, never as nothing new");
+  // Anti-loop skips are counted by reason.
+  s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: oldRoot, reply_count: 1, latest_reply: twoHours }], replies: { [oldRoot]: [{ user: "U1", text: "plan", ts: oldRoot }, { bot_id: "BBOT", text: "mine", ts: twoHours }] } });
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
+  ok(out.counts && out.counts.skipped.own_last === 1 && out.reason === "nothing_new", "skips must be counted by reason");
+  ok(!JSON.stringify(out.counts).includes("plan") && !JSON.stringify(out.counts).includes("mine"), "counts must hold no message content");
+}
+
 // 7. Static: fail-closed routes, one spend path, one channel, cron registered
 const cronRoute = read("app/api/cron/claude-slack/route.js");
 ok(/if \(!secret \|\| auth !== "Bearer " \+ secret\)/.test(cronRoute), "cron route must fail closed on CRON_SECRET");
@@ -219,7 +384,7 @@ ok(!/chat\.(update|delete)|users\.|admin\.|files\.|conversations\.(invite|join|c
 ok(!/gabrielpereira|@me\.com/i.test(serverSrc + cronRoute + reviewRoute + evRoute), "no personal email in any header or identity");
 const vercel = JSON.parse(read("vercel.json"));
 ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack"), "daily cron must be registered in vercel.json");
-ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack-review" && c.schedule === "40 0,1,12-23 * * *"), "hourly review cron must run at :40 on the UTC hours covering 8:40 AM to 8:40 PM Eastern in EST and EDT");
+ok((vercel.crons || []).some((c) => c.path === "/api/cron/claude-slack-review" && c.schedule === "40 * * * *"), "review cron must run at :40 every hour; the code keeps only the Eastern review hours");
 const manifest = JSON.parse(read("ops/slack/claude-bot-manifest.json"));
 const scopes = manifest.oauth_config.scopes.bot.slice().sort().join(",");
 ok(scopes === "app_mentions:read,channels:history,chat:write,groups:history", "Slack app must ask for exactly read-channel (public + private, for the private #ai-agent-handoffs), post and mention scopes: " + scopes);

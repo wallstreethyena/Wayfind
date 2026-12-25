@@ -3243,6 +3243,7 @@ node scripts/check-claude-slack-bot.mjs
 node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
+node scripts/test-santa-never-blind.mjs
 # Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
@@ -3250,3 +3251,5 @@ node scripts/test-event-related-picks.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
+# Reviewed wrong or stand in place photos (2026-12-24 audit) never reach a place card, page gallery or /api/photo.
+node scripts/check-photo-denylist.mjs
