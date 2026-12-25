@@ -1148,7 +1148,7 @@ scripts/test-og-bodies.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	2114f3fa9f73d29
 scripts/test-og-every-path.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	5ee8da6146bd4eb5588f12bc6f1535173fba64f0fe481e453069569352205ca7
 scripts/test-og-movie-function-size.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	a23941ed6ee7bc87f09399494f2a72775b649528b80060b0b504079c11129ca4
 scripts/test-one-move.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	15ad24db74dfbe66cb92a77b99f4696f7a8569169eac612ef72b5ca442cc8a6b
-scripts/test-openai-copy-features.mjs	0	CALL	blocks-ci-and-deploy	1	-	144	0	0	cfa0d112751fe062c85d787193518d67e077f16e8a7cf8ace375bf793128bc3b
+scripts/test-openai-copy-features.mjs	0	CALL	blocks-ci-and-deploy	1	-	152	0	0	8a174acfcb11353be05393dfc85aeb3a422e7466609e49d1e8e58cedb7ba6e11
 scripts/test-opentable-links-batch3.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	908999573e3f81b688ffcf68f70f7267b3c5a81cb1ed0a757fd0e78433219fc4
 scripts/test-opentable-links-dec11-batch2.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	b5ad2e8467debff1f4d189c717702355d26f1c5d62463889e670c9239d0ff6a5
 scripts/test-opentable-links-dec11.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	968562b2293bf73617e43e5a2c46af7746582904c8dc8fb1be6e0df884e40667
@@ -1237,6 +1237,7 @@ scripts/test-place-share-metadata.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	144
 scripts/test-place-suggestions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	41	1	0	118b2fd364e3f09a18419f254667082f85805150c1a8260b97a0d00afc197505
 scripts/test-place-usefulness-hints.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	18cecd78f271ec9acad14c70170645f1486e79cac2e597ff8a001c5d2452e1c6
 scripts/test-places-photo-breaker.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	155b8dade6f47b1ce08e45c0f31a60e615b42e8d09d4badb1c7f68c5a3e6b8c4
+scripts/test-plan-day-requested-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	303be89d4936946df65a1ace29f6c9a8982d5a9de25d707caead209acffff36f
 scripts/test-plan-my-night.mjs	0	CALL	blocks-ci-and-deploy	1	-	63	0	0	c32c5917431b9966b4e48338f94d9b502c8a29ad3a60ad58f6bc1750663c3317
 scripts/test-plan-stop-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	129	0	0	12149f9787771c93da00dee6730b273f9ea8c19cbdbe36b7f5d0ab3e3f0120a4
 scripts/test-plan-with-friends.mjs	0	RENDER	blocks-ci-and-deploy	1	-	17	0	0	42103e1ee45c07ba4860c8047bb04c553d20fad08004d7dd1be7a0b2f60506af
