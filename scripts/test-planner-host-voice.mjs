@@ -274,7 +274,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   const sourceOverrides = new Map([
     [path.join(REPO, "app/api/search/route.js"), `import { readFileSync } from "node:fs";
       export function GET() { return Response.json({ places: JSON.parse(readFileSync(${JSON.stringify(fixture)}, "utf8")) }); }`],
-    [path.join(REPO, "lib/plannerLocalInventory.js"), `export const getFirstPartyAtlasPlaces = () => [];
+    [path.join(REPO, "lib/plannerLocalInventory.js"), `export const getFirstPartyAtlasPlaces = () => []; export const firstPartyCall = () => null;
       export const getPublishedChristmasResearchRows = () => []; export const inferFloridaCityFromAddress = () => null;`],
     [path.join(REPO, "app/api/christmas/browse/route.js"), "export const GET = () => Response.json({ cards: [] });"],
   ]);
