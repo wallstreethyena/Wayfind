@@ -16,7 +16,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 const INTENT_COPY = Object.freeze({
   "date-night": "Pick a city and we'll line up a date night there, ranked by the Wayfind Score.",
   family: "Pick a city and we'll rank family days out there by the Wayfind Score.",
-  tonight: "Pick a city and we'll rank tonight's spots there by the Wayfind Score.",
+  tonight: "Pick a Florida city to browse around city center, or tap Use my location for spots near you.",
 });
 
 export default function IntentLocationChooser({

@@ -13,12 +13,14 @@ import { areaSeasonalContext } from "../../lib/areaSeasonalContext";
 import { currentSeason } from "../../lib/seasons";
 import { usePosterEvents } from "./usePosterEvents";
 import PosterEventCard from "./PosterEventCard";
-import { readStoredCenter, fetchIpCenter, INTENT_CHOOSER_CITIES } from "../../lib/intentLocationFallback.js";
+import { readStoredCenter, INTENT_CHOOSER_CITIES } from "../../lib/intentLocationFallback.js";
 import { requestDevicePoint } from "../../lib/visitorLocation.js";
 import {
   resolveTonightLocation,
   sameTonightLocation,
+  deviceOverrideMatchesUrl,
   tonightLocationNotice,
+  tonightLocationSourceCopy,
   buildTonightCityHref,
   buildTonightShareUrl,
   tonightPageTitle,
@@ -38,8 +40,10 @@ export default function NightOutIntentPage() {
 
   // SSR and initial client render use URL params only so hydration never drifts.
   // Explicit known Florida cities immediately win over mismatched URL coords.
+  // Cold bare /tonight is strictly picker-first: locating stays false so the
+  // chooser renders immediately with zero background /api/geo or rail fetches.
   const [loc, setLoc] = useState(() => resolveTonightLocation({ urlCity, urlLat: rawLat, urlLng: rawLng }));
-  const [locating, setLocating] = useState(false);
+  const locating = false;
   const [gpsState, setGpsState] = useState("idle"); // idle | asking | denied | outside
   const requestSeqRef = useRef(0);
   const deviceOverrideRef = useRef(null);
@@ -50,29 +54,24 @@ export default function NightOutIntentPage() {
     const effCity = liveSp ? (liveSp.get("city") || "").slice(0, 80) : urlCity;
     const effLat = liveSp ? liveSp.get("lat") : rawLat;
     const effLng = liveSp ? liveSp.get("lng") : rawLng;
-    const effHasUrlParams = Boolean(effCity.trim() || (effLat && effLat.trim()) || (effLng && effLng.trim()));
 
-    if (effHasUrlParams) {
-      deviceOverrideRef.current = null;
-    } else if (deviceOverrideRef.current) {
-      setLoc((prev) => (sameTonightLocation(prev, deviceOverrideRef.current) ? prev : deviceOverrideRef.current));
-      setLocating(false);
+    const activeOverride = deviceOverrideRef.current;
+    if (deviceOverrideMatchesUrl(activeOverride, { urlCity: effCity, urlLat: effLat, urlLng: effLng })) {
+      setLoc((prev) => (sameTonightLocation(prev, activeOverride) ? prev : activeOverride));
       return undefined;
     }
+    deviceOverrideRef.current = null;
 
     const stored = readStoredCenter();
     const next = resolveTonightLocation({ urlCity: effCity, urlLat: effLat, urlLng: effLng, stored });
     setLoc((prev) => (sameTonightLocation(prev, next) ? prev : next));
     if (!next.needsAsyncLookup) {
-      setLocating(false);
       return undefined;
     }
 
-    // No URL city/coords and no fresh valid Florida saved center: check an
-    // already-granted device fix (never prompting) and then free Florida IP
-    // (/api/geo). If neither yields a covered Florida location, stay unresolved
-    // and show IntentLocationChooser — never guess Tampa Bay or Sarasota.
-    setLocating(true);
+    // Cold bare /tonight: never call /api/geo in the background and never hide
+    // the city picker behind a loading placeholder. Only adopt an already-granted
+    // browser fix silently (never prompting); otherwise stay picker-first.
     let cancelled = false;
     requestDevicePoint({
       geolocation: typeof navigator !== "undefined" ? navigator.geolocation : null,
@@ -80,20 +79,10 @@ export default function NightOutIntentPage() {
       ask: "granted",
     }).then((device) => {
       if (cancelled || requestSeqRef.current !== seq) return;
-      if (device) {
-        const fromDevice = resolveTonightLocation({ device });
-        setLoc((prev) => (sameTonightLocation(prev, fromDevice) ? prev : fromDevice));
-        setLocating(false);
-        return;
-      }
-      fetchIpCenter().then((ip) => {
-        if (cancelled || requestSeqRef.current !== seq) return;
-        if (ip) {
-          const fromIp = resolveTonightLocation({ ip });
-          if (fromIp.ready) setLoc((prev) => (sameTonightLocation(prev, fromIp) ? prev : fromIp));
-        }
-        setLocating(false);
-      });
+      if (!device) return;
+      const fromDevice = resolveTonightLocation({ device });
+      deviceOverrideRef.current = fromDevice;
+      setLoc((prev) => (sameTonightLocation(prev, fromDevice) ? prev : fromDevice));
     });
     return () => { cancelled = true; };
   }, [urlCity, rawLat, rawLng, hasUrlParams]);
@@ -108,7 +97,6 @@ export default function NightOutIntentPage() {
     requestSeqRef.current += 1;
     deviceOverrideRef.current = null;
     setGpsState("idle");
-    setLocating(false);
     const next = resolveTonightLocation({ urlCity: city.name });
     setLoc((prev) => (sameTonightLocation(prev, next) ? prev : next));
     if (typeof window !== "undefined" && window.history && typeof window.history.replaceState === "function") {
@@ -133,33 +121,17 @@ export default function NightOutIntentPage() {
             lng: position?.coords?.longitude,
           },
         });
-        if (!resolved.ready) {
-          // Preserve out-of-coverage state across replaceState("/tonight") so
-          // useEffect does not silently load conflicting wf_center or IP city,
-          // and keep gpsState idle so unresolvedNotice renders once (not stacked).
-          deviceOverrideRef.current = resolved;
-          setGpsState("idle");
-          setLoc(resolved);
-          setLocating(false);
-          if (typeof window !== "undefined" && window.history && typeof window.history.replaceState === "function") {
-            window.history.replaceState(null, "", buildTonightCityHref(window.location.search, null));
-          }
-          return;
-        }
+        // Retain fresh deliberate GPS (or out-of-coverage status) across the
+        // coordinate-free replaceState("/tonight?city=..." or "/tonight")
+        // re-render so useEffect never silently reverts off-center GPS back
+        // to downtown city-center coords or conflicting stored wf_center.
+        deviceOverrideRef.current = resolved;
         setGpsState("idle");
-        setLocating(false);
         setLoc(resolved);
         // Never write precise GPS coordinates into the URL bar.
-        if (resolved.city) {
-          deviceOverrideRef.current = null;
-          if (typeof window !== "undefined" && window.history && typeof window.history.replaceState === "function") {
-            window.history.replaceState(null, "", buildTonightCityHref(window.location.search, { name: resolved.city }));
-          }
-        } else {
-          deviceOverrideRef.current = resolved;
-          if (typeof window !== "undefined" && window.history && typeof window.history.replaceState === "function") {
-            window.history.replaceState(null, "", buildTonightCityHref(window.location.search, null));
-          }
+        if (typeof window !== "undefined" && window.history && typeof window.history.replaceState === "function") {
+          const nextCity = resolved.ready && resolved.city ? { name: resolved.city } : null;
+          window.history.replaceState(null, "", buildTonightCityHref(window.location.search, nextCity));
         }
       },
       () => {
@@ -195,6 +167,7 @@ export default function NightOutIntentPage() {
 
   const unresolvedNotice = !loc.ready && !locating ? tonightLocationNotice(loc.noticeKind) : "";
   const activeGpsNotice = loc.ready && gpsState === "denied" ? tonightLocationNotice("gps-denied") : "";
+  const sourceCopy = loc.ready ? tonightLocationSourceCopy(loc) : "";
 
   return <RankedExperiencePage
     topLeft={<BackControl fallback="/" variant="editorial" />}
@@ -208,12 +181,13 @@ export default function NightOutIntentPage() {
     {loc.ready ? (
       <nav aria-label="Switch Florida city" className="wf-tonight-switcher" data-tonight-city-switcher="">
         <div className="wf-tonight-switcher-top">
-          <span className="wf-tonight-switcher-label">
-            {loc.city ? `Showing ${loc.city}` : "Showing your Florida area"}
+          <span className="wf-tonight-switcher-label" data-tonight-location-source={loc.source}>
+            {sourceCopy}
           </span>
           <button
             type="button"
-            className="wf-tonight-switcher-gps"
+            className={loc.source === "device" ? "wf-tonight-switcher-gps is-active" : "wf-tonight-switcher-gps"}
+            aria-pressed={loc.source === "device"}
             onClick={handleUseLocation}
             disabled={gpsState === "asking"}
           >
@@ -222,7 +196,7 @@ export default function NightOutIntentPage() {
         </div>
         <div className="wf-tonight-switcher-cities" role="group" aria-label="Florida cities">
           {INTENT_CHOOSER_CITIES.map((city) => {
-            const activeCity = loc.citySlug === city.slug;
+            const activeCity = loc.source !== "device" && loc.citySlug === city.slug;
             return (
               <button
                 key={city.slug}
@@ -268,6 +242,7 @@ const SWITCHER_CSS = `
 .wf-tonight-switcher-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .wf-tonight-switcher-label{font-size:12.5px;font-weight:800;letter-spacing:.03em;color:#E6EBF2}
 .wf-tonight-switcher-gps{min-height:34px;padding:6px 12px;border:1px solid rgba(249,115,22,.45);border-radius:999px;background:rgba(249,115,22,.12);color:#FDBA74;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.wf-tonight-switcher-gps.is-active{border-color:#F97316;background:#F97316;color:#111824;font-weight:850}
 .wf-tonight-switcher-gps[disabled]{opacity:.65;cursor:progress}
 .wf-tonight-switcher-cities{display:flex;flex-wrap:wrap;gap:6px}
 .wf-tonight-pill{display:inline-flex;align-items:center;min-height:34px;padding:6px 11px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:#131D2B;color:#E6EBF2;font:inherit;font-size:12.5px;font-weight:750;cursor:pointer;max-width:100%}

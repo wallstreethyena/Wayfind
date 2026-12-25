@@ -93,6 +93,9 @@ if (tonightLocMod) {
     resolveFloridaCity,
     buildTonightShareUrl,
     buildTonightCityHref,
+    deviceOverrideMatchesUrl,
+    tonightLocationSourceCopy,
+    tonightPageDescription,
   } = tonightLocMod;
 
   const freshSarasota = { lat: SARASOTA.lat, lng: SARASOTA.lng, loc: "Sarasota, FL", ts: NOW - 60000 };
@@ -192,6 +195,27 @@ if (tonightLocMod) {
   const switchHref = buildTonightCityHref("city=Orlando&lat=27.3364&lng=-82.5307&utm_source=ig", { name: "Tampa" });
   ok(switchHref.includes("city=Tampa") && switchHref.includes("utm_source=ig") && !switchHref.includes("lat=") && !switchHref.includes("lng="),
     `city switcher href updates city cleanly and drops stale lat/lng (got ${switchHref})`);
+
+  // Gap 2 pure contract: deviceOverrideMatchesUrl & honest source/description copy
+  const offCenterTampaDevice = resolveTonightLocation({ device: { lat: 27.85, lng: -82.5 } });
+  ok(offCenterTampaDevice.ready === true && offCenterTampaDevice.source === "device"
+    && offCenterTampaDevice.city === "Tampa" && offCenterTampaDevice.citySlug === "tampa"
+    && Math.abs(offCenterTampaDevice.lat - 27.85) < 0.001 && Math.abs(offCenterTampaDevice.lng - (-82.5)) < 0.001,
+    `off-center Tampa GPS (27.85,-82.50) resolves device source near Tampa keeping exact GPS coords (got ${JSON.stringify(offCenterTampaDevice)})`);
+  ok(typeof deviceOverrideMatchesUrl === "function"
+    && deviceOverrideMatchesUrl(offCenterTampaDevice, { urlCity: "Tampa", urlLat: null, urlLng: null }) === true
+    && deviceOverrideMatchesUrl(offCenterTampaDevice, { urlCity: "Orlando", urlLat: null, urlLng: null }) === false
+    && deviceOverrideMatchesUrl(offCenterTampaDevice, { urlCity: "Tampa", urlLat: "27.33", urlLng: "-82.53" }) === false,
+    "deviceOverrideMatchesUrl retains fresh Tampa GPS through ?city=Tampa re-render and clears on Orlando or explicit coords");
+  const gpsSourceCopy = typeof tonightLocationSourceCopy === "function" ? tonightLocationSourceCopy(offCenterTampaDevice) : "";
+  const citySourceCopy = typeof tonightLocationSourceCopy === "function" ? tonightLocationSourceCopy(orlandoMismatch) : "";
+  ok(/current location/i.test(gpsSourceCopy) && /Tampa/.test(gpsSourceCopy) && !/city center/i.test(gpsSourceCopy),
+    `device source copy clearly names user's current location near Tampa (got ${JSON.stringify(gpsSourceCopy)})`);
+  ok(/city center/i.test(citySourceCopy) && /Orlando/.test(citySourceCopy) && !/current location|near you|short drive/i.test(citySourceCopy),
+    `city-center source copy clearly labels Orlando city center without claiming visitor location/drive (got ${JSON.stringify(citySourceCopy)})`);
+  const descOrlando = typeof tonightPageDescription === "function" ? tonightPageDescription("Orlando") : "";
+  ok(/Orlando/.test(descOrlando) && !/short drive/i.test(descOrlando),
+    `tonightPageDescription for Orlando avoids dishonest short-drive claim (got ${JSON.stringify(descOrlando)})`);
 }
 
 // readStoredCenter preserves ts while remaining backward-compatible without ts
@@ -229,6 +253,7 @@ function mountNightOutPage({
   stored = null,
   geoPermission = "prompt",
   geoPosition = null,
+  geoDeferred = null,
   ipDeferred = null,
 } = {}) {
   let cursor = 0;
@@ -298,8 +323,13 @@ function mountNightOutPage({
         const status = await permissions.query({ name: "geolocation" });
         if (status?.state !== "granted") return null;
       }
-      if (geolocation) geolocation.getCurrentPosition(() => {}, () => {});
-      return null;
+      if (!geolocation) return null;
+      return await new Promise((resolve) => {
+        geolocation.getCurrentPosition(
+          (pos) => resolve(pos?.coords ? { lat: pos.coords.latitude, lng: pos.coords.longitude, loc: "" } : null),
+          () => resolve(null),
+        );
+      });
     },
   };
   const collectionHeader = {
@@ -328,6 +358,13 @@ function mountNightOutPage({
     geolocation: {
       getCurrentPosition: (onSuccess, onError) => {
         geoPromptCalls += 1;
+        if (geoDeferred) {
+          geoDeferred.promise.then((coords) => {
+            if (coords && onSuccess) onSuccess({ coords });
+            else if (onError) onError({ code: 1 });
+          });
+          return;
+        }
         if (geoPosition && onSuccess) onSuccess({ coords: geoPosition });
         else if (onError) onError({ code: 1 });
       },
@@ -437,23 +474,33 @@ function mountNightOutPage({
   m.unmount();
 }
 
-// 3c. Cold visit (no URL, no storage, geo denied, /api/geo returns null) -> NO Tampa default!
+// 3c. Cold bare /tonight (blocked/empty storage, denied GPS, slow stubbed /api/geo) ->
+// Picker-first IMMEDIATELY: ZERO /api/geo calls, ZERO ranking/events calls, NEVER locating=true!
 {
-  const m = mountNightOutPage({ search: "", stored: null, geoPermission: "denied" });
-  m.render();
+  let resolveSlowIp;
+  const slowIp = { promise: new Promise((r) => { resolveSlowIp = r; }) };
+  const m = mountNightOutPage({ search: "", stored: null, geoPermission: "denied", ipDeferred: slowIp });
+  const initialTree = m.render();
+  const initialRails = findElements(initialTree, (n) => n.type === "NightOutRails")[0];
   await m.flush();
   const tree = m.render();
   const rails = findElements(tree, (n) => n.type === "NightOutRails")[0];
   const poster = m.getPosterOpts();
+  ok(m.getIpCalls() === 0,
+    `cold bare /tonight makes ZERO /api/geo calls before user choice (got ${m.getIpCalls()})`);
+  ok(initialRails?.props?.emptyLocation?.type === "IntentLocationChooser"
+    && initialRails.props.emptyLocation.props?.locating === false
+    && rails?.props?.emptyLocation?.type === "IntentLocationChooser"
+    && rails.props.emptyLocation.props?.locating === false,
+    "cold bare /tonight renders IntentLocationChooser immediately with locating=false (never 'Finding picks near you…')");
   ok(rails && (!rails.props?.center || !Number.isFinite(rails.props.center.lat)),
     `cold visit passes NO guessed Tampa/Sarasota center to NightOutRails (got ${JSON.stringify(rails?.props?.center)})`);
   ok(!poster || !poster.active || !Number.isFinite(poster.center?.lat),
     "cold visit fires NO /api/events fetch for guessed Tampa/Sarasota");
   ok(!/tampa|sarasota/i.test(tree.props?.titleTop || ""),
     `cold visit heading does not guess Tampa or Sarasota (got ${tree.props?.titleTop})`);
-  ok(rails?.props?.emptyLocation?.type === "IntentLocationChooser" && rails.props.emptyLocation.props?.locating === false,
-    "cold visit hands IntentLocationChooser (locating=false) as emptyLocation");
   ok(m.getGeoPromptCalls() === 0, "cold visit NEVER auto-prompts navigator.geolocation on mount");
+  if (resolveSlowIp) resolveSlowIp({ lat: TAMPA.lat, lng: TAMPA.lng, loc: "Tampa, FL", source: "ip" });
   m.unmount();
 }
 
@@ -487,12 +534,16 @@ function mountNightOutPage({
     "out-of-coverage Boston saved wf_center is rejected on /tonight with honest notice and chooser");
   bostonMount.unmount();
 
-  // Opt-in Use my location: Florida GPS resolves Tampa WITHOUT leaking raw GPS coords into URL!
+  // Opt-in Use my location: off-center Tampa GPS (27.85, -82.50, ~7.5 mi SW of
+  // downtown Tampa 27.9506,-82.4572) MUST stay effective through the Next.js
+  // replaceState("/tonight?city=Tampa") URL re-render WITHOUT leaking raw coords
+  // into URL/share, show honest opted-in source copy, and clear cleanly when
+  // switching to Orlando!
   const gpsFl = mountNightOutPage({
     search: "",
     stored: null,
     geoPermission: "prompt",
-    geoPosition: { latitude: 27.951234, longitude: -82.456789 },
+    geoPosition: { latitude: 27.85, longitude: -82.5 },
   });
   gpsFl.render();
   await gpsFl.flush();
@@ -501,13 +552,95 @@ function mountNightOutPage({
   const gpsChooser = findElements(gpsBefore, (n) => n.type === "NightOutRails")[0]?.props?.emptyLocation;
   if (typeof gpsChooser?.props?.onUseLocation === "function") {
     gpsChooser.props.onUseLocation();
-    const gpsAfter = gpsFl.render();
+    // Simulate Next.js useSearchParams() updating to ?city=Tampa and triggering useEffect
+    gpsFl.render();
+    await gpsFl.flush();
+    const gpsSettled = gpsFl.render();
     const gpsUrl = gpsFl.getHistoryUrls().at(-1) || "";
-    ok(gpsFl.getGeoPromptCalls() === 1 && gpsAfter.props?.titleTop?.includes("Tampa")
-      && !gpsUrl.includes("27.951234") && !gpsUrl.includes("lat="),
-      `opt-in Florida GPS resolves Tampa without leaking raw coordinates in URL (got ${gpsUrl})`);
+    const gpsRails = findElements(gpsSettled, (n) => n.type === "NightOutRails")[0];
+    const gpsPoster = gpsFl.getPosterOpts();
+    const gpsSourceEl = findElements(gpsSettled, (n) => n.props?.["data-tonight-location-source"])[0];
+    const gpsSourceText = Array.isArray(gpsSourceEl?.props?.children)
+      ? gpsSourceEl.props.children.join("")
+      : String(gpsSourceEl?.props?.children || "");
+    const gpsShare = tonightLocMod?.buildTonightShareUrl?.("https://www.gowayfind.com" + gpsUrl, { city: "Tampa" }) || "";
+    ok(gpsFl.getGeoPromptCalls() === 1 && gpsSettled.props?.titleTop?.includes("Tampa")
+      && gpsUrl === "/tonight?city=Tampa" && !gpsUrl.includes("27.85") && !gpsUrl.includes("lat=")
+      && gpsShare === "https://www.gowayfind.com/tonight?city=Tampa",
+      `opt-in off-center Tampa GPS sets coordinate-free URL & Share URL (url=${gpsUrl}, share=${gpsShare})`);
+    ok(gpsRails && Math.abs(gpsRails.props?.center?.lat - 27.85) < 0.001 && Math.abs(gpsRails.props?.center?.lng - (-82.5)) < 0.001,
+      `settled NightOutRails keeps fresh off-center Tampa GPS (27.85,-82.50) through ?city=Tampa re-render instead of reverting to downtown Tampa (got ${JSON.stringify(gpsRails?.props?.center)})`);
+    ok(gpsPoster && gpsPoster.active === true
+      && Math.abs(gpsPoster.center?.lat - 27.85) < 0.001 && Math.abs(gpsPoster.center?.lng - (-82.5)) < 0.001,
+      `settled usePosterEvents keeps fresh off-center Tampa GPS (27.85,-82.50) through ?city=Tampa re-render (got ${JSON.stringify(gpsPoster?.center)})`);
+    ok(gpsSourceEl?.props?.["data-tonight-location-source"] === "device"
+      && /current location/i.test(gpsSourceText) && /Tampa/.test(gpsSourceText),
+      `visible source copy reflects opted-in current location near Tampa (got source=${gpsSourceEl?.props?.["data-tonight-location-source"]}, text=${JSON.stringify(gpsSourceText)})`);
+
+    // Switching to Orlando clears the GPS override and uses Orlando city center + city-center copy
+    const orlBtn = findElements(gpsSettled, (n) => n.type === "button" && n.props?.["data-city-slug"] === "orlando")[0];
+    ok(!!orlBtn, "city switcher exposes Orlando pill after opt-in Tampa GPS");
+    if (orlBtn) {
+      orlBtn.props.onClick();
+      gpsFl.render();
+      await gpsFl.flush();
+      const orlSettled = gpsFl.render();
+      const orlRails = findElements(orlSettled, (n) => n.type === "NightOutRails")[0];
+      const orlPoster = gpsFl.getPosterOpts();
+      const orlSourceEl = findElements(orlSettled, (n) => n.props?.["data-tonight-location-source"])[0];
+      const orlSourceText = Array.isArray(orlSourceEl?.props?.children)
+        ? orlSourceEl.props.children.join("")
+        : String(orlSourceEl?.props?.children || "");
+      ok(orlRails && orlRails.props?.city === "Orlando"
+        && Math.abs(orlRails.props?.center?.lat - ORLANDO.lat) < 0.01
+        && Math.abs(orlRails.props?.center?.lng - ORLANDO.lng) < 0.01
+        && orlPoster && Math.abs(orlPoster.center?.lat - ORLANDO.lat) < 0.01,
+        `switching to Orlando after opt-in GPS clears override and requests Orlando city center (rails=${JSON.stringify(orlRails?.props?.center)})`);
+      ok(orlSourceEl?.props?.["data-tonight-location-source"] === "url-city"
+        && /city center/i.test(orlSourceText) && /Orlando/.test(orlSourceText),
+        `switching to Orlando updates visible source copy to Orlando city center (got ${JSON.stringify(orlSourceText)})`);
+    }
   }
   gpsFl.unmount();
+
+  // Opt-in off-center Tampa GPS from /tonight?city=Orlando also retains (27.85,-82.50)
+  // through replaceState("/tonight?city=Tampa"), and clicking Tampa pill resets to city center
+  const gpsFromOrlando = mountNightOutPage({
+    search: "city=Orlando",
+    stored: null,
+    geoPermission: "prompt",
+    geoPosition: { latitude: 27.85, longitude: -82.5 },
+  });
+  gpsFromOrlando.render();
+  await gpsFromOrlando.flush();
+  const gpsOrlBefore = gpsFromOrlando.render();
+  const gpsOrlBtn = findElements(gpsOrlBefore, (n) => n.type === "button" && n.props?.className?.includes("wf-tonight-switcher-gps"))[0];
+  ok(!!gpsOrlBtn, "Orlando switcher renders Use my location button");
+  if (gpsOrlBtn) {
+    gpsOrlBtn.props.onClick();
+    gpsFromOrlando.render();
+    await gpsFromOrlando.flush();
+    const gpsOrlSettled = gpsFromOrlando.render();
+    const settledRails = findElements(gpsOrlSettled, (n) => n.type === "NightOutRails")[0];
+    const settledUrl = gpsFromOrlando.getHistoryUrls().at(-1) || "";
+    ok(settledUrl === "/tonight?city=Tampa"
+      && settledRails && Math.abs(settledRails.props?.center?.lat - 27.85) < 0.001
+      && Math.abs(settledRails.props?.center?.lng - (-82.5)) < 0.001,
+      `opt-in off-center Tampa GPS from /tonight?city=Orlando retains (27.85,-82.50) with coordinate-free URL (url=${settledUrl}, center=${JSON.stringify(settledRails?.props?.center)})`);
+    const tampaCityBtn = findElements(gpsOrlSettled, (n) => n.type === "button" && n.props?.["data-city-slug"] === "tampa")[0];
+    if (tampaCityBtn) {
+      tampaCityBtn.props.onClick();
+      gpsFromOrlando.render();
+      await gpsFromOrlando.flush();
+      const tampaCenterTree = gpsFromOrlando.render();
+      const tampaCenterRails = findElements(tampaCenterTree, (n) => n.type === "NightOutRails")[0];
+      const tampaCenterSource = findElements(tampaCenterTree, (n) => n.props?.["data-tonight-location-source"])[0];
+      ok(tampaCenterRails && Math.abs(tampaCenterRails.props?.center?.lat - TAMPA.lat) < 0.001
+        && tampaCenterSource?.props?.["data-tonight-location-source"] === "url-city",
+        `clicking Tampa city pill after GPS resets cleanly to downtown Tampa city center (got ${JSON.stringify(tampaCenterRails?.props?.center)})`);
+    }
+  }
+  gpsFromOrlando.unmount();
 
   // Opt-in Use my location outside Florida (Boston) from /tonight?city=Orlando:
   // MUST stay out-of-coverage (NEVER fall through to conflicting Sarasota wf_center or Tampa IP)
@@ -521,7 +654,7 @@ function mountNightOutPage({
   gpsOutsideStored.render();
   await gpsOutsideStored.flush();
   const gpsOutBefore = gpsOutsideStored.render();
-  const gpsOutBtn = findElements(gpsOutBefore, (n) => n.type === "button" && n.props?.className === "wf-tonight-switcher-gps")[0];
+  const gpsOutBtn = findElements(gpsOutBefore, (n) => n.type === "button" && n.props?.className?.includes("wf-tonight-switcher-gps"))[0];
   ok(!!gpsOutBtn, "active city switcher renders opt-in Use my location button");
   if (gpsOutBtn) {
     gpsOutBtn.props.onClick();
@@ -551,7 +684,7 @@ function mountNightOutPage({
   gpsOutsideIp.render();
   await gpsOutsideIp.flush();
   const gpsIpBefore = gpsOutsideIp.render();
-  const gpsIpBtn = findElements(gpsIpBefore, (n) => n.type === "button" && n.props?.className === "wf-tonight-switcher-gps")[0];
+  const gpsIpBtn = findElements(gpsIpBefore, (n) => n.type === "button" && n.props?.className?.includes("wf-tonight-switcher-gps"))[0];
   if (gpsIpBtn) {
     gpsIpBtn.props.onClick();
     gpsOutsideIp.render();
@@ -592,30 +725,31 @@ function mountNightOutPage({
   m.unmount();
 }
 
-// 3e. Slow /api/geo race: user picks Sarasota before slow /api/geo resolves with Tampa -> Sarasota wins!
+// 3e. Slow already-granted GPS race: picker is immediately usable; user picks
+// Sarasota before slow granted GPS resolves with Tampa -> Sarasota wins!
 {
-  let resolveIp;
-  const ipDeferred = { promise: new Promise((r) => { resolveIp = r; }) };
-  const m = mountNightOutPage({ search: "", stored: null, geoPermission: "denied", ipDeferred });
+  let resolveGrantedGps;
+  const geoDeferred = { promise: new Promise((r) => { resolveGrantedGps = r; }) };
+  const m = mountNightOutPage({ search: "", stored: null, geoPermission: "granted", geoDeferred });
   m.render();
   await m.flush();
-  const locatingTree = m.render();
-  const railsBefore = findElements(locatingTree, (n) => n.type === "NightOutRails")[0];
+  const pickerTree = m.render();
+  const railsBefore = findElements(pickerTree, (n) => n.type === "NightOutRails")[0];
   const chooser = railsBefore?.props?.emptyLocation;
-  ok(typeof chooser?.props?.onSelectCity === "function",
-    "NightOutIntentPage wires onSelectCity into IntentLocationChooser for race-safe switching");
+  ok(typeof chooser?.props?.onSelectCity === "function" && chooser?.props?.locating === false,
+    "NightOutIntentPage renders immediately usable chooser (locating=false) with onSelectCity even while already-granted GPS is pending");
   if (typeof chooser?.props?.onSelectCity === "function") {
     chooser.props.onSelectCity({ slug: "sarasota", name: "Sarasota", lat: SARASOTA.lat, lng: SARASOTA.lng });
     m.render();
-    // Now slow /api/geo finally responds with Tampa!
-    resolveIp({ lat: TAMPA.lat, lng: TAMPA.lng, loc: "Tampa, FL", source: "ip" });
+    // Now slow already-granted GPS finally responds with Tampa!
+    resolveGrantedGps({ latitude: TAMPA.lat, longitude: TAMPA.lng });
     await m.flush();
-    const afterLateIp = m.render();
-    const railsAfter = findElements(afterLateIp, (n) => n.type === "NightOutRails")[0];
-    ok(afterLateIp.props?.titleTop?.includes("Sarasota")
+    const afterLateGps = m.render();
+    const railsAfter = findElements(afterLateGps, (n) => n.type === "NightOutRails")[0];
+    ok(afterLateGps.props?.titleTop?.includes("Sarasota")
       && railsAfter?.props?.city === "Sarasota"
       && Math.abs(railsAfter?.props?.center?.lat - SARASOTA.lat) < 0.01,
-      "late /api/geo Tampa response is ignored after user selected Sarasota");
+      "late already-granted Tampa GPS response is ignored after user selected Sarasota");
   }
   m.unmount();
 }
