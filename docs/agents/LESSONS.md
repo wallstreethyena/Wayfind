@@ -1532,6 +1532,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
 - Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
 
+### 2026-12-24 · claude.exe (Wayfind lane) · Spring Break beach art and motion
+- What happened: the owner liked the matching holiday pages but Spring Break had no icon wallpaper and no animation like Christmas; the first draft let the moving sailboat show through the see-through Group Vote box, behind its words.
+- Real cause: the shared page's panels are translucent, which only looks right over a still background.
+- Rule or check that prevents it: a holiday theme with moving art paints the panels it passes behind solid. `scripts/test-holiday-page.mjs` checks the art is valid, decoration only, still under reduced motion, and moved with transforms only.
+- Status: NEW
+
 ### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
 - What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
 - Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
@@ -1555,6 +1561,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner found a stock balloon picture labelled "Illustrative photo" on "New Year's Eve at Dave & Buster's", "Tampa Riverwalk New Year's Eve Fireworks" and "Lettuce New Year's Eve" ("wtf is this"); the same fallback put generic champagne, steak, pumpkin, beach and dinner pictures and city "Area photos" on Valentine's, Fall, Halloween and Spring Break cards.
 - Real cause: #3803 read the owner's "no photos" as "every card needs a picture" and filled the gap with stock pictures chosen by kind of outing, breaking the Oct 8 rule in lib/eventPlaceholder.js (no stock photo that could read as the event). The test then asserted a photo on every card, so it locked the wrong fix in.
 - Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Santa answered "couldn't find any" to almost everything
+- What happened: live test on the owner's go-ahead: "plan my Saturday" failed in Sarasota, Venice and St. Petersburg, "dinner tonight" failed in Sarasota, "what is open Christmas Day" failed. The chat understood every question and had nothing to offer.
+- Real cause: three silent gaps. `readFileSync(new URL("../data/x.json", import.meta.url))` in a bundled lib file becomes a web asset path, so the first-party place cards never opened in production and a bare catch returned []. Google hours were refused at 21 days though they may be used for 30 and the free lookups for the month were spent by Dec 3. Any holiday made every place "unknown", and "Christmas Day" was not a date.
+- Rule or check that prevents it: read data files with `path.join(process.cwd(), ...)`, list them in next.config.js outputFileTracingIncludes, and log in the catch. On a holiday offer the ordinary week marked "Usual hours, call first", never as open. Locked by scripts/test-santa-never-blind.mjs. lib/partnerRevenueEngine.js still reads three partner files the broken way: check its live pages.
 - Status: NEW
 
 ### 2026-12-24 · claude (Wayfind lane) · Grand Openings brand photos

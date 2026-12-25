@@ -177,9 +177,22 @@ const eq = (a, b, msg) => {
   // Almost Gone Clipp merchant carries ALMOST_GONE status within 24h and decays to ACTIVE after 24h (clock-pinned).
   {
     const { ingestClippOfferEvidence, resetClippRuntimeEvidence } = await import("../lib/clippOffers.js");
-    const SCARCITY_AUDIT_MS = Date.parse("2026-12-21T01:00:00.000Z");
+    const SCARCITY_AUDIT_MS = Date.parse("2026-12-25T01:00:00.000Z");
     try {
-      ingestClippOfferEvidence(
+      // A receipt that pre-dates the new baseline must not reintroduce old scarcity.
+      const stale = ingestClippOfferEvidence(
+        "clipp-m-ubuntu",
+        {
+          httpStatus: 200,
+          finalUrl: "https://www.clipp.com/all-offers/20-casual-dining-st-petersburg-fl-deal-12875701",
+          html: "<title>Ubuntu St. Petersburg, FL</title><div>Almost Gone Add to Cart Buy Now $10 for $20</div>",
+          observedAt: "2026-12-24T23:30:00.000Z",
+        },
+        { now: new Date("2026-12-25T00:30:00.000Z"), persist: false }
+      );
+      ok(stale.ok === false && stale.reason === "stale_snapshot_rejected", "pre-audit scarcity receipt is rejected even when less than 24h old");
+      eq(clippOfferById("clipp-m-ubuntu", { now: new Date("2026-12-25T00:30:00.000Z") })?.health?.effectiveStatus, OFFER_HEALTH_STATUS.ACTIVE, "stale scarcity cannot replace the active audited baseline");
+      const freshScarcity = ingestClippOfferEvidence(
         "clipp-m-ubuntu",
         {
           httpStatus: 200,
@@ -189,6 +202,7 @@ const eq = (a, b, msg) => {
         },
         { now: new Date(SCARCITY_AUDIT_MS), persist: false }
       );
+      ok(freshScarcity.ok === true, "post-audit synthetic scarcity receipt is accepted");
       const ubuntuFresh = clippOfferById("clipp-m-ubuntu", { now: new Date(SCARCITY_AUDIT_MS + 3600000) });
       ok(ubuntuFresh && ubuntuFresh.status === OFFER_HEALTH_STATUS.ALMOST_GONE, "clipp-m-ubuntu carries ALMOST_GONE status within 24h of scarcity observation");
       const ubuntuLate = clippOfferById("clipp-m-ubuntu", { now: new Date(SCARCITY_AUDIT_MS + 25 * 3600000) });
@@ -201,7 +215,7 @@ const eq = (a, b, msg) => {
   // In baseline catalogue on 2026-11-20, the 8 flash promo-drop merchants ended flash promo and reverted to ACTIVE
   const promoDropped = CLIPP_MERCHANT_OFFERS.filter((m) => m.status === "PRICE_CHANGED" && m.priceChangeKind === "promo_drop");
   eq(promoDropped.length, 0, "all 8 promo-drop Clipp merchants ended flash promo and reverted to standard 50%-off terms");
-  const ismash = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-21T12:00:00.000Z" });
+  const ismash = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-25T12:00:00.000Z" });
   ok(ismash && ismash.offerId === "clipp-m-ismash-brandon" && !ismash.livePrice, "iSmash Brandon carries standard 50%-off active terms in baseline");
 
   // HTML classifier & evidence threshold transitions
@@ -600,16 +614,16 @@ const eq = (a, b, msg) => {
         httpStatus: 200,
         finalUrl: "https://www.clipp.com/all-offers/20-casual-dining-st-petersburg-fl-deal-12875701",
         html: "<title>Ubuntu St. Petersburg, FL</title><div>Almost Gone Add to Cart Buy Now $10 for $20</div>",
-        observedAt: "2026-12-21T01:00:00Z",
+        observedAt: "2026-12-25T01:00:00Z",
       },
-      { now: new Date("2026-12-21T01:00:00Z"), persist: false }
+      { now: new Date("2026-12-25T01:00:00Z"), persist: false }
     );
-    const ubuntuFresh = clippOfferById("clipp-m-ubuntu", { now: "2026-12-21T10:00:00Z" });
+    const ubuntuFresh = clippOfferById("clipp-m-ubuntu", { now: "2026-12-25T10:00:00Z" });
     ok(
       ubuntuFresh && ubuntuFresh.status === "ALMOST_GONE" && ubuntuFresh.health?.scarcityFresh === true,
       "Ubuntu has status ALMOST_GONE and scarcityFresh: true within 24h of scarcity observation"
     );
-    const ubuntuDecayed = clippOfferById("clipp-m-ubuntu", { now: "2026-12-22T05:00:00Z" });
+    const ubuntuDecayed = clippOfferById("clipp-m-ubuntu", { now: "2026-12-26T05:00:00Z" });
     ok(
       ubuntuDecayed &&
         ubuntuDecayed.status === "ACTIVE" &&
@@ -625,16 +639,16 @@ const eq = (a, b, msg) => {
         httpStatus: 200,
         html: "<title>iSmash Brandon, FL</title><div>Add to Cart Buy Now $28 for $80 of starter smash sessions</div>",
       },
-      { now: new Date("2026-12-21T12:00:00Z") }
+      { now: new Date("2026-12-25T12:00:00Z") }
     );
-    const ismashFresh = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-22T12:00:00Z" });
+    const ismashFresh = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-26T12:00:00Z" });
     ok(
       ismashFresh &&
         ismashFresh.status === "PRICE_CHANGED" &&
         ismashFresh.livePrice === 28,
       "iSmash Brandon carries PRICE_CHANGED and live price within 48h of ingestion"
     );
-    const ismashDecayed = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-24T00:00:00Z" });
+    const ismashDecayed = clippOfferById("clipp-m-ismash-brandon", { now: "2026-12-28T00:00:00Z" });
     ok(
       ismashDecayed &&
         ismashDecayed.status === "ACTIVE" &&
@@ -693,7 +707,7 @@ const eq = (a, b, msg) => {
   );
 
   try {
-    const c2Now = "2026-12-21T12:00:00.000Z";
+    const c2Now = "2026-12-25T12:00:00.000Z";
     // 1. Ingesting 403 on ismash keeps offer non-null and does not set runtimeVerifiedAt
     ingestClippOfferEvidence("clipp-m-ismash-brandon", { httpStatus: 403 }, { now: c2Now });
     const ismashAfter403 = clippOfferById("clipp-m-ismash-brandon", { now: c2Now });
@@ -798,23 +812,23 @@ const eq = (a, b, msg) => {
 {
   // Nov 20 Chrome Re-Audit Freshness & Quarantine Invariants
   const clippMod = await import("../lib/clippOffers.js");
-  eq(clippMod.CLIPP_AUDIT_EXPIRY, "2027-01-04", "CLIPP_AUDIT_EXPIRY is 2027-01-04 after 2026-12-20 browser re-audit");
-  eq(clippMod.CLIPP_AUDIT_AS_OF, "2026-12-20T00:00:00.000Z", "CLIPP_AUDIT_AS_OF is the 2026-12-20 audit day");
+  eq(clippMod.CLIPP_AUDIT_EXPIRY, "2027-01-04", "CLIPP_AUDIT_EXPIRY is 2027-01-04 after 2026-12-24 browser re-audit");
+  eq(clippMod.CLIPP_AUDIT_AS_OF, "2026-12-24T00:00:00.000Z", "CLIPP_AUDIT_AS_OF is the 2026-12-24 audit day");
   eq(clippMod.CLIPP_VERIFICATION_MODE, "manual", "CLIPP_VERIFICATION_MODE is manual");
-  eq(clippMod.CLIPP_LAST_MANUAL_AUDIT_AT, "2026-12-20T02:15:00.000Z", "CLIPP_LAST_MANUAL_AUDIT_AT is 2026-12-20T02:15:00.000Z");
-  eq(CLIPP_MERCHANT_OFFERS.length, 30, "30 Clipp merchant offers stay active after the 2026-12-20 audit");
-  eq(QUARANTINED_CLIPP_OFFERS.length, 5, "5 Clipp offers are quarantined after the 2026-12-20 audit");
+  eq(clippMod.CLIPP_LAST_MANUAL_AUDIT_AT, "2026-12-24T23:41:00.000Z", "CLIPP_LAST_MANUAL_AUDIT_AT is 2026-12-24T23:41:00.000Z");
+  eq(CLIPP_MERCHANT_OFFERS.length, 29, "29 Clipp merchant offers stay active after the 2026-12-24 audit");
+  eq(QUARANTINED_CLIPP_OFFERS.length, 6, "6 Clipp offers are quarantined after the 2026-12-24 audit");
   const couponsMod = await import("../lib/coupons.js");
-  eq(couponsMod.CLIPP_MERCHANT_AUDIT_EXPIRY, "2027-01-04", "CLIPP_MERCHANT_AUDIT_EXPIRY is 2027-01-04 after 2026-12-20 browser re-audit");
+  eq(couponsMod.CLIPP_MERCHANT_AUDIT_EXPIRY, "2027-01-04", "CLIPP_MERCHANT_AUDIT_EXPIRY is 2027-01-04 after 2026-12-24 browser re-audit");
   eq(couponsMod.CLIPP_AUDIT_EXPIRY, "2027-01-04", "coupons.js CLIPP_AUDIT_EXPIRY matches the 2027-01-04 fuse");
   ok(QUARANTINED_PARTNER_OFFERS.includes("clipp-m-pizza-kitchen"), "clipp-m-pizza-kitchen in QUARANTINED_PARTNER_OFFERS");
   ok(QUARANTINED_PARTNER_OFFERS.includes("clipp-m-marcos-riverview"), "clipp-m-marcos-riverview in QUARANTINED_PARTNER_OFFERS");
   ok(QUARANTINED_PARTNER_OFFERS.includes("clipp-m-4th-street-pizza"), "clipp-m-4th-street-pizza in QUARANTINED_PARTNER_OFFERS");
   ok(QUARANTINED_PARTNER_OFFERS.includes("clipp-m-poke-company"), "clipp-m-poke-company in QUARANTINED_PARTNER_OFFERS");
   ok(QUARANTINED_PARTNER_OFFERS.includes("clipp-m-marcos-lithia"), "clipp-m-marcos-lithia in QUARANTINED_PARTNER_OFFERS");
-  eq(clippOfferById("clipp-m-pizza-kitchen", { now: "2026-12-21T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-pizza-kitchen");
-  eq(clippOfferById("clipp-m-marcos-riverview", { now: "2026-12-21T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-marcos-riverview");
-  eq(clippOfferById("clipp-m-4th-street-pizza", { now: "2026-12-21T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-4th-street-pizza");
+  eq(clippOfferById("clipp-m-pizza-kitchen", { now: "2026-12-25T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-pizza-kitchen");
+  eq(clippOfferById("clipp-m-marcos-riverview", { now: "2026-12-25T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-marcos-riverview");
+  eq(clippOfferById("clipp-m-4th-street-pizza", { now: "2026-12-25T12:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-4th-street-pizza");
   eq(clippOfferById("clipp-m-poke-company", { now: "2026-12-20T13:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-poke-company");
   eq(clippOfferById("clipp-m-marcos-lithia", { now: "2026-12-20T13:00:00.000Z" }), null, "clippOfferById returns null for clipp-m-marcos-lithia");
   ok(quarantinedClippOfferById("clipp-m-pizza-kitchen") !== null, "quarantinedClippOfferById non-null for pizza-kitchen");
@@ -838,7 +852,7 @@ const eq = (a, b, msg) => {
           finalUrl: "https://www.clipp.com/all-offers/30-casual-dining-tampa-fl-deal-12863814",
           title: "Chez Leon Tampa, FL",
           hasSoldOut: true,
-          observedAt: "2026-12-21T11:55:00.000Z",
+          observedAt: "2026-12-25T11:55:00.000Z",
         },
       ]),
       "utf8"
@@ -856,7 +870,7 @@ const eq = (a, b, msg) => {
     fs.writeFileSync(
       tmpSnapPath,
       JSON.stringify({
-        observedAt: "2026-12-21T12:00:00.000Z",
+        observedAt: "2026-12-25T12:00:00.000Z",
         verificationMode: "manual",
         results: [
           {
@@ -920,7 +934,7 @@ const eq = (a, b, msg) => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          now: "2026-12-21T12:05:00.000Z",
+          now: "2026-12-25T12:05:00.000Z",
           snapshotPath: process.env.CLIPP_EVIDENCE_SNAPSHOT_PATH,
           storePath: process.env.WF_CLIPP_EVIDENCE_STORE_PATH,
         }),
@@ -960,7 +974,7 @@ const eq = (a, b, msg) => {
       import { GET as getHealth } from "./app/api/offers/health/route.js";
       import { GET as getRedirect } from "./app/api/commerce/go/route.js";
 
-      const PINNED_NOW = "2026-12-21T12:05:00.000Z";
+      const PINNED_NOW = "2026-12-25T12:05:00.000Z";
 
       // 1. Receipts in fresh Process B
       const receipts = getClippExecutionReceipts();
@@ -998,7 +1012,7 @@ const eq = (a, b, msg) => {
       // 4. clipp-m-blind-goat (durably updated promo)
       const bg = clippOfferById("clipp-m-blind-goat", { now: PINNED_NOW });
       assert.ok(bg && bg.status === "PRICE_CHANGED" && bg.livePrice === 12);
-      assert.equal(bg.runtimeVerifiedAt, "2026-12-21T12:00:00.000Z");
+      assert.equal(bg.runtimeVerifiedAt, "2026-12-25T12:00:00.000Z");
 
       // 5. clipp-m-dip-and-happy & clipp-m-marcos-riverview (403 WAF firewall)
       const dh = clippOfferById("clipp-m-dip-and-happy", { now: PINNED_NOW });
@@ -1013,7 +1027,7 @@ const eq = (a, b, msg) => {
       env: {
         ...process.env,
         WF_CLIPP_EVIDENCE_STORE_PATH: tmpStorePath,
-        WF_COMMERCE_TEST_NOW: "2026-12-21T12:05:00.000Z",
+        WF_COMMERCE_TEST_NOW: "2026-12-25T12:05:00.000Z",
         WF_SUPPRESS_ANALYTICS: "1",
       },
       encoding: "utf8",
@@ -1092,8 +1106,8 @@ const eq = (a, b, msg) => {
     healthBeforeJson.clipp?.todayEt === "2027-01-04" &&
       healthBeforeJson.clipp?.auditExpired === false &&
       healthBeforeJson.clipp?.serveable === true &&
-      healthBeforeJson.clipp?.activeCount === 34,
-    "/api/offers/health reports serveable: true and activeCount: 34 at 2027-01-05T04:59:59.000Z"
+      healthBeforeJson.clipp?.activeCount === 33,
+    "/api/offers/health reports serveable: true and activeCount: 33 at 2027-01-05T04:59:59.000Z"
   );
 
   const healthAfterRes = await getHealth(new Request(`https://wayfind.test/api/offers/health?now=${encodeURIComponent(exactExpiryUtc)}`));
@@ -1173,8 +1187,8 @@ const eq = (a, b, msg) => {
     resetClippRuntimeEvidence();
 
     // 4a. Fresh snapshot (<24h) preserves actual observedAt in runtimeVerifiedAt instead of cron execution nowIso
-    const freshObsIso = "2026-12-21T06:45:00.000Z";
-    const cronExecIso = "2026-12-21T08:00:00.000Z";
+    const freshObsIso = "2026-12-25T06:45:00.000Z";
+    const cronExecIso = "2026-12-25T08:00:00.000Z";
     const freshIngest = ingestClippOfferEvidence(
       "clipp-m-blind-goat",
       {
@@ -1216,7 +1230,7 @@ const eq = (a, b, msg) => {
         httpStatus: 200,
         finalUrl: "https://www.clipp.com/all-offers/30-casual-dining-tampa-fl-deal-12868827",
         html: "<title>The Blind Goat Tampa, FL</title><div>THIS DEAL IS SOLD OUT</div>",
-        observedAt: "2026-12-21T05:00:00.000Z",
+        observedAt: "2026-12-25T05:00:00.000Z",
       },
       { now: cronExecIso, persist: false }
     );
@@ -1365,8 +1379,8 @@ const eq = (a, b, msg) => {
         method: "POST",
         headers: { authorization: "Bearer c3-prec-secret", "content-type": "application/json" },
         body: JSON.stringify({
-          now: "2026-12-21T13:00:00.000Z",
-          observedAt: "2026-12-21T12:55:00.000Z",
+          now: "2026-12-25T13:00:00.000Z",
+          observedAt: "2026-12-25T12:55:00.000Z",
           verificationMode: "automated_chrome_producer",
           storePath: process.env.WF_CLIPP_EVIDENCE_STORE_PATH,
           clippEvidence: [
@@ -1392,8 +1406,8 @@ const eq = (a, b, msg) => {
         method: "POST",
         headers: { authorization: "Bearer c3-prec-secret", "content-type": "application/json" },
         body: JSON.stringify({
-          now: "2026-12-21T14:00:00.000Z",
-          observedAt: "2026-12-21T13:55:00.000Z",
+          now: "2026-12-25T14:00:00.000Z",
+          observedAt: "2026-12-25T13:55:00.000Z",
           verificationMode: "automated_http_probe",
           storePath: process.env.WF_CLIPP_EVIDENCE_STORE_PATH,
           clippEvidence: [
@@ -1433,7 +1447,7 @@ const eq = (a, b, msg) => {
       import { GET as getHealth } from "./app/api/offers/health/route.js";
       import { GET as getRedirect } from "./app/api/commerce/go/route.js";
 
-      const PINNED_NOW = "2026-12-21T14:05:00.000Z";
+      const PINNED_NOW = "2026-12-25T14:05:00.000Z";
 
       // Cold server process hydration check
       assert.equal(clippOfferById("clipp-m-chez-leon", { now: PINNED_NOW }), null, "chez-leon remains quarantined after 403 on cold restart");
@@ -1441,7 +1455,7 @@ const eq = (a, b, msg) => {
       assert.ok(bg !== null, "blind-goat remains serveable after 200 challenge on cold restart");
       assert.equal(bg.status, "PRICE_CHANGED");
       assert.equal(bg.livePrice, 12);
-      assert.equal(bg.runtimeVerifiedAt, "2026-12-21T12:55:00.000Z");
+      assert.equal(bg.runtimeVerifiedAt, "2026-12-25T12:55:00.000Z");
 
       const goChez = await getRedirect(new Request("https://wayfind.test/api/commerce/go?provider=clipp&offer=clipp-m-chez-leon", {
         headers: { "user-agent": "WayfindVerify/1.0" },
@@ -1462,7 +1476,7 @@ const eq = (a, b, msg) => {
       assert.ok(resolvedBg !== null, "client resolveLiveCoupon keeps blind-goat live after subsequent challenge");
       assert.equal(resolvedBg.status, "PRICE_CHANGED");
       assert.equal(resolvedBg.livePrice, 12);
-      assert.equal(resolvedBg.verifiedAt, "2026-12-21T12:55:00.000Z");
+      assert.equal(resolvedBg.verifiedAt, "2026-12-25T12:55:00.000Z");
 
       console.log(JSON.stringify({ ok: true }));
     `;
@@ -1472,7 +1486,7 @@ const eq = (a, b, msg) => {
         env: {
           ...process.env,
           WF_CLIPP_EVIDENCE_STORE_PATH: tmpPrecedenceStore,
-          WF_COMMERCE_TEST_NOW: "2026-12-21T14:05:00.000Z",
+          WF_COMMERCE_TEST_NOW: "2026-12-25T14:05:00.000Z",
           WF_SUPPRESS_ANALYTICS: "1",
         },
         encoding: "utf8",
@@ -1506,12 +1520,12 @@ const eq = (a, b, msg) => {
   });
   eq(cityMarketWithAlmostGoneTile.status, "ACTIVE", "city market listing page is never misclassified as ALMOST_GONE from a single merchant tile");
 
-  // 10b. Undercover Tourist nationwide cards renewed to 2027-01-04 with 2026-12-19 verification
+  // 10b. Undercover Tourist nationwide cards renewed to 2027-01-04 with 2026-12-24 verification
   const utCar = COUPONS.find((c) => c.id === "cpn-ut-car-rentals");
   const utMovie = COUPONS.find((c) => c.id === "cpn-ut-movie-tickets");
   eq(UT_AUDIT_EXPIRY, "2027-01-04", "UT_AUDIT_EXPIRY is renewed to 2027-01-04");
-  ok(utCar?.expires === "2027-01-04" && utCar?.verifiedOn === "2026-12-19", "cpn-ut-car-rentals expires 2027-01-04 and verifiedOn 2026-12-19");
-  ok(utMovie?.expires === "2027-01-04" && utMovie?.verifiedOn === "2026-12-19", "cpn-ut-movie-tickets expires 2027-01-04 and verifiedOn 2026-12-19");
+  ok(utCar?.expires === "2027-01-04" && utCar?.verifiedOn === "2026-12-24", "cpn-ut-car-rentals expires 2027-01-04 and verifiedOn 2026-12-24");
+  ok(utMovie?.expires === "2027-01-04" && utMovie?.verifiedOn === "2026-12-24", "cpn-ut-movie-tickets expires 2027-01-04 and verifiedOn 2026-12-24");
 
   // 10c. Rolling 7-day automated liveness past static 2027-01-04 fuse & hard stop past 30-day human ceiling
   try {
@@ -1530,7 +1544,7 @@ const eq = (a, b, msg) => {
       { now: "2027-01-10T08:00:00.000Z", persist: false }
     );
 
-    // At 2027-01-12 (past 2027-01-04 static fuse, <7d automated receipt, <30d since 2026-12-20 manual audit):
+    // At 2027-01-12 (past 2027-01-04 static fuse, <7d automated receipt, <30d since 2026-12-24 manual audit):
     const rollingNow = "2027-01-12T12:00:00.000Z";
     const bgRolling = clippOfferById("clipp-m-blind-goat", { now: rollingNow });
     ok(
@@ -1586,23 +1600,23 @@ const eq = (a, b, msg) => {
       "evaluateClippOfferFreshness rejects unlabelled runtimeVerifiedAt without automated verificationMode/source"
     );
     resetClippRuntimeEvidence();
-    eq(couponIsLive(bgCoupon, "2027-01-21"), false, "couponIsLive enforces 30-day human spot-check ceiling even when runtime overlay is absent");
+    eq(couponIsLive(bgCoupon, "2027-01-25"), false, "couponIsLive enforces 30-day human spot-check ceiling even when runtime overlay is absent");
 
-    // Past 30-day human spot-check ceiling (>2027-01-19T02:15:00.000Z), even a <1h automated receipt fails closed!
+    // Past 30-day human spot-check ceiling (>2027-01-23T23:41:00.000Z), even a <1h automated receipt fails closed!
     ingestClippOfferEvidence(
       "clipp-m-blind-goat",
       {
         httpStatus: 200,
         finalUrl: "https://www.clipp.com/all-offers/30-casual-dining-tampa-fl-deal-12868827",
         html: "<title>The Blind Goat Tampa, FL</title><div>Add to Cart Buy Now $15 for $30</div>",
-        observedAt: "2027-01-21T11:30:00.000Z",
+        observedAt: "2027-01-25T11:30:00.000Z",
         verificationMode: "automated_chrome_producer",
       },
-      { now: "2027-01-21T12:00:00.000Z", persist: false }
+      { now: "2027-01-25T12:00:00.000Z", persist: false }
     );
-    eq(clippOfferById("clipp-m-blind-goat", { now: "2027-01-21T12:00:00.000Z" }), null, "30-day human spot-check ceiling stops automated rolling past 30 days");
-    eq(resolveLiveCoupon(bgCoupon, { now: "2027-01-21T12:00:00.000Z" }), null, "resolveLiveCoupon enforces 30-day human spot-check ceiling");
-    eq(couponIsLive(bgCoupon, "2027-01-21"), false, "couponIsLive enforces 30-day human spot-check ceiling");
+    eq(clippOfferById("clipp-m-blind-goat", { now: "2027-01-25T12:00:00.000Z" }), null, "30-day human spot-check ceiling stops automated rolling past 30 days");
+    eq(resolveLiveCoupon(bgCoupon, { now: "2027-01-25T12:00:00.000Z" }), null, "resolveLiveCoupon enforces 30-day human spot-check ceiling");
+    eq(couponIsLive(bgCoupon, "2027-01-25"), false, "couponIsLive enforces 30-day human spot-check ceiling");
   } finally {
     delete process.env.WF_COMMERCE_TEST_NOW;
     resetClippRuntimeEvidence();
@@ -1614,7 +1628,7 @@ const eq = (a, b, msg) => {
     const missingCompany = await produceClippOfferEvidence({
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "",
-      now: "2026-12-21T08:00:00.000Z",
+      now: "2026-12-25T08:00:00.000Z",
     });
     ok(
       missingCompany.ok === false && missingCompany.mode === "cj_graphql_config_missing",
@@ -1652,7 +1666,7 @@ const eq = (a, b, msg) => {
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "",
       storePath: tmpCjStore,
-      now: "2026-12-21T08:00:00.000Z",
+      now: "2026-12-25T08:00:00.000Z",
     });
     ok(
       sweepFail.ok === false && sweepFail.succeeded === 0 && sweepFail.failed > 0,
@@ -1663,7 +1677,7 @@ const eq = (a, b, msg) => {
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "7654321",
       storePath: tmpCjStore,
-      now: "2026-12-21T08:15:00.000Z",
+      now: "2026-12-25T08:15:00.000Z",
       fetchImpl: async () => new Response(JSON.stringify({ data: {} }), { status: 200, headers: { "content-type": "application/json" } }),
     });
     ok(
@@ -1675,7 +1689,7 @@ const eq = (a, b, msg) => {
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "7654321",
       storePath: tmpCjStore,
-      now: "2026-12-21T08:30:00.000Z",
+      now: "2026-12-25T08:30:00.000Z",
       fetchImpl: async () => new Response(JSON.stringify({ data: { products: { resultList: [] } } }), { status: 200, headers: { "content-type": "application/json" } }),
     });
     ok(
@@ -1687,7 +1701,7 @@ const eq = (a, b, msg) => {
       cjAccessToken: "test-cj-token",
       cjPublisherCompanyId: "7654321",
       storePath: tmpCjStore,
-      now: "2026-12-21T09:00:00.000Z",
+      now: "2026-12-25T09:00:00.000Z",
       fetchImpl: async (url, init) => {
         eq(url, "https://ads.api.cj.com/query", "CJ producer posts to https://ads.api.cj.com/query");
         ok(String(init?.headers?.Authorization || "") === "Bearer test-cj-token", "CJ producer sends Bearer token");
@@ -1724,8 +1738,8 @@ const eq = (a, b, msg) => {
         cjSweep.mode === "cj_graphql_feed" &&
         cjSweep.active === 1 &&
         cjSweep.quarantined === 1 &&
-        clippOfferById("clipp-m-blind-goat", { now: "2026-12-21T09:05:00.000Z" })?.verificationMode === "automated_cj_graphql" &&
-        clippOfferById("clipp-m-chez-leon", { now: "2026-12-21T09:05:00.000Z" }) === null,
+        clippOfferById("clipp-m-blind-goat", { now: "2026-12-25T09:05:00.000Z" })?.verificationMode === "automated_cj_graphql" &&
+        clippOfferById("clipp-m-chez-leon", { now: "2026-12-25T09:05:00.000Z" }) === null,
       "runClippDurableSweep ingests CJ GraphQL catalog feed, stamping IN_STOCK active and quarantining OUT_OF_STOCK"
     );
   } finally {
