@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadAppleMapKit } from "../../lib/appleMapsRuntime.js";
-import { createAppleExplorerController } from "../../lib/appleExplorerMap.js";
+import { appleEventKey, createAppleExplorerController, uniqueAppleExplorerEvents } from "../../lib/appleExplorerMap.js";
 
 function MapFallback({ count, onRetry }) {
   return <div role="status" style={{ position: "absolute", inset: 0, background: "#F3F0E8", display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "#334155" }}>
@@ -18,6 +18,7 @@ export default function AppleExplorerMap({
 }) {
   const hostRef = useRef(null);
   const controllerRef = useRef(null);
+  const eventClusterRef = useRef(null);
   const callbacksRef = useRef({ onSelect, onSelectCluster, onSelectEvent, onAreaChange, onViewportChange, onLoadError, onReady });
   const dataRef = useRef({ places, center, category, deviceLoc, events, selectedId, fit, rings, showOrigin, focus });
   callbacksRef.current = { onSelect, onSelectCluster, onSelectEvent, onAreaChange, onViewportChange, onLoadError, onReady };
@@ -31,6 +32,13 @@ export default function AppleExplorerMap({
   // selection update rather than tearing down every native pin.
   const eventsKey = JSON.stringify((events || []).map((event) => [event?.id, event?.lat, event?.lng, event?.name, event?.venue]));
   const [failed, setFailed] = useState(false);
+  const [eventClusterKeys, setEventClusterKeys] = useState([]);
+  // Resolve selected IDs against current props. A delayed SDK selection cannot
+  // resurrect an event removed by the active date or inventory filter.
+  const clusterEvents = uniqueAppleExplorerEvents(events).filter((event) => eventClusterKeys.includes(appleEventKey(event)));
+  useEffect(() => setEventClusterKeys([]), [eventsKey]);
+  useEffect(() => { if (eventClusterKeys.length) eventClusterRef.current?.focus(); }, [eventClusterKeys]);
+  const closeEventCluster = () => { setEventClusterKeys([]); hostRef.current?.focus(); };
   const hasCenter = !!(center && Number.isFinite(Number(center.lat)) && Number.isFinite(Number(center.lng)));
 
   useEffect(() => {
@@ -40,9 +48,14 @@ export default function AppleExplorerMap({
       if (dead || !hostRef.current) return;
       const controller = createAppleExplorerController({
         mapkit, container: hostRef.current, ...dataRef.current, compact,
-        onSelect: (place) => callbacksRef.current.onSelect?.(place),
-        onSelectCluster: (clusterPlaces) => callbacksRef.current.onSelectCluster?.(clusterPlaces),
-        onSelectEvent: (event) => callbacksRef.current.onSelectEvent?.(event),
+        onSelect: (place) => { setEventClusterKeys([]); callbacksRef.current.onSelect?.(place); },
+        onSelectCluster: (clusterPlaces) => { setEventClusterKeys([]); callbacksRef.current.onSelectCluster?.(clusterPlaces); },
+        onSelectEvent: (event) => {
+          setEventClusterKeys([]);
+          const current = uniqueAppleExplorerEvents(dataRef.current.events).find((item) => appleEventKey(item) === appleEventKey(event));
+          if (current) callbacksRef.current.onSelectEvent?.(current);
+        },
+        onSelectEventCluster: (members) => setEventClusterKeys(members.map(appleEventKey)),
         onAreaChange: (area) => callbacksRef.current.onAreaChange?.(area),
         onViewportChange: (bounds) => callbacksRef.current.onViewportChange?.(bounds),
       });
@@ -85,6 +98,13 @@ export default function AppleExplorerMap({
 
   if (failed) return <MapFallback count={(places || []).length} onRetry={onRetry} />;
   return <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#F3F0E8" }}>
-    <div ref={hostRef} role="region" aria-label="Interactive Apple map" style={{ position: "absolute", inset: 0 }} />
+    <div ref={hostRef} tabIndex={-1} role="region" aria-label="Interactive Apple map" style={{ position: "absolute", inset: 0 }} />
+    {clusterEvents.length > 0 && <div ref={eventClusterRef} tabIndex={-1} role="group" aria-label={`${clusterEvents.length} events near this point`} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeEventCluster(); } }} data-wf-event-cluster style={{ position: "absolute", left: 12, right: 12, bottom: compact ? 12 : 100, zIndex: 10, maxWidth: 420, maxHeight: compact ? "calc(100% - 36px)" : "min(42%, 320px)", overflowY: "auto", overscrollBehavior: "contain", background: "#0F172A", color: "#FFF", border: "1px solid #475569", borderRadius: 14, boxShadow: "0 8px 24px rgba(0,0,0,.3)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 12px", gap: 8 }}>
+        <strong>{clusterEvents.length} nearby events</strong>
+        <button type="button" onClick={closeEventCluster} aria-label="Close event list" style={{ minHeight: 44, minWidth: 44, color: "#FFF", background: "transparent", border: "none", cursor: "pointer" }}>Close</button>
+      </div>
+      {clusterEvents.map((event) => <button key={appleEventKey(event)} type="button" onClick={() => { closeEventCluster(); callbacksRef.current.onSelectEvent?.(event); }} style={{ display: "block", width: "100%", minHeight: 44, padding: "10px 12px", textAlign: "left", color: "#FFF", background: "transparent", border: "none", borderTop: "1px solid #475569", cursor: "pointer" }}><strong>{event.name || "Event"}</strong>{(event.date || event.time || event.venue) && <span style={{ display: "block", fontSize: 12, color: "#CBD5E1" }}>{[event.date, event.time, event.venue].filter(Boolean).join(" · ")}</span>}</button>)}
+    </div>}
   </div>;
 }

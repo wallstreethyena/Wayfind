@@ -564,7 +564,7 @@ scripts/test-analytics.mjs	0	CALL	blocks-ci-and-deploy	1	-	146	0	0	ad69e34b9cafc
 scripts/test-anthropic-grant-refund.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	e7441423d1013d2eb5d2abc487b249367d4219b1df631b1f6cdfc702767204d1
 scripts/test-api-guard.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	827451799f082607e15128c3f96a3d423505ddb5ea92067631221d43bfa1cdb3
 scripts/test-app-rating.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	5b4dc84cbd73a12c5c66af3e8f9048c363058a2ab5b4305956bd33ec217931eb
-scripts/test-apple-explorer-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	4f41f6935783849562e34a618bf7d6da03811c6c573fd499346fb8b2ce358ac1
+scripts/test-apple-explorer-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	119	0	0	dccd316b2501584e75852f35dcdf1855a51d98eab7401786c2e5f0d4be9ad81e
 scripts/test-apple-free-pins.mjs	0	CALL	blocks-ci-and-deploy	1	-	114	0	0	bf93ea8e429ab282da0f81dae2fb0f6822d16b17b75e921d8c2294ccd09b4944
 scripts/test-apple-map-recovery-hook.mjs	0	RENDER	blocks-ci-and-deploy	1	-	95	0	0	574319297f2c469099d8e2e74464b0164a11bbce0d40023dd5faf8d88790041e
 scripts/test-apple-map-recovery.mjs	0	CALL	blocks-ci-and-deploy	1	-	134	0	0	75fae08edc9da757bf5cc8a4f8c057dd31d50bfcfad9b4190d1ddd27b58b9dc9

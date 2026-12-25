@@ -47,7 +47,7 @@ class FakeMap {
   removeOverlays(values) { this.overlays = this.overlays.filter((item) => !values.includes(item)); }
   addEventListener(name, fn) { this.listeners.set(name, fn); }
   removeEventListener(name, fn) { if (this.listeners.get(name) === fn) this.listeners.delete(name); }
-  showItems(items, options) { this.shown = items; this.showOptions = options; }
+  showItems(items, options) { this.shown = items; this.showOptions = options; this.showCalls = (this.showCalls || 0) + 1; }
   setCenterAnimated(center, animated) { this.focused = { center, animated }; }
   destroy() { this.destroyed = true; }
 }
@@ -347,5 +347,80 @@ assert.equal(appleMapBounds({ region: null }), null, "bounds fail closed until M
   assert.equal(xmasCtrl.map.shown.length, 2, "compact event fit frames the 2 event pins without stretching bounds to a distant user location dot");
   assert.ok(xmasCtrl.map.shown.every((a) => !!a.__wayfindEvent), "fit targets are strictly event annotations");
   xmasCtrl.destroy();
+}
+
+// Events at one venue are distinct: both are usable through the real cluster
+// callback; a distant cluster still zooms rather than choosing arbitrarily.
+{
+  let selectedEvents = null;
+  let selectedOne = null;
+  const same = { venue: "Hall", lat: 27.301, lng: -82.501 };
+  const events = [
+    { id: "early", name: "Early show", date: "2026-12-26", ...same },
+    { id: "late", name: "Late show", date: "2026-12-26", ...same },
+    { id: "early", name: "Duplicate early", date: "2026-12-26", ...same },
+    { id: "far", name: "Distant show", lat: 28.1, lng: -82.3 },
+    { id: "wfc:fl26-amazing-grace-pumpkin-festival-2026", name: "Coarse location", ...same },
+  ];
+  const eventCtrl = createAppleExplorerController({
+    mapkit, container: {}, center: same, events, showOrigin: false,
+    onSelectEventCluster: (rows) => { selectedEvents = rows; },
+    onSelectEvent: (row) => { selectedOne = row; },
+  });
+  const pins = eventCtrl.map.annotations.filter((a) => a.__wayfindEvent);
+  assert.deepEqual(pins.map((p) => p.__wayfindEvent), ["early", "late", "far"], "distinct co-located event IDs survive; duplicate/coarse IDs do not");
+  const cluster = eventCtrl.map.annotationForCluster({ coordinate: pins[0].coordinate, memberAnnotations: pins.slice(0, 2) });
+  assert.equal(cluster.title, "2 events", "native event cluster title is truthful");
+  assert.equal(cluster.accessibilityLabel, "2 events here", "native event cluster label is truthful");
+  assert.match(decodeURIComponent(cluster.image[1]), />2 events<\/text>/, "visible cluster pill says events");
+  eventCtrl.map.listeners.get("select")({ annotation: { memberAnnotations: pins.slice(0, 2) } });
+  assert.deepEqual(selectedEvents?.map((event) => event.id), ["early", "late"], "tap reveals both exact-coordinate events");
+  assert.equal(eventCtrl.map.shown, undefined, "co-located event cluster never pointlessly zooms");
+  assert.equal(selectedOne, null, "chooser never opens an arbitrary event");
+  selectedEvents = null;
+  eventCtrl.map.listeners.get("select")({ annotation: { memberAnnotations: [pins[0], pins[2]] } });
+  assert.equal(selectedEvents, null, "wide event cluster zooms, not chooser");
+  assert.deepEqual(eventCtrl.map.shown, [pins[0], pins[2]], "wide event cluster zoom targets all members");
+  eventCtrl.map.listeners.get("select")({ annotation: pins[1] });
+  assert.equal(selectedOne?.id, "late", "individual event selection still works");
+  eventCtrl.destroy();
+  const fallbackCtrl = createAppleExplorerController({ mapkit, container: {}, center: same, events: events.slice(0, 2), showOrigin: false, onSelectEvent: (event) => { selectedOne = event; } });
+  fallbackCtrl.map.listeners.get("select")({ annotation: { memberAnnotations: fallbackCtrl.map.annotations } });
+  assert.equal(selectedOne?.id, "early", "legacy callers without a chooser still receive a selectable event");
+  fallbackCtrl.destroy();
+  assert.match(componentSource, /onSelectEventCluster:\s*\(members\) => setEventClusterKeys\(members\.map\(appleEventKey\)\)/, "all AppleExplorerMap callers, including compact ChristmasMap, get the chooser");
+  assert.match(componentSource, /uniqueAppleExplorerEvents\(events\)\.filter\(\(event\) => eventClusterKeys\.includes\(appleEventKey\(event\)\)\)/, "chooser resolves against current event data only");
+  assert.match(componentSource, /clusterEvents\.map\(\(event\) => <button[^\n]*onClick=\{\(\) => \{ closeEventCluster\(\); callbacksRef\.current\.onSelectEvent\?\.\(event\)/, "every event has an individual accessible native button routed to the existing selection callback");
+  assert.match(componentSource, /eventClusterRef\.current\?\.focus\(\)/, "chooser receives keyboard focus after opening");
+  assert.match(componentSource, /closeEventCluster = \(\) => \{ setEventClusterKeys\(\[\]\); hostRef\.current\?\.focus\(\); \}/, "dismiss and selection return focus to the map");
+  assert.match(componentSource, /event\.key === "Escape"[^\n]*closeEventCluster\(\)/, "Escape dismisses the chooser without intercepting unrelated keys");
+  const screenSource = readFileSync(new URL("../app/components/screens/Map.js", import.meta.url), "utf8");
+  assert.match(screenSource, /if \(!map3D\) mapEvents = uniqueAppleExplorerEvents\(src\)/, "Apple main event feed no longer collapses venue coordinates before clustering");
+}
+
+// A fit key must represent the actual geometry, not the order or score. The
+// second fit's settled viewport remains a programmatic change, not a pan.
+{
+  const center = { lat: 27.30, lng: -82.50 };
+  const a = { id: "a", name: "A", ...center, wfScore: 92 };
+  const b = { id: "b", name: "B", lat: 27.31, lng: -82.51, wfScore: 91 };
+  let area = "unset";
+  const fitCtrl = createAppleExplorerController({ mapkit, container: {}, center, places: [a, b], fit: true, showOrigin: false, onAreaChange: (value) => { area = value; } });
+  assert.equal(fitCtrl.map.showCalls, 1, "initial fit happens once");
+  fitCtrl.update({ center, places: [a, { ...b, wfScore: 98 }], fit: true, showOrigin: false, selectedId: "b" });
+  assert.equal(fitCtrl.map.showCalls, 1, "selection and score-only change never refit");
+  const moved = { ...b, lat: 28.20, lng: -82.30 };
+  fitCtrl.update({ center, places: [a, moved], fit: true, showOrigin: false });
+  assert.equal(fitCtrl.map.showCalls, 2, "same ID with corrected coordinate refits exactly once");
+  assert.equal(fitCtrl.map.shown.find((item) => item.__wayfindId === "b").coordinate.latitude, 28.20, "fit uses new coordinate");
+  fitCtrl.update({ center, places: [moved, a], fit: true, showOrigin: false });
+  assert.equal(fitCtrl.map.showCalls, 2, "same geometry in different order never refits");
+  fitCtrl.map.region = new CoordinateRegion(new Coordinate(27.9, -82.9), new CoordinateSpan(0.2, 0.3));
+  fitCtrl.map.listeners.get("region-change-end")();
+  assert.equal(area, null, "coordinate correction fit settle never raises unsolicited area search");
+  fitCtrl.update({ center, places: [], fit: true, showOrigin: false });
+  fitCtrl.update({ center, places: [a, moved], fit: true, showOrigin: false });
+  assert.equal(fitCtrl.map.showCalls, 3, "empty then restored geometry gets a fresh fit");
+  fitCtrl.destroy();
 }
 console.log("test-apple-explorer-map: OK — full result set, numeric coordinates, score pills, diffing, clustering, rings, selection, viewport reporting, focus, updates, orange-dot origin, and teardown");
