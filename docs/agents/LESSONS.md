@@ -1641,3 +1641,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: every word reader matched the noun and skipped the refusal before it; and once the 507 own places loaded live, their shopping, grocery and hotel rows entered asks they do not fit.
 - Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
 - Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · Santa live run, round 3
+- What happened: in a real thread Santa searched bars with a beach filter after both were refused, offered a sushi bar for a shellfish allergy, answered "open tonight" for Saturday, and read "plan my sunday in Venice" as an edit of a Saturday Sarasota draft. With the phone keyboard open the chat had about 150px left (Gemini).
+- Real cause: single message tests. The refusal was stripped from the visitor's words but not from the words the model hands back or from the remembered outing, and an open draft froze the day for every later ask.
+- Rule or check that prevents it: section 7 of `scripts/test-santa-never-blind.mjs`. Test a chat as a thread with a draft open, not as separate messages.
+- Status: NEW
