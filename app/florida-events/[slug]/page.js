@@ -406,7 +406,15 @@ export default async function CuratedEventPage({ params }) {
   const tampaRnb = isTampaRnbTour(e);
   const tampaNights = tampaRnbTicketNights(e, siteTodayStr());
   const scheduleNote = visitorScheduleNote(e.schedule_note);
-  const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
+  const occDays = occurrenceDatesFor(e);
+  const singleOccYear = Array.isArray(occDays) && occDays.length && occDays.every((d) => d.slice(0, 4) === occDays[0].slice(0, 4))
+    ? occDays[0].slice(0, 4)
+    : null;
+  const datesYear = singleOccYear
+    || (/^\d{4}-\d{2}-\d{2}$/.test(String(e.start_date || "")) && (!e.end_date || String(e.end_date).slice(0, 4) === String(e.start_date).slice(0, 4))
+      ? e.start_date.slice(0, 4)
+      : e.year);
+  const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) || !datesYear ? "" : `, ${datesYear}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
   // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
   // page): "how are people gonna be able to find it?"
