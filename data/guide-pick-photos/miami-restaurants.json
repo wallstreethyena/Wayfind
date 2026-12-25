@@ -40,26 +40,6 @@
       "verification": "Commons file titled \"Exterior of Versailles Restaurant in Little Havana, Miami, Florida\", taken 2008-04-26 by Bobak Ha'Eri. The pylon sign reads 'Versailles Restaurant / Cuban Cuisine'. Photo is ~18 years old, so I compared it against two newer Commons photos of the same address (2018 and June 2021, both also in this guide's candidate pool): the same cream balustraded roofline, arched windows and red awnings appear unchanged in all three, confirming the building still matches its 2008 appearance; year noted in the caption per the currency rule. Live Commons page checked: licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-23"
-    },
-    "Barra Callao": {
-      "src": "/guides/picks/miami-restaurants/barra-callao.webp",
-      "width": 1400,
-      "height": 933,
-      "alt": "Stone cloister walkway with vaulted ceiling and tiled floor at the Ancient Spanish Monastery",
-      "caption": "The cloister of the Ancient Spanish Monastery in North Miami Beach, a landmark near Barra Callao. Photo does not show the restaurant.",
-      "credit": "Casingrid",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:The_Cloisters_of_the_Monastery.JPG",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Cloisters_of_the_Monastery.JPG",
-      "author": "Casingrid",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": "ChIJv7BTO4-t2YgRqNxbUEldJjE",
-      "verification": "Commons geosearch hit 417m from the pick's coordinates (25.9328,-80.1536); viewed, shows the cloister. Fallback: nearby landmark, no licensed photo of the restaurant exists Live Commons licence checked: CC BY-SA 3.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
   "gaps": {
@@ -104,6 +84,12 @@
       "placeId": "ChIJzwEW8bK32YgRoeQcKaBkwrs",
       "needsPermissionFrom": "Over Under",
       "note": "Restaurant pass (2026-09-23): Checked 25 Commons candidates, shotguns, London coffee shops and Miami bridge/skyline photos that only coincidentally share the search terms 'over' and 'under', none showing this downtown bar. Openverse queries 'Over Under Miami restaurant' (one unrelated hit) and 'Over Under bar downtown Miami' (zero) confirmed no qualifying photo exists; the pick's name is too generic to search reliably."
+    },
+    "Barra Callao": {
+      "reason": "no-verified-source",
+      "placeId": "ChIJv7BTO4-t2YgRqNxbUEldJjE",
+      "needsPermissionFrom": "Barra Callao",
+      "note": "Photo audit 2026-12-24: the committed photo showed the cloister of the Ancient Spanish Monastery, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Barra Callao to fill this gap. Removed file: /guides/picks/miami-restaurants/barra-callao.webp."
     }
   }
 }
