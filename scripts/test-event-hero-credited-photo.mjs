@@ -113,7 +113,7 @@ const LANES = new Set(["app/components/CardPhoto.js", "app/components/PhotoBackd
 // Files that hold a raw <img> with a NON-literal src AND mention /api/photo, each vetted by hand (reason required).
 const VETTED_RAW_IMG_FILES = {
   "app/home.js": "raw <img> branches are owned art / tour art / lightbox (detailGalleryPhotos = owned + live answer) / FallbackImg's non-credited branch (it returns CardPhoto first for any cardPhotoRequest src) / EventHeroBg, which drops /api/photo via isApiPhotoSrc and resolves it through fetchLivePhoto",
-  "app/components/PaidLanding.js": "its raw <img> srcs are the curated/owned fallback art; the /api/photo ref goes through CardPhoto (missSrc keeps the old stand-in)",
+  "app/components/PaidLanding.js": "its one raw <img> is the curated card art; the /api/photo ref goes through CardPhoto and a miss shows PhotoFallbackTile, never stock art",
 };
 const textHas = (node, rx) => { let hit = false; (function v(x) { if (hit) return; if ((ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) || ts.isTemplateHead(x) || ts.isTemplateMiddle(x) || ts.isTemplateTail(x)) && rx.test(x.text)) { hit = true; return; } ts.forEachChild(x, v); })(node); return hit; };
 export function scanSource(source, file = "x.js") {

@@ -160,26 +160,6 @@
       "verification": "Viewed: Level99 sign legible on the facade; Commons description says exterior of Level99 at Disney Springs, former NBA Experience site Live Commons licence checked: CC BY 4.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
-    },
-    "Eola Food Hall and the Mills 50 crawl": {
-      "src": "/guides/picks/things-to-do-orlando-summer-2026/eola-food-hall-and-the-mills-50-crawl.webp",
-      "width": 1400,
-      "height": 933,
-      "alt": "Lake Eola fountain with downtown Orlando high-rises behind it under gray clouds",
-      "caption": "Lake Eola and the downtown Orlando skyline.",
-      "credit": "JER3L1337",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Lake_Eola_and_Orlando_Skyline_seen_in_2024.jpg",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lake_Eola_and_Orlando_Skyline_seen_in_2024.jpg",
-      "author": "JER3L1337",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons description names Lake Eola fountain and Orlando skyline; viewed. Fallback for a food hall with no licensed photo, shows the downtown Eola area only Live Commons licence checked: CC BY 4.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
   "gaps": {
@@ -187,7 +167,14 @@
       "reason": "no-verified-source",
       "placeId": null,
       "needsPermissionFrom": "Disney's Hollywood Studios",
-      "note": "Wikimedia Commons has several good photos of this coaster, but every one available shows the ride's prior 'Starring Aerosmith' branding and signage. The guide's pick describes the 2025 retheme to 'Starring The Muppets' (Aerosmith imagery removed); using an old-branded photo would misrepresent the attraction as it exists today, so this is treated as a gap rather than a mismatch, similar to using a different branch of a chain. Pass 2 (2026-09-23): searched Openverse for \"Rock Roller Coaster Muppets Hollywood Studios\"; the one result was an unrelated 2006 travel photo, and no post-2025 Muppets-branded photo of the coaster exists among CC-licensed results. No usable candidate found. A same place photo of Disney's Hollywood Studios is used on the theme park Christmas guide, but it shows a holiday tree, not this coaster."
+      "note": "Wikimedia Commons has several good photos of this coaster, but every one available shows the ride's prior 'Starring Aerosmith' branding and signage. The guide's pick describes the 2025 retheme to 'Starring The Muppets' (Aerosmith imagery removed); using an old-branded photo would misrepresent the attraction as it exists today, so this is treated as a gap rather than a mismatch, similar to using a different branch of a chain. Pass 2 (2026-09-23): searched Openverse for \"Rock Roller Coaster Muppets Hollywood Studios\"; the one result was an unrelated 2006 travel photo, and no post-2025 Muppets-branded photo of the coaster exists among CC-licensed results. No usable candidate found. A same place photo of Disney's Hollywood Studios is used on the theme park Christmas guide, but it shows a holiday tree, not this coaster. Photo audit 2026-12-24: the card was reusing the Hollywood Studios Christmas tree photo from the theme park Christmas guide through the shared place id; that photo does not show the coaster, so the pick now declines place photo reuse.",
+      "declinePlacePhotoReuse": true
+    },
+    "Eola Food Hall and the Mills 50 crawl": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Eola Food Hall",
+      "note": "Photo audit 2026-12-24: the committed photo showed Lake Eola and the skyline, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Eola Food Hall to fill this gap. Removed file: /guides/picks/things-to-do-orlando-summer-2026/eola-food-hall-and-the-mills-50-crawl.webp."
     }
   }
 }
