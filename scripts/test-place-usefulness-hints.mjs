@@ -40,6 +40,15 @@ ok(item(typhoon, "parking") === null, "water park copy with no coordinates yield
 const lots = placeUsefulnessSummary({ name: "Taco Spot", description: "A small taco counter. There are a lot of salsas to try." });
 ok(item(lots, "parking") === null, "\"a lot of\" is not a parking fact");
 
+// 2b. "park" followed by a preposition is still a noun without a verb context
+// (live Bee Ridge Park copy after the first fix).
+const beeRidge = placeUsefulnessSummary({ name: "Bee Ridge Park", description: "Families with kids and rec league players. A well-equipped community park for an actual activity, with lighted softball and sand volleyball. There is a park in the middle of the neighborhood.", lat: 27.3, lng: -82.5 });
+ok(item(beeRidge, "parking") && item(beeRidge, "parking").text === PINS, `"community park for an activity" is not parking (got ${JSON.stringify(item(beeRidge, "parking"))})`);
+const street = placeUsefulnessSummary({ name: "Corner Bistro", description: "A small French bistro. You can park on the street after 6 PM." });
+ok(item(street, "parking") && /park on the street/.test(item(street, "parking").text), "\"you can park on the street\" still counts as parking");
+const free = placeUsefulnessSummary({ name: "Pier Grill", description: "A grill on the pier. Guests park for free in the marina lot." });
+ok(item(free, "parking") && /park for free/.test(item(free, "parking").text), "\"park for free\" still counts as parking");
+
 // 3. Never the same sentence twice, even when truncation differs.
 const matheson = placeUsefulnessSummary({ name: "Matheson Hammock Park and Marina", description: "Matheson Hammock Park was acquired in 1931 and named for Miami-Dade pioneer W.J. Matheson, with parking near the atoll pool." });
 const mw = item(matheson, "whyAndWho");
