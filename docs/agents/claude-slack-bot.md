@@ -66,3 +66,10 @@ reinstalling the app (OAuth & Permissions, "Reinstall to Wayfind"); the bot toke
 the same.
 
 Turn it off any time with `CLAUDE_SLACK_BOT=off` (or remove the token).
+
+## Slack request format
+
+Only `chat.postMessage` is sent as JSON. Every read (`auth.test`, `conversations.history`,
+`conversations.replies`) is sent form-encoded, because Slack ignores a JSON body on methods that
+don't list `application/json` (`conversations.replies` then answers `invalid_arguments`). The
+guard's fake Slack enforces the same rule.
