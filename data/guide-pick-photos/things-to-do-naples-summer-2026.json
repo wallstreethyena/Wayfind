@@ -140,67 +140,26 @@
       "verification": "Flickr photo 'Airboat @Everglades City' by Guillaume Capron, taken 2011-09-02, CC BY-SA 2.0 (checked on live page), geotag 25.857215,-81.383113 which is on the Barron River at Everglades City, Collier County. Visually: a flat-bottomed airboat with a caged rear propeller at a wooden dock, mangrove shoreline behind - literally the pick's subject (an Everglades airboat) in its real setting. No people visible. Ghost orchids are not shown and the caption says so. Live Flickr licence checked: CC BY-SA 2.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-29"
-    },
-    "Keewaydin Island by boat": {
-      "src": "/guides/picks/things-to-do-naples-summer-2026/keewaydin-island-by-boat.webp",
-      "width": 1400,
-      "height": 930,
-      "alt": "Aerial view of a white sand beach, mangroves and tidal channels on an island in Rookery Bay",
-      "caption": "Aerial view of a barrier island in the Rookery Bay reserve, the protected waters next to Keewaydin Island. Not a photo of Keewaydin itself.",
-      "credit": "RW at RookeryBay",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_an_island_in_Rookery_Bay.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_an_island_in_Rookery_Bay.jpg",
-      "author": "RW at RookeryBay",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons title Aerial view of an island in Rookery Bay; viewed, shows sand spit, mangroves, channels. Fallback: Keewaydin photos on Commons are CC BY-SA 2.5 or PD only Live Commons licence checked: CC BY-SA 4.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
-    "Tigress at The Perry Hotel": {
-      "src": "/guides/picks/things-to-do-naples-summer-2026/tigress-at-the-perry-hotel.webp",
-      "width": 1024,
-      "height": 576,
-      "alt": "Naples Pier silhouetted against the setting sun over the Gulf",
-      "caption": "Sunset at the Naples Pier. Photo is of Naples, not the Perry Hotel or its restaurant.",
-      "credit": "Wilhelm Rosenkranz",
-      "creditHref": "https://www.flickr.com/photos/99896715@N05/14457904205",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/99896715@N05/14457904205",
-      "author": "Wilhelm Rosenkranz",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Flickr title: Naples, Florida, Pier, Sonnenuntergang; viewed, shows the Naples Pier at sunset. Fallback: no licensed photo of the Perry Hotel exists Live Flickr licence checked: CC BY-SA 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
-    "An FC Naples match night": {
-      "src": "/guides/picks/things-to-do-naples-summer-2026/an-fc-naples-match-night.webp",
-      "width": 1024,
-      "height": 641,
-      "alt": "A night soccer match under floodlights at a stadium in Naples, Florida, seen from the stands",
-      "caption": "A night soccer match in Naples, Florida, from a 2003 exhibition at a local stadium. Not FC Naples or the Paradise Coast Sports Complex.",
-      "credit": "Roger W",
-      "creditHref": "https://www.flickr.com/photos/24736216@N07/4943328008",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/24736216@N07/4943328008",
-      "author": "Roger W",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Flickr description: exhibition match in Naples, Florida, January 2003, probably Naples High School stadium; viewed, wide shot, players small. Fallback: no licensed photo of FC Naples or its venue exists Live Flickr licence checked: CC BY-SA 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
-  "gaps": {}
+  "gaps": {
+    "Tigress at The Perry Hotel": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "The Perry Hotel",
+      "note": "Photo audit 2026-12-24: the committed photo showed the Naples Pier at sunset, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of The Perry Hotel or Tigress to fill this gap. Removed file: /guides/picks/things-to-do-naples-summer-2026/tigress-at-the-perry-hotel.webp."
+    },
+    "Keewaydin Island by boat": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": null,
+      "note": "Photo audit 2026-12-24: the committed photo showed a different island in Rookery Bay, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Keewaydin Island to fill this gap. Removed file: /guides/picks/things-to-do-naples-summer-2026/keewaydin-island-by-boat.webp."
+    },
+    "An FC Naples match night": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "FC Naples",
+      "note": "Photo audit 2026-12-24: the committed photo showed a 2003 exhibition match at a Naples school stadium, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of FC Naples at Paradise Coast Sports Complex to fill this gap. Removed file: /guides/picks/things-to-do-naples-summer-2026/an-fc-naples-match-night.webp."
+    }
+  }
 }
