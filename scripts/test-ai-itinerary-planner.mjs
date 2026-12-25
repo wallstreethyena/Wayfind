@@ -2210,14 +2210,14 @@ const workingKey = seededCommit.tripKey;
     { role: "assistant", text: "Got it, Winter Park is lovely." },
     { role: "user", text: "Move Sunday dinner to 5:30 PM and keep the rest of Sunday" },
   ];
-  const sanitized5 = sanitizeConversationHistory(tenMessages5);
-  const bounded5 = buildBoundedConversationHistory(tenMessages5);
+  const sanitized5 = sanitizeConversationHistory([...tenMessages5, ...tenMessages5]);
+  const bounded5 = buildBoundedConversationHistory([...tenMessages5, ...tenMessages5]);
   ok(
-    sanitized5.length <= 4 &&
-      sanitized5.every((m) => m.text.length <= 280) &&
-      bounded5.length <= 4 &&
+    sanitized5.length === 12 &&
+      sanitized5.every((m) => m.text.length <= 400) &&
+      bounded5.length === 12 &&
       bounded5.every((m) => m.text.length <= 280),
-    "Scenario 12.5: sanitizeConversationHistory and buildBoundedConversationHistory cap history at <=4 turns and <=280 chars"
+    "Scenario 12.5: sanitizeConversationHistory and buildBoundedConversationHistory keep the last six exchanges, each bounded"
   );
 
   const retimeMsg5 = "Move Sunday dinner to 5:30 PM and keep the rest of Sunday";

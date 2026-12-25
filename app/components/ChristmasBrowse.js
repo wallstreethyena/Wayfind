@@ -23,19 +23,10 @@ import { GuideCommissionLine } from "./GuideCommissionLine.js";
 import { reminderFactsFor } from "../../lib/eventReminderFacts.js";
 import { CHRISTMAS_CARD_LABELS, CHRISTMAS_PRICE_UNKNOWN_TEXT, CHRISTMAS_SEASON_UNDATED_TEXT, christmasCopy, christmasPitch, christmasPriceLabel } from "../../lib/christmasCardCopy.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { HOLIDAY_STRIP_CSS } from "../../lib/holidayBrowseCss.js";
 
 // The map (Apple Maps) loads only when opened.
 const ChristmasMap = dynamic(() => import("./ChristmasMap.js"), { ssr: false, loading: () => <p className="xm-count" role="status">Loading the map…</p> });
-const MAP_CSS = `.xm-map-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid #E8B48A;border-radius:999px;background:transparent;color:#FFE9C8;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-.xm-map-toggle[aria-expanded="true"]{background:#E8B48A22}.xm-map-toggle[data-promoted]{background:linear-gradient(180deg,#FFE9C8,#E8C395);color:#3D0914;box-shadow:0 3px 12px #18020826}
-.xm-map-toggle:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
-.xm-temporal-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 12px;margin:0;-webkit-overflow-scrolling:touch}
-.xm-temporal-bar::-webkit-scrollbar{display:none}
-.xm-temporal-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid #E8B48A66;border-radius:999px;background:#230710aa;color:#FFE9C8;font:inherit;font-size:14px;font-weight:750;white-space:nowrap;cursor:pointer}
-.xm-temporal-btn[aria-pressed="true"]{border-color:#E8B48A;background:linear-gradient(180deg,#FFE9C8,#E8C395);color:#3D0914;box-shadow:0 3px 12px #18020833}
-.xm-temporal-btn:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
-.xm-temporal-cnt{font-size:12px;opacity:.82}
-.xm-controls .xm-count-inline{margin:0 0 0 auto}`;
 const AREA_CHIP_ORDER = ["Central Florida", "Tampa Bay", "South Florida & Keys", "First Coast", "Suncoast", "Southwest Florida", "Daytona & Space Coast", "Treasure Coast & Palm Beaches", "Panhandle", "North Florida & Big Bend"];
 const TEMPORAL_TABS = [
   { id: "", countKey: "all", label: "All Christmas" },
@@ -286,7 +277,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
         {failed ? "We could not load these listings. Try again in a moment." : loading ? "Updating…" : `${data.total} ${data.total === 1 ? "Christmas plan" : "Christmas plans"}${summary ? " · " + summary : ""}`}
       </p>
     </div>
-    <style dangerouslySetInnerHTML={styleHtml(MAP_CSS)} />
+    <style dangerouslySetInnerHTML={styleHtml(HOLIDAY_STRIP_CSS)} />
     {mapOpen ? <div id="xm-map-panel" data-boo-clear=""><ChristmasMap query={query} /></div> : null}
     <div className="xm-grid" data-browse-total={data.total} data-browse-shown={shownCards}>
       {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} date={query.date} />)}

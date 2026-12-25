@@ -12,6 +12,8 @@ import { rankedFor, whyLine, LANDING_CITIES, landingPair } from "../../../lib/la
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import IconicPlaceCard from "../../components/IconicPlaceCard";
+import RailHeading from "../../components/RailHeading.js";
+import { RailDots } from "../../components/RailCard.js";
 import ShareButton from "../../components/ShareButton";
 import { WF_PLACE_CARD_CSS } from "../../components/css";
 // SEO recovery (2026-09-23) — see lib/landing.js's own import of this for the
@@ -20,6 +22,8 @@ import { listIndexedIds } from "../../../lib/placeIndex.js";
 import { selectEligiblePlaceLinks } from "../../../lib/hubPlaceLinks.js";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
+import AirportRides from "../../components/AirportRides";
+import { airportByCode } from "../../../lib/airports.js";
 import { regionForCity } from "../../../lib/newsletter.js";
 import { townTopListLd } from "../../../lib/townHubSchema.js";
 import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
@@ -87,7 +91,7 @@ export default async function Page({ params }) {
   // narrowed to ids actually shown in topTen above. Card hrefs (appUrl,
   // /?q=) are untouched. Empty on any Supabase hiccup (fail-soft) or when
   // nothing in this list is eligible.
-  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds()) : new Set();
+  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds(500, { fetchInit: { next: { revalidate: 86400 } } })) : new Set();
   const { ids: placeNavIds, names: placeNavNames } = selectEligiblePlaceLinks(topTen, eligiblePlaceIds);
   const nearby = Object.entries(TOWN_HUBS).filter(([k]) => k !== key);
   const nyeLink = nyeRegionCrossLinkFor(params.town, siteTodayStr());
@@ -103,7 +107,7 @@ export default async function Page({ params }) {
         <ShareButton
           url={pageShareUrl("/florida/" + params.town)}
           title={`${t.title}, Florida`}
-          text={`${t.title}, Florida: the one thing to do and the top-rated places right now. On Wayfind.`}
+          text={`${t.title}, Florida: the one thing to do and the top-rated places. On Wayfind.`}
           label="Share"
           tone="dark"
           event="page_share"
@@ -114,9 +118,9 @@ export default async function Page({ params }) {
 
       {topTen.length >= 3 ? (
         <>
-          <h2 style={S.h2}>The top-rated places right now</h2>
+          <RailHeading title="The top-rated places" />
           <p style={S.p}>Ranked by rating and review volume with Wayfind&apos;s junk filter. Rankings are never for sale. Tap any pick for live hours and the full list on GoWayfind.com.</p>
-          <ul className="wf-place-card-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ul className="wf-place-card-list wf-rail" data-rail={`florida-${params.town}`} role="region" aria-label={`Top-rated places in ${t.title}`} style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {topTen.map((p, i) => {
             const why = whyLine(p, "spot");
             return (
@@ -129,6 +133,7 @@ export default async function Page({ params }) {
             );
           })}
           </ul>
+          {topTen.length > 1 ? <RailDots railId={`florida-${params.town}`} count={topTen.length} /> : null}
           {placeNavIds.length ? (
             <nav aria-label="Place pages in this list" style={{ margin: "10px 0 0" }}>
               <p style={S.links}><b style={{ color: "#FFFFFF" }}>Place pages in this list:</b>{" "}
@@ -178,6 +183,8 @@ export default async function Page({ params }) {
         <a style={S.a} href="/why-locals-go">Why locals go</a> · <a style={S.a} href="/florida/this-weekend">This weekend in Florida</a> · <a style={S.a} href="/compare">Florida showdowns</a>
         {nyeLink ? <> · <a style={S.a} href={nyeLink.href} data-town-nye-region={nyeLink.id}>{nyeLink.label}</a></> : null}
       </p>
+      {/* Flying in? (owner 2026-12-16): every town hub sits between SRQ and TPA. */}
+      <AirportRides airports={(t.metro === "tampa" ? ["TPA", "SRQ"] : ["SRQ", "TPA"]).map(airportByCode)} surface="town_page_airports" title={"Flying in to visit " + t.title + "?"} style={{ margin: "18px 0 22px" }} />
       <NewsletterSignup source="town" region={regionForCity(params.town)} back={`/florida/${params.town}`} style={{ padding: 0 }} />
       <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>.</div>
     </main>

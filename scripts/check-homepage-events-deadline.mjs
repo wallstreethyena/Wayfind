@@ -75,10 +75,13 @@ const deps = {
   "./home": { default: Home },
   "./homeHeading.module.css": { default: { heading: "fixture-home-heading" } },
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
+  "./components/HomeShellStyles": { default: function HomeShellStyles() { return null; } },
   // Weekly email signup: a static server form passed into <Home> as markup; no data read.
   "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
   // Plan this with friends (2026-12-11): a static server link into Group Vote passed into <Home> as markup; no data read.
   "./components/PlanWithFriends": { default: function PlanWithFriends() { return null; } },
+  // The snowman (2026-12-22): client-only, renders nothing on the server.
+  "./components/SnowmanVisitLoader": { default: function SnowmanVisitLoader() { return null; } },
   "../lib/floridaWeekend.js": { FLORIDA_WEEKEND_PATH: "/florida/this-weekend" },
   "../lib/siteTime": siteTime,
   "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),

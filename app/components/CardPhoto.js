@@ -6,15 +6,17 @@ import PhotoCreditLink from "./PhotoCreditLink.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { cardPhotoRequest, fetchCardPhoto, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
 import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
-import { upgradePartnerImageUrl } from "../../lib/partnerImageUrl.js";
+import { upgradePartnerImageUrl, optimizePartnerThumbSrc } from "../../lib/partnerImageUrl.js";
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { MAX_ATTEMPTS, RETRY_DELAY_MS, peekPlacePhoto, photoAnswerStatus } from "../../lib/photoAnswers.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 const control = { background: "#101820", color: "#fff", border: "1px solid #64748b", borderRadius: 6, cursor: "pointer", pointerEvents: "auto" };
 const creditLine = { color: "rgba(255,255,255,.6)", textShadow: "0 1px 2px rgba(0,0,0,.65)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "Roboto, sans-serif", fontSize: 9.5, lineHeight: "12px", fontWeight: 500 };
 const LOCAL_CARD_RASTER_RX = /^\/place-photos\/[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
 const optimizeCardLocalSrc = (s, compact) => (
   typeof s === "string" && LOCAL_CARD_RASTER_RX.test(s)
-    ? `/_next/image?url=${encodeURIComponent(s)}&w=${compact ? 384 : 640}&q=75`
+    ? `/_next/image?url=${encodeURIComponent(s)}&w=1200&q=75`
     : s
 );
 const stop = (e) => e.stopPropagation();
@@ -27,12 +29,7 @@ const withRecovery = (fn, onErr) => typeof window !== "undefined" && window.__ca
 function nonGoogleCreditLabel(photo) {
   const c = photo?.credit, name = typeof c?.name === "string" ? c.name.trim() : "";
   if (!name || photo?.source === "google") return "";
-  const r = typeof c.license === "string" ? c.license.trim() : "";
-  const m = /^cc(?:-?(by(?:-(?:sa|nd|nc(?:-sa|-nd)?))?|0))[- ]?(\d(?:\.\d)?)?$/i.exec(r);
-  const lic = m ? `CC${m[1].toUpperCase() === "0" ? "0" : " " + m[1].toUpperCase()}${m[2] ? " " + m[2] : ""}`
-    : /^(?:pd|public[- ]domain)$/i.test(r) ? "Public domain" : /^cc\b/i.test(r) ? r : "";
-  const n = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return lic && !n(name).includes(n(lic)) ? `${name} (${lic})` : name;
+  return shortPhotoCredit(name, { license: c.license, linked: !!safe(c.uri) });
 }
 
 function PhotoViewer({ photo, alt, close }) {
@@ -55,7 +52,7 @@ function PhotoViewer({ photo, alt, close }) {
           {safe(a.photoUri) ? <img src={a.photoUri} alt="" width={32} height={32} style={{ borderRadius: "50%" }} /> : null}
           {a.name ? <PhotoCreditLink href={safe(a.uri)} rel="noreferrer" style={{ color: "#fff" }}>{a.name}</PhotoCreditLink> : null}
         </div>)}
-        {photo.source === "google" ? <PhotoCreditLink href={safe(c.mapsUri)} rel="noreferrer" translate="no" style={{ display: "inline-block", color: "#fff", fontFamily: creditLine.fontFamily, fontSize: 14, fontWeight: 400 }}>Google Maps</PhotoCreditLink> : c.license ? <div>{c.license}</div> : null}
+        {photo.source === "google" ? <PhotoCreditLink href={safe(c.mapsUri)} rel="noreferrer" translate="no" style={{ display: "inline-block", color: "#fff", fontFamily: creditLine.fontFamily, fontSize: 14, fontWeight: 400 }}>Google Maps</PhotoCreditLink> : publicPhotoLicense(c.license) ? <div>{publicPhotoLicense(c.license)}</div> : null}
       </div>
     </dialog>, document.body,
   );
@@ -96,7 +93,7 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
 // never a broken glyph): pending = quiet tile, no photo / refused / network / decode
 // error = "Photo not available" tile. `fallbackIcon` / `fallbackCategory` only choose
 // the tile's art; they never reach the <img>.
-export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, optimizeLocal = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, optimizeLocal = false, optimizePartner = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
   const src = upgradePartnerImageUrl(srcProp);
   // Linked cards remain read-only. Retained Google answers keep their exact
   // credit through a separate control without changing card geometry.
@@ -121,7 +118,8 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
   const photo = answer?.request === request ? allow(answer.photo) : peeked;
   const visible = !!photo && failed !== request;
   const rawSrc = blocked ? null : (request ? (!visible && failed === request ? missSrc : null) : src);
-  const optRawSrc = rawSrc && optimizeLocal ? optimizeCardLocalSrc(rawSrc, compact) : rawSrc;
+  const localOptSrc = rawSrc && optimizeLocal ? optimizeCardLocalSrc(rawSrc, compact) : rawSrc;
+  const optRawSrc = localOptSrc === rawSrc && optimizePartner ? optimizePartnerThumbSrc(rawSrc, { width: 1200, quality: 75 }) : localOptSrc;
   const activeRawSrc = rawSrc && rawOptFallback !== rawSrc ? optRawSrc : rawSrc;
   const rawImage = useRef(null);
   const handledRawError = useRef(null);

@@ -46,7 +46,8 @@ ok(new Set(SPRING_BREAK_REGIONS.flatMap((r) => r.cities)).size === SPRING_BREAK_
 for (const [city, id] of [["Daytona Beach", "space-coast-daytona"], ["Key West", "keys"], ["Miami Gardens", "miami"], ["Ponte Vedra Beach", "jacksonville"], ["Plant City", "tampa-bay"]]) ok(springBreakRegionForCity(city) === id, city + " maps to " + id);
 
 const hub = readFileSync(new URL("../app/spring-break-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<SeasonListings[\s/>]/.test(hub), "the hub renders the listings per request");
+// 2026-12-24 (owner): the hub is the shared holiday page (scripts/test-holiday-page.mjs).
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<HolidayPage[\s/>]/.test(hub), "the hub renders the shared holiday page per request");
 const rpUrl = new URL("../app/spring-break-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(rpUrl) && /hasPage\)\s*notFound\(\)/.test(readFileSync(rpUrl, "utf8")), "a thin area 404s");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");

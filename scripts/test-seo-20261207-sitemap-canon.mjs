@@ -179,6 +179,30 @@ try {
   const smSet = new Set(smUrls);
   ok(smUrls.length === smSet.size, `sitemap has no duplicate URLs (${smUrls.length} rows)`);
   ok(!smUrls.some((u) => /\/movies\//.test(u)), "sitemap excludes all /movies/* URLs");
+  // 2026-12-15: no "-2026-christmas" research twin is ever listed (every one of the 21 indexed twins
+  // 308s to its base), and no retired research alias URL is listed either.
+  ok(!smUrls.some((u) => /\/florida-events\/[a-z0-9-]+-2026-christmas$/.test(u)), "sitemap lists zero -2026-christmas duplicate twins");
+  ok(!smSet.has(`${SITE_URL}/florida-events/tallahassee-oven-park-lights-2026`), "sitemap does not list the retired Oven Park research id");
+  // 2026-12-15: crawlable inbound links on the two hubs (server rendered anchors, no client JS),
+  // and no link to the untouched sibling controls.
+  {
+    const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+    const xmas = read("app/christmas-in-florida/page.js");
+    const hub = read("app/florida-events/page.js");
+    for (const slug of ["plantation-baptist-christmas-lights-acres-2026", "wec-winter-wonderland-2026", "holiday-light-display-dorothy-b-oven-park-2026"]) {
+      ok(xmas.includes(`href: "/florida-events/${slug}"`), `/christmas-in-florida links /florida-events/${slug}`);
+    }
+    ok(/wec-winter-wonderland-2026", label: "WEC Winter Wonderland \(Ocala\)", note: "[^"]*", last: "2026-12-23"/.test(xmas), "the WEC link stops on its verified last day (Dec 23), never linking a finished listing");
+    ok(!xmas.includes("/florida-events/tallahassee-oven-park-lights-2026"), "/christmas-in-florida never links the redirected Oven Park research id");
+    for (const slug of ["fellsmere-frog-leg-festival-2027", "clewiston-sugar-festival-2027"]) {
+      ok(hub.includes(`href: "/florida-events/${slug}"`), `/florida-events links /florida-events/${slug}`);
+    }
+    for (const control of ["suwannee-lights-2026", "zoolights-jacksonville-zoo-2026", "jacksonville-zoolights-2026", "king-fisher-christmas-light-canal-cruise-2026", "nye-on-the-pier-st-petersburg-2026", "seminole-tribal-fair-and-pow-wow-2027", "sanford-porchfest-2027"]) {
+      ok(!xmas.includes(control) && !hub.includes(control), `untouched control ${control} is not linked from either hub edit`);
+    }
+    ok(/export const dynamic = "force-static"/.test(xmas) && /export const revalidate = 300/.test(xmas), "/christmas-in-florida keeps force-static and revalidate 300");
+    ok(!/"use client"/.test(xmas) && !/"use client"/.test(hub), "neither hub page became a client component");
+  }
   ok(!smSet.has(`${SITE_URL}/partners/rio-body-wax-gastonia`), "sitemap excludes out-of-state /partners/rio-body-wax-gastonia");
   ok(smSet.has(`${SITE_URL}/partners`), "CONTROL: sitemap keeps /partners index");
   for (const city of LANDLOCKED_BEACH_CITIES) {

@@ -314,25 +314,27 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   const nb = strip(read("app/components/NewYearsHolidayBrowse.js"));
   ok(/const SIGNUP_AFTER = 4;/.test(nb) && /signup && index === Math\.min\(SIGNUP_AFTER, visible\.length\) - 1 \? <li className=\{styles\.signupSlot\}/.test(nb), "New Year's listings lost the signup slot after the 4th card");
   ok(/querySelectorAll\("\[data-nye-item\]"\)\[firstNewIndex\.current\]/.test(nb) && !/children\[firstNewIndex/.test(nb), "Show more focus counts the email card as a listing");
-  // Event pages (owner 2026-12-11, free traffic plan): the signup sits right
-  // after the map, nearby picks and hotel box (afterWhere), never at the foot
-  // under the FAQ, and never above the ticket or partner blocks. A finished
-  // event's page carries its own signup, above "On next in".
+  // Event pages. The Dec 16 spot (above the map) is superseded by the owner's
+  // 2026-12-23 rule: give first, ask last (lib/eventPageFlow.js). The signup now
+  // sits in <EventNextSteps>, after the map and the FAQ. One per live event page.
   const ev = strip(read("app/florida-events/[slug]/page.js"));
-  const aw = ev.indexOf("afterWhere={<>");
-  const mid = ev.indexOf('<NewsletterSignup source="event_mid" region={regionForEvent(e)}');
-  const contentAt = ev.indexOf('contentId="event-planning"');
-  ok(aw > 0 && mid > aw && contentAt > mid, "event page signup must sit inside afterWhere, before the planning content");
-  ok(ev.indexOf("<EventFaq ") > mid && !/source="event"\s/.test(ev), "event page signup moved back under the FAQ or kept the old foot copy");
+  const top = ev.indexOf('<NewsletterSignup source="event_end" region={regionForEvent(e)}');
+  const stepsAt = ev.search(/<EventNextSteps[\s>]/), stepsEnd = ev.indexOf("</EventNextSteps>");
+  ok(stepsAt > 0 && top > stepsAt && stepsEnd > top, "event page signup must sit inside <EventNextSteps>");
+  ok(!/source="event_(mid|top)"/.test(ev) && !/source="event"\s/.test(ev), "event page kept an old signup spot next to the new one");
+  ok(/heading=\{weekendPicksHeading\(regionForEvent\(e\)\)\}/.test(ev), "event page signup lost its area heading");
   const where = ev.indexOf("<EventWhere");
-  ok(where > 0 && where < mid, "event page signup must come after the map, nearby picks and hotel box");
-  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\} \/>/.test(ev), "finished event pages lost their weekly picks signup");
+  ok(where > 0 && where < top && ev.indexOf("<EventFaq ") > 0 && ev.indexOf("<EventFaq ") < top, "event page signup must come after the map and the FAQ");
+  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\}(?: stillOn=\{stillOn\})?(?: related=\{related\})?(?: nyeNext=\{nyeNextLink\})?(?: januaryNext=\{januaryNextLink\})? \/>/.test(ev), "finished event pages lost their weekly picks signup");
   const endedSrc = strip(read("app/florida-events/[slug]/EndedEvent.js"));
   const sAt = endedSrc.indexOf("{signup}"), nextAt = endedSrc.indexOf("On next in");
-  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null \}\)/.test(endedSrc) && sAt > 0 && nextAt > sAt, "EndedEvent must render the signup above On next in");
-  // Positive control: the probe finds a known foot placement as wrong.
-  const footProbe = 'afterWhere={<>x</>} contentId="event-planning" <EventFaq /> <NewsletterSignup source="event_mid" region={regionForEvent(e)} />';
-  ok(!(footProbe.indexOf('<NewsletterSignup source="event_mid"') > footProbe.indexOf("afterWhere={<>") && footProbe.indexOf('contentId="event-planning"') > footProbe.indexOf('<NewsletterSignup source="event_mid"')), "control: a signup under the planning content does not pass the placement probe");
+  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null(?:, stillOn: \w+ = \[\])?(?:, related = null)?(?:, nyeNext = null)?(?:, januaryNext = null)? \}\)/.test(endedSrc) && nextAt > 0 && sAt > nextAt, "EndedEvent must render the signup after On next in");
+  // Negative control: the superseded spot above the map fails the placement probe.
+  const old = '<NewsletterSignup source="event_end" region={regionForEvent(e)} /> <EventWhere /> <EventNextSteps> </EventNextSteps>';
+  ok(!(old.indexOf("<NewsletterSignup") > old.search(/<EventNextSteps[\s>]/)), "control: a signup above the map does not pass the placement probe");
+  // An area known to the page names it in the heading and asks for the email only.
+  ok(NL.weekendPicksHeading("sarasota") === "Weekend picks for Sarasota & Bradenton" && NL.weekendPicksHeading(null) === "Get next weekend's picks too" && NL.weekendPicksHeading("atlantis") === "Get next weekend's picks too", "area heading must name a real area or fall back");
+  ok(/<details className=\{s\.area\} data-newsletter-area="">/.test(form) && /return picked \?/.test(form) && /name="region" defaultValue=\{picked\} required/.test(form), "a page that knows the area must keep it picked behind Change area");
   // Guides join the same weekly list (the guide-only capture fed a table no
   // weekly email reads).
   const guide = strip(read("app/guides/[slug]/page.js"));

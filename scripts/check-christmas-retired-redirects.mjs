@@ -27,6 +27,14 @@ ok(!Object.values(CHRISTMAS_RESEARCH_ALIASES).includes("breakers-christmas-dinin
 // Unknown and live slugs are untouched.
 ok(retiredChristmasEventTarget("no-such-event-2026") === null && retiredChristmasEventTarget("") === null && retiredChristmasEventTarget(undefined) === null, "an unknown slug is not redirected");
 ok(retiredChristmasEventTarget("breakers-holidays-2026") === null, "the surviving listing is not itself redirected");
+// 2026-12-15: self claimed ids (the wf_events slug is the research id) with no suffix alias.
+// Their indexed "-christmas" twin was a soft 404; it now folds to the one page, and the page
+// still redirects only when that landing resolves (live, then ended).
+for (const id of ["venice-holiday-parade-2026", "siesta-key-holiday-parade-2026", "merritt-island-holiday-parade-2026"]) {
+  ok(retiredChristmasEventTarget(id + "-christmas") === id, `${id}-christmas redirects to ${id}, got ${retiredChristmasEventTarget(id + "-christmas")}`);
+  ok(retiredChristmasEventTarget(id) === null, `${id} is never itself redirected`);
+}
+ok(retiredChristmasEventTarget("tallahassee-oven-park-lights-2026") === "holiday-light-display-dorothy-b-oven-park-2026", "the Oven Park research id folds to its one canonical page");
 // No self redirect and no chain anywhere in either map.
 const all = { ...CHRISTMAS_RESEARCH_ALIASES, ...CHRISTMAS_BROWSE_EVENT_IDS };
 const bad = Object.entries(all).filter(([from, to]) => from === to || all[to]);

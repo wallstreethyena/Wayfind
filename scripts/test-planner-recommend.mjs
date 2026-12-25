@@ -202,7 +202,7 @@ ok(/\.map\(\(c\) => withVerifiedHours\(c, nowMs\)\)/.test(route) && /resolveOwne
 ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/.test(route) && /siteDayOfWeek\(now, timeZone\)/.test(route), "the server reads weather, local time and weekday on every pick request");
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
-ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
+ok(/homeCity: spot\?\.loc \|\| null/.test(sheet) && /const spot = currentSpot\(\);/.test(sheet), "the chat sends where they are");
 ok(/const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet)
   && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| findTablesRequest\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
 "a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");
@@ -244,8 +244,8 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
   const norm = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: [{ id: "ChIJscoreTestPlace0003", name: "Governed Grill", lat: 27.1, lng: -82.45, rating: 4.6, reviews: 900, governed_score: 91, creator_video: true }] }], { destination: { lat: 27.1, lng: -82.45 }, maxRadiusKm: 40 })[0];
   ok(norm && norm.governedScore === 91 && norm.creatorVideo === true, "the grounded pool keeps what the score chip reads");
   const recsSrc = readFileSync(new URL("../app/components/PlannerRecs.js", import.meta.url), "utf8");
-  ok(/<RecPhoto pick=\{p\} \/>/.test(recsSrc) && /<RecScore score=\{p\.score\} compact=\{!front\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
-  ok(/<RecPhoto pick=\{p\} \/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
+  ok(/<RecPhoto pick=\{p\}[^/]*\/>/.test(recsSrc) && /<RecScore score=\{p\.score\} compact=\{!front\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
+  ok(/<RecPhoto pick=\{p\}[^>]*\/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
   ok(/"&nospend=1"/.test(recsSrc), "a place without a search photo only asks for a photo Wayfind already holds, so the chat never buys one");
   // ---- 8c. the picks are ONE deck of same-size cards you swipe (owner 2026-12-09) ----
   ok(/gridArea: "1 \/ 1"/.test(recsSrc), "every card of a deck shares one grid cell, so they are all stretched to exactly the same size");

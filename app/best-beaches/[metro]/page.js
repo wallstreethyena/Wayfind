@@ -169,7 +169,7 @@ export default async function BeachesPage({ params }) {
   // narrowed to ids actually on THIS beach list. The #1-3 cards keep their
   // existing /p/{id} share-URL hrefs untouched; this only adds a small nav
   // after the list. Fail-soft: [] on any Supabase hiccup.
-  const eligiblePlaceIds = beaches.length ? new Set(await listIndexedIds()) : new Set();
+  const eligiblePlaceIds = beaches.length ? new Set(await listIndexedIds(500, { fetchInit: { next: { revalidate: 3600 } } })) : new Set();
   const { ids: beachNavIds, names: beachNavNames } = selectEligiblePlaceLinks(beaches, eligiblePlaceIds);
   const quickPicks = beaches.length
     ? [
@@ -198,7 +198,7 @@ export default async function BeachesPage({ params }) {
   const otherMetros = Object.entries(BEACH_METROS).filter(([k]) => k !== params.metro);
 
   return (
-    <main style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
+    <main className="wf-xmas-canvas" style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <style dangerouslySetInnerHTML={styleHtml(BEACH_PREMIUM_CSS + WF_PLACE_CARD_CSS)} />
       <EditorialLandingHero

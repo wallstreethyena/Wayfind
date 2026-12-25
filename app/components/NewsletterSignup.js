@@ -17,7 +17,9 @@
 // theme: "wayfind" (site night look), "christmas" (the Christmas card skin),
 // "nye" (New Year's navy and gold). The holiday pages pass theirs so the card
 // looks like part of the page.
-import { CONSENT_TEXT, NEWSLETTER_REGIONS, normalizeRegion, safeReturnPath } from "../../lib/newsletter.js";
+import { CONSENT_TEXT, NEWSLETTER_REGIONS, normalizeRegion, safeReturnPath, weekendPicksHeading } from "../../lib/newsletter.js";
+
+export { weekendPicksHeading };
 import s from "./NewsletterSignup.module.css";
 
 const areaOptions = [...NEWSLETTER_REGIONS].sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -43,6 +45,16 @@ export const NEWSLETTER_THEMES = Object.freeze({
     points: [
       "Lights, parades and shows open near you this weekend",
       "Dates and times checked, so you know when to go",
+      "Ticket links when an event sells tickets",
+    ],
+  },
+  // The other holiday pages (app/components/HolidayPage.js): their own palette.
+  holiday: {
+    className: "holiday",
+    lede: "One free email every Thursday morning with this weekend's picks near you, holidays included.",
+    points: [
+      "This weekend's events near you, with dates and times",
+      "Places to eat, drink and explore, ranked by the Wayfind Score",
       "Ticket links when an event sells tickets",
     ],
   },
@@ -107,14 +119,33 @@ export default function NewsletterSignup({ source = "site", region = null, back 
               </div>
               <label htmlFor={`${id}-email`} className={s.hp}>Email address</label>
               <input id={`${id}-email`} type="email" name="email" required autoComplete="email" inputMode="email" enterKeyHint="send" placeholder="Your email address" className={s.field} />
-              <label htmlFor={`${id}-region`} className={s.hp}>Your area</label>
-              <div className={s.selectWrap}>
-                <select id={`${id}-region`} name="region" defaultValue={picked} required className={`${s.field} ${s.select}`}>
-                  {picked ? null : <option value="" disabled>Pick your area</option>}
-                  {areaOptions.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-                </select>
-                <svg className={s.chev} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </div>
+              {(() => {
+                const select = (
+                  <div className={s.selectWrap}>
+                    <select id={`${id}-region`} name="region" defaultValue={picked} required className={`${s.field} ${s.select}`}>
+                      {picked ? null : <option value="" disabled>Pick your area</option>}
+                      {areaOptions.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+                    </select>
+                    <svg className={s.chev} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </div>
+                );
+                // 2026-12-16 (owner): one field on a phone. When the page already
+                // knows the area, the email is the only thing to fill in; the
+                // area stays picked and sits behind "Change area" (a closed
+                // <details> still sends its select's value, no JavaScript).
+                return picked ? (
+                  <details className={s.area} data-newsletter-area="">
+                    <summary className={s.areaSummary}>For {previewArea.name} <span className={s.areaChange}>Change area</span></summary>
+                    <label htmlFor={`${id}-region`} className={s.hp}>Your area</label>
+                    {select}
+                  </details>
+                ) : (
+                  <>
+                    <label htmlFor={`${id}-region`} className={s.hp}>Your area</label>
+                    {select}
+                  </>
+                );
+              })()}
               <button type="submit" className={s.btn}>Send me the weekend picks</button>
               <p className={s.fine}>{CONSENT_TEXT} <a href="/privacy">Privacy</a></p>
             </form>

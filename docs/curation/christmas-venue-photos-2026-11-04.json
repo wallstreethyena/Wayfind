@@ -36,27 +36,55 @@
       "event_ids": [
         "miami-city-ballet-nutcracker-2026"
       ],
-      "venue": "Ziff Ballet Opera House",
+      "venue": "Miami City Ballet",
       "city": "Miami",
-      "local_path": "/place-photos/batch-2026-11o/venue-4981a2501c04548e.webp",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Adrienne_Arsht_Center_for_the_Performing_Arts_of_Miami-Dade_County_-_Flickr_-_Phillip_Pessar.jpg",
-      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Adrienne_Arsht_Center_for_the_Performing_Arts_of_Miami-Dade_County_-_Flickr_-_Phillip_Pessar.jpg",
-      "author": "Phillip Pessar",
-      "license": "CC BY 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "context": "event",
+      "local_path": "/place-photos/batch-2026-12-22-sweep/miami-city-ballet-nutcracker-2026/of_8da1c724c0891687.jpg",
+      "source_url": "https://www.miamicityballet.org/tickets-and-events/202627-season/nutcracker/",
+      "original_image_url": "https://res.cloudinary.com/miami-city-ballet/image/upload/v1709234825/mcb_nut_22-1248_by_Iziliaev.jpg",
+      "author": "Miami City Ballet",
+      "license": "venue or organizer photo, used to promote the place",
+      "license_url": null,
       "original_dimensions": [
-        3782,
-        2836
+        8192,
+        5464
       ],
       "output_dimensions": [
         1280,
-        960
+        853
       ],
-      "bytes": 315030,
-      "sha256": "2f565e934952f812cb06d8fbaf6daf2b5c57ef390309f34c1ac884dd451b546d",
-      "changes": "Resized within 1280px and converted to WebP; no retouching. Display may crop with object-fit:cover.",
-      "review": "Exact named venue and city checked against file metadata and event record; image visually reviewed. Context labeled Venue photo, not the current holiday production.",
-      "checked_at": "2026-11-04"
+      "bytes": 198103,
+      "sha256": "8da1c724c0891687dc9a7c589ac2c50a41c51f22c33cd395ac3423ecd1e79fb9",
+      "changes": "Cropped to 1280x853 and saved as JPEG; no retouching.",
+      "review": "Official Miami City Ballet press photo of George Balanchine's The Nutcracker snow scene. Replaces the duplicated generic Ziff Ballet Opera House venue fallback.",
+      "checked_at": "2026-12-22"
+    },
+    {
+      "event_ids": [
+        "miami-city-ballet-nutcracker-2026"
+      ],
+      "venue": "Miami City Ballet",
+      "city": "Miami",
+      "context": "event",
+      "local_path": "/place-photos/batch-2026-12-22-sweep/miami-city-ballet-nutcracker-2026/of_db27561cb220a6f9.jpg",
+      "source_url": "https://www.miamicityballet.org/tickets-and-events/202627-season/nutcracker/",
+      "original_image_url": "https://res.cloudinary.com/miami-city-ballet/image/upload/v1734023340/mcb_nut_23-3213_by_iziliaev.jpg",
+      "author": "Miami City Ballet",
+      "license": "venue or organizer photo, used to promote the place",
+      "license_url": null,
+      "original_dimensions": [
+        2500,
+        1396
+      ],
+      "output_dimensions": [
+        1280,
+        853
+      ],
+      "bytes": 197186,
+      "sha256": "db27561cb220a6f9ef996624429fc738bad2e368059e7870f7f688859acd9cc6",
+      "changes": "Cropped to 1280x853 and saved as JPEG; no retouching.",
+      "review": "Official Miami City Ballet press photo of George Balanchine's The Nutcracker Land of Sweets.",
+      "checked_at": "2026-12-22"
     },
     {
       "event_ids": [

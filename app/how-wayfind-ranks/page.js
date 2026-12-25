@@ -42,12 +42,12 @@ export default function Page() {
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>How Wayfind ranks</div>
       <h1 style={S.h1}>Ranked on merit, never for money</h1>
-      <p id="policy-summary" style={S.lede}>Every list on Wayfind is ordered by one thing: how good we think a place is for what you want right now. Nobody can pay to be on a list or to move up one.</p>
+      <p id="policy-summary" style={S.lede}>Every list on Wayfind is ordered by one thing: how good we think a place is for what you want on this visit. Nobody can pay to be on a list or to move up one.</p>
 
       <h2 style={S.h2}>The Wayfind Score is our editorial opinion</h2>
       <p style={S.p}>The Wayfind Score is our considered judgment of a place&apos;s proven quality. It is an <b>opinion</b>, not a claim of objective fact about any business, and not a statement that one place is &quot;better&quot; than another for you. It means the same thing wherever you see it: the app, city pages, and guides. A business cannot buy it, argue it upward, or pay to change it. There is no paid ranking.</p>
 
-      <h2 style={S.h2}>Proven quality, then what fits right now</h2>
+      <h2 style={S.h2}>Proven quality, then what fits this visit</h2>
       <p style={S.p}>A track record built by many real visitors counts for more than a handful of perfect ratings. Closed, stale, and unverifiable listings are removed before anything is ranked, and things like distance, opening hours, and the weather shape the order you see, so a great spot that is closed tonight does not win tonight.</p>
 
       <h2 style={S.h2}>Money lives in a separate, labeled layer</h2>

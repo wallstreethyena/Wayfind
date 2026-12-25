@@ -56,7 +56,7 @@ async function inventoryPlace(placeId) {
     ? gallery.map((photo) => ({ _directUri: photo.src }))
     : [
       ...(Array.isArray(signals.photos) ? signals.photos.filter((u) => typeof u === "string" && u).map((u) => ({ _directUri: u })) : []),
-      { _directUri: `/api/photo?place=${encodeURIComponent(row.place_id)}&g=2&w=640` },
+      { _directUri: `/api/photo?place=${encodeURIComponent(row.place_id)}&g=2&w=1200` },
     ];
   return {
     id: row.place_id,
