@@ -42,6 +42,7 @@ ok(/bridge\?\.registerPluginInstance\(WayfindWalletPlugin\(\)\)/.test(scene), "t
 const js = code("lib/nativeWallet.js"), swift = code("ios/App/App/WayfindWalletPlugin.swift");
 const jsName = (/jsName = "([^"]+)"/.exec(swift) || [])[1];
 ok(jsName && js.includes(`registerPlugin("${jsName}")`) && js.includes(`isPluginAvailable("${jsName}")`), "the page and the app use one plugin name");
+ok(/getBool\("sheet"\) != true/.test(swift) && /addSavedEventToWallet\(url, \{ sheet: true \}\)/.test(code("app/components/screens/Saved.js")), "the Add to Wallet button works after the person refused automatic adding");
 const saved = code("lib/savedItems.js");
 ok(/!error && item\.item_type === "event"[^{]*isNative\(\)\) \{\s*import\("\.\/nativeWallet\.js"\)/.test(saved), "every confirmed event save reaches Wallet from the one shared save");
 ok(!/^import .*nativeWallet/m.test(saved), "website visitors never download the Wallet code");

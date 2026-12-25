@@ -1568,3 +1568,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
 - Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · adding an app extension changes what "the app" means in the iOS checks
+- What happened: adding the Home Screen widget target turned two iOS checks red (`check-ios-device-family`, `check-universal-links`): both assumed the Xcode project holds one target.
+- Real cause: they counted every bundle identifier and device family in the project file as the app's own.
+- Rule or check that prevents it: an extension's id is `<app id>.<name>` and is not a second app; both checks now resolve it, and `scripts/check-ios-widget-wiring.mjs` holds the extension to the app's version, id prefix and embed step. Home Screen widgets can be tested end to end: an XCUITest that drives com.apple.springboard adds them and taps them in the simulator. A Wallet pass can not: iOS refuses any pass not signed by an Apple issued certificate, in the simulator too.
+- Status: NEW

@@ -34,7 +34,7 @@ export function WalletButton({ url, title }) {
   const add = async () => {
     setState("busy");
     const m = await import("../../../lib/nativeWallet.js");
-    setState(await m.addSavedEventToWallet(url));
+    setState(await m.addSavedEventToWallet(url, { sheet: true }));
   };
   return <button className="wf-saved-item-wallet" disabled={state === "busy"} onClick={add} aria-label={"Add " + title + " to Apple Wallet"}>{state === "busy" ? "Adding" : WALLET_WORDS[state] || "Add to Wallet"}</button>;
 }

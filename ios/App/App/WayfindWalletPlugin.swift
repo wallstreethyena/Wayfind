@@ -32,7 +32,8 @@ public class WayfindWalletPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["status": "present"])
                 return
             }
-            if #available(iOS 26.0, *) {
+            // A tap on Add to Wallet opens Apple's sheet, also after a no.
+            if #available(iOS 26.0, *), call.getBool("sheet") != true {
                 library.requestAuthorization(for: .backgroundAddPasses) { status in
                     DispatchQueue.main.async {
                         guard status == .authorized else {

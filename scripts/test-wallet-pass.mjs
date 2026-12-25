@@ -62,9 +62,14 @@ try {
   ok(walletPassPath("/events/tampa/jay-leno--tm_1") === "/api/wallet/event?page=%2Fevents%2Ftampa%2Fjay-leno--tm_1", "provider event page");
   for (const bad of ["https://evil.com/florida-events/a", "/p/abc", "", null, "/events/tampa"]) ok(walletPassPath(bad) === null, "no pass for " + bad);
   let got = null;
-  const wallet = { add: async (a) => { got = a.pass; return { status: "added" }; } };
+  let sheet;
+  const wallet = { add: async (a) => { got = a.pass; sheet = a.sheet; return { status: "added" }; } };
   const reply = (status, type) => async () => new Response(Buffer.from([1, 2, 255]), { status, headers: { "content-type": type } });
   ok(await addSavedEventToWallet("/florida-events/a", { wallet, fetchImpl: reply(200, "application/vnd.apple.pkpass") }) === "added" && got === "AQL/", "the app gets the exact bytes");
+  ok(sheet === false, "a save uses the one time permission");
+  await addSavedEventToWallet("/florida-events/a", { wallet, sheet: true, fetchImpl: reply(200, "application/vnd.apple.pkpass") });
+  ok(sheet === true, "a tap on Add to Wallet opens Apple's sheet");
+  got = null;
   got = null;
   ok(await addSavedEventToWallet("/florida-events/a", { wallet, fetchImpl: reply(501, "application/json") }) === "skipped" && got === null, "nothing reaches the app when the server cannot sign");
   ok(await addSavedEventToWallet("/florida-events/a") === "skipped", "a no-op outside the iPhone app");
