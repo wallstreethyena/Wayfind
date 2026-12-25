@@ -1647,3 +1647,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the deck sat in CSS grids with no column size, and an `auto` column grows to its longest one line text; the longer holiday hours reasons made it about 530px wide on a 390px phone. The swipe listened to pointer events, which iPhone Safari cancels when it gives a sideways drag to the scrolling chat behind.
 - Rule or check that prevents it: a grid that holds one line (nowrap) text uses `minmax(0, 1fr)`; a swipe inside a scrolling panel claims the touch itself on its first move. Desktop Chrome's phone mode does not show the Safari cancel. Locked by scripts/test-santa-deck-fit-swipe.mjs.
 - Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · a new guard was green in CI and stopped the production deploy
+- What happened: #3842 merged on green `guards`, then the Vercel build failed on its new guard: "act(...) is not supported in production builds of React". No deploy could go out until it was fixed; the live site stayed on the version before.
+- Real cause: Vercel runs the guards with NODE_ENV=production, CI does not, and React loads a different build in that mode.
+- Rule or check that prevents it: a guard that mounts React sets `process.env.NODE_ENV = "test"` before importing React. Run every new guard once with `NODE_ENV=production VERCEL=1` before merging, and wait for the pull request's Vercel preview to be green, not only `guards`.
+- Status: NEW
