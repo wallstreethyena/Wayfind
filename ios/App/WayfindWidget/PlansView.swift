@@ -158,7 +158,7 @@ struct PlansView: View {
         Color.black
             .overlay { Image(uiImage: image).resizable().scaledToFill() }
             .clipped()
-            .overlay { LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.45), location: 0.45), .init(color: .black.opacity(0.78), location: 1)], startPoint: .top, endPoint: .bottom) }
+            .overlay { LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(0.34), location: 0.45), .init(color: .black.opacity(0.72), location: 1)], startPoint: .top, endPoint: .bottom) }
             .accessibilityHidden(true)
     }
 
@@ -185,7 +185,7 @@ struct PlansView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     if photo != nil { Spacer(minLength: 0) }
                     Text(p.name).font(.system(size: 19, weight: .semibold)).tracking(-0.3).lineLimit(2).minimumScaleFactor(0.75)
-                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), entry.miles(p))).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(photo == nil ? 0.72 : 0.92)
+                    Text(rowMeta(p)).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(photo == nil ? 0.72 : 0.92)
                     if family == .systemLarge, let v = p.venue ?? p.city, v != p.name {
                         Text(v).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8).opacity(photo == nil ? 0.72 : 0.92)
                     }
@@ -220,7 +220,7 @@ struct PlansView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 6)
                 if p.photo?.small == true, let photo = shown(p) {
-                    Image(uiImage: photo).resizable().scaledToFill().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    Image(uiImage: photo).resizable().scaledToFill().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .padding(.trailing, 6).accessibilityHidden(true)
                 }
             }
