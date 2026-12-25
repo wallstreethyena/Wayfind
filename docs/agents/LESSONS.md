@@ -788,6 +788,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 - Dec 17 live check: after the Universal holiday event the planner still added a cathedral at 2 PM, because a church is a "flexible" stop, not a "daytime" one. A theme park day now blocks both kinds; coffee before and dinner or night plans after are still allowed. Check every stop kind when writing a day rule, not just the obvious one.
 
+## 2026-12-24 · claude.exe · Places with no rating always came last for the free Google checks
+- Job: fill thin nearby shelves without paying; make more event ticket buttons earn.
+- What went wrong: about 4,400 open places have no rating, so no event page shows them, and the free monthly refresh ranked by review count, which an unrated place does not have. My first ranking also skipped the very place that started this (Laishley Crab House), because it counted every rated place nearby, not the ones a shelf can show.
+- Real cause: the queue measured popularity with the field that was missing.
+- Rule or check that prevents it: lib/unratedNearEvents.js gives half of each run to unrated places beside short shelves, pages taking turns; test-unrated-near-events locks it. Run a new ranking on real data and look for the example that started the job before shipping. CJ's product feed returns 0 products for all four ticket partners (since Dec 18): exact matches come from the saved Ticketmaster events, never a Z7r9j id.
+- Status: NEW
+
 ## 2026-12-16 · claude (Wayfind lane) · Organizers sometimes sell their own ticket on Viator
 - What happened: Enchant Christmas St. Petersburg kept an "Official Tickets" button to the organizer, but Enchant Christmas LLC itself supplies the same admission ticket on Viator (5502830P10).
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
