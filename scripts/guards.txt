@@ -3266,3 +3266,5 @@ node scripts/check-photo-denylist.mjs
 node scripts/test-plan-day-requested-time.mjs
 # Port Charlotte canonical fold + Dec 25-27 truth & WEC Dec 26-27 $14/$16 + post-Dec-23 Santa exclusion (2026-12-25).
 node scripts/test-holiday-port-charlotte-wec-2026.mjs
+# Marcello/January + Beautiful/Slava/Fever occurrence truth, cross-year When labels, and January TM CTA & preservation controls (2026-12-25).
+node scripts/test-january-occurrence-truth-2026.mjs
