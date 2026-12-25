@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// scripts/test-santa-never-blind.mjs: Santa always has real places to offer, and never promises unconfirmed hours.
+//
+// Live 2026-12-24: "plan my Saturday" and "dinner tonight" found nothing in any city. Three causes, each called here:
+//   1. a bundled `new URL(..., import.meta.url)` path hid Wayfind's own 500 places on the live site;
+//   2. Google hours were refused at 21 days though they may be used for 30 and renew once a month;
+//   3. a holiday turned every place "unknown", and "Christmas Day" was not read as a date.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
+import { openStatusAt, plannerHoliday, sameDaySlots } from "../lib/plannerSameDay.js";
+import { rankRecommendations, readAsk, STATUS_LABEL } from "../lib/plannerRecommend.js";
+import { parsePlannerDates, townKmFrom } from "../lib/plannerParse.js";
+import { normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
+
+let count = 0;
+const ok = (v, m) => { assert.ok(v, m); count += 1; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); count += 1; };
+
+// 1. The file opens the way the live server opens it, and ships with the route.
+const BUNDLED_READ = /readFileSync\(\s*new URL\(/;
+const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+ok(BUNDLED_READ.test('readFileSync(new URL("../data/x.json", import.meta.url), "utf8")'), "control: the probe sees the broken form");
+ok(getFirstPartyAtlasPlaces().length > 400, `Wayfind's own places load (${getFirstPartyAtlasPlaces().length})`);
+const config = readFileSync("next.config.js", "utf8");
+const traced = (route) => config.split("\n").find((line) => line.trim().startsWith(`"${route}":`)) || "";
+for (const [file, route] of [["lib/plannerLocalInventory.js", "/api/planner"], ["lib/hoursFreshnessQueue.js", "/api/cron/inventory-refresh"]]) {
+  const src = code(readFileSync(file, "utf8"));
+  ok(!BUNDLED_READ.test(src) && !/import\.meta\.url/.test(src), `${file} never reads through a bundled URL`);
+  const files = [...src.matchAll(/"(data\/[^"]+\.json)"/g)].map((m) => m[1]);
+  ok(files.length > 0 && files.every((f) => traced(route).includes(`./${f}`)), `${route} ships every file ${file} reads`);
+}
+// Known readers: searchCards tries the working folder first; partnerRevenueEngine is outside the chat (see LESSONS 2026-12-24).
+const stillBundled = readdirSync("lib").filter((f) => f.endsWith(".js") && /import\.meta\.url/.test(code(readFileSync(`lib/${f}`, "utf8"))) && /readFileSync/.test(code(readFileSync(`lib/${f}`, "utf8"))));
+ok(stillBundled.every((f) => ["partnerRevenueEngine.js", "searchCards.js"].includes(f)), "no new lib file reads data through a bundled URL: " + stillBundled.join(", "));
+
+// 2. Google hours hold until their 30 day expiry.
+const week = (open, close) => [0, 1, 2, 3, 4, 5, 6].map((day) => ({ open: { day, hour: open, minute: 0 }, close: { day, hour: close, minute: 0 } }));
+const SAT = "2026-12-26";
+const google = (daysOld) => {
+  const verified = Date.parse(`${SAT}T17:00:00Z`) - daysOld * 86400000;
+  return { schema: 1, periods: week(11, 22), timezone: "America/New_York", source: "google_places", verifiedAt: new Date(verified).toISOString(), expiresAt: new Date(verified + 30 * 86400000).toISOString() };
+};
+const place = (id, extra = {}) => normalizeGroundedCandidate({ id, name: `Place ${id}`, lat: 27.33, lng: -82.53, rating: 4.6, reviews: 300, city: "Sarasota", businessStatus: "OPERATIONAL", primaryType: "restaurant", category: "restaurant", ...extra }, "owned_search");
+const slotsFor = (hours, window = {}) => sameDaySlots({ ...place("g"), ownedHours: hours }, { date: SAT, earliestMinute: 17 * 60, timeZone: "America/New_York", ...window });
+ok(slotsFor(google(5)).length > 0, "fresh Google hours plan");
+ok(slotsFor(google(25)).length > 0, "25 day old Google hours still plan (the live bug)");
+eq(slotsFor(google(31)), [], "expired Google hours never plan");
+
+// 3. Holidays: offered on usual hours, always marked, never open, never when listed closed.
+const own = (extra = {}) => ({ schema: 1, periods: week(11, 22), timezone: "America/New_York", source: "wayfind_editorial_hours", verifiedAt: "2026-12-01T15:00:00Z", ...extra });
+const XMAS = "2026-12-25", dinner = Date.parse("2026-12-25T23:00:00Z");
+eq([plannerHoliday(XMAS), plannerHoliday("2026-12-31"), plannerHoliday(SAT)], ["Christmas Day", "New Year's Eve", null], "holidays by date");
+eq(slotsFor(own(), { date: XMAS }), [], "a holiday with no listed hours is never confirmed");
+ok(slotsFor(own(), { date: XMAS, usualHours: true }).length > 0, "its ordinary week is there when asked for as usual hours");
+const closedXmas = own({ specialHours: [{ date: XMAS, closed: true }] });
+eq(slotsFor(closedXmas, { date: XMAS, usualHours: true }), [], "a listed holiday closure is never offered");
+eq([openStatusAt({ ...place("a"), ownedHours: own() }, dinner), openStatusAt({ ...place("a"), ownedHours: closedXmas }, dinner)], ["usual", "closed"], "usual is not open, closed is closed");
+const area = { name: "Sarasota", lat: 27.3364, lng: -82.5307 };
+const rank = (rows, extra = {}) => rankRecommendations(rows, { count: 3, subject: "dinner", nowMs: Date.parse("2026-12-24T22:00:00Z"), localHour: 17, origin: area, when: { when: "later" }, targetDate: XMAS, ...extra }).picks;
+const xmasPicks = rank([{ ...place("open"), ownedHours: own() }, { ...place("shut"), ownedHours: closedXmas }]);
+eq(xmasPicks.map((p) => [p.id, p.statusLabel]), [["open", STATUS_LABEL.usual]], "Christmas dinner: the usual hours place, marked; the closed one left out");
+const lunchOnly = { ...place("cafe"), ownedHours: own({ periods: week(7, 15) }) };
+eq(rank([lunchOnly, { ...place("open"), ownedHours: own() }], { targetDate: SAT }).map((p) => [p.id, p.statusLabel]), [["open", "Open Saturday"]], "a room that closes at 3 is not a dinner pick, and a known day says so");
+const tonight = rank([{ ...place("open"), ownedHours: own() }], { when: { when: "tonight", hour: 19 }, targetDate: null, dayWindow: { date: "2026-12-24", earliestMinute: 17 * 60 + 10, tonight: true, timeZone: "America/New_York" } });
+eq(tonight.map((p) => p.statusLabel), [STATUS_LABEL.usual], "Christmas Eve tonight: offered, never as open");
+
+// 4. The words people type this week.
+const days = (t) => parsePlannerDates(t, "2026-12-24").days;
+eq([days("what is open on Christmas Day"), days("anything open on christmas?"), days("dinner new year’s eve"), days("brunch on new years day")], [["2026-12-25"], ["2026-12-25"], ["2026-12-31"], ["2027-01-01"]], "holiday names are dates");
+eq(days("open for christmas lights"), [], "Christmas lights name a theme, not a day");
+eq(["what is open tomorrow for dinner", "anything open on christmas?", "plan a day with places open late", "I am open to ideas for a trip"].map((t) => readAsk(t, { plannerIntent: true }).kind), ["picks", "picks", "plan", "plan"], "what is open wants places; a plan still wants a plan");
+
+// 5. A place with a town and no map point is judged by its town.
+ok(townKmFrom("Sarasota", { lat: 27.0998, lng: -82.4543 }) > 16 && townKmFrom("Nowhere", area) === null, "town distance");
+const noPoint = { lat: null, lng: null };
+eq(rank([{ ...place("far", noPoint), city: "Tampa", ownedHours: own() }, { ...place("near", noPoint), ownedHours: own() }], { targetDate: SAT }).map((p) => [p.id, p.distanceMi]), [["near", null]], "a Tampa place without a point is not a Sarasota pick, and no distance is made up");
+
+console.log(`test-santa-never-blind: OK (${count} assertions)`);
