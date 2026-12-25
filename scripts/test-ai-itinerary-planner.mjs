@@ -2716,13 +2716,15 @@ const workingKey = seededCommit.tripKey;
   try {
     Date.now = () => now;
     const result = await postPlanner({ voice: "santa", message: "tonight", contextCity: "Parrish", recent: ["Parrish"] }, "198.51.100.247");
-    ok(result.status === 200 && result.json.mode === "empty_inventory" && !result.json.proposedPlan
-      && /couldn't verify any options near Parrish tonight/i.test(result.json.reply) && /tomorrow/i.test(result.json.reply),
-    "The real Santa route offers tomorrow when the remaining night in Parrish has no confirmed options");
+    // Changed 2026-12-24: on a holiday Wayfind's own Parrish places are offered on their usual hours, and say so.
+    const usualStop = (json) => json.proposedPlan?.days.length === 1 && json.proposedPlan.days[0].date === date
+      && json.proposedPlan.days[0].stops.length === 1 && json.proposedPlan.days[0].stops[0].city === "Parrish"
+      && json.proposedPlan.days[0].stops[0].confidence.label === "Check holiday hours" && /hours are not confirmed, so call first/.test(json.reply);
+    ok(result.status === 200 && usualStop(result.json),
+    "The real Santa route offers one Parrish place on its usual hours, marked unconfirmed, when nothing is confirmed on a holiday night");
     const freshChat = await postPlanner({ voice: "santa", message: "What can we do tonight in Parrish?" }, "198.51.100.238");
-    ok(freshChat.json.outing?.city === "Parrish" && freshChat.json.mode === "empty_inventory"
-      && /tomorrow/i.test(freshChat.json.reply) && !freshChat.json.proposedPlan,
-      "A fresh chat recognizes the city before a question mark and offers tomorrow when tonight has no verified stops");
+    ok(freshChat.json.outing?.city === "Parrish" && usualStop(freshChat.json),
+      "A fresh chat recognizes the city before a question mark and offers the same honest holiday stop");
     // Send only the bounded transcript and the latest structured outing, like the sheet.
     let outing;
     const turns = [];
@@ -2751,7 +2753,7 @@ const workingKey = seededCommit.tripKey;
       message: "tonight",
       proposedPlan: { city: "Parrish", days: [{ date, stops: [{ id: "granary", slotLabel: "11:30 AM" }] }] },
     }, "198.51.100.248");
-    ok(retry.status === 200 && retry.json.mode === "empty_inventory" && retry.json.resetDraft === true && !retry.json.proposedPlan,
+    ok(retry.status === 200 && usualStop(retry.json) && retry.json.proposedPlan.days[0].stops[0].id !== "granary",
       "Repeating tonight clears a stale itinerary rather than revising the morning stops");
   } finally {
     Date.now = realNow;
