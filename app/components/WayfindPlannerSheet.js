@@ -1598,7 +1598,7 @@ export default function WayfindPlannerSheet() {
                           <span>
                             {stop.slotLabel ? `${stop.slotLabel} ` : ""}
                             {stop.detailHref ? <a href={stop.detailHref}>{stop.name}</a> : stop.name}
-                            {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}</small> : null}
+                            {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}{stop.call ? <>{" "}<a href={stop.call.href} data-wf-stop-call={stop.id} aria-label={`Call ${stop.name}, ${stop.call.label}`}>Call {stop.call.label}</a></> : null}</small> : null}
                           </span>
                           {stop.book && isTrackedGoHref(stop.book.href) ? (
                             <a

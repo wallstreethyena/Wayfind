@@ -18,6 +18,7 @@ import ChristmasWeekendRow from "./ChristmasWeekendRow.js";
 import ChristmasPlan from "./ChristmasPlan.js";
 import useChristmasLocation from "./useChristmasLocation.js";
 import { TicketCard } from "./ChristmasTicketCard.js";
+import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import { honestUrgency } from "../../lib/honestUrgency.js";
 import { GuideCommissionLine } from "./GuideCommissionLine.js";
 import { reminderFactsFor } from "../../lib/eventReminderFacts.js";
@@ -118,10 +119,18 @@ export function browseRowFor(card, today = "") {
   };
 }
 
-export function ChristmasBrowseCard({ card, rank = 0, today, date }) {
+export function ChristmasBrowseCard({ card, rank = 0, today, date, slots = null }) {
   const visitDate = card.kind === "event" && !card.season_undated && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     date >= today && (date === card.visitDate || (Array.isArray(card.occurrence_dates) && card.occurrence_dates.includes(date))) ? date : null;
-  return <TicketCard row={browseRowFor(card, today)} visitDate={visitDate} chrome={CHROME} idPrefix="xb-" headingLevel={3} priority={false} />;
+  return <TicketCard row={browseRowFor(card, today)} visitDate={visitDate} chrome={CHROME} idPrefix="xb-" headingLevel={3} priority={false} slots={slots} />;
+}
+
+// A group of browse cards (the Christmas topic pages) with one shared set of
+// footer slots, so the buttons line up across the group (owner 2026-12-24).
+export function ChristmasBrowseCardGroup({ cards, today }) {
+  const list = Array.isArray(cards) ? cards : [];
+  const slots = ticketCardSlots(list.map((c) => browseRowFor(c, today)));
+  return list.map((card) => <div key={card.id} data-topic-card="" style={{ display: "contents" }}><ChristmasBrowseCard card={card} today={today} slots={slots} /></div>);
 }
 
 // The page is one cached copy for every visitor, so filters in a shared link
@@ -241,6 +250,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
   const clearAll = () => setQuery((q) => (q.auto && q.lat ? { lat: q.lat, lng: q.lng, auto: true } : {}));
   const lightsView = query.category === "lights";
   const shownCards = cards.length;
+  const cardSlots = ticketCardSlots(cards.map((c) => browseRowFor(c, today)));
   const hasPartner = cards.some((c) => c.ticketRow && c.ticketRow.cta && c.ticketRow.cta.kind === "affiliate");
   return <section id="browse" aria-label="Florida Christmas events" style={{ margin: "0 0 28px" }} data-christmas-browse="" data-holiday-jump-target="">
     <ChristmasPlan />
@@ -280,7 +290,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
     <style dangerouslySetInnerHTML={styleHtml(HOLIDAY_STRIP_CSS)} />
     {mapOpen ? <div id="xm-map-panel" data-boo-clear=""><ChristmasMap query={query} /></div> : null}
     <div className="xm-grid" data-browse-total={data.total} data-browse-shown={shownCards}>
-      {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} date={query.date} />)}
+      {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} date={query.date} slots={cardSlots} />)}
     </div>
     {!loading && !failed && !cards.length ? <p className="xm-empty">No Christmas events match this filter right now. Try another experience or region.</p> : null}
     {data.hasMore ? <button type="button" className="xm-more" onClick={more} disabled={loading}>{loading ? "Loading…" : "Show more"}</button> : null}

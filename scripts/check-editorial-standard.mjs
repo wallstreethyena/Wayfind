@@ -77,8 +77,10 @@ ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
   && !/<SeasonalEditorialPage[\s>]/.test(nyeHub), "the statewide New Year's Eve ticket page uses its holiday frame, with plans before the guide content");
 // Owner 2026-12-04: the Christmas topic and region pages carry the hub's own
 // standard, so they render in the hub's holiday frame (ChristmasTickets).
+// ChristmasBrowseCardGroup draws the same ChristmasBrowseCard with one shared
+// set of footer slots so buttons line up (owner 2026-12-24).
 const xmasTopic = strip(read("app/christmas-in-florida/[topic]/page.js"));
-ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
+ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard(?:Group)?[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
 ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "SeasonalSearchHub keeps the shared editorial frame for the guides that use it");
 
 for (const rel of ["app/components/EditorialStandard.js", "app/guides/[slug]/page.js", "app/components/GuideStandardShell.js"]) {

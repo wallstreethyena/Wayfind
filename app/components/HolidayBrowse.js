@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard.js";
+import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import HolidayFilter from "./HolidayFilter.js";
 import useChristmasLocation from "./useChristmasLocation.js";
 import { distanceKm, exactFloridaPin } from "../../lib/newYearsEveNear.js";
@@ -118,6 +119,7 @@ export default function HolidayBrowse({ rows, types = [], tabs = [], areas = [],
     ? [...picked.filter((row) => row.cta?.href), ...picked.filter((row) => !row.cta?.href)]
     : holidayNearOrder(picked, areas, loc);
   const visible = matches.slice(0, limit);
+  const slots = ticketCardSlots(visible);
   // A plan with an exact spot gets its own pin; the rest share one pin per town.
   const exact = mapOpen ? matches.map((row) => [row, exactFloridaPin(row)]) : [];
   const towns = townPins(exact.filter(([, p]) => !p).map(([row]) => row));
@@ -152,7 +154,7 @@ export default function HolidayBrowse({ rows, types = [], tabs = [], areas = [],
     </div> : null}
     <div className="xm-grid" ref={grid} data-browse-total={matches.length} data-browse-shown={visible.length}>
       {visible.map((row, i) => <div key={row.id} tabIndex={-1} style={{ minWidth: 0 }} data-holiday-item={row.id}>
-        <TicketCard row={row} chrome={CARD_CHROME} idPrefix="hp-" headingLevel={3} surface={surface} sharePath={sharePath} priority={i === 0} />
+        <TicketCard row={row} chrome={CARD_CHROME} idPrefix="hp-" headingLevel={3} surface={surface} sharePath={sharePath} priority={i === 0} slots={slots} />
       </div>)}
     </div>
     {!matches.length ? <p className="xm-empty">{copy.empty}</p> : null}

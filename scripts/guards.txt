@@ -2914,6 +2914,7 @@ node scripts/check-no-conflict-markers.mjs --red-prove
 node scripts/test-home-inp-perf.mjs
 # 2026-11-20: owner-approved paid rating backfill for the five held towns + enterprise checks keep the rating they buy.
 node scripts/test-rating-backfill.mjs
+node scripts/test-unrated-near-events.mjs
 # 2026-11-20: primary_cta_null means "a bookable-class place showed only Directions after inputs settled" (primaryCtaGap), not "not monetized"; guides tagged surface=guide.
 node scripts/test-primary-cta-gap.mjs
 # 2026-11-23 SEO engine: IndexNow key file matches the submit key and only our own URLs are sent.
@@ -3020,6 +3021,7 @@ node scripts/test-nearby-picks.mjs
 node scripts/test-og-every-path.mjs
 node scripts/test-jsonld-check.mjs
 node scripts/test-newsletter.mjs
+node scripts/test-signup-events.mjs
 # Get alerts on every event page (owner 2026-12-04, the standard): only verified changes mail; one per change, gap, cap, quiet hours, bulk hold.
 node scripts/test-event-alerts.mjs
 # /florida/this-weekend (owner 2026-12-04): picks, free list, schema, Thursday cron.
@@ -3225,6 +3227,7 @@ node scripts/test-ai-consent.mjs
 node scripts/test-review-safety.mjs
 # Things to book near here on /places pages (owner 2026-12-22): ticketed events within reach in the next two weeks, the place's own click surface, read from the hub's shared hourly event list, never a live whole-catalog read.
 node scripts/test-place-nearby-tickets.mjs
+node scripts/test-place-nearby-tours.mjs
 # The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"): home, selling home and Christmas pages, Dec 1 to Jan 1 ET, never over words or buttons, ducks on scroll, none for reduced motion, lazy loaded.
 node scripts/test-snowman-visit.mjs
 # Hotel buttons open Wayfind hotel cards and each card opens that exact hotel (owner 2026-12-22): the proven link list, the client key list, the real redirect, and no guessed hotel or place.
@@ -3247,8 +3250,12 @@ node scripts/test-santa-never-blind.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# One card layout for every card rail: buttons always on the same line, one action row (owner 2026-12-24).
+node scripts/test-card-rail-alignment.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
+# No Google Maps visitor photo saved as a file on any card: live /api/photo lane or the designed tile (photo audit 2026-12-24).
+node scripts/check-no-saved-google-photos.mjs
 # Reviewed wrong or stand in place photos (2026-12-24 audit) never reach a place card, page gallery or /api/photo.
 node scripts/check-photo-denylist.mjs
