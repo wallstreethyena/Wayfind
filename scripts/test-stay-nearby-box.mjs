@@ -297,6 +297,37 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(/homes=\{area\.homes\}/.test(gs) && /<StayNearbyStrip[\s\S]{0,120}homesHref=\{more\.homes\.href\}/.test(gs), "guide stays pass Vrbo homes to the box and the rail strip");
 }
 
+// 9. Trip base cards lead with a photo of their own city (owner 2026-12-24 on
+// the Valentine's box: "this looks weird"), else the designed tile, never a
+// stand in; phones get one swipe row; Valentine's has its own lines and night.
+{
+  const { stayCityPhoto, STAY_CITY_PHOTO_KEYS } = await import(REPO + "lib/stayCityPhotos.js");
+  const { EDITORIAL_CONTEXT_PHOTOS } = await import(REPO + "lib/editorialContextPhotos.js");
+  const { cityStayPicks, VALENTINES_STAY_WHY, STAY_CITY_BASES } = await import(REPO + "lib/stayCities.js");
+  const { existsSync } = await import("node:fs");
+  for (const [id, [key, place]] of Object.entries(STAY_CITY_PHOTO_KEYS)) {
+    const src = EDITORIAL_CONTEXT_PHOTOS.find((x) => x.key === key);
+    const ph = stayCityPhoto(id);
+    ok(src && src.locationRestriction === place && src.license && ph && ph.src === src.src && existsSync(REPO + "public" + ph.src), `${id}: a reviewed, licensed photo of ${place} itself that is on disk`);
+    ok(ph && ph.credit && ph.credit.length <= 60, `${id}: carries a short credit`);
+  }
+  ok(stayCityPhoto("fort-lauderdale") === null && stayCityPhoto("not-a-base") === null, "a base with no photo of its own city gets none (the card draws its tile)");
+  const v = cityStayPicks({ surface: "valentines_stay", start: "2027-02-13", why: VALENTINES_STAY_WHY, today: "2026-12-24" });
+  ok(v.length === STAY_CITY_BASES.length && v.every((p) => p.why === VALENTINES_STAY_WHY[p.id]), "Valentine's picks use the Valentine's lines");
+  ok(v.filter((p) => p.photo).length >= 5, "most statewide bases show a real photo");
+  ok(v.every((p) => new URL(p.hotels.href, "https://x.test").searchParams.get("checkin") === "2027-02-13"), "Valentine's picks fill in the Saturday night");
+  ok(cityStayPicks({ surface: "christmas_hub_stay", today: "2026-12-24" })[0].why === STAY_CITY_BASES[0].why, "other pages keep their own lines");
+  const vp = strip(readFileSync(REPO + "app/valentines-day-in-florida/page.js", "utf8"));
+  ok(/why:\s*VALENTINES_STAY_WHY/.test(vp) && /start:\s*VALENTINES_STAY_NIGHT/.test(vp), "the Valentine's hub passes its lines and night");
+  const scp = strip(readFileSync(REPO + "app/components/StayCityPicks.js", "utf8"));
+  ok(/<GuidePhoto[\s\S]{0,120}src=\{p\.photo\.src\}/.test(scp) && /wf-staycities-cr/.test(scp) && /wf-staycities-tile/.test(scp), "the card draws the photo with its credit, else the tile");
+  ok(/onClick=\{tap\("stay22"/.test(scp) && /onClick=\{tap\("vrbo"/.test(scp), "both buttons keep their tap tracking");
+  const { STAY_NEARBY_CSS } = await import(REPO + "lib/stayNearbyCss.js");
+  ok(/\.wf-staycities-grid\{[^}]*grid-auto-flow:column[^}]*overflow-x:auto[^}]*scroll-snap-type:x mandatory/.test(STAY_NEARBY_CSS), "phones swipe one row of base cards");
+  ok(/\.wf-staycities-cr\{[^}]*position:absolute[^}]*right:0[^}]*bottom:0/.test(STAY_NEARBY_CSS), "the credit sits at the bottom of the photo");
+  ok(/\.wf-hp\[data-holiday-theme\] \.wf-staycities\{/.test(STAY_NEARBY_CSS), "the holiday theme colors the box");
+}
+
 globalThis.fetch = realFetch;
 if (fail.length) {
   console.error(`test-stay-nearby-box: ${fail.length} FAILED, ${pass} passed`);
