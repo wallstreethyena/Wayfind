@@ -24,7 +24,7 @@ import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
 import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
-import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
+import { outingForAsk, startsFreshPlan, applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
   isEntityInDestinationMetro,
@@ -57,7 +57,7 @@ import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
-import { allergyNote, askedCount, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, statedAllergy, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
+import { allergyNote, askedCount, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, standingRefusals, statedAllergy, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -1464,7 +1464,7 @@ export async function POST(req) {
     && readAsk(normalizeAskText(message)).kind === "picks";
   const weatherQuestion = voice === "santa" && !isPlannerOutingDateCorrection(message) && !statesWeather
     && (requestedWeatherDate || Boolean(requestedWeatherCity) || isOutingWeatherQuestion(message, { isForecastReply, dateOnlyReply }));
-  const replanningDate = dateOnlyReply && hasRawDraft && !weatherQuestion;
+  const replanningDate = hasRawDraft && !weatherQuestion && (dateOnlyReply || (santaHost && startsFreshPlan(message, body.proposedPlan, today)));
   const socialReply = voice === "santa" ? santaSocialReply(message, conversationHistory) : null;
 
   // Reservation details belong to the concierge and do not enter planner memory.
@@ -1480,14 +1480,21 @@ export async function POST(req) {
     confirmedBudget: budgetTurn?.amount,
   });
   const contextCity = outing?.city || pageCity;
+  // With a plan open the outing keeps the plan's day, so "what's open tonight" was answered for Saturday (live 2026-12-25).
+  const askOuting = santaHost && hasRawDraft && !replanningDate ? outingForAsk(outing, message, today) : outing;
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
   // Book buttons on every proposed plan (owner 2026-12-16): attached here from
   // Wayfind's own tracked partner routes, after the model picked the stops.
   // An allergy holds for the whole chat, whoever writes the words: every answer that offers food places says it.
   const allergy = [message, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text).reverse()].map(statedAllergy).find(Boolean) || null;
-  const refused = [...new Map([...splitRefused(message).refused, ...(allergy ? splitRefused(`${allergy} allergy`).refused : [])].map((k) => [k.key, k])).values()];
+  const refused = [...new Map([...standingRefusals([...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text), message]), ...(allergy ? splitRefused(`${allergy} allergy`).refused : [])].map((k) => [k.key, k])).values()];
   const withAllergyNote = (payload) => {
-    if (!allergy || typeof payload?.reply !== "string" || !(payload.picks?.length || payload.proposedPlan || payload.mode === "reserve")) return payload;
+    if (!allergy || typeof payload?.reply !== "string") return payload;
+    // Only an answer that sends them somewhere to eat; never a pick its own words tell them to skip.
+    const kept = (payload.picks || []).filter((p) => !/\b(?:I(?:[’']d| would)|you should|better to)\s+(?:skip|avoid|pass on|steer clear)\b|\bskip (?:this|it)\b/i.test(p.fitReason || ""));
+    if (kept.length && kept.length < payload.picks.length) payload = { ...payload, picks: kept };
+    const newPlan = payload.proposedPlan && !["no_change", "clarify"].includes(payload.mode);
+    if (!(payload.picks?.some((p) => p.isFood) || newPlan || payload.mode === "reserve")) return payload;
     const note = allergyNote(allergy);
     return payload.reply.includes(note) ? payload : { ...payload, reply: `${payload.reply} ${note}`.trim() };
   };
@@ -1552,10 +1559,10 @@ export async function POST(req) {
   const correction = santaHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
     && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message));
   if (parts && !correction) {
-    return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing, refused }), message));
+    return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing: askOuting, refused }), message));
   }
   if (!budgetTurn && !correction && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown, refused }), message));
+    return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing: askOuting, facets, reference, seedPlace, shown, refused }), message));
   }
 
   if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn && !correction)) {
@@ -1656,10 +1663,12 @@ export async function POST(req) {
     }
     if (answer.action === "picks") {
       const pickText = normalizeAskText(answer.query);
-      const pickFacets = catalogFacets(pickText);
+      const pickRefused = [...new Map([...refused, ...splitRefused(pickText).refused].map((k) => [k.key, k])).values()];
+      const pickFacets = catalogFacets(splitRefused(pickText).wanted);
       const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
       const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
-      return okJson(await voiced(recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown, refused }), message));
+      const clean = withoutRefused(pickAsk, pickFacets, pickRefused);
+      return okJson(await voiced(recommendPicks({ message: pickText, ask: clean.ask, voice, contextCity, homeCity, point, nowMs, outing: askOuting, facets: clean.facets, reference: null, seedPlace, shown, refused: pickRefused }), message));
     }
     return talk(answer.reply, source);
   };
