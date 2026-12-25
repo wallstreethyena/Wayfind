@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/test-widget-plans.mjs: the feed behind the iPhone Home Screen widget
 // (lib/widgetPlans.js), EXECUTED on fixed rows and a fixed clock.
-import { buildWidgetPlans, widgetCenter, handleWidgetPlans, WIDGET_LIMIT } from "../lib/widgetPlans.js";
+import { buildWidgetPlans, widgetCenter, widgetPhoto, handleWidgetPlans, WIDGET_LIMIT } from "../lib/widgetPlans.js";
 
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error("test-widget-plans: FAIL: " + m); process.exit(1); } n += 1; };
@@ -26,6 +26,11 @@ ok(plans(Array.from({ length: 30 }, (_, i) => ev("n" + i))).length === WIDGET_LI
 const t = plans([ev("t", { start_time: "19:30", end_time: "21:00" })])[0];
 ok(t.startsAt === Date.parse("2026-12-26T00:30:00Z") && t.endsAt === Date.parse("2026-12-26T02:00:00Z"), "times are Florida times");
 ok(!/commission|ticket_url|http/i.test(JSON.stringify(t)), "no partner link or commission in the feed");
+const selby = widgetPhoto({ slug: "selby-gardens-lights-in-bloom-2026" });
+ok(selby && /CC BY-SA 4\.0$/.test(selby.credit) && selby.small === false && selby.src.startsWith("https://www.gowayfind.com/_next/image?"), "an openly licensed photo is shown with author and licence, never small without them");
+ok(widgetPhoto({ slug: "westshore-marina-sunday-market-2026-12-27" })?.small === true, "a venue's own photo, directed by the owner for that event, is shown");
+ok(widgetPhoto({ slug: "utc-holidays-2026" }) === null, "a stored photo with no permission on record is not shown");
+ok(widgetPhoto({ slug: "no-such-event", hero_image: "/api/photo?place=x" }) === null, "a Google photo never reaches the widget, and nothing stands in for a missing one");
 const req = new Request("https://www.gowayfind.com/api/widget/plans?lat=27.3&lng=-82.5");
 const down = await handleWidgetPlans(req, { readEvents: async () => { throw new Error("db"); }, now: NOW });
 ok(down.status === 503, "an outage is an error, not an empty week");

@@ -1504,7 +1504,7 @@ scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	d676da
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa
-scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	3f7d766fabb1fc50c3a2a671bddefaa23fb21b06641fabee7b86a7bbe3af9988
+scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	7ae65cc55349ffc585ff8472dc9a1a588d43769fe54d62fbb198293162d1a0b8
 scripts/test-wikipedia-outcomes.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	8d24a1dc4b3fda197fa5ed57cb414d34c4aca5732c3ec840f56304b9b4b99ed0
 scripts/test-ws-game3-offer.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	50	0	0	8715a99e9c57e87914c718393b3213c5fc885dd669381a470b3f68e65a628389
 scripts/test-www-links-no-hop.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	4672a669e9bd2b2980266cb1865dfc9aec7fd63864518ca666c078d724dee6d0

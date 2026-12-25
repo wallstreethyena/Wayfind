@@ -11,6 +11,9 @@ struct PlansEntry: TimelineEntry {
     let plans: [Plan]
     let place: CLLocation?
     let loaded: Bool
+    var photos: [String: UIImage] = [:]
+
+    func photo(_ p: Plan) -> UIImage? { p.photo.flatMap { photos[$0.src] } }
 
     func miles(_ p: Plan) -> String? {
         guard let place else { return nil }
@@ -54,12 +57,13 @@ struct PlansProvider: TimelineProvider {
     private func entries() async -> [PlansEntry] {
         let place = await WidgetLocation().current()
         let (feed, fresh) = await PlansFeed.load(near: place)
+        let photos = await PlanPhotos.load(for: feed.ahead(at: Date()))
         let now = Date(), midnight = Florida.midnight(after: now)
         let ends = Set(feed.plans.compactMap { $0.endsAt.map { Date(timeIntervalSince1970: $0 / 1000 + 1) } }).filter { $0 > now && $0 < midnight }
         // Without a place in Florida the miles would be to somewhere else.
         let from = feed.located ? place : nil
         return ([now] + ends.sorted().prefix(6) + [midnight.addingTimeInterval(1)]).map {
-            PlansEntry(date: $0, area: feed.area, plans: feed.ahead(at: $0), place: from, loaded: fresh)
+            PlansEntry(date: $0, area: feed.area, plans: feed.ahead(at: $0), place: from, loaded: fresh, photos: photos)
         }
     }
 

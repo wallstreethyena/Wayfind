@@ -1,7 +1,17 @@
 import CoreLocation
-import Foundation
+import CryptoKit
+import ImageIO
+import UIKit
 
 // The feed of GET /api/widget/plans (lib/widgetPlans.js).
+/// A photo Wayfind may show, with its credit (lib/widgetPlans.js widgetPhoto).
+struct PlanPhoto: Codable, Hashable {
+    let src: String
+    let credit: String
+    /// May also stand small in a row, where a credit does not fit.
+    let small: Bool
+}
+
 struct Plan: Codable, Hashable {
     let slug: String
     let name: String
@@ -13,6 +23,7 @@ struct Plan: Codable, Hashable {
     let lat: Double
     let lng: Double
     let free: Bool
+    var photo: PlanPhoto?
 
     /// Opens the event inside the app: SceneDelegate hands wayfind:// links to
     /// lib/native.js nativeDeepLinkPath.
@@ -91,6 +102,51 @@ enum PlansFeed {
             return (plans, true)
         }
         return (PlansStore.last() ?? .empty, false)
+    }
+}
+
+/// Event photos, kept on the phone so a redraw or no signal needs no download.
+enum PlanPhotos {
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("photos")
+
+    /// The big ticket's photo for the first plans, and small ones for the rows.
+    /// A widget has little memory, so each is decoded at the size it is drawn.
+    static func load(for plans: [Plan]) async -> [String: UIImage] {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let wanted = plans.prefix(8).compactMap(\.photo)
+        var out: [String: UIImage] = [:]
+        await withTaskGroup(of: (String, UIImage?).self) { group in
+            for photo in Set(wanted) { group.addTask { (photo.src, await one(photo.src)) } }
+            for await (src, image) in group { out[src] = image }
+        }
+        let keep = Set(wanted.map { name($0.src) })
+        for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where !keep.contains(old) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(old))
+        }
+        return out
+    }
+
+    private static func name(_ src: String) -> String {
+        SHA256.hash(data: Data(src.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func one(_ src: String) async -> UIImage? {
+        let file = folder.appendingPathComponent(name(src))
+        if let data = try? Data(contentsOf: file), let image = decode(data) { return image }
+        guard let url = URL(string: src), url.scheme == "https", url.host == "www.gowayfind.com",
+              let (data, response) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10)),
+              (response as? HTTPURLResponse)?.statusCode == 200, let image = decode(data) else { return nil }
+        try? data.write(to: file, options: .atomic)
+        return image
+    }
+
+    private static func decode(_ data: Data) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: 720,
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 
