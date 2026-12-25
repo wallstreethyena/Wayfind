@@ -1233,7 +1233,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     // Owner 2026-11-26 (mobile clutter): at most two compact rows above the cards.
     ok(!/data-christmas-areas=""/.test(bSrcCro) && !/xm-area-bar/.test(bSrcCro) && !/xm-sort-note/.test(bSrcCro) && !/data-christmas-see-all/.test(bSrcCro), "no area chip row, sort note or full width See all button above the cards");
     ok(/facets=\{\{ \.\.\.facets, regions \}\}/.test(bSrcCro) && /\{anyFilter \? <button type="button" className="xm-clear"/.test(bSrcCro), "region lives in the Filters sheet and Reset shows only while a filter is on");
-    ok(/<InviteIcon \/><span>Ask someone<\/span>/.test(cSrcCro), "Ask someone uses InviteIcon instead of repeating Heart");
+    ok(/<InviteIcon \/><span>Ask<span className="xm-ask-more"> someone<\/span><\/span>/.test(cSrcCro), "Ask someone uses InviteIcon instead of repeating Heart");
     ok(tSrcCro.indexOf("{browse}") < tSrcCro.indexOf('className="xm-honest"') && /xm-pick-price/.test(tSrcCro), "affiliate disclosure sits below browse and TopPicks cards show starting price");
   }
   ok(b.sortChristmasBrowse([unknown, base({ id: "zero", popularity_score: 0, local_rank: 0 })], b.parseChristmasBrowseQuery({}), day)[0].id === "zero", "measured PredictHQ zero remains distinct from unknown demand");
