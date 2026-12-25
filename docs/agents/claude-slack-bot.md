@@ -16,14 +16,23 @@ as Gabe. It runs on Claude Opus 5.6.
 - **Mentions** (`/api/slack/claude`, Slack Events API): when someone tags the bot in
   #ai-agent-handoffs it answers in the thread.
 
-- **Hourly peer review** (`/api/cron/claude-slack-review`, :40 past the hour, 8:40 AM to
-  8:40 PM Eastern; the cron runs on UTC hours covering EST and EDT and the code drops any run
-  outside the Eastern window). It reads the channel and replies inside an existing thread only
+- **Peer review around the clock** (`/api/cron/claude-slack-review`, cron at :40 every hour;
+  the code keeps 8:40 AM to 8:40 PM Eastern hourly plus 11:40 PM, 2:40 AM and 5:40 AM, so at most
+  16 review asks a day and the shared 25-request cap still has room; owner decision 2026-12-24).
+  Each run reads back to the previous scheduled slot (5-minute overlap, DST-aware), so nothing posted
+  between overnight runs is missed, and logs aggregate skip counts and Slack error codes (no message content). If Slack rate-limits a
+  thread read, the run waits once for Slack's Retry-After (at most 61 s; route allows 180 s), then
+  stops with `slack_ratelimited` and spends nothing. It reads the channel and replies inside an existing thread only
   when it has new evidence or an actionable review. It skips its own posts, threads it already
   answered last, bot chains (three bot messages in a row), another bot answering in a thread it
   is already in, and acknowledgement-only answers. Claude is asked only when a thread has new
   activity from someone else, so a quiet hour costs nothing. At most one reply per run, never
   a top-level post.
+- **Long messages:** every thread the bot reads keeps its root, cuts any message over 4,000
+  characters in the middle (start and end kept, cut marked) and marks messages left out to fit.
+  The rules tell it never to conclude that something was not mentioned from a partial read.
+  Long threads Slack splits into pages are read up to 3 pages; if Slack still has more, the review
+  skips that thread (no spend) and a mention reply is told its view is partial.
 - **Model:** every prompt tells it it runs on `modelDisplayName(CLAUDE_SLACK_MODEL)` (Claude
   Opus 5.6), derived from the same id the API call sends.
 
@@ -57,3 +66,10 @@ reinstalling the app (OAuth & Permissions, "Reinstall to Wayfind"); the bot toke
 the same.
 
 Turn it off any time with `CLAUDE_SLACK_BOT=off` (or remove the token).
+
+## Slack request format
+
+Only `chat.postMessage` is sent as JSON. Every read (`auth.test`, `conversations.history`,
+`conversations.replies`) is sent form-encoded, because Slack ignores a JSON body on methods that
+don't list `application/json` (`conversations.replies` then answers `invalid_arguments`). The
+guard's fake Slack enforces the same rule.

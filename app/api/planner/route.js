@@ -23,7 +23,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
-import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, ruledOutCity } from "../../../lib/plannerParse.js";
+import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
 import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
@@ -47,7 +47,7 @@ import {
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
 import { bindDaySelection, dayPrompt, outingNext } from "../../../lib/plannerNext.js";
-import { hasRestrictedVisit, EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
+import { hasRestrictedVisit, EVENING_START, plannerHoliday, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
 import {
   DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
   dinnerPriceReason, draftDinnerCandidate, readDinnerBudgetTurn,
@@ -56,8 +56,8 @@ import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
-import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
-import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
+import { allergyNote, askedCount, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, statedAllergy, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -86,6 +86,7 @@ import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
 import {
   getPublishedChristmasResearchRows,
   getFirstPartyAtlasPlaces,
+  firstPartyCall,
 } from "../../../lib/plannerLocalInventory.js";
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
@@ -249,6 +250,8 @@ function searchExperienceCatalog(area, { facets, similar, topic = "" }) {
 }
 
 function catalogFacets(text) {
+  // "Open on Christmas Day" names a date, not a Christmas themed place.
+  text = String(text || "").replace(/\b(?:on|for|this)\s+christmas\b(?!\s+(?:lights?|shows?|events?|markets?|things))|\bchristmas\s+(?:day|eve)\b/gi, " ");
   const parts = String(text || "").replace(/\bst\.\s/gi, "st ").split(/[,;.!?]/);
   return experienceFacetsForQuery(parts.map((part) => resolveSearchCity({ query: part }).text).join(", ")).slice(0, 6);
 }
@@ -289,7 +292,7 @@ async function withinBudget(promise, ms, fallback) {
   } finally { clearTimeout(timer); }
 }
 
-async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null, quick = false } = {}) {
+async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null, quick = false, refused = [] } = {}) {
   const origin = parsed.destination
     ? { lat: parsed.destination.lat, lng: parsed.destination.lng }
     : point;
@@ -370,7 +373,7 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     destination: parsed.destination,
     maxRadiusKm: sameDay ? 16 : 58,
     today: sameDay?.date || today,
-  });
+  }).filter((c) => !isRefusedPlace(c, refused) && !isWrongKind(c, null, parsed.raw));
   if (parsed.edit || !facets.includes("free")) return candidates;
 
   // Free admission belongs to the activity; keep food for a separately requested meal.
@@ -688,8 +691,19 @@ async function emptyOuting(parsed, date, tonight, limited, deadline) {
     reply: `${lead} ${questions[focus]}`, followUps: outingNext(city, date, tonight, true, focus) };
 }
 
+/** The phone number, where Wayfind holds one, on every stop whose hours are not confirmed. */
+function addCalls(plan) {
+  for (const stop of plan.days.flatMap((day) => day.stops || [])) {
+    const call = stop.confidence?.level === "confirmed" ? null : firstPartyCall(stop.id);
+    if (call) stop.call = call;
+  }
+  return plan;
+}
+
 async function planSameDay(parsed, window, candidates, { voice, req, deadline }) {
-  const ranked = rankSameDayPlannerCandidates(parsed, window, candidates);
+  const confirmed = rankSameDayPlannerCandidates(parsed, window, candidates);
+  const ranked = confirmed.length || !plannerHoliday(window.date, window.timeZone) ? confirmed
+    : rankSameDayPlannerCandidates(parsed, { ...window, usualHours: true }, candidates);
   // Keep branch-verified all-night diners as a last resort for broad outings.
   const local = ranked.filter(({ candidate }) => !/^(wafflehouse|ihop):/.test(candidate.id));
   const options = local.length ? local : ranked;
@@ -737,7 +751,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
     }
   }
 
-  const proposedPlan = buildSameDayPlannerPlan(parsed, window, selected);
+  const proposedPlan = addCalls(buildSameDayPlannerPlan(parsed, window, selected));
   if (voice === "santa") {
     const place = selected.candidate;
     if (place.city && place.city.toLowerCase() !== city.toLowerCase()) {
@@ -800,11 +814,19 @@ function verifiedPlannerTiming(parsed, today, nowMs) {
       // A tomorrow handoff should not silently widen a local outing to a 58 km road trip.
       if (parsed.dates.days.length === 1 && candidate.distFromCenterKm > 16
         && candidate.city?.toLowerCase() !== parsed.destination?.name?.toLowerCase()) return [];
+      // Wayfind's own place notes carry a town but no point, so the town's own distance decides (a Venice day sent
+      // people to dinner in Sarasota, 27 km away).
+      if (parsed.dates.days.length === 1 && candidate.distFromCenterKm == null && candidate.itemType !== "event"
+        && (townKmFrom(candidate.city, parsed.destination) ?? 0) > 16) return [];
       const key = `${candidate.id}:${date}:${minVisitMinutes ?? ""}`;
       if (!checkedSlots.has(key)) {
         const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
         const earliestMinute = Math.max(remainingToday, evening ? EVENING_START : 0);
-        checkedSlots.set(key, sameDaySlots(candidate, { date, earliestMinute, timeZone, strictFuture: date > today, minVisitMinutes }));
+        const slotWindow = { date, earliestMinute, timeZone, strictFuture: date > today, minVisitMinutes };
+        const confirmed = sameDaySlots(candidate, slotWindow);
+        // On a holiday almost nobody lists holiday hours. The ordinary week is offered then, and every such stop
+        // carries "Check holiday hours", so the day is never empty and never promised.
+        checkedSlots.set(key, confirmed.length || !plannerHoliday(date, timeZone) ? confirmed : sameDaySlots(candidate, { ...slotWindow, usualHours: true }));
       }
       return checkedSlots.get(key);
     },
@@ -1037,7 +1059,7 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
 // Words about the mood of a place. Few places carry them, so they rank a pick but never empty an answer.
 const MOOD_FACETS = new Set(["cozy", "quiet"]);
 
-async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown = [] }) {
+async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown = [], refused = [] }) {
   // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
   // when and the weather, which every part shares.
   const whole = fullMessage || message;
@@ -1135,18 +1157,22 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
+  // What they ruled out never comes back as a pick, unless it is also what they asked for.
+  const ruledOutKinds = refused.filter((k) => k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food"));
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
+    .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
     .map((c) => withVerifiedHours(c, nowMs))
-    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, dayWindow).length > 0);
+    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
   let rankedRaw = rankWith(candidates);
   // Never a dead end (owner 2026-12-23: "Cozy indoor things to do" at 7:53 AM answered "I couldn't find..." and stopped).
   // First the same ask later today, then without the mood words, which few places carry. Never a closed place as open.
   let eased = null;
-  if (!rankedRaw.picks.length && !similar && !dates.length && !future && when.when === "now") {
-    const laterToday = { dayWindowStrict: false, dayWindow: sameDayPlannerWindow({
+  const moodAsked = facets.some((id) => MOOD_FACETS.has(id));
+  if (!rankedRaw.picks.length && !similar && !dates.length && (moodAsked || (!future && when.when === "now"))) {
+    const laterToday = future || when.when !== "now" ? { dayWindow: null } : { dayWindowStrict: false, dayWindow: sameDayPlannerWindow({
       raw: "today", destination: area, dates: { days: [localDate], startDate: localDate, endDate: localDate },
     }, localDate, nowMs) };
     const firm = facets.filter((id) => !MOOD_FACETS.has(id));
@@ -1157,7 +1183,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     if (dropped.length) {
       const rows = firm.length ? await searchExperienceCatalog(area, { facets: firm, similar: null, topic: "" }) : [];
       const wider = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }], { destination: area, maxRadiusKm: 40, today: localDate })
-        .filter((c) => voice !== "santa" || !hasRestrictedVisit(c)).map((c) => withVerifiedHours(c, nowMs));
+        .filter((c) => (voice !== "santa" || !hasRestrictedVisit(c)) && !isRefusedPlace(c, ruledOutKinds) && !isWrongKind(c, subject.key, whole)).map((c) => withVerifiedHours(c, nowMs));
       const pool = [...new Map([...candidates, ...wider].map((c) => [c.id, c])).values()];
       tries.push({ dropped, extra: { facets: firm }, pool });
       if (laterToday.dayWindow) tries.push({ later: true, dropped, extra: { ...laterToday, facets: firm }, pool });
@@ -1169,15 +1195,26 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   }
   const easedNote = eased ? [
     eased.dropped ? `Nothing on Wayfind near ${area.name || "you"} is marked ${eased.dropped.map((id) => experienceFacet(id)?.label.toLowerCase()).filter(Boolean).join(" or ")} right now, so I went with the closest fit.` : "",
-    eased.later ? "These open later today." : "",
-  ].filter(Boolean).join(" ") + " " : "";
-  const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
-  const reply = easedNote + recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
+    eased.later ? (rankedRaw.picks.every((pick) => pick.status === "scheduled") ? "These open later today." : "These are for later today, so check hours first.") : "",
+  ].filter(Boolean).join(" ") : "";
+  const holidayName = rankedRaw.picks.some((pick) => pick.statusLabel === STATUS_LABEL.usual) ? plannerHoliday(targetDate || localDate, timeZone) : null;
+  const usual = holidayName ? rankedRaw.picks.filter((pick) => pick.statusLabel === STATUS_LABEL.usual).length : 0;
+  const holidayNote = holidayName ? `${holidayName} hours are not confirmed for ${usual === rankedRaw.picks.length ? "these" : usual === 1 ? "one of these" : "some of these"}, so check before you go.` : "";
+  const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => {
+    const call = firstPartyCall(pick.id);
+    // Without a number, "call first" is no help, so the card says plainly what is not known.
+    const label = pick.statusLabel === STATUS_LABEL.usual && !call ? { statusLabel: STATUS_LABEL.usualNoPhone } : {};
+    return { ...pick, ...label, ...(ctaById.has(pick.id) ? { cta: ctaById.get(pick.id) } : {}), ...(call ? { call } : {}) };
+  }) };
+  const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
+  const reply = [easedNote, baseReply, holidayNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
     voice,
     reply,
+    // Said whoever writes the words: what was relaxed, and that holiday hours are unconfirmed.
+    notes: { before: easedNote, after: holidayNote },
     picks: ranked.picks,
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
@@ -1199,11 +1236,11 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
 // A many-part ask ("cheap dinner then something fun for kids tonight near Lakewood Ranch, it's raining"): each part
 // gets its own grounded picks, the first part runs first and every later part looks near its top pick, so the outing
 // flows from one stop to the next. Same rules as one ask: real Wayfind places only, confirmed open first, honest hours.
-async function recommendParts({ message, parts, voice, contextCity, homeCity, point, nowMs, outing }) {
+async function recommendParts({ message, parts, voice, contextCity, homeCity, point, nowMs, outing, refused = [] }) {
   const run = (part, anchor) => recommendPicks({
     message: part.text, fullMessage: message, anchor,
     ask: { kind: "picks", count: askedCount(part.text) || 3, countGiven: askedCount(part.text) != null, subject: part.subject },
-    voice, contextCity, homeCity, point, nowMs, outing, facets: catalogFacets(part.text), reference: null, seedPlace: null,
+    voice, contextCity, homeCity, point, nowMs, outing, facets: catalogFacets(part.text), reference: null, seedPlace: null, refused,
   });
   const first = await run(parts[0], null);
   if (first.mode !== "recommend") return first;
@@ -1236,7 +1273,8 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
     mode: "recommend",
     voice,
     ...(music.length ? { answerKind: "confirmed_live_music" } : {}),
-    reply: [otherReply, ...music.map((r) => r.reply)].filter(Boolean).join(" "),
+    reply: [otherReply, ...music.map((r) => r.reply), results.map((r) => r.notes?.after).find(Boolean)].filter(Boolean).join(" "),
+    notes: { after: results.map((r) => r.notes?.after).find(Boolean) || "" },
     picks: steps.flatMap((step) => step.picks.map((pick) => ({ ...pick, group: label(step) }))),
     parts: steps.map((step) => ({ subject: step.subject, label: label(step), count: step.picks.length })),
     ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
@@ -1274,7 +1312,10 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
   if (!answer.ok) return { ...strip(result), fallbackReason: answer.reason || "unavailable" };
   const checked = parsePickVoice(answer.text, { message, scene, picks: result.picks, said });
   if (!checked.ok) return { ...strip(result), fallbackReason: `ungrounded_words:${checked.reason}` };
-  return { ...result, reply: checked.reply, picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
+  const notes = { ...result.notes };
+  // The host often says it in its own words already; twice in one bubble reads like a machine.
+  if (/\b(?:call|check|confirm)\w*\b/i.test(checked.reply) && /\b(?:hours|holiday|ahead|first|before)\b/i.test(checked.reply)) notes.after = "";
+  return { ...result, reply: [notes.before, checked.reply, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
 }
 
 async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
@@ -1367,7 +1408,7 @@ export async function POST(req) {
     return jsonNoStore({ ok: false, code: "INVALID_JSON" }, 400);
   }
 
-  const message = String((body && body.message) || "").trim().slice(0, 600);
+  const message = normalizeAskText(String((body && body.message) || "").trim().slice(0, 600));
   if (!message) {
     return jsonNoStore({ ok: false, code: "EMPTY_MESSAGE" }, 400);
   }
@@ -1442,8 +1483,16 @@ export async function POST(req) {
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
   // Book buttons on every proposed plan (owner 2026-12-16): attached here from
   // Wayfind's own tracked partner routes, after the model picked the stops.
+  // An allergy holds for the whole chat, whoever writes the words: every answer that offers food places says it.
+  const allergy = [message, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text).reverse()].map(statedAllergy).find(Boolean) || null;
+  const refused = [...new Map([...splitRefused(message).refused, ...(allergy ? splitRefused(`${allergy} allergy`).refused : [])].map((k) => [k.key, k])).values()];
+  const withAllergyNote = (payload) => {
+    if (!allergy || typeof payload?.reply !== "string" || !(payload.picks?.length || payload.proposedPlan || payload.mode === "reserve")) return payload;
+    const note = allergyNote(allergy);
+    return payload.reply.includes(note) ? payload : { ...payload, reply: `${payload.reply} ${note}`.trim() };
+  };
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
-  const okJsonNow = (payload) => jsonNoStore({ ok: true, entitlement, ...payload,
+  const okJsonNow = (payload) => jsonNoStore({ ok: true, entitlement, ...withAllergyNote(payload),
     ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
       ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
@@ -1482,7 +1531,7 @@ export async function POST(req) {
   // Search and planner coverage differ. Remove the planner's city before
   // interpreting a place name like Delray Beach as a request for beaches.
   const town = parsePlannerCity(topicText);
-  const subjectText = town ? topicText.toLowerCase().replace(town.name.toLowerCase(), "") : topicText;
+  const subjectText = splitRefused(town ? topicText.toLowerCase().replace(town.name.toLowerCase(), "") : topicText).wanted;
   const facets = catalogFacets(subjectText);
   const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(requestText, {
     plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }),
@@ -1503,10 +1552,10 @@ export async function POST(req) {
   const correction = santaHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
     && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message));
   if (parts && !correction) {
-    return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }), message));
+    return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing, refused }), message));
   }
   if (!budgetTurn && !correction && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown }), message));
+    return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown, refused }), message));
   }
 
   if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn && !correction)) {
@@ -1610,7 +1659,7 @@ export async function POST(req) {
       const pickFacets = catalogFacets(pickText);
       const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
       const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
-      return okJson(await voiced(recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown }), message));
+      return okJson(await voiced(recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown, refused }), message));
     }
     return talk(answer.reply, source);
   };
@@ -1909,7 +1958,7 @@ export async function POST(req) {
   const sameDay = !parsed.edit && sameDayPlannerWindow({ ...parsed, raw: outing?.dayPart || message }, today, nowMs);
   if (sameDay) {
     const [candidates, dailyForecast] = await Promise.all([
-      gatherServerCandidates(parsed, { point, sameDay, quick: santaHost }),
+      gatherServerCandidates(parsed, { point, sameDay, quick: santaHost, refused }),
       voice === "santa" ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
     ]);
     parsed.forecast = tripForecast(dailyForecast, [sameDay.date]);
@@ -1933,7 +1982,7 @@ export async function POST(req) {
 
   // 2. Gather grounded candidates from Wayfind's real owned inventory + curated events
   const [inventory, dailyForecast] = await Promise.all([
-    gatherServerCandidates(parsed, { point, savedPlaces, quick: Boolean(timing && parsed.dates.days.length === 1) }),
+    gatherServerCandidates(parsed, { point, savedPlaces, quick: Boolean(timing && parsed.dates.days.length === 1), refused }),
     voice === "santa" && !parsed.edit ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
   ]);
   const enriched = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
@@ -2112,6 +2161,9 @@ export async function POST(req) {
   if (forecastLean?.lean) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
   }
+  const holidayDay = proposedPlan.days.find((day) => day.stops?.some((stop) => stop.confidence?.label === "Check holiday hours"));
+  if (timing && holidayDay) proposedPlan.explanation += ` ${plannerHoliday(holidayDay.date)} hours are not confirmed, so check each place first.`;
+  addCalls(proposedPlan);
   const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace, timing);
 
   const responseBody = {

@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard";
+import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import NewYearsFilter from "./NewYearsFilter";
 import NewYearsPlan from "./NewYearsPlan";
 import useChristmasLocation from "./useChristmasLocation";
@@ -75,6 +76,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const timed = scoped.filter((row) => matchesNyeWhen(row, daypart));
   const matches = located ? nyeNearOrder(timed, nearLoc) : timed;
   const visible = matches.slice(0, limit);
+  const slots = ticketCardSlots(visible);
   // A plan with an exact spot has its own pin; the rest share one pin per town.
   const exact = matches.map((row) => [row, exactFloridaPin(row)]);
   const towns = townPins(exact.filter(([, pin]) => !pin).map(([row]) => row));
@@ -297,7 +299,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
               <Fragment key={row.id}>
                 <li className={styles.item} tabIndex={-1} data-nye-item="">
                   <TicketCard row={row} chrome={CARD_CHROME} idPrefix="nye-" headingLevel={3}
-                    surface="nye_hub" sharePath={sharePath} priority={index === 0} />
+                    surface="nye_hub" sharePath={sharePath} priority={index === 0} slots={slots} />
                 </li>
                 {signup && index === Math.min(SIGNUP_AFTER, visible.length) - 1 ? <li className={styles.signupSlot} data-signup-slot="">{signup}</li> : null}
               </Fragment>

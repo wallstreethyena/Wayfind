@@ -7,7 +7,6 @@ import { nyePageModel } from "../../lib/newYearsEveData";
 import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeFaqSchema, nyeHubFaq, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
-import { illustrationFor } from "../../lib/holidayRows.js";
 import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
 import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
@@ -47,7 +46,6 @@ const titleFor = nyeHubTitleFor;
 // The <title> twin that fits a phone (<=60 chars including brand, lib/seoTitleFit.js).
 const searchTitleFor = (year) => fitSeoTitle(nyeHubSearchTitleCandidates(year), { budget: 50 });
 const INITIAL_LIMIT = 18;
-const NYE_LOOKS = ["nye-champagne-confetti-table", "nye-party-balloons"];
 
 export function generateMetadata() {
   const year = siteTodayParts().y;
@@ -155,9 +153,8 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
   const topicIds = topicCards ? new Set(topicCards.map((card) => card.id)) : null;
   const listed = topicIds ? allRows.filter((row) => topicIds.has(row.id)) : allRows;
   const rows = area ? listed.map((row) => (!row.photos.length && area.photosById?.get(row.id) ? { ...row, photos: [area.photosById.get(row.id)] } : row)) : listed;
-  // No blank photo box: a listing with no photo of its own shows a licensed
-  // picture labelled "Illustrative photo". Those never lead the top picks.
-  const cards = rows.map((row) => (row.photos.length ? row : { ...row, photos: [illustrationFor([row.name, row.chip].join(" "), row.id, NYE_LOOKS)].filter(Boolean) }));
+  // A listing with no photo of its own event or venue shows the designed tile,
+  // never a stand in picture (owner 2026-12-24; lib/holidayRows.js photo rule).
   const liveTopics = nyeLiveTopics(model, rowsById).filter((t) => t.slug !== topic?.slug);
   const photosById = new Map(rows.filter((row) => row.photos.length).map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
@@ -225,7 +222,7 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
           {model.degraded ? <div className={styles.browseIntro}><p role="status">Some local listings are temporarily unavailable.</p></div> : null}
           {/* Group Vote above the list, as on Christmas (holiday page standard, owner 2026-12-24). */}
           <PlanWithFriends surface={NYE_SURFACE} title="Going with friends? Let the group pick." sub="Pick a few New Year's Eve spots, send one link to your group text, and everyone votes on the plan. Friends vote without an account." style={{ margin: "16px 0 22px" }} />
-          <NewYearsHolidayBrowse rows={cards} regions={areaOptions} sharePath={pagePath} initialLimit={INITIAL_LIMIT}
+          <NewYearsHolidayBrowse rows={rows} regions={areaOptions} sharePath={pagePath} initialLimit={INITIAL_LIMIT}
             signup={<NewsletterSignup source="new-years" theme="nye" back={pagePath} heading="Never miss a holiday weekend" style={{ padding: 0, margin: "4px 0", maxWidth: "none" }} />} />
           {area?.freeShows.length ? (
             <section className={styles.more} aria-labelledby="free-shows">

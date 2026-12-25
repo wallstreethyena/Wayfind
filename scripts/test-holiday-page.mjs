@@ -20,6 +20,9 @@ import { valentinesModel } from "../lib/valentines.js";
 import { springBreakModel } from "../lib/springBreak.js";
 import { springBreakSections, springBreakTopPicks } from "../lib/springBreakCategories.js";
 import { HOLIDAY_THEMES, holidayThemeCss } from "../lib/holidayThemes.js";
+import { SPRING_BREAK_DOODLES_SVG } from "../lib/springBreakDoodles.js";
+import { SB_BACKDROP_CSS, SB_BACKDROP_LAYERS } from "../lib/springBreakBackdrop.js";
+import { VALENTINES_DOODLES_SVG } from "../lib/valentinesDoodles.js";
 import { floridaTown, townPins } from "../lib/floridaTownPoints.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -76,7 +79,9 @@ for (const [theme, data, picks, copy] of PAGES) {
   ok(tabs.length === data.tabs.length + 1 && tabs[0].getAttribute("aria-pressed") === "true" && tabs[0].textContent.includes(`(${data.rows.length})`), theme + ": the menu opens on everything, with counts");
   ok(data.types.length >= 2 && data.areas.length >= 3, theme + ": Filters has kinds and areas to choose from");
   ok(doc.querySelectorAll(".xm-grid .xm-card").length === Math.min(24, data.rows.length), theme + ": cards render with the page, 24 at a time");
-  ok(data.rows.every((row) => row.photos.length && row.photos[0].src), theme + ": every card has a photo");
+  ok(data.rows.every((row) => row.photos.every((p) => p.src && p.context !== "illustration")) && data.rows.some((row) => row.photos.length), theme + ": cards show their own photos, never a stand in picture");
+  ok([...doc.querySelectorAll(".xm-grid .xm-card")].every((card) => card.querySelector(".xm-slide img, [data-event-tile]")), theme + ": a card with no photo of its own shows the designed tile, never a blank box");
+  ok(!/Illustrative photo/.test(doc.querySelector(".xm-grid").textContent), theme + ": no card is labelled Illustrative photo");
   ok(data.rows.every((row) => row.photos.every((p) => !p.src.startsWith("/api/photo?") || p.src.includes("nospend=1"))), theme + ": no photo can spend");
   ok(new Set(data.rows.map((r) => r.id)).size === data.rows.length, theme + ": no card twice");
   ok(!/may earn a commission/i.test(doc.querySelector(".xm-grid").textContent), theme + ": no commission line on a card");
@@ -87,14 +92,33 @@ const { HolidaySchema } = await loadComponent(path.join(ROOT, "app/components/Ho
 const schema = new JSDOM(renderToStaticMarkup(createElement(HolidaySchema, { data: [{ "@context": "https://schema.org", "@type": "BreadcrumbList" }, { "@context": "https://schema.org", "@type": "ItemList", name: "</script>" }] }))).window.document;
 ok([...schema.querySelectorAll('script[type="application/ld+json"]')].map((el) => JSON.parse(el.textContent)["@type"]).join() === "BreadcrumbList,ItemList", "each schema document has its own script, and text can never close it");
 
-// Photos: a venue photo the store cannot serve is replaced by a labelled stand in, never a blank box.
+// Photos (owner 2026-12-24): a venue photo the store cannot serve leaves the card
+// with no photo, so it shows the designed tile. Never a stock picture or a city photo.
 const gone = (await valentinesHoliday(vm, vday, { photoDeps: dead })).rows.find((r) => r.id === "t-1");
-ok(gone.photos.length === 1 && ["illustration", "area"].includes(gone.photos[0].context), "a missing venue photo becomes a labelled illustrative or area photo");
+ok(gone.photos.length === 0, "a missing venue photo leaves the designed tile, never a stand in picture");
 const kept = v.rows.find((r) => r.id === "t-1");
 ok(kept.photos[0].context === "venue" && kept.photos[0].src.includes("nospend=1"), "control: a venue photo the store holds is used");
 
 // The theme only paints. (Layout is checked by check-holiday-page-standard.)
 for (const name of Object.keys(HOLIDAY_THEMES)) ok(holidayThemeCss(name).includes(`[data-holiday-theme="${name}"]`), name + " theme is scoped to its own page");
+
+// The Valentine's wallpaper (owner 2026-12-24): his doodle reference, our own drawing, on rose.
+const wall = new JSDOM(VALENTINES_DOODLES_SVG, { contentType: "image/svg+xml" }).window.document.documentElement;
+ok(wall.nodeName === "svg" && wall.querySelectorAll(":scope > g").length >= 12 && holidayThemeCss("valentines").includes(encodeURIComponent(VALENTINES_DOODLES_SVG)), "the Valentine's page draws the full doodle set, and the art is valid");
+ok(holidayThemeCss("valentines").includes("background-size:480px 560px;opacity:0.24") && !holidayThemeCss("fall").includes("background-size:480px"), "only the Valentine's page uses its own tile");
+
+// Spring Break (owner 2026-12-24): beach icons burnt into the sunset, a banner plane and a rolling sea.
+const beach = new JSDOM(SPRING_BREAK_DOODLES_SVG, { contentType: "image/svg+xml" }).window.document.documentElement;
+ok(beach.nodeName === "svg" && beach.querySelectorAll(":scope > g[transform]").length >= 18 && holidayThemeCss("spring-break").includes(encodeURIComponent(SPRING_BREAK_DOODLES_SVG)), "the Spring Break page draws the full set of beach icons, and the art is valid");
+const { default: SpringBreakSky } = await loadComponent(path.join(ROOT, "app/components/SpringBreakSky.js"), ROOT);
+const sky = renderToStaticMarkup(createElement(SpringBreakSky));
+ok(sky.includes('aria-hidden="true"') && sky.includes("SPRING BREAK IN FLORIDA") && sky.includes("pointer-events:none"), "the banner plane is decoration: hidden from screen readers and never catches a tap");
+for (const [what, css] of [["sky", sky], ["sea", SB_BACKDROP_CSS]]) {
+  ok(/prefers-reduced-motion:reduce\)\{[^@]*animation:none/.test(css), `the ${what} holds still for anyone who asks for less motion`);
+  ok([...css.matchAll(/@keyframes [\w-]+\{((?:[^{}]*\{[^{}]*\})+)\}/g)].every(([, frames]) => !/(?:left|top|width|height|background|margin)[\w-]*:/.test(frames)), `the ${what} moves with transforms only, so scrolling stays smooth`);
+}
+const seaPage = render("spring-break", s, [], SPRING_BREAK_COPY);
+ok(SB_BACKDROP_LAYERS.every((layer) => seaPage.querySelector("." + layer.split(" ").join("."))?.getAttribute("aria-hidden") === "true"), "every part of the sea is drawn and hidden from screen readers");
 
 // Map: a town centre is one pin per town and says so; an unknown town is never guessed.
 ok(floridaTown("Ybor City, Tampa").name === "Tampa" && floridaTown("Panama City Beach, FL Panhandle").name === "Panama City Beach", "a part of town and a longer label resolve to the town");

@@ -30,6 +30,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   yearRoundTourListing, yearRoundTourListings, yearRoundTitle, readYearRoundTourRows, YEAR_ROUND_TOUR_ID_PREFIX,
+  YEAR_ROUND_DESTINATIONS, YEAR_ROUND_NOT_FLORIDA_IDS,
 } from "../lib/eventYearRoundPicks.js";
 import { eventNearbyPicks, endedEventStillOn, EVENT_NEARBY_SURFACE } from "../lib/eventNearbyPicks.js";
 import { CHRISTMAS_TOUR_SNAPSHOT, christmasTourListing, christmasTourRow, CHRISTMAS_TOUR_ID_PREFIX } from "../lib/christmasTours.js";
@@ -64,6 +65,18 @@ ok(dashed && !CHRISTMAS_DASH_RX.test(dashed.name) && /Eco-Tour/.test(dashed.name
 // 2. negative controls and a positive holiday control
 ok(!yearRoundTourListing(row({ dest_id: "828" }), { today: JAN }), "Dubai never qualifies");
 ok(!yearRoundTourListing(row({ dest_id: "277" }), { today: JAN }), "'Georgia' (not Florida) never qualifies");
+// Live 2026-12-24: Viator 23571 (filed "Merritt Island") is the Andaman
+// Islands and Delhi, 22368 ("Winter Park") is Park City, Utah and 22370
+// ("Lake Buena Vista") is Buena Vista, Colorado. A row keeps its wrong
+// Florida city label and still never qualifies, and the read never asks.
+for (const [id, city, title] of [
+  ["23571", "Merritt Island", "Experience Andamans: 6 Days Andaman Tour Package with Havelock and Neil"],
+  ["22368", "Winter Park", "Guided Urban Art and Historical E-Bike Tour in Park City"],
+  ["22370", "Lake Buena Vista", "Half Day Browns Canyon Rafting Adventure"],
+]) {
+  ok(YEAR_ROUND_NOT_FLORIDA_IDS.includes(id) && !(id in YEAR_ROUND_DESTINATIONS), `${id} ("${city}") is not a Florida destination`);
+  ok(!yearRoundTourListing(row({ dest_id: id, city, title }), { today: JAN }), `${id} ("${city}") never qualifies: ${title}`);
+}
 ok(!yearRoundTourListing(row({ rating: 4.4 }), { today: JAN }), "under 4.5 stars never qualifies");
 ok(!yearRoundTourListing(row({ reviews: 49 }), { today: JAN }), "under 50 reviews never qualifies");
 ok(!yearRoundTourListing(row({ from_price: 0 }), { today: JAN }), "no price never qualifies");
@@ -135,6 +148,10 @@ const got = await readYearRoundTourRows({ env, fetch: async (u, o) => { seenUrl 
 ok(Array.isArray(got) && got.length === 1, "the read returns the rows");
 ok(seenOpts && seenOpts.next && seenOpts.next.revalidate === 3600 && seenOpts.cache !== "no-store", "the read revalidates hourly and is never no-store (ISR safe)");
 ok(/link_ok=is\.true/.test(seenUrl) && /provider=eq\.viator/.test(seenUrl) && /dest_id=in\./.test(seenUrl), "the read asks only for live Viator rows in the Florida destinations");
+{
+  const ids = decodeURIComponent((seenUrl.match(/dest_id=in\.\(([^)]*)\)/) || [])[1] || "").split(",");
+  ok(ids.length > 0 && YEAR_ROUND_NOT_FLORIDA_IDS.every((id) => !ids.includes(id)), "the read never asks for the three non Florida ids");
+}
 ok((await readYearRoundTourRows({ env, fetch: async () => { throw new Error("down"); } })).length === 0, "a failed read gives [] and never throws");
 ok((await readYearRoundTourRows({ env, fetch: async () => ({ ok: false }) })).length === 0, "a refused read gives []");
 let called = false;

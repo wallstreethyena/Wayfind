@@ -118,8 +118,12 @@ const riverview = bayPicks({ lat: 27.8661, lng: -82.3265 });
 ok(riverview.length === 3 && riverview.some((p) => p.id === zoo?.id) && riverview.every((p) => p.city.startsWith("Tampa ·")),
   "Riverview keeps Tampa tours and dated tickets without the Pinellas detour");
 const manatee = listings.find((c) => c.id === "manatee-pac-ibf-nutcracker-2026");
-const bradenton = eventNearbyPicks(listings, { event: manatee, at: manatee, today: TODAY, dealsById });
-ok(bradenton.some((p) => p.id === "van-wezel-nutcracker-magical-christmas-ballet-2026") && bradenton.every((p) => !bayIds.includes(p.id)),
+// The Sarasota ballet listing folded into its wf_events page on Dec 25 (duplicate
+// sweep): the browse carries it through that row, as stored that day.
+const vanWezelNut = { event_id: "nutcracker-magical-christmas-ballet-sarasota-2026", slug: "nutcracker-magical-christmas-ballet-sarasota-2026", event_name: "NUTCRACKER! Magical Christmas Ballet (Sarasota)", city: "Sarasota", state: "FL", venue: "Van Wezel Performing Arts Hall", address: "777 N Tamiami Trl, Sarasota, FL 34236", start_date: "2026-12-29", end_date: "2026-12-29", start_time: "15:00:00", event_status: "scheduled", is_free: false, official_ticket_url: "https://www.vanwezel.org/events/detail/nutcracker-magical-christmas-ballet-1", official_event_url: "https://www.vanwezel.org/events/detail/nutcracker-magical-christmas-ballet-1", source_tier: 2, verification_confidence: "high", lat: 27.3427563, lng: -82.5504342 };
+const withKept = withChristmasTourListings(christmasBrowseListings([vanWezelNut], TODAY), tours);
+const bradenton = eventNearbyPicks(withKept, { event: manatee, at: manatee, today: TODAY, dealsById });
+ok(bradenton.some((p) => p.id === vanWezelNut.event_id) && bradenton.every((p) => !bayIds.includes(p.id)),
   "Bradenton keeps the Sarasota ballet and never backfills across the bay");
 
 // Cross-destination tickets and tours can both be inside the old 45-mile

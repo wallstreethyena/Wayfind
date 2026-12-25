@@ -13,6 +13,7 @@ import { cityStayPicks } from "../../lib/stayCities.js";
 import { homesSurfaceFor } from "../../lib/stayNearby.js";
 import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import HolidayPage, { HolidayBlock, HolidayFaq, HolidayLinks, HolidaySchema, HolidayTable } from "../components/HolidayPage";
+import SpringBreakSky from "../components/SpringBreakSky";
 import StayCityPicks from "../components/StayCityPicks.js";
 import AirportRides from "../components/AirportRides";
 import NewsletterSignup from "../components/NewsletterSignup";
@@ -60,7 +61,7 @@ export default async function Page() {
   const live = new Set(holiday.types.map((t) => t.id));
   return <>
     <HolidaySchema data={[breadcrumbs, springBreakFaqSchema(faq), ...(itemList.numberOfItems ? [itemList] : [])]} />
-    <HolidayPage theme="spring-break" path={SPRING_BREAK_HUB_PATH} surface={SPRING_BREAK_SURFACE} data-sb-hub="" data-spring-break-hub=""
+    <HolidayPage decoration={<SpringBreakSky />} theme="spring-break" path={SPRING_BREAK_HUB_PATH} surface={SPRING_BREAK_SURFACE} data-sb-hub="" data-spring-break-hub=""
       title="Spring Break in Florida 2027: Beaches, Parties and Events"
       summary="The beaches, parties, festivals and parades, theme parks and springs that make a Florida spring break, March 1 to April 11, 2027."
       share={<ShareButton url={pageShareUrl("/spring-break-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: SPRING_BREAK_SURFACE }} />}

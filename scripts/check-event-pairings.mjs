@@ -420,7 +420,12 @@ ok(/pairingResult\.unavailable[\s\S]*Nearby picks are temporarily unavailable/.t
 // the map pins), so the never-a-thin-shelf gate lives there now: the page must
 // hand its pairings to EventWhere, and EventWhere must render the shelf only
 // when it has pins.
-ok(/<EventWhere[\s\S]*?picks=\{pairings\}/.test(slug), "the event page hands its pairings to <EventWhere>");
+// 2026-12-24 (owner, each place once per page): Where gets the pairings minus
+// the places the tonight row already shows as cards (wherePicks), never fewer
+// than the full list when that would leave Where empty.
+ok(/<EventWhere[\s\S]*?picks=\{(?:pairings|wherePicks)\}/.test(slug)
+  && (!/picks=\{wherePicks\}/.test(slug) || /const wherePicks = [^;]*pairings\.some\([^;]*\? pairings\.filter\([^;]*: pairings;/.test(slug)),
+  "the event page hands its pairings to <EventWhere>");
 const whereSrc = readFileSync(path.join(ROOT, "app/components/EventWhere.js"), "utf8");
 ok(/pins\.length\s*>\s*0\s*\?/.test(whereSrc), "EventWhere renders the nearby section only when there are pairings");
 

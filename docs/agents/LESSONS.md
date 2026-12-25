@@ -672,18 +672,38 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
 - Status: NEW
 
+### 2026-12-14 · codex · Match each local trend citation to its venue
+- What happened: A Sarasota museum pick pointed to a performing arts hall's calendar.
+- Real cause: An inline citation proved which numbered line it belonged to, but the line could still identify the wrong venue.
+- Rule or check that prevents it: Look for the venue in the citation title, host or path before caching the pick. Exercise mixed good and bad citations together and confirm a second visitor uses the filtered result.
+- Status: NEW
+
 ### 2026-12-14 · codex · Recover verified Christmas Day coverage
 - What happened: Christmas Day browse fell from 104 to 83 listings after date filtering adopted reviewed visitor calendars.
 - Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
 - Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
 - Status: NEW
 
+### 2026-12-14 · codex · File an event in its intended holiday rail
+- What happened: The Path to Christmas would have defaulted to Towns and Markets because its name only signals the season.
+- Real cause: The default name classifier does not distinguish guided outings from downtown walks.
+- Rule or check that prevents it: Assign an exact canonical rail for a verified outing. Test the full composer, its canonical action, and the roll-off date.
+- Status: NEW
+
+### 2026-12-14 · codex · Sarasota birthday reward
+- What happened: The verified Sarasota birthday Bundtlet aged out of the Gifts rail while the bakery still advertised it.
+- Real cause: The expired chain cohort needed one location rechecked, and old Birthday answers can survive a deploy.
+- Rule or check that prevents it: Reverify the exact location, test its own date and expiry, and rebuild the scoped Birthday cache before checking the live card.
 ### 2026-12-14 · codex · Keep search answers tied to the right event
 - What happened: A Jacksonville ballet page opened with questions about the earlier Orange Park shows. A market with two opening times displayed one time across the entire run.
 - Real cause: The search description, visit details and saved answers could refer to different venues or schedules.
 - Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
 - Status: NEW
 
+### 2026-12-14 · codex · Multicolor New Year's Eve fireworks
+- What happened: The opening fireworks read mostly gold on both desktop and phone.
+- Real cause: The fixed amber glow dominated the accent colors, and every-other-particle drawing on phones could skip an entire accent.
+- Rule or check that prevents it: Check actual rendered colors at both viewport widths, then verify the show clears and reduced motion keeps it hidden.
 ### 2026-12-14 · speed · /?app=1 TBT, inner scrollport landing, and partner thumbnail optimization
 - What happened: Live `/?app=1` had `~2.5-3.0s` TBT (`10.5s` `styleLayout`, `14,182` DOM nodes), `scrollIntoView()` spilled onto `document` booting GA4/Meta early, and external TripAdvisor/Supabase card thumbnails wasted `329 KiB`.
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
@@ -788,6 +808,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 - Dec 17 live check: after the Universal holiday event the planner still added a cathedral at 2 PM, because a church is a "flexible" stop, not a "daytime" one. A theme park day now blocks both kinds; coffee before and dinner or night plans after are still allowed. Check every stop kind when writing a day rule, not just the obvious one.
 
+## 2026-12-24 · claude.exe · Places with no rating always came last for the free Google checks
+- Job: fill thin nearby shelves without paying; make more event ticket buttons earn.
+- What went wrong: about 4,400 open places have no rating, so no event page shows them, and the free monthly refresh ranked by review count, which an unrated place does not have. My first ranking also skipped the very place that started this (Laishley Crab House), because it counted every rated place nearby, not the ones a shelf can show.
+- Real cause: the queue measured popularity with the field that was missing.
+- Rule or check that prevents it: lib/unratedNearEvents.js gives half of each run to unrated places beside short shelves, pages taking turns; test-unrated-near-events locks it. Run a new ranking on real data and look for the example that started the job before shipping. CJ's product feed returns 0 products for all four ticket partners (since Dec 18): exact matches come from the saved Ticketmaster events, never a Z7r9j id.
+- Status: NEW
+
 ## 2026-12-16 · claude (Wayfind lane) · Organizers sometimes sell their own ticket on Viator
 - What happened: Enchant Christmas St. Petersburg kept an "Official Tickets" button to the organizer, but Enchant Christmas LLC itself supplies the same admission ticket on Viator (5502830P10).
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
@@ -797,6 +824,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The New Year's hub and area pages ranked for "new years eve <city>" but nothing answered the plan people search (fireworks, Noon Year's Eve, parties, cruises, drops), and theme park New Year's cards said "included with admission" with no way to buy admission.
 - Real cause: Holiday pages were built by area only, and organizer listings without their own ticket link never checked the reviewed partner deal registry.
 - Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
+- Status: NEW
+
+## 2026-12-24 · claude.exe · Christmas pages printed research notes and an October "Last checked"
+- Job: remove "(day by day availability not read)" and similar notes, show the real last check, re-read 14 stale official pages, count signups.
+- What went wrong: the Christmas page layer always printed the research file's date, so pages the daily sweep had verified that morning said 2026-10-13. Real errors hid behind it: the Conch Tour Train price had gone up and Heathcote had added Dec 28.
+- Real cause: `last_checked || last_verified_at` prefers the older source by design, and the note filter only knew the words of wf_events, not of the research file.
+- Rule or check that prevents it: christmasCheckedAt takes the newer check only when that row confirmed the same dates, time and price. test-seo-event-page-fixes runs every Christmas note, not a sample. test-signup-events locks one PII free event per signup.
 - Status: NEW
 
 ## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
@@ -1501,4 +1535,109 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner opened Valentine's, Spring Break and Halloween on his phone and found different menus, no filters, no AI chat and no photos, three weeks after the Christmas page was named the standard.
 - Real cause: the 2026-12-04 standard listed three pages as "not yet" and only checked that the shared header and card were present, on the hub page only. Menus, Filters, Map, chat, Group Vote and every area page were never checked, so each page kept its own copy.
 - Rule or check that prevents it: every holiday page is `app/components/HolidayPage.js` with a theme and picks (New Year's area pages render the New Year's page itself). `scripts/check-holiday-page-standard.mjs` now checks the functions and the area pages, and the "not yet" list is empty for good; `scripts/test-holiday-page.mjs` renders each page and checks the order and a photo on every card.
+- Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Florida First Day Hikes and strawberry U-pick guides
+- What happened: two new seasonal guides needed official 2027 hike pages and current farm pages, plus photos that already lived in the vault or on the farm's own site.
+- Real cause: the statewide First Day Hikes roundup omitted Tampa Bay parks that still have their own official event pages, and a rejected wf_place_photo row is not proof that the venue has no usable photograph.
+- Rule or check that prevents it: verify each park on its own Florida State Parks event page, not only the roundup; when the vault has no free photo, check the venue website before leaving a pick in a photo gap.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Valentine's doodle wallpaper
+- What happened: a themed Valentine's background was finished, then sat unpushed while waiting for a yes; the holiday page rebuild (#3803) landed in between and replaced the page it was built for.
+- Real cause: the work was never claimed with a draft pull request, so neither job could see the other in the preflight.
+- Rule or check that prevents it: open the draft pull request at the first commit (PLAYBOOK section 1). Holiday art belongs in `lib/holidayThemes.js`, never in a page layout. Locked in `scripts/test-holiday-page.mjs`.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · Andaman and Taj Mahal tours shown as "nearby" on a Florida event page
+- What happened: the Kennedy Space Center drone show page's "Things to book nearby" showed a 6 day Andaman Islands package, an Andaman honeymoon package and a Taj Mahal tour from Delhi as "Merritt Island area · about 11 mi away", with Viator buttons.
+- Real cause: three Viator destination ids imported on Aug 19 were filed under Florida town names they are not: 23571 "Merritt Island" is the Andaman Islands and Delhi, 22368 "Winter Park" is Park City, Utah, and 22370 "Lake Buena Vista" is Buena Vista, Colorado (Browns Canyon rafting, 1,114 reviews, would have read "Lake Buena Vista area"). The year round picks trusted the id to city table.
+- Rule or check that prevents it: before adding a Viator destination id to any Florida table, read its top titles in wf_experiences and confirm they are in that town. The three ids are listed in `YEAR_ROUND_NOT_FLORIDA_IDS` and locked out of `YEAR_ROUND_DESTINATIONS` and the catalogue read by `scripts/test-event-yearround-picks.mjs`. The rows' `city` column still says the Florida town (correcting it needs the owner's yes), so other readers that match tours by city may still show them.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Christmas Eve said "Next Mon, Jan 4" for Busch Gardens
+- What happened: /florida-events/busch-gardens-christmas-town-2026 printed "Next Mon, Jan 4" and prefilled hotels Jan 4 to 5 on Dec 24, while Christmas Town ran every day Dec 10 to Jan 4. ZooTampa printed "Today" on Dec 24, a closed night. The Festival of Lights page listed old hours for its closing week.
+- Real cause: `parseSelectNights` read the cross-month run "Dec 11 to Jan 4" as the two nights Dec 11 and Jan 4, and that third-party prose parse outranked the official calendar registered under the listing's slug. The ticket line read the raw day list while the hotel box filtered closures, so the two could name different days. ZooTampa's "Today" was a Dec 23 ISR copy (Dec 23 was open) served after Eastern midnight.
+- Rule or check that prevents it: a cross-month run is every day in it, except the season envelope (a run spanning the row's start..end) and undated rows; the verified registry (`verifiedRegistryDatesFor`) outranks a research parse; every "when can I go" surface reads `upcomingListedDays` (ticket line via `opts.days`, hotel box via `eventStaySchedule`); the midnight cron marks event detail routes stale in the first Eastern hour (`lib/eventDayRevalidate.js`). Locked by `scripts/test-event-next-date.mjs` and `scripts/check-seasonal-surfaces.mjs`. Generated FAQ questions say no "best" and place-page guide links never print a bare "the guide" (`scripts/test-event-page-standards.mjs`, `scripts/test-place-page-layout.mjs`).
+- Status: NEW
+
+### 2026-12-24 · claude.exe (money path thread) · CJ token characters stored in a pulse note
+- What happened: while the CJ key was refused (01:25 to 11:25 UTC Dec 24), the partner-feeds pulse note stored CJ's 401 body, which echoes the request's token ("Not Authenticated: Bearer ..."), so the first characters of the token sat in wf_job_pulse.
+- Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
+- Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Spring Break beach art and motion
+- What happened: the owner liked the matching holiday pages but Spring Break had no icon wallpaper and no animation like Christmas; the first draft let the moving sailboat show through the see-through Group Vote box, behind its words.
+- Real cause: the shared page's panels are translucent, which only looks right over a still background.
+- Rule or check that prevents it: a holiday theme with moving art paints the panels it passes behind solid. `scripts/test-holiday-page.mjs` checks the art is valid, decoration only, still under reduced motion, and moved with transforms only.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
+- What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
+- Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
+- Rule or check that prevents it: the landing row carries locality and postal city; a place whose own record names another covered town (lib/landingTown.js) loses the owner's distance tiers (0.1 past 8 mi, 0.2 from 10, 0.3 from 15, 0.4 past 25) inside the shown score, one list, highest first (owner: "higher score first", "Globally"). Locked by scripts/test-landing-own-town-first.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Event pages printed the researcher's reading notes
+- What happened: /florida-events/now-snowing-celebration-2026 showed "Snowfall times for 2026 are not published, so none are stored" and "the shorter Dec 31 date is stored until that conflict is resolved"; Sunset Walk Holiday Nights showed "Season was already underway". Both rank for "celebration holiday" (Gemini live audit, #ai-agent-handoffs).
+- Real cause: researchers write `wf_events.schedule_note` for the next verifier, and `visitorScheduleNote` only knew field names and "left null/blank" bookkeeping. Plain-word research ("stored", "not printed on the page read", "per the city release", "prints no year") passed through, and "Dec. 26" was read as a sentence end, so a cut could leave half a date. The compare page printed the raw column.
+- Rule or check that prevents it: every surface prints `visitorScheduleNote(schedule_note)`, never the column; research clauses, citations and source-debate sentences are cut, visitor facts kept word for word. A new research phrase goes into `RESEARCH` or `SOURCE_DEBATE` with a real note in `scripts/test-seo-event-page-fixes.mjs` (research-wording guard over every sample). #3808, #3811. `lib/eventWhyGo.js` still feeds the raw note to the blurb writer; changing it resets cached blurbs, so it was left alone.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Weekend guide sold museum train rides on days with no runs
+- What happened: /events/sarasota/this-weekend showed "Get tickets" cards for Florida Railroad Museum train rides on Sat Dec 26 and Sun Dec 27 (ls_frm_sat_2026-12-26, ls_frm_sun_2026-12-27). The museum's own FareHarbor calendar (Willow Express, item 260375) has no departures in December 2026 or Jan 1 to 8, 2027 (Skynet, #ai-agent-handoffs; re-read 2026-12-24).
+- Real cause: the "Local staples" generator emits every Saturday and Sunday for three weeks with no knowledge of the museum's seasonal gap.
+- Rule or check that prevents it: `STAPLE_NO_RUN` in lib/eventResolve.js lists organizer-confirmed no-run ranges; `generateStaples` never emits those dates, so no card, related pick or date-driven hotel box can be built on them. Runs resume Sat Jan 9. Locked by scripts/test-events-contract.mjs (8a).
+- Follow-up (same day): after #3813 went live both cards still showed, because /api/events serves its 21-day cached feed with staple rows already expanded. `upcoming()` now also drops rows `isNoRunStaple` flags, so a new no-run date takes effect without a feed cache bust (which would re-bill SerpAPI). Any new serve-time rule for code-generated rows belongs in `upcoming()`, not only in the generator.
+- Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · stand in photos on holiday cards
+- What happened: the owner found a stock balloon picture labelled "Illustrative photo" on "New Year's Eve at Dave & Buster's", "Tampa Riverwalk New Year's Eve Fireworks" and "Lettuce New Year's Eve" ("wtf is this"); the same fallback put generic champagne, steak, pumpkin, beach and dinner pictures and city "Area photos" on Valentine's, Fall, Halloween and Spring Break cards.
+- Real cause: #3803 read the owner's "no photos" as "every card needs a picture" and filled the gap with stock pictures chosen by kind of outing, breaking the Oct 8 rule in lib/eventPlaceholder.js (no stock photo that could read as the event). The test then asserted a photo on every card, so it locked the wrong fix in.
+- Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · Santa answered "couldn't find any" to almost everything
+- What happened: live test on the owner's go-ahead: "plan my Saturday" failed in Sarasota, Venice and St. Petersburg, "dinner tonight" failed in Sarasota, "what is open Christmas Day" failed. The chat understood every question and had nothing to offer.
+- Real cause: three silent gaps. `readFileSync(new URL("../data/x.json", import.meta.url))` in a bundled lib file becomes a web asset path, so the first-party place cards never opened in production and a bare catch returned []. Google hours were refused at 21 days though they may be used for 30 and the free lookups for the month were spent by Dec 3. Any holiday made every place "unknown", and "Christmas Day" was not a date.
+- Rule or check that prevents it: read data files with `path.join(process.cwd(), ...)`, list them in next.config.js outputFileTracingIncludes, and log in the catch. On a holiday offer the ordinary week marked "Usual hours, call first", never as open. Locked by scripts/test-santa-never-blind.mjs. lib/partnerRevenueEngine.js still reads three partner files the broken way: check its live pages.
+- Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · Grand Openings brand photos
+- What happened: 20 Grand Openings cards showed a chain's press photo of another location, labelled "Brand photo, not this place" (Gemini's live sweep found Foxtail Coffee Palmetto, Tampa Theatre reopening, Sacred Pepper Tampa).
+- Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
+- Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
+- Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · place pages with no tour to book
+- What happened: the booking monitor and Gemini found no Viator button on place pages in Orlando, Miami Beach, Naples, Fort Lauderdale and the Panhandle, while Tampa place pages and the Orlando, Miami and Naples city pages had them.
+- Real cause: the only shelf on a place page ("Things to book near here") lets year round Viator tours FILL what dated events leave. In a busy market every slot went to an event (Orlando: bowl games, Nutcracker, light shows), so no tour ever showed; Tampa only had tours because its Christmas golf cart tours count as dated options. Naples has no qualifying Viator product in wf_experiences at all (1 row, 0 at 4.5 stars on 50 reviews). The Naples city page's Viator cards are Sarasota tours from the nearest market fallback. Not the cause: lib/partnerRevenueEngine.js (sponsored placement prospects, not place page booking).
+- Rule or check that prevents it: trip spots now get their own "Tours near here" section (lib/placeNearbyTours.js) from the same shared source, never crowded out by events; a tour whose title leaves "from" a known town over 20 mi from its Viator destination is dropped (Fort Lauderdale airboat filed under Miami). Locked by scripts/test-place-nearby-tours.mjs, including a Naples place that must get no far tour.
+### 2026-12-24 · claude (Wayfind lane) · "Where to stay" box read as a wall of buttons
+- What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
+- Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
+- Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
+
+### 2026-12-25 · claude (Wayfind lane) · duplicate Christmas event pages
+- What happened: the hourly benchmark found the Conch Tour Train tour on two event pages with two prices ($32.25 research page, $34.95 page checked Dec 24), and Gemini found the same split for Heathcote Garden of Lights and Key West Harbor Walk of Lights. A row level scan found 57 such pairs, each page naming itself the main copy.
+- Real cause: the event coverage routine added wf_events rows (Nov 20 to Dec 23) under a new slug for listings the research already had, without a CHRISTMAS_DB_RESEARCH_IDS claim. The live twin check compared Christmas cards only, and these rows never became cards, so nothing flagged them. Folding also moved the card id to the wf_events id, which dropped id keyed extras: the Sarasota Nutcracker's Ticketmaster night and the Conch train's hotel nights.
+- Rule or check that prevents it: unclaimedResearchRowTwins (lib/christmasResearch.js) reads the wf_events rows themselves in the 30 minute canary (scripts/check-christmas-twins-live.mjs). A fold keeps id keyed extras through christmas_research_id (Ticketmaster call sites, reviewedStayDates); scripts/test-christmas-twins.mjs checks every fold's redirect, sitemap, photos, Ticketmaster night and stay nights. Look for a research listing before adding a wf_events row.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · card buttons sat at different heights
+- What happened: on event pages the owner found the "Things to book nearby" gold buttons and Save / Remind me / Ask someone rows at different heights card to card, the action row wrapping to two lines ("make sure the buttons are aligned always", "it all needs to fit in one horizontal rail"), "More near here tonight" a plain list that did not match, and "Related picks" a bare text list with raw dates like 2026-11-13 that repeated places already on the page.
+- Real cause: the TicketCard footer was pinned to the bottom but its parts had content-driven heights and some cards lacked a part (no price line, no partner line, no Remind me), so everything above the last row floated; the action grid wrapped at 232px; the tonight and related sections were built as one-off text layouts.
+- Rule or check that prevents it: every card rail uses ONE footer: fixed-height slots in a fixed order (button 56px, price line 22px, partner line 36px, actions 44px in one row, compact under 340px), titles clamped to two lines, and the rail passes `slots={ticketCardSlots(rows)}` so a card missing a part keeps an empty slot of the same height (lib/ticketCardSlots.js, app/components/TicketCardRail.js). New rails reuse TicketCardRail or pass slots. Locked by scripts/test-card-rail-alignment.mjs (fails on any <TicketCard> or <ChristmasBrowseCard> drawn without slots, any footer out of order, any slot without a fixed height).
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · "Usual hours, call first" on places it was not true of
+- What happened: after #3822 every Christmas Day pick read "Usual hours, call first", including places with confirmed holiday hours, places with no hours at all and dated events (Skynet, #ai-agent-handoffs); no card gave a number to call, and the warning could appear twice in one answer.
+- Real cause: the label was chosen from the date being a holiday, not from which hours evidence the place had.
+- Rule or check that prevents it: a status label comes from the evidence row (confirmed that day, ordinary week, none, event), never from the date alone, and "call" only shows with a number Wayfind holds. Locked by scripts/test-santa-never-blind.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · #3835 (hard message run)
+- What happened: Santa read "not the beach" as beach and "not a bar" as bars, ignored a shellfish allergy, and offered Best Buy as fun for kids and Publix as breakfast.
+- Real cause: every word reader matched the noun and skipped the refusal before it; and once the 507 own places loaded live, their shopping, grocery and hotel rows entered asks they do not fit.
+- Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
 - Status: NEW

@@ -2,30 +2,24 @@ import { eventActionFields } from "../../lib/shareContext.js";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { railClickContext } from "../../lib/posterTickets.js";
-import { EDITORIAL_CONTEXT_PHOTOS } from "../../lib/editorialContextPhotos.js";
 import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
-const PHOTO_CONTEXT = { venue: "Venue photo", archive: "Past edition", performer: "Performer photo", area: "Area photo", illustration: "Illustrative photo" };
-const ILLUSTRATIONS = {
-  downtown: ["fireworks-crowd-silhouette", "fireworks-behind-palms"],
-  beach: ["fireworks-gulf-beach-pier", "fireworks-beach-palm-fronds"],
-  spectacles: ["fireworks-behind-palms", "fireworks-crowd-silhouette"],
-  family: ["fireworks-beach-palm-fronds", "fireworks-crowd-silhouette"],
-  nightlife: ["nye-party-confetti-champagne", "nye-champagne-confetti-table"],
-  food: ["nye-champagne-confetti-table", "nye-party-confetti-champagne"],
-  drops: ["fireworks-crowd-silhouette", "nye-party-confetti-champagne"],
-  concerts: ["outdoor-concert-lawn", "nye-party-confetti-champagne"],
-};
+const PHOTO_CONTEXT = { venue: "Venue photo", archive: "Past edition", performer: "Performer photo", area: "Area photo" };
+// The designed tile for a card with no photo of its own (lib/eventPlaceholder.js
+// rule, owner 2026-10-08): drawn art, announced as an illustration, never a photo.
+const NYE_TILE = { icon: "🥂", label: "New Year's Eve", tint: "linear-gradient(160deg,#2B2410,#0E0B05)" };
+const FIREWORKS_TILE = { icon: "🎆", label: "Fireworks", tint: "linear-gradient(160deg,#1B2440,#090D1A)" };
+const FIREWORKS_RAILS = new Set(["downtown", "beach", "spectacles"]);
 
 function NYECard({ card, railId, index, reviewedPhoto }) {
   const href = card.detailHref || card.officialHref || card.ticket?.href;
-  const illustrationKeys = ILLUSTRATIONS[railId];
-  const illustration = EDITORIAL_CONTEXT_PHOTOS.find((photo) => photo.key === illustrationKeys[index % illustrationKeys.length]);
-  const image = reviewedPhoto?.src || card.photo || illustration?.src;
+  // Only a photo of this event or its venue. With none, the card shows its
+  // designed tile, never a stock picture (owner 2026-12-24, lib/holidayRows.js).
+  const image = reviewedPhoto?.src || card.photo || null;
   const credit = reviewedPhoto
     ? [PHOTO_CONTEXT[reviewedPhoto.context], reviewedPhoto.credit, publicPhotoLicense(reviewedPhoto.license), reviewedPhoto.modificationNotice && "Adapted"].filter(Boolean).join(" · ")
-    : card.photo ? card.photoAttr : illustration?.credit && "Illustration · " + illustration.credit;
-  const photoPosition = reviewedPhoto?.position || (card.photo ? undefined : illustration?.position);
-  const creditHref = reviewedPhoto?.creditHref || (card.photo ? card.photoAttrHref : illustration?.creditHref);
+    : card.photo ? card.photoAttr : null;
+  const photoPosition = reviewedPhoto?.position || undefined;
+  const creditHref = reviewedPhoto?.creditHref || (card.photo ? card.photoAttrHref : undefined);
   const ticket = card.ticket;
   const sponsored = ticket?.rel.includes("sponsored") || false;
   const commerce = sponsored ? railClickContext(ticket.href, "nye_hub", card.id) : null;
@@ -35,6 +29,7 @@ function NYECard({ card, railId, index, reviewedPhoto }) {
     photoAttr={credit}
     photoAttrHref={creditHref}
     photoPosition={photoPosition}
+    placeholder={image ? null : (card.fireworks || FIREWORKS_RAILS.has(railId) ? FIREWORKS_TILE : NYE_TILE)}
     eagerMedia={index < 2}
     when={{ label: "NEW YEAR'S EVE", value: card.when + (card.centralTime ? " CT" : ""), tone: "later" }}
     facts={[card.city, card.venue !== card.city && card.venue, card.price].filter(Boolean)}
