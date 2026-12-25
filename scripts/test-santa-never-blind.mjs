@@ -7,10 +7,11 @@
 //   3. a holiday turned every place "unknown", and "Christmas Day" was not read as a date.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
+import { firstPartyCall, getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
 import { openStatusAt, plannerHoliday, sameDaySlots } from "../lib/plannerSameDay.js";
 import { rankRecommendations, readAsk, STATUS_LABEL } from "../lib/plannerRecommend.js";
-import { parsePlannerDates, townKmFrom } from "../lib/plannerParse.js";
+import { allergyNote, askedCraving, askedSubject, isRefusedPlace, isWrongKind, normalizeAskText, splitRefused, statedAllergy } from "../lib/plannerAsk.js";
+import { parsePlannerDates, parsePlannerPreferences, townKmFrom } from "../lib/plannerParse.js";
 import { normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 
 let count = 0;
@@ -65,6 +66,19 @@ eq(rank([lunchOnly, { ...place("open"), ownedHours: own() }], { targetDate: SAT 
 const tonight = rank([{ ...place("open"), ownedHours: own() }], { when: { when: "tonight", hour: 19 }, targetDate: null, dayWindow: { date: "2026-12-24", earliestMinute: 17 * 60 + 10, tonight: true, timeZone: "America/New_York" } });
 eq(tonight.map((p) => p.statusLabel), [STATUS_LABEL.usual], "Christmas Eve tonight: offered, never as open");
 
+// Every kind of place gets its own words on a holiday (Skynet, 2026-12-24: all of these read "Usual hours, call first").
+const special = own({ specialHours: [{ date: XMAS, periods: [{ open: { day: 5, hour: 12, minute: 0 }, close: { day: 5, hour: 21, minute: 0 } }] }] });
+const mixed = rank([{ ...place("weekly"), ownedHours: own() }, { ...place("special"), ownedHours: special }, place("hourless"), { ...place("shut"), ownedHours: closedXmas }]);
+eq(Object.fromEntries(mixed.map((p) => [p.id, p.statusLabel])), { special: "Open Christmas Day", weekly: STATUS_LABEL.usual, hourless: STATUS_LABEL.later }, "confirmed holiday hours, ordinary week and no hours each say what is true");
+eq(mixed[0].id, "special", "the place that confirmed its holiday hours comes first");
+const concert = normalizeGroundedCandidate({ id: "event:carols", event_id: "carols", name: "Carols concert dinner restaurant", itemType: "event", start_date: XMAS, end_date: XMAS, start_time: "7:00 PM", city: "Sarasota", lat: 27.33, lng: -82.53, category: "restaurant" }, "curated_events");
+eq(rank([concert], { subject: "fun" }).map((p) => [p.id, p.statusLabel]), [["event:carols", STATUS_LABEL.later]], "a dated event never reads as usual hours");
+
+// "Call first" comes with a number, and only one Wayfind holds.
+const withPhone = getFirstPartyAtlasPlaces().find((row) => row.phone);
+ok(/^tel:\+1\d{10}$/.test(firstPartyCall(withPhone.id).href) && /^\(\d{3}\) \d{3}-\d{4}$/.test(firstPartyCall(withPhone.id).label), "a held number is dialable");
+eq([firstPartyCall("ChIJ_not_ours"), firstPartyCall(null)], [null, null], "no number is made up");
+
 // 4. The words people type this week.
 const days = (t) => parsePlannerDates(t, "2026-12-24").days;
 eq([days("what is open on Christmas Day"), days("anything open on christmas?"), days("dinner new year’s eve"), days("brunch on new years day")], [["2026-12-25"], ["2026-12-25"], ["2026-12-31"], ["2027-01-01"]], "holiday names are dates");
@@ -75,5 +89,27 @@ eq(["what is open tomorrow for dinner", "anything open on christmas?", "plan a d
 ok(townKmFrom("Sarasota", { lat: 27.0998, lng: -82.4543 }) > 16 && townKmFrom("Nowhere", area) === null, "town distance");
 const noPoint = { lat: null, lng: null };
 eq(rank([{ ...place("far", noPoint), city: "Tampa", ownedHours: own() }, { ...place("near", noPoint), ownedHours: own() }], { targetDate: SAT }).map((p) => [p.id, p.distanceMi]), [["near", null]], "a Tampa place without a point is not a Sarasota pick, and no distance is made up");
+
+// 6. "Not X" never reads as X, and an allergy is never ignored (hard message run 2026-12-24).
+const heard = (t) => [askedSubject(t)?.key || null, askedCraving(t)?.key || null, splitRefused(t).refused.map((k) => k.key)];
+eq(heard("something fun but not the beach"), ["fun", null, ["beach"]], "not the beach");
+eq(heard("anything to do tonight thats not a bar"), ["fun", null, ["bars"]], "not a bar");
+eq(heard("not seafood, something else for dinner"), ["dinner", null, ["seafood"]], "not seafood rules out seafood, not every restaurant");
+eq(heard("actually forget food, what can the kids do inside on saturday"), ["fun", null, ["food"]], "forget food");
+eq(["why not dinner", "dont forget dessert", "a restaurant not far from the beach", "no reservations, just lunch"].map((t) => splitRefused(t).refused.length), [0, 0, 0, 0], "controls: these are asks, not refusals");
+eq([askedSubject("beach day")?.key, askedCraving("seafood tonight")?.key], ["beach", "seafood"], "controls: a plain ask still reads");
+eq(parsePlannerPreferences("forget food, something indoors").interests, ["indoors"], "a refused kind is not an interest");
+const seafood = splitRefused("not seafood").refused;
+eq([{ name: "Dry Dock", primaryType: "seafood_restaurant" }, { name: "Trattoria", primaryType: "italian_restaurant" }].map((c) => isRefusedPlace(c, seafood)), [true, false], "only the refused kind is left out");
+const ours = (name) => getFirstPartyAtlasPlaces().find((row) => row.name.startsWith(name) && row.city === "Sarasota");
+ok(isRefusedPlace(ours("Captain Brian"), splitRefused("shellfish allergy").refused), "a grouper house that never says seafood in its name is still left out");
+eq([isWrongKind(ours("Best Buy"), "fun"), isWrongKind(ours("Publix"), "breakfast"), isWrongKind(ours("Arcade Monsters"), "dinner"), isWrongKind(ours("Livingston"), "fun"), isWrongKind(ours("Boca"), "dinner"), isWrongKind(ours("Macy"), "fun", "somewhere to shop")], [true, true, true, false, false, false], "shops, groceries and arcades answer the asks they fit");
+eq([isWrongKind({ name: "Loaded Cannon Distillery", category: "attractions" }, "fun", "what can the kids do"), isWrongKind({ name: "Loaded Cannon Distillery", category: "attractions" }, "fun", "date night")], [true, false], "no distillery for kids");
+eq(isRefusedPlace({ name: "Any Diner", primaryType: "restaurant" }, splitRefused("not brunch").refused), false, "a refused meal does not empty the food list");
+eq(["my wife is allergic to shellfish", "peanut allergy, thai food", "allergic to nuts and dairy", "gluten free pizza", "no food allergies", "I am not allergic to fish", "free things to do"].map(statedAllergy), ["shellfish", "peanut", "nuts and dairy", "gluten", null, null, null], "allergies read, denials and controls not");
+eq(splitRefused("shrimp allergy, dinner").refused.map((k) => k.key), ["seafood"], "a shellfish allergy never leads to a seafood house");
+ok(/can't check a kitchen for shellfish/.test(allergyNote("shellfish")) && allergyNote(null) === "", "Santa says what he cannot check");
+eq([days(normalizeAskText("breakfast tmrw")), days(normalizeAskText("dinner tonite"))], [["2026-12-25"], ["2026-12-24"]], "phone spellings of tomorrow and tonight");
+ok(!/\(\?<[=!]/.test(code(readFileSync("lib/plannerAsk.js", "utf8"))), "no lookbehind in a file the browser loads: older iPhones cannot parse it");
 
 console.log(`test-santa-never-blind: OK (${count} assertions)`);

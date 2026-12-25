@@ -684,12 +684,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
 - Status: NEW
 
+### 2026-12-14 · codex · File an event in its intended holiday rail
+- What happened: The Path to Christmas would have defaulted to Towns and Markets because its name only signals the season.
+- Real cause: The default name classifier does not distinguish guided outings from downtown walks.
+- Rule or check that prevents it: Assign an exact canonical rail for a verified outing. Test the full composer, its canonical action, and the roll-off date.
+- Status: NEW
+
+### 2026-12-14 · codex · Sarasota birthday reward
+- What happened: The verified Sarasota birthday Bundtlet aged out of the Gifts rail while the bakery still advertised it.
+- Real cause: The expired chain cohort needed one location rechecked, and old Birthday answers can survive a deploy.
+- Rule or check that prevents it: Reverify the exact location, test its own date and expiry, and rebuild the scoped Birthday cache before checking the live card.
 ### 2026-12-14 · codex · Keep search answers tied to the right event
 - What happened: A Jacksonville ballet page opened with questions about the earlier Orange Park shows. A market with two opening times displayed one time across the entire run.
 - Real cause: The search description, visit details and saved answers could refer to different venues or schedules.
 - Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
 - Status: NEW
 
+### 2026-12-14 · codex · Multicolor New Year's Eve fireworks
+- What happened: The opening fireworks read mostly gold on both desktop and phone.
+- Real cause: The fixed amber glow dominated the accent colors, and every-other-particle drawing on phones could skip an entire accent.
+- Rule or check that prevents it: Check actual rendered colors at both viewport widths, then verify the show clears and reduced motion keeps it hidden.
 ### 2026-12-14 · speed · /?app=1 TBT, inner scrollport landing, and partner thumbnail optimization
 - What happened: Live `/?app=1` had `~2.5-3.0s` TBT (`10.5s` `styleLayout`, `14,182` DOM nodes), `scrollIntoView()` spilled onto `document` booting GA4/Meta early, and external TripAdvisor/Supabase card thumbnails wasted `329 KiB`.
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
@@ -1609,4 +1623,27 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
 - Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
 - Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
+
+### 2026-12-25 · claude (Wayfind lane) · duplicate Christmas event pages
+- What happened: the hourly benchmark found the Conch Tour Train tour on two event pages with two prices ($32.25 research page, $34.95 page checked Dec 24), and Gemini found the same split for Heathcote Garden of Lights and Key West Harbor Walk of Lights. A row level scan found 57 such pairs, each page naming itself the main copy.
+- Real cause: the event coverage routine added wf_events rows (Nov 20 to Dec 23) under a new slug for listings the research already had, without a CHRISTMAS_DB_RESEARCH_IDS claim. The live twin check compared Christmas cards only, and these rows never became cards, so nothing flagged them. Folding also moved the card id to the wf_events id, which dropped id keyed extras: the Sarasota Nutcracker's Ticketmaster night and the Conch train's hotel nights.
+- Rule or check that prevents it: unclaimedResearchRowTwins (lib/christmasResearch.js) reads the wf_events rows themselves in the 30 minute canary (scripts/check-christmas-twins-live.mjs). A fold keeps id keyed extras through christmas_research_id (Ticketmaster call sites, reviewedStayDates); scripts/test-christmas-twins.mjs checks every fold's redirect, sitemap, photos, Ticketmaster night and stay nights. Look for a research listing before adding a wf_events row.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · card buttons sat at different heights
+- What happened: on event pages the owner found the "Things to book nearby" gold buttons and Save / Remind me / Ask someone rows at different heights card to card, the action row wrapping to two lines ("make sure the buttons are aligned always", "it all needs to fit in one horizontal rail"), "More near here tonight" a plain list that did not match, and "Related picks" a bare text list with raw dates like 2026-11-13 that repeated places already on the page.
+- Real cause: the TicketCard footer was pinned to the bottom but its parts had content-driven heights and some cards lacked a part (no price line, no partner line, no Remind me), so everything above the last row floated; the action grid wrapped at 232px; the tonight and related sections were built as one-off text layouts.
+- Rule or check that prevents it: every card rail uses ONE footer: fixed-height slots in a fixed order (button 56px, price line 22px, partner line 36px, actions 44px in one row, compact under 340px), titles clamped to two lines, and the rail passes `slots={ticketCardSlots(rows)}` so a card missing a part keeps an empty slot of the same height (lib/ticketCardSlots.js, app/components/TicketCardRail.js). New rails reuse TicketCardRail or pass slots. Locked by scripts/test-card-rail-alignment.mjs (fails on any <TicketCard> or <ChristmasBrowseCard> drawn without slots, any footer out of order, any slot without a fixed height).
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · "Usual hours, call first" on places it was not true of
+- What happened: after #3822 every Christmas Day pick read "Usual hours, call first", including places with confirmed holiday hours, places with no hours at all and dated events (Skynet, #ai-agent-handoffs); no card gave a number to call, and the warning could appear twice in one answer.
+- Real cause: the label was chosen from the date being a holiday, not from which hours evidence the place had.
+- Rule or check that prevents it: a status label comes from the evidence row (confirmed that day, ordinary week, none, event), never from the date alone, and "call" only shows with a number Wayfind holds. Locked by scripts/test-santa-never-blind.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · #3835 (hard message run)
+- What happened: Santa read "not the beach" as beach and "not a bar" as bars, ignored a shellfish allergy, and offered Best Buy as fun for kids and Publix as breakfast.
+- Real cause: every word reader matched the noun and skipped the refusal before it; and once the 507 own places loaded live, their shopping, grocery and hotel rows entered asks they do not fit.
+- Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
 - Status: NEW

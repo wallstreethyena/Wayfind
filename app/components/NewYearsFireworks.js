@@ -3,31 +3,45 @@
 import { useEffect, useRef } from "react";
 
 const TAU = 2 * Math.PI;
-const SHOW_DURATION = 4.7;
+const SHOW_DURATION = 4.9;
 const MOBILE_WIDTH = 640;
 const CHAMPAGNE = "#ffe0a1";
 const WHITE_GOLD = "#fff4d2";
 const HONEY = "#f4a950";
-const ROSE = "#ed9fb0";
-const LILAC = "#c1b5ff";
+const RUBY = "#ff7474";
+const PINK = "#ff70b8";
+const VIOLET = "#b5a0ff";
+const BLUE = "#61a6ff";
+const AQUA = "#63e9f4";
+const EMERALD = "#53eb9a";
 
-// Main bursts alternate sides, with smaller rings between them and a staggered
-// finale. Phone positions leave the middle of the smaller sky clear.
+// Alternate the big shells across the sky, with smaller rings in the gaps.
+// The busiest part is the finale, and the phone layout favors the edges.
 const SHOW = [
-  { time: 0.08, climb: 0.69, x: 0.18, mobileX: 0.08, y: 0.36, drift: -0.035, type: "peony", colors: [CHAMPAGNE, WHITE_GOLD, ROSE] },
-  { time: 0.28, climb: 0.66, x: 0.08, y: 0.19, drift: -0.024, size: 0.55, type: "ring", colors: [LILAC, WHITE_GOLD, ROSE] },
-  { time: 0.46, climb: 0.84, x: 0.83, mobileX: 0.93, y: 0.27, drift: 0.04, type: "willow", colors: [HONEY, CHAMPAGNE, WHITE_GOLD] },
-  { time: 0.98, climb: 0.62, x: 0.91, mobileX: 0.90, y: 0.17, drift: 0.028, size: 0.60, type: "ring", colors: [ROSE, WHITE_GOLD, CHAMPAGNE] },
-  { time: 1.54, climb: 0.63, x: 0.11, mobileX: 0.10, y: 0.24, drift: -0.045, type: "ring", colors: [LILAC, WHITE_GOLD, CHAMPAGNE] },
-  { time: 1.94, climb: 0.70, x: 0.91, mobileX: 0.91, y: 0.39, drift: 0.024, size: 0.78, type: "peony", colors: [ROSE, CHAMPAGNE, WHITE_GOLD] },
-  { time: 2.33, climb: 0.57, x: 0.16, mobileX: 0.09, y: 0.38, drift: -0.028, size: 0.72, type: "ring", colors: [CHAMPAGNE, WHITE_GOLD, ROSE] },
-  { time: 2.53, climb: 0.54, x: 0.84, y: 0.20, drift: 0.027, size: 0.64, type: "ring", colors: [WHITE_GOLD, LILAC, CHAMPAGNE] },
+  { time: 0.03, climb: 0.56, x: 0.18, mobileX: 0.15, y: 0.32, drift: -0.035, type: "peony", colors: [CHAMPAGNE, WHITE_GOLD, HONEY] },
+  { time: 0.20, climb: 0.61, x: 0.88, mobileX: 0.88, y: 0.20, drift: 0.03, size: 0.70, type: "ring", colors: [VIOLET, PINK, BLUE] },
+  { time: 0.34, climb: 0.69, x: 0.77, mobileX: 0.82, y: 0.40, drift: 0.04, type: "willow", colors: [AQUA, BLUE, EMERALD] },
+  { time: 0.55, climb: 0.57, x: 0.08, mobileX: 0.09, y: 0.16, drift: -0.03, size: 0.62, type: "ring", colors: [RUBY, CHAMPAGNE, PINK] },
+  { time: 0.76, climb: 0.65, x: 0.34, y: 0.16, drift: -0.024, size: 0.72, type: "chrysanthemum", colors: [EMERALD, AQUA, CHAMPAGNE] },
+  { time: 1.04, climb: 0.60, x: 0.91, mobileX: 0.90, y: 0.30, drift: 0.024, size: 0.92, type: "peony", colors: [PINK, RUBY, VIOLET] },
+  { time: 1.27, climb: 0.62, x: 0.19, mobileX: 0.11, y: 0.46, drift: -0.04, size: 0.84, type: "willow", colors: [BLUE, AQUA, VIOLET] },
+  { time: 1.47, climb: 0.57, x: 0.73, y: 0.15, drift: 0.03, size: 0.56, type: "ring", colors: [CHAMPAGNE, HONEY, WHITE_GOLD] },
+  { time: 1.66, climb: 0.58, x: 0.08, mobileX: 0.08, y: 0.24, drift: -0.036, size: 0.66, type: "ring", colors: [EMERALD, AQUA, BLUE] },
+  { time: 1.95, climb: 0.58, x: 0.27, mobileX: 0.20, y: 0.19, drift: -0.026, size: 0.95, type: "chrysanthemum", colors: [VIOLET, PINK, BLUE] },
+  { time: 2.21, climb: 0.60, x: 0.89, mobileX: 0.89, y: 0.47, drift: 0.032, size: 0.97, type: "chrysanthemum", colors: [EMERALD, AQUA, CHAMPAGNE] },
+  { time: 2.43, climb: 0.59, x: 0.13, mobileX: 0.12, y: 0.35, drift: -0.032, size: 0.76, type: "peony", colors: [PINK, RUBY, CHAMPAGNE] },
+  { time: 2.55, climb: 0.59, x: 0.66, mobileX: 0.73, y: 0.13, drift: 0.025, size: 0.62, type: "ring", colors: [BLUE, AQUA, VIOLET] },
+  { time: 2.69, climb: 0.62, x: 0.80, mobileX: 0.83, y: 0.25, drift: 0.03, type: "peony", colors: [HONEY, CHAMPAGNE, WHITE_GOLD] },
 ];
 
 const LAYERS = {
   peony: [
     { count: 72, speed: [138, 230], life: [1.14, 1.90], drag: 0.57, fall: 66, tail: 0.20, size: 1.46 },
     { count: 36, speed: [56, 155], life: [0.70, 1.44], drag: 0.70, fall: 92, tail: 0.08, size: 0.82 },
+  ],
+  chrysanthemum: [
+    { count: 76, speed: [154, 234], life: [1.21, 2.00], drag: 0.56, fall: 72, tail: 0.29, size: 1.35 },
+    { count: 32, speed: [72, 153], life: [0.83, 1.51], drag: 0.70, fall: 83, tail: 0.13, size: 0.88 },
   ],
   willow: [
     { count: 64, speed: [116, 182], life: [1.60, 2.72], drag: 0.70, fall: 70, tail: 0.32, size: 1.35 },
@@ -59,7 +73,7 @@ function makeShell(cue) {
         fall: layer.fall,
         tail: layer.tail * range(0.66, 1.18),
         size: layer.size * range(0.68, 1.35),
-        color: cue.colors[index === 0 && i % 4 ? 0 : 1 + (i % 2)],
+        color: cue.colors[index === 0 && i % 5 < 3 ? 0 : 1 + (Math.floor(i / 2) % 2)],
         phase: range(0, TAU),
         shimmer: range(10, 23),
         glow: index === 0 && i % 7 === 0,
@@ -74,17 +88,17 @@ function makeShell(cue) {
   return { ...cue, sparks, cinders };
 }
 
-function glowSprite() {
+function glowSprite(color) {
   const sprite = document.createElement("canvas");
   sprite.width = 64;
   sprite.height = 64;
   const ctx = sprite.getContext("2d");
   if (!ctx) return null;
   const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  glow.addColorStop(0, "rgba(255, 224, 158, .95)");
-  glow.addColorStop(0.16, "rgba(255, 192, 108, .60)");
-  glow.addColorStop(0.48, "rgba(255, 156, 86, .17)");
-  glow.addColorStop(1, "rgba(255, 139, 80, 0)");
+  glow.addColorStop(0, color + "f2");
+  glow.addColorStop(0.16, color + "a6");
+  glow.addColorStop(0.48, color + "36");
+  glow.addColorStop(1, color + "00");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 64, 64);
   return sprite;
@@ -121,7 +135,7 @@ function paintComet(ctx, sprite, shell, age, x, y, width, bottom, scale) {
   const tail = cometPosition(shell, age - 0.22, x, y, width, bottom);
   const opacity = Math.min(1, Math.max(0, (shell.climb + 0.18 - age) / 0.18), age / 0.09);
   paintStroke(ctx, tail.x, tail.y, shoulder.x, shoulder.y, HONEY, 2.4 * scale, 0.33 * opacity);
-  paintStroke(ctx, shoulder.x, shoulder.y, tip.x, tip.y, CHAMPAGNE, 1.35 * scale, 0.9 * opacity);
+  paintStroke(ctx, shoulder.x, shoulder.y, tip.x, tip.y, shell.colors[0], 1.35 * scale, 0.9 * opacity);
 
   ctx.fillStyle = CHAMPAGNE;
   for (const cinder of shell.cinders) {
@@ -143,11 +157,11 @@ function sparkDistance(age, drag) {
   return age / (1 + drag * age);
 }
 
-function paintBurst(ctx, sprite, shell, time, x, y, scale, step) {
+function paintBurst(ctx, sprite, shell, time, x, y, scale, step, fadeOut) {
   // Soft local bloom, with a gradual falloff and no full-canvas flash.
   if (time < 0.46) {
     const bloom = Math.min(time / 0.06, 1) * (1 - time / 0.46) ** 2;
-    paintGlow(ctx, sprite, x, y, (70 + 110 * time) * scale, 0.62 * bloom);
+    paintGlow(ctx, sprite, x, y, (70 + 110 * time) * scale, 0.62 * bloom * fadeOut);
   }
 
   for (let i = 0; i < shell.sparks.length; i += step) {
@@ -156,7 +170,7 @@ function paintBurst(ctx, sprite, shell, time, x, y, scale, step) {
     if (age <= 0 || age >= spark.life) continue;
     const fade = (1 - age / spark.life) ** 1.24 * Math.min(age / 0.045, 1);
     const shimmer = 0.82 + 0.18 * Math.sin(spark.phase + age * spark.shimmer);
-    const opacity = Math.min(1, fade * shimmer * 1.24);
+    const opacity = Math.min(1, fade * shimmer * 1.34) * fadeOut;
     const traveled = sparkDistance(age, spark.drag);
     const trailAge = Math.max(0, age - spark.tail);
     const trailTraveled = sparkDistance(trailAge, spark.drag);
@@ -190,7 +204,7 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
     let elapsed = 0;
     let lastFrame = null;
     let frameId = null;
-    let sprite;
+    const sprites = new Map();
     let shells;
 
     const clear = () => ctx.clearRect(0, 0, width, height);
@@ -209,6 +223,7 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
 
       const compact = width <= MOBILE_WIDTH;
       const scale = Math.max(0.56, Math.min(1.32, Math.min(width, height) / 425));
+      const fadeOut = Math.min(1, (SHOW_DURATION - elapsed) / 0.55);
       for (const shell of shells) {
         if (compact && shell.mobileX === undefined) continue;
         const age = elapsed - shell.time;
@@ -216,8 +231,9 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
         const x = width * (compact ? shell.mobileX : shell.x);
         const y = height * shell.y;
         const shellScale = scale * (shell.size ?? 1);
+        const sprite = sprites.get(shell.colors[0]);
         if (age < shell.climb + 0.18) paintComet(ctx, sprite, shell, age, x, y, width, height + 16, shellScale);
-        if (age > shell.climb) paintBurst(ctx, sprite, shell, age - shell.climb, x, y, shellScale, compact ? 2 : 1);
+        if (age > shell.climb) paintBurst(ctx, sprite, shell, age - shell.climb, x, y, shellScale, compact ? 2 : 1, fadeOut);
       }
       frameId = window.requestAnimationFrame(frame);
     }
@@ -231,8 +247,12 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
         return;
       }
       if (frameId === null) {
-        sprite ??= glowSprite();
-        shells ??= SHOW.map(makeShell);
+        if (!shells) {
+          shells = SHOW.map(makeShell);
+          for (const { colors: [color] } of SHOW) {
+            if (!sprites.has(color)) sprites.set(color, glowSprite(color));
+          }
+        }
         frameId = window.requestAnimationFrame(frame);
       }
     }

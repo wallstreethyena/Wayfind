@@ -2281,6 +2281,8 @@ function SortControl({ sortBy, onSort, mi, onMi, where, dealsAvailable, dealsOnl
 // behind it; the auth dialog auto-opens. Reuses the one auth source of truth
 // (setAuthOpen) — no second auth system.
 const AUTH_SCREENS = new Set(["saved", "itinerary"]);
+// Disable with NEXT_PUBLIC_WAYFIND_GUEST_PLANNER=0 at build time to restore the previous entry.
+const GUEST_PLANNER_ENTRY = process.env.NEXT_PUBLIC_WAYFIND_GUEST_PLANNER !== "0";
 function AuthWall({ label, onSignIn, detail, onBuildTrip }) {
   return (
     <div style={{ textAlign: "center", padding: "56px 24px", color: C.muted }}>
@@ -5283,7 +5285,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     Object.values(trips || {}).some((t) => t && Array.isArray(t.items) && t.items.length > 0)
   );
   useEffect(() => {
-    if (authReady && !user && AUTH_SCREENS.has(screen) && !(screen === "itinerary" && hasLocalGuestTrip)) setAuthOpen(true, "screen_gate");
+    const skipItineraryPrompt = screen === "itinerary" && (hasLocalGuestTrip || GUEST_PLANNER_ENTRY);
+    if (authReady && !user && AUTH_SCREENS.has(screen) && !skipItineraryPrompt) setAuthOpen(true, "screen_gate");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, authReady, user, hasLocalGuestTrip]);
 
@@ -12123,7 +12126,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             It stays usable before sign-in; the screen offers sign-in only as
             optional cloud sync. Itinerary remains account-backed. */}
         {screen === "saved" && <SavedScreen ctx={ctx} />}
-        {screen === "itinerary" && (authReady && !user && !hasLocalGuestTrip ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true, "auth_wall")} onBuildTrip={() => { setAuthOpen(false); try { const detail = { surface: "itinerary_auth_wall" }; window.__wfPendingPlannerOpen = detail; window.dispatchEvent(new CustomEvent("wf:planner-open", { detail })); } catch {} }} detail={itineraryFlags.sync ? "Sign in to plan trips. Your trips sync across your devices." : "Sign in to plan trips and build itineraries."} /> : <ItineraryScreen ctx={ctx} />)}
+        {screen === "itinerary" && (authReady && !user && !hasLocalGuestTrip ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true, "auth_wall")} onBuildTrip={() => { if (GUEST_PLANNER_ENTRY) { window.location.assign("/plan-my-day"); return; } setAuthOpen(false); try { const detail = { surface: "itinerary_auth_wall" }; window.__wfPendingPlannerOpen = detail; window.dispatchEvent(new CustomEvent("wf:planner-open", { detail })); } catch {} }} detail={GUEST_PLANNER_ENTRY ? "Build a plan without an account. Sign in to see and sync your saved trips." : itineraryFlags.sync ? "Sign in to plan trips. Your trips sync across your devices." : "Sign in to plan trips and build itineraries."} /> : <ItineraryScreen ctx={ctx} />)}
 
         {screen === "shared" && sharedList && <SharedScreen ctx={ctx} />}
         {screen === "shared" && sharedItinerary && !sharedList && <SharedItineraryScreen ctx={ctx} />}

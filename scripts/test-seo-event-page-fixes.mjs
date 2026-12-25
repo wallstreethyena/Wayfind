@@ -177,8 +177,11 @@ for (const slug of ["apopka-tree-lighting-2026", "fernandina-downtown-lights-202
   ok(row && row.season_undated === true && row.start_date === null, `${slug}: undated research listing (skipped: no startDate to publish)`);
 }
 // The Dec 16 recheck found official dates for these three, so they now publish a real start date.
+// Light Up Sistrunk folded into its wf_events page on Dec 25 (duplicate sweep): the kept page carries the date.
+const KEPT_PAGE = { "light-up-sistrunk-2026": { event_id: "light-up-sistrunk-fort-lauderdale-2026", slug: "light-up-sistrunk-fort-lauderdale-2026", event_name: "Light Up Sistrunk", city: "Fort Lauderdale", state: "FL", start_date: "2026-12-04", event_status: "scheduled" } };
 for (const [slug, start] of [["bok-tower-holidays-2026", "2026-11-27"], ["utc-rink-2026", "2026-11-18"], ["light-up-sistrunk-2026", "2026-12-04"]]) {
-  const row = christmasEventPageRow(null, slug);
+  const kept = KEPT_PAGE[slug];
+  const row = kept ? christmasEventPageRow(kept, kept.slug) : christmasEventPageRow(null, slug);
   ok(row && !row.season_undated && row.start_date === start, `${slug}: dated from its official page on the Dec 16 recheck (${start})`);
 }
 ok(/const ld = e\.season_undated \|\| !e\.start_date \? null : eventJsonLd\(e/.test(page), "the page still emits Event JSON-LD only with a real start date");
