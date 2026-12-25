@@ -29,6 +29,7 @@ import { christmasPlanKey } from "../lib/christmasPlan.js";
 import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
 import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
 import { styleHtml } from "../lib/styleHtml.js";
+import { ticketCardSlots } from "../lib/ticketCardSlots.js";
 import { isNewYearsPath, newYearsPlannerDetail, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
 import { collectPlannerArrival, resolvePlannerOpen } from "../lib/plannerArrival.js";
 
@@ -437,6 +438,7 @@ try {
   const Browse = compileComponent(browse, {
     "next/dynamic": () => () => null,
     "./ChristmasTicketCard": { TicketCard: ({ row }) => React.createElement("h3", null, row.name) },
+    "../../lib/ticketCardSlots.js": { ticketCardSlots },
     "./NewYearsFilter": Filter,
     "./NewYearsPlan": () => null,
     "./useChristmasLocation": () => null,
