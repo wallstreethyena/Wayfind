@@ -1600,3 +1600,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
 - Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
 - Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · "Usual hours, call first" on places it was not true of
+- What happened: after #3822 every Christmas Day pick read "Usual hours, call first", including places with confirmed holiday hours, places with no hours at all and dated events (Skynet, #ai-agent-handoffs); no card gave a number to call, and the warning could appear twice in one answer.
+- Real cause: the label was chosen from the date being a holiday, not from which hours evidence the place had.
+- Rule or check that prevents it: a status label comes from the evidence row (confirmed that day, ordinary week, none, event), never from the date alone, and "call" only shows with a number Wayfind holds. Locked by scripts/test-santa-never-blind.mjs.
+- Status: NEW

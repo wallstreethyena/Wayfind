@@ -7,7 +7,7 @@
 //   3. a holiday turned every place "unknown", and "Christmas Day" was not read as a date.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
+import { firstPartyCall, getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
 import { openStatusAt, plannerHoliday, sameDaySlots } from "../lib/plannerSameDay.js";
 import { rankRecommendations, readAsk, STATUS_LABEL } from "../lib/plannerRecommend.js";
 import { parsePlannerDates, townKmFrom } from "../lib/plannerParse.js";
@@ -64,6 +64,19 @@ const lunchOnly = { ...place("cafe"), ownedHours: own({ periods: week(7, 15) }) 
 eq(rank([lunchOnly, { ...place("open"), ownedHours: own() }], { targetDate: SAT }).map((p) => [p.id, p.statusLabel]), [["open", "Open Saturday"]], "a room that closes at 3 is not a dinner pick, and a known day says so");
 const tonight = rank([{ ...place("open"), ownedHours: own() }], { when: { when: "tonight", hour: 19 }, targetDate: null, dayWindow: { date: "2026-12-24", earliestMinute: 17 * 60 + 10, tonight: true, timeZone: "America/New_York" } });
 eq(tonight.map((p) => p.statusLabel), [STATUS_LABEL.usual], "Christmas Eve tonight: offered, never as open");
+
+// Every kind of place gets its own words on a holiday (Skynet, 2026-12-24: all of these read "Usual hours, call first").
+const special = own({ specialHours: [{ date: XMAS, periods: [{ open: { day: 5, hour: 12, minute: 0 }, close: { day: 5, hour: 21, minute: 0 } }] }] });
+const mixed = rank([{ ...place("weekly"), ownedHours: own() }, { ...place("special"), ownedHours: special }, place("hourless"), { ...place("shut"), ownedHours: closedXmas }]);
+eq(Object.fromEntries(mixed.map((p) => [p.id, p.statusLabel])), { special: "Open Christmas Day", weekly: STATUS_LABEL.usual, hourless: STATUS_LABEL.later }, "confirmed holiday hours, ordinary week and no hours each say what is true");
+eq(mixed[0].id, "special", "the place that confirmed its holiday hours comes first");
+const concert = normalizeGroundedCandidate({ id: "event:carols", event_id: "carols", name: "Carols concert dinner restaurant", itemType: "event", start_date: XMAS, end_date: XMAS, start_time: "7:00 PM", city: "Sarasota", lat: 27.33, lng: -82.53, category: "restaurant" }, "curated_events");
+eq(rank([concert], { subject: "fun" }).map((p) => [p.id, p.statusLabel]), [["event:carols", STATUS_LABEL.later]], "a dated event never reads as usual hours");
+
+// "Call first" comes with a number, and only one Wayfind holds.
+const withPhone = getFirstPartyAtlasPlaces().find((row) => row.phone);
+ok(/^tel:\+1\d{10}$/.test(firstPartyCall(withPhone.id).href) && /^\(\d{3}\) \d{3}-\d{4}$/.test(firstPartyCall(withPhone.id).label), "a held number is dialable");
+eq([firstPartyCall("ChIJ_not_ours"), firstPartyCall(null)], [null, null], "no number is made up");
 
 // 4. The words people type this week.
 const days = (t) => parsePlannerDates(t, "2026-12-24").days;

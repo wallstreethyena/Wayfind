@@ -86,6 +86,7 @@ import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
 import {
   getPublishedChristmasResearchRows,
   getFirstPartyAtlasPlaces,
+  firstPartyCall,
 } from "../../../lib/plannerLocalInventory.js";
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
@@ -690,6 +691,15 @@ async function emptyOuting(parsed, date, tonight, limited, deadline) {
     reply: `${lead} ${questions[focus]}`, followUps: outingNext(city, date, tonight, true, focus) };
 }
 
+/** The phone number, where Wayfind holds one, on every stop whose hours are not confirmed. */
+function addCalls(plan) {
+  for (const stop of plan.days.flatMap((day) => day.stops || [])) {
+    const call = stop.confidence?.level === "confirmed" ? null : firstPartyCall(stop.id);
+    if (call) stop.call = call;
+  }
+  return plan;
+}
+
 async function planSameDay(parsed, window, candidates, { voice, req, deadline }) {
   const confirmed = rankSameDayPlannerCandidates(parsed, window, candidates);
   const ranked = confirmed.length || !plannerHoliday(window.date, window.timeZone) ? confirmed
@@ -741,7 +751,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
     }
   }
 
-  const proposedPlan = buildSameDayPlannerPlan(parsed, window, selected);
+  const proposedPlan = addCalls(buildSameDayPlannerPlan(parsed, window, selected));
   if (voice === "santa") {
     const place = selected.candidate;
     if (place.city && place.city.toLowerCase() !== city.toLowerCase()) {
@@ -1182,11 +1192,17 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   }
   const easedNote = eased ? [
     eased.dropped ? `Nothing on Wayfind near ${area.name || "you"} is marked ${eased.dropped.map((id) => experienceFacet(id)?.label.toLowerCase()).filter(Boolean).join(" or ")} right now, so I went with the closest fit.` : "",
-    eased.later ? "These open later today." : "",
+    eased.later ? (rankedRaw.picks.every((pick) => pick.status === "scheduled") ? "These open later today." : "These are for later today, so check hours first.") : "",
   ].filter(Boolean).join(" ") : "";
   const holidayName = rankedRaw.picks.some((pick) => pick.statusLabel === STATUS_LABEL.usual) ? plannerHoliday(targetDate || localDate, timeZone) : null;
-  const holidayNote = holidayName ? `${holidayName} hours are not confirmed for these, so call before you go.` : "";
-  const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
+  const usual = holidayName ? rankedRaw.picks.filter((pick) => pick.statusLabel === STATUS_LABEL.usual).length : 0;
+  const holidayNote = holidayName ? `${holidayName} hours are not confirmed for ${usual === rankedRaw.picks.length ? "these" : usual === 1 ? "one of these" : "some of these"}, so check before you go.` : "";
+  const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => {
+    const call = firstPartyCall(pick.id);
+    // Without a number, "call first" is no help, so the card says plainly what is not known.
+    const label = pick.statusLabel === STATUS_LABEL.usual && !call ? { statusLabel: STATUS_LABEL.usualNoPhone } : {};
+    return { ...pick, ...label, ...(ctaById.has(pick.id) ? { cta: ctaById.get(pick.id) } : {}), ...(call ? { call } : {}) };
+  }) };
   const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
   const reply = [easedNote, baseReply, holidayNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
@@ -1293,7 +1309,9 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
   if (!answer.ok) return { ...strip(result), fallbackReason: answer.reason || "unavailable" };
   const checked = parsePickVoice(answer.text, { message, scene, picks: result.picks, said });
   if (!checked.ok) return { ...strip(result), fallbackReason: `ungrounded_words:${checked.reason}` };
-  const notes = result.notes || {};
+  const notes = { ...result.notes };
+  // The host often says it in its own words already; twice in one bubble reads like a machine.
+  if (/\b(?:call|check|confirm)\w*\b/i.test(checked.reply) && /\b(?:hours|holiday|ahead|first|before)\b/i.test(checked.reply)) notes.after = "";
   return { ...result, reply: [notes.before, checked.reply, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
 }
 
@@ -2133,7 +2151,8 @@ export async function POST(req) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
   }
   const holidayDay = proposedPlan.days.find((day) => day.stops?.some((stop) => stop.confidence?.label === "Check holiday hours"));
-  if (timing && holidayDay) proposedPlan.explanation += ` ${plannerHoliday(holidayDay.date)} hours are not confirmed, so call each place first.`;
+  if (timing && holidayDay) proposedPlan.explanation += ` ${plannerHoliday(holidayDay.date)} hours are not confirmed, so check each place first.`;
+  addCalls(proposedPlan);
   const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace, timing);
 
   const responseBody = {
