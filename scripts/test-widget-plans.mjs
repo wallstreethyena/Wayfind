@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // scripts/test-widget-plans.mjs: the feed behind the iPhone Home Screen widget
 // (lib/widgetPlans.js), EXECUTED on fixed rows and a fixed clock.
+import { existsSync, readFileSync } from "node:fs";
+import { isAllowedLicense } from "../lib/photoRights.js";
+import { WIDGET_VENUE_PHOTOS, licensedVenuePhoto } from "../lib/widgetVenuePhotos.js";
 import { buildWidgetPlans, widgetCenter, widgetPhoto, handleWidgetPlans, WIDGET_LIMIT } from "../lib/widgetPlans.js";
 
 let n = 0;
@@ -25,16 +28,28 @@ ok(plans([ev("x1", { event_name: "Same" }), ev("x2", { event_name: "Same" })]).l
 ok(plans(Array.from({ length: 30 }, (_, i) => ev("n" + i))).length === WIDGET_LIMIT, "bounded");
 const t = plans([ev("t", { start_time: "19:30", end_time: "21:00" })])[0];
 ok(t.startsAt === Date.parse("2026-12-26T00:30:00Z") && t.endsAt === Date.parse("2026-12-26T02:00:00Z"), "times are Florida times");
-ok(!/commission|ticket_url|http/i.test(JSON.stringify(t)), "no partner link or commission in the feed");
+ok(!/commission|ticket_url|http/i.test(JSON.stringify({ ...t, photo: null })), "no partner link or commission in the feed");
 ok(plans([ev("c", { event_name: "Nutcracker (Sarasota)" })])[0].name === "Nutcracker" && plans([ev("d", { event_name: "Lights (The Ringling)" })])[0].name === "Lights (The Ringling)", "only the event's own town is dropped from its name");
 const selby = widgetPhoto({ slug: "selby-gardens-lights-in-bloom-2026" });
-ok(selby && /CC BY-SA 4\.0$/.test(selby.credit) && selby.small === false && selby.src.startsWith("https://www.gowayfind.com/_next/image?"), "an openly licensed photo is shown with author and licence, never small without them");
-ok(widgetPhoto({ slug: "westshore-marina-sunday-market-2026-12-27" })?.small === true, "a venue's own photo, directed by the owner for that event, is shown");
+ok(selby && /CC BY-SA 4\.0$/.test(selby.credit) && selby.src.startsWith("https://www.gowayfind.com/_next/image?"), "an openly licensed photo is shown with author and licence");
+ok(widgetPhoto({ slug: "westshore-marina-sunday-market-2026-12-27" })?.credit === "tampabaymarkets.com", "a venue's own photo, directed by the owner for that event, is shown");
 ok(widgetPhoto({ slug: "utc-holidays-2026" }) === null, "a stored photo with no permission on record is not shown");
 ok(widgetPhoto({ slug: "no-such-event", hero_image: "/api/photo?place=x" }) === null, "a Google photo never reaches the widget, and nothing stands in for a missing one");
+ok(/^Murphy · CC BY-SA 4\.0$/.test(widgetPhoto({ slug: "x", venue: "Van Wezel Performing Arts Hall", city: "Sarasota" })?.credit || ""), "a show with no photo of its own stands on its venue's licensed photo");
+ok(widgetPhoto({ slug: "x", venue: "Van Wezel Performing Arts Hall", city: "Tampa" }) === null && widgetPhoto({ slug: "x", venue: "Pier 600", city: "Clearwater" }) === null, "never another city's place, never half a name");
+for (const p of WIDGET_VENUE_PHOTOS) ok(existsSync(new URL("../public" + p.src, import.meta.url)) && isAllowedLicense(p.license) && readFileSync(new URL("../public/places/CREDITS.md", import.meta.url), "utf8").includes(p.src.replace("/places/", "")), p.src + " exists, is openly licensed and is in the credits file");
+const free = (o) => ({ url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/A/b.jpg?width=640", license: "cc-by-sa-4.0", attributionText: "Ann Lee, CC BY SA 4.0, via Wikimedia Commons", ...o });
+ok(licensedVenuePhoto(free({})).src === "https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.jpg", "a licensed photo from the vault is used");
+for (const bad of [{ license: "All rights reserved" }, { license: "cc-by-nc-2.0" }, { attributionText: "" }, { url: "https://upload.wikimedia.org/a.jpg" }, { url: "https://www.gowayfind.com/api/photo?place=x" }, { url: "https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.svg" }]) ok(licensedVenuePhoto(free(bad)) === null, "refused: " + JSON.stringify(bad));
 const req = new Request("https://www.gowayfind.com/api/widget/plans?lat=27.3&lng=-82.5");
 const down = await handleWidgetPlans(req, { readEvents: async () => { throw new Error("db"); }, now: NOW });
 ok(down.status === 503, "an outage is an error, not an empty week");
 const up = await (await handleWidgetPlans(req, { readEvents: async () => [ev("a")], now: NOW })).json();
 ok(up.v === 1 && up.plans.length === 1 && up.area, "the shape the app decodes");
+const bare = (o) => ev("v1", { venue: "Hall", place_id: "ChIJabcdefghijklmnop", ...o });
+let asked = 0;
+const withPhoto = await (await handleWidgetPlans(req, { readEvents: async () => [bare({}), bare({ slug: "v2", event_name: "Two" })], readPhoto: async ({ placeId }) => { asked += 1; return placeId === "ChIJabcdefghijklmnop" ? free({}) : null; }, now: NOW })).json();
+ok(asked === 1 && withPhoto.plans.every((p) => p.photo.credit === "Ann Lee · CC BY-SA 4.0"), "each venue is read once and carries its credit");
+const failed = await handleWidgetPlans(req, { readEvents: async () => [bare({})], readPhoto: async () => { throw new Error("db"); }, now: NOW });
+ok(failed.status === 200 && (await failed.json()).plans[0].photo === null, "a failed photo read never costs the event");
 console.log(`test-widget-plans: OK (${n} checks)`);

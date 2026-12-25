@@ -8,8 +8,6 @@ import UIKit
 struct PlanPhoto: Codable, Hashable {
     let src: String
     let credit: String
-    /// May also stand small in a row, where a credit does not fit.
-    let small: Bool
 }
 
 struct Plan: Codable, Hashable {
@@ -109,8 +107,7 @@ enum PlansFeed {
 enum PlanPhotos {
     private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("photos")
 
-    /// The big ticket's photo for the first plans, and small ones for the rows.
-    /// A widget has little memory, so each is decoded at the size it is drawn.
+    /// The photo behind each date shown. A widget has little memory, so each is decoded at the size it is drawn.
     static func load(for plans: [Plan]) async -> [String: UIImage] {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let wanted = plans.prefix(8).compactMap(\.photo)

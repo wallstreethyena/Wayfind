@@ -84,27 +84,21 @@ struct PlansView: View {
 
     @ViewBuilder private var small: some View {
         if let p = entry.plans.first {
-            let photo = shown(p)
+            let photo = shown(p), ink = photo == nil ? Color.ink : .white
             VStack(alignment: .leading, spacing: 0) {
-                Text(entry.dayWord(p)).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(entry.dayWord(p)).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(photo == nil ? Color.ink : .ticketTop)
                     .frame(height: 38)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { perforation(vertical: false).padding(.horizontal, -2) }
-                if photo != nil { Spacer(minLength: 0) }
+                    .overlay(alignment: .bottom) { perforation(vertical: false, on: ink).padding(.horizontal, -2) }
+                Spacer(minLength: 4)
                 Text(p.name).font(.system(size: 18, weight: .semibold)).tracking(-0.3).lineLimit(photo == nil ? 3 : 2).minimumScaleFactor(0.75)
-                    .foregroundStyle(photo == nil ? Color.ink : .white)
-                    .padding(.top, 10)
-                if photo == nil { Spacer(minLength: 4) }
-                Text(PlansEntry.joined(entry.time(p), entry.miles(p) ?? p.city)).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(photo == nil ? 0.72 : 0.9)
-                    .foregroundStyle(photo == nil ? Color.ink : .white)
-                if photo != nil { credit(p).padding(.top, 2) }
+                Text(PlansEntry.joined(entry.time(p), entry.miles(p) ?? p.city)).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(photo == nil ? 0.72 : 0.92)
+                if photo != nil { credit(p, on: .white.opacity(0.8)).padding(.top, 2) }
             }
-            .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14).padding(.bottom, photo == nil ? 13 : 8)
-            .background {
-                ticket(TicketShape(cut: 38, standing: true, notch: 6))
-                if let photo { picture(photo).padding(.top, 38).clipShape(TicketShape(cut: 38, standing: true, notch: 6)) }
-            }
+            .foregroundStyle(ink)
+            .padding(.horizontal, 14).padding(.bottom, photo == nil ? 13 : 9)
+            .background { ground(photo, TicketShape(cut: 38, standing: true, notch: 6)) }
             .padding(edge)
             .widgetURL(p.link)
         } else { nothing }
@@ -114,7 +108,7 @@ struct PlansView: View {
         if let p = entry.plans.first {
             VStack(spacing: 0) {
                 bigTicket(p).frame(maxHeight: .infinity)
-                if entry.plans.count > 1 { row(entry.plans[1]).frame(height: 50).padding(.horizontal, 4).padding(.top, 3) }
+                if entry.plans.count > 1 { row(entry.plans[1]).frame(height: 50).padding(.top, 5) }
             }
             .padding(edge)
             .widgetURL(p.link)
@@ -125,19 +119,14 @@ struct PlansView: View {
         if let p = entry.plans.first {
             let rest = Array(entry.plans.dropFirst().prefix(4))
             VStack(alignment: .leading, spacing: 0) {
-                bigTicket(p).frame(height: shown(p) == nil ? 108 : 124)
+                bigTicket(p).frame(height: 118)
                 Text(entry.area == "Near you" ? "Near you" : "Near \(entry.area)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
-                    .padding(.leading, 14).padding(.top, 13).padding(.bottom, 1)
+                    .padding(.leading, 4).padding(.top, 9).padding(.bottom, 2)
                 VStack(spacing: 0) {
-                    ForEach(rest, id: \.self) { plan in
-                        row(plan).frame(maxHeight: .infinity)
-                            .overlay(alignment: .bottom) {
-                                if plan != rest.last { Rectangle().fill(.primary.opacity(0.12)).frame(height: 0.5).padding(.leading, stubWidth - 8) }
-                            }
-                    }
+                    ForEach(rest, id: \.self) { row($0).frame(maxHeight: 60) }
                 }
-                .padding(.horizontal, 4)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .padding(edge)
             .widgetURL(p.link)
         } else { nothing }
@@ -149,80 +138,86 @@ struct PlansView: View {
         shape.fill(LinearGradient(colors: [.ticketTop, .ticketBottom], startPoint: .top, endPoint: .bottom)).widgetAccentable()
     }
 
-    /// The event's photo, or nil on a tinted Home Screen, where iOS paints
-    /// everything in one color and a picture under words cannot be read.
+    /// The photo or nil on a tinted Home Screen, where iOS paints everything in
+    /// one color and a picture under words cannot be read.
     private func shown(_ p: Plan) -> UIImage? { mode == .fullColor ? entry.photo(p) : nil }
 
-    /// Fills its place, and is darker at the bottom so white words read on any photo.
-    private func picture(_ image: UIImage) -> some View {
-        Color.black
-            .overlay { Image(uiImage: image).resizable().scaledToFill() }
-            .clipped()
-            .overlay { LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(0.34), location: 0.45), .init(color: .black.opacity(0.72), location: 1)], startPoint: .top, endPoint: .bottom) }
-            .accessibilityHidden(true)
+    /// What a date stands on: the event's photo cut as a ticket, or the plain
+    /// orange ticket. Darker toward the bottom, so white words read on any photo.
+    @ViewBuilder private func ground(_ photo: UIImage?, _ shape: TicketShape, shade: Double = 0.76) -> some View {
+        if let photo {
+            Color.black
+                .overlay { Image(uiImage: photo).resizable().scaledToFill() }
+                .clipped()
+                .overlay { LinearGradient(stops: [.init(color: .black.opacity(shade * 0.42), location: 0), .init(color: .black.opacity(shade * 0.62), location: 0.5), .init(color: .black.opacity(shade), location: 1)], startPoint: .top, endPoint: .bottom) }
+                .clipShape(shape)
+                .accessibilityHidden(true)
+        } else { ticket(shape) }
     }
 
-    private func credit(_ p: Plan) -> some View {
-        Text(p.photo?.credit ?? "").font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).foregroundStyle(.white.opacity(0.8))
+    private func credit(_ p: Plan, on color: Color) -> some View {
+        Text(p.photo?.credit ?? "").font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(color)
     }
 
-    private func perforation(vertical: Bool) -> some View {
-        Line(vertical: vertical).stroke(Color.ink.opacity(0.32), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 5]))
+    private func perforation(vertical: Bool, on color: Color) -> some View {
+        Line(vertical: vertical).stroke(color.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 5]))
             .frame(width: vertical ? 1.5 : nil, height: vertical ? nil : 1.5)
     }
 
+    /// Month over day, the way it stands on every ticket here.
+    private func date(_ p: Plan, month: CGFloat, day size: CGFloat, photo: Bool) -> some View {
+        let day = Florida.date(p.day)
+        return VStack(spacing: -1) {
+            Text(day.map { Florida.text($0, "MMM") } ?? "").font(.system(size: month, weight: .bold)).textCase(.uppercase).tracking(0.4)
+                .foregroundStyle(photo ? Color.ticketTop : .ink)
+            Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: size, weight: .bold)).tracking(-0.5)
+                .foregroundStyle(photo ? Color.white : .ink)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+    }
+
     private func bigTicket(_ p: Plan) -> some View {
-        let day = Florida.date(p.day), photo = shown(p)
+        let photo = shown(p), ink = photo == nil ? Color.ink : .white, soft = photo == nil ? 0.72 : 0.92
         return Link(destination: p.link ?? URL(string: "wayfind://florida-events")!) {
             HStack(spacing: 0) {
-                VStack(spacing: -1) {
-                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 13, weight: .semibold)).textCase(.uppercase).tracking(0.4).opacity(0.72)
-                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 38, weight: .semibold)).tracking(-1)
-                }
-                .frame(width: stubWidth)
-                .frame(maxHeight: .infinity)
-                .overlay(alignment: .trailing) { perforation(vertical: true).padding(.vertical, 12) }
+                date(p, month: 14, day: 38, photo: photo != nil)
+                    .frame(width: stubWidth)
+                    .frame(maxHeight: .infinity)
+                    .overlay(alignment: .trailing) { perforation(vertical: true, on: ink).padding(.vertical, 12) }
                 VStack(alignment: .leading, spacing: 3) {
                     if photo != nil { Spacer(minLength: 0) }
                     Text(p.name).font(.system(size: 19, weight: .semibold)).tracking(-0.3).lineLimit(2).minimumScaleFactor(0.75)
-                    Text(rowMeta(p)).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(photo == nil ? 0.72 : 0.92)
+                    Text(meta(p)).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(soft)
                     if family == .systemLarge, let v = p.venue ?? p.city, v != p.name {
-                        Text(v).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8).opacity(photo == nil ? 0.72 : 0.92)
+                        Text(v).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8).opacity(soft)
                     }
-                    if photo != nil { credit(p) }
+                    if photo != nil { credit(p, on: .white.opacity(0.8)) }
                 }
-                .foregroundStyle(photo == nil ? Color.ink : .white)
+                .foregroundStyle(ink)
                 .padding(.horizontal, 16).padding(.bottom, photo == nil ? 0 : 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(Color.ink)
-            .background {
-                ticket(TicketShape(cut: stubWidth))
-                if let photo { picture(photo).padding(.leading, stubWidth).clipShape(TicketShape(cut: stubWidth)) }
-            }
+            .background { ground(photo, TicketShape(cut: stubWidth)) }
         }
         .accessibilityElement(children: .combine)
     }
 
     private func row(_ p: Plan) -> some View {
-        let day = Florida.date(p.day)
+        let photo = shown(p)
         return Link(destination: p.link ?? URL(string: "wayfind://florida-events")!) {
-            HStack(spacing: 0) {
-                VStack(spacing: -1) {
-                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.3).foregroundStyle(.secondary)
-                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 20)).tracking(-0.3)
-                }
-                .frame(width: stubWidth - 8 - 6).padding(.trailing, 6)
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 12) {
+                date(p, month: 11, day: 21, photo: photo != nil)
+                    .frame(width: 62, height: 44)
+                    .background { ground(photo, TicketShape(cut: 22, standing: true, radius: 11, notch: 4), shade: 0.62) }
+                VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85).allowsTightening(true)
-                    Text(rowMeta(p)).font(.system(size: 13)).lineLimit(1).foregroundStyle(.secondary)
+                    HStack(alignment: .lastTextBaseline, spacing: 8) {
+                        Text(meta(p)).font(.system(size: 13)).lineLimit(1).foregroundStyle(.secondary).layoutPriority(1)
+                        Spacer(minLength: 0)
+                        if photo != nil { credit(p, on: .secondary).multilineTextAlignment(.trailing) }
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 6)
-                if p.photo?.small == true, let photo = shown(p) {
-                    Image(uiImage: photo).resizable().scaledToFill().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .padding(.trailing, 6).accessibilityHidden(true)
-                }
+                .padding(.trailing, 4)
             }
             .foregroundStyle(.primary)
             .contentShape(Rectangle())
@@ -230,12 +225,12 @@ struct PlansView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The date already stands at the left, so only Today and Tomorrow are said
-    /// again. A later day says where it is when its hour is not known.
-    private func rowMeta(_ p: Plan) -> String {
+    /// The month and day already stand on the ticket: say Today, Tonight,
+    /// Tomorrow or the weekday, then the hour and how far.
+    private func meta(_ p: Plan) -> String {
         let soon = p.day <= Florida.day(Florida.midnight(after: entry.date).addingTimeInterval(3600))
-        let when = soon ? PlansEntry.joined(entry.dayWord(p), entry.time(p)) : entry.time(p) ?? p.city ?? entry.dayWord(p)
-        return PlansEntry.joined(when, entry.miles(p) ?? (when == p.city ? nil : p.city), p.free ? "Free" : nil)
+        let when = soon ? entry.dayWord(p) : Florida.date(p.day).map { Florida.text($0, "EEEE") }
+        return PlansEntry.joined(when, entry.time(p), entry.miles(p) ?? p.city, p.free ? "Free" : nil)
     }
 
     private var nothing: some View {
