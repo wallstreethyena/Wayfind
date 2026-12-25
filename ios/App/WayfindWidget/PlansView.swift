@@ -1,12 +1,14 @@
 import SwiftUI
 import WidgetKit
 
+// The look (owner, 2026-12-24: "more premium and match apple style"): the
+// system's own white or black ground, SF Pro, hairlines instead of boxes, and
+// one colored thing, the ticket. Everything else is ink and gray.
+
 private extension Color {
-    static let ground = Color(red: 15 / 255, green: 65 / 255, blue: 82 / 255)
-    static let groundDark = Color(red: 11 / 255, green: 47 / 255, blue: 59 / 255)
-    static let stub = Color(red: 28 / 255, green: 90 / 255, blue: 110 / 255)
-    static let ticket = Color(red: 1, green: 145 / 255, blue: 66 / 255)
-    static let ink = Color(red: 42 / 255, green: 18 / 255, blue: 0)
+    static let ticketTop = Color(red: 1, green: 164 / 255, blue: 84 / 255)
+    static let ticketBottom = Color(red: 1, green: 124 / 255, blue: 44 / 255)
+    static let ink = Color(red: 38 / 255, green: 14 / 255, blue: 0)
 }
 
 /// A ticket with 2 half circles cut out: at x = cut on its long sides, or at
@@ -14,7 +16,7 @@ private extension Color {
 struct TicketShape: Shape {
     var cut: CGFloat
     var standing = false
-    var radius: CGFloat = 16
+    var radius: CGFloat = 18
     var notch: CGFloat = 7
 
     func path(in r: CGRect) -> Path {
@@ -33,6 +35,10 @@ struct PlansView: View {
     @Environment(\.colorScheme) private var scheme
     let entry: PlansEntry
 
+    /// Room between the ticket and the widget's edge, so their corners run parallel.
+    private let edge: CGFloat = 10
+    private let stubWidth: CGFloat = 78
+
     var body: some View {
         Group {
             switch family {
@@ -44,7 +50,7 @@ struct PlansView: View {
             default: large
             }
         }
-        .containerBackground(scheme == .dark ? Color.groundDark : Color.ground, for: .widget)
+        .containerBackground(for: .widget) { scheme == .dark ? Color(white: 0.11) : Color.white }
     }
 
     // MARK: Lock Screen
@@ -77,119 +83,138 @@ struct PlansView: View {
 
     @ViewBuilder private var small: some View {
         if let p = entry.plans.first {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(entry.dayWord(p)).font(.system(size: 14, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(height: 22)
-                Text(p.name).font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(4).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                Text(PlansEntry.joined(entry.time(p), entry.miles(p) ?? p.city)).font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.85)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(entry.dayWord(p)).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(height: 38)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) { perforation(vertical: false).padding(.horizontal, -2) }
+                Text(p.name).font(.system(size: 18, weight: .semibold)).tracking(-0.3).lineLimit(3).minimumScaleFactor(0.75)
+                    .padding(.top, 10)
+                Spacer(minLength: 4)
+                Text(PlansEntry.joined(entry.time(p), entry.miles(p) ?? p.city)).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.72)
             }
             .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(TicketShape(cut: 36, standing: true, radius: 18, notch: 6).fill(Color.ticket).widgetAccentable())
-            .padding(-6)
+            .padding(.horizontal, 14).padding(.bottom, 13)
+            .background(ticket(TicketShape(cut: 38, standing: true, notch: 6)))
+            .padding(edge)
             .widgetURL(p.link)
         } else { nothing }
     }
 
-    private var medium: some View {
-        Group {
-            if let p = entry.plans.first {
-                VStack(spacing: 8) {
-                    bigTicket(p).frame(maxHeight: .infinity)
-                    if entry.plans.count > 1 { row(entry.plans[1], compact: true) }
-                }
-                .padding(-4)
-                .widgetURL(p.link)
-            } else { nothing }
-        }
+    @ViewBuilder private var medium: some View {
+        if let p = entry.plans.first {
+            VStack(spacing: 0) {
+                bigTicket(p).frame(maxHeight: .infinity)
+                if entry.plans.count > 1 { row(entry.plans[1]).frame(height: 50).padding(.horizontal, 4).padding(.top, 3) }
+            }
+            .padding(edge)
+            .widgetURL(p.link)
+        } else { nothing }
     }
 
-    private var large: some View {
-        Group {
-            if let p = entry.plans.first {
-                VStack(alignment: .leading, spacing: 0) {
-                    bigTicket(p).frame(height: 104)
-                    HStack {
-                        Text(entry.area == "Near you" ? "Near you" : "Wayfind · \(entry.area)").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.white).lineLimit(1)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 4).padding(.top, 12).padding(.bottom, 4)
-                    VStack(spacing: 0) {
-                        ForEach(entry.plans.dropFirst().prefix(4), id: \.self) { row($0, compact: false).frame(maxHeight: .infinity) }
+    @ViewBuilder private var large: some View {
+        if let p = entry.plans.first {
+            let rest = Array(entry.plans.dropFirst().prefix(4))
+            VStack(alignment: .leading, spacing: 0) {
+                bigTicket(p).frame(height: 108)
+                Text(entry.area == "Near you" ? "Near you" : "Near \(entry.area)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.leading, 14).padding(.top, 13).padding(.bottom, 1)
+                VStack(spacing: 0) {
+                    ForEach(rest, id: \.self) { plan in
+                        row(plan).frame(maxHeight: .infinity)
+                            .overlay(alignment: .bottom) {
+                                if plan != rest.last { Rectangle().fill(.primary.opacity(0.12)).frame(height: 0.5).padding(.leading, stubWidth - 4) }
+                            }
                     }
                 }
-                .padding(-4)
-                .widgetURL(p.link)
-            } else { nothing }
-        }
+                .padding(.horizontal, 4)
+            }
+            .padding(edge)
+            .widgetURL(p.link)
+        } else { nothing }
+    }
+
+    // MARK: Parts
+
+    private func ticket(_ shape: TicketShape) -> some View {
+        shape.fill(LinearGradient(colors: [.ticketTop, .ticketBottom], startPoint: .top, endPoint: .bottom)).widgetAccentable()
+    }
+
+    private func perforation(vertical: Bool) -> some View {
+        Line(vertical: vertical).stroke(Color.ink.opacity(0.32), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 5]))
+            .frame(width: vertical ? 1.5 : nil, height: vertical ? nil : 1.5)
     }
 
     private func bigTicket(_ p: Plan) -> some View {
         let day = Florida.date(p.day)
         return Link(destination: p.link ?? URL(string: "wayfind://florida-events")!) {
             HStack(spacing: 0) {
-                VStack(spacing: -2) {
-                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 15, weight: .semibold, design: .rounded))
-                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 34, weight: .bold, design: .rounded))
+                VStack(spacing: -1) {
+                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 13, weight: .semibold)).textCase(.uppercase).tracking(0.4).opacity(0.72)
+                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 38, weight: .semibold)).tracking(-1)
                 }
-                .frame(width: 70)
-                .overlay(alignment: .trailing) {
-                    Line().stroke(Color.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])).frame(width: 1.5).padding(.vertical, 6)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(p.name).font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.75)
-                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), entry.miles(p))).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.85)
+                .frame(width: stubWidth)
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .trailing) { perforation(vertical: true).padding(.vertical, 12) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(p.name).font(.system(size: 19, weight: .semibold)).tracking(-0.3).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), entry.miles(p))).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.72)
                     if family == .systemLarge, let v = p.venue ?? p.city, v != p.name {
-                        Text(v).font(.system(size: 14, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).opacity(0.85)
+                        Text(v).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8).opacity(0.72)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(Color.ink)
-            .frame(maxHeight: .infinity)
-            .background(TicketShape(cut: 70).fill(Color.ticket).widgetAccentable())
+            .background(ticket(TicketShape(cut: stubWidth)))
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func row(_ p: Plan, compact: Bool) -> some View {
+    private func row(_ p: Plan) -> some View {
         let day = Florida.date(p.day)
         return Link(destination: p.link ?? URL(string: "wayfind://florida-events")!) {
-            HStack(spacing: 12) {
-                VStack(spacing: 0) {
-                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 12, design: .rounded))
-                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 15, weight: .bold, design: .rounded))
+            HStack(spacing: 0) {
+                VStack(spacing: -1) {
+                    Text(day.map { Florida.text($0, "EEE") } ?? "").font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.3).foregroundStyle(.secondary)
+                    Text(day.map { Florida.text($0, "d") } ?? "").font(.system(size: 20)).tracking(-0.3)
                 }
-                .frame(width: 48, height: 40)
-                .background(TicketShape(cut: 20, standing: true, radius: 9, notch: 4).fill(Color.stub))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), entry.miles(p) ?? p.city, p.free ? "Free" : nil)).font(.system(size: 13, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).opacity(0.78)
+                .frame(width: stubWidth - 8)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.name).font(.system(size: 15, weight: .medium)).lineLimit(1)
+                    Text(PlansEntry.joined(entry.dayWord(p), entry.time(p), p.free ? "Free" : nil)).font(.system(size: 13)).lineLimit(1).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let m = entry.miles(p) {
+                    Text(m).font(.system(size: 13)).foregroundStyle(.secondary).monospacedDigit().fixedSize().padding(.leading, 10).padding(.trailing, 8)
+                }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
         }
-        .frame(height: compact ? 40 : nil)
         .accessibilityElement(children: .combine)
     }
 
     private var nothing: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: "ticket.fill").font(.system(size: 30)).foregroundStyle(Color.ticket).widgetAccentable().accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: "ticket.fill").font(.system(size: 28)).foregroundStyle(Color.ticketBottom).widgetAccentable().accessibilityHidden(true)
             Spacer(minLength: 0)
-            Text("Wayfind").font(.system(size: 14, design: .rounded)).opacity(0.78)
-            Text("New plans soon").font(.system(size: 18, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+            Text("New plans soon").font(.system(size: 17, weight: .semibold)).minimumScaleFactor(0.7)
+            Text("Wayfind").font(.system(size: 13)).foregroundStyle(.secondary)
         }
-        .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(18)
         .widgetURL(URL(string: "wayfind://florida-events?utm_source=ios_widget&utm_medium=widget"))
     }
 }
 
 private struct Line: Shape {
-    func path(in r: CGRect) -> Path { Path { $0.move(to: CGPoint(x: r.midX, y: r.minY)); $0.addLine(to: CGPoint(x: r.midX, y: r.maxY)) } }
+    var vertical = true
+    func path(in r: CGRect) -> Path {
+        Path {
+            $0.move(to: vertical ? CGPoint(x: r.midX, y: r.minY) : CGPoint(x: r.minX, y: r.midY))
+            $0.addLine(to: vertical ? CGPoint(x: r.midX, y: r.maxY) : CGPoint(x: r.maxX, y: r.midY))
+        }
+    }
 }

@@ -81,5 +81,6 @@ struct WayfindWidget: Widget {
             .configurationDisplayName("Near you")
             .description("Today's and tomorrow's best things to do around you.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+            .contentMarginsDisabled()
     }
 }
