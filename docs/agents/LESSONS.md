@@ -1569,6 +1569,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a card shows its own event or exact venue photo or the designed tile. scripts/check-no-stand-in-photos.mjs reads every holiday and event card module (no "illustration" photo, no LOOKS table, no stand in, no "Illustrative photo") and checks the behaviour; test-holiday-page now asserts the tile, not "a photo".
 - Status: NEW
 
+### 2026-12-24 · claude.exe (Wayfind lane) · Santa answered "couldn't find any" to almost everything
+- What happened: live test on the owner's go-ahead: "plan my Saturday" failed in Sarasota, Venice and St. Petersburg, "dinner tonight" failed in Sarasota, "what is open Christmas Day" failed. The chat understood every question and had nothing to offer.
+- Real cause: three silent gaps. `readFileSync(new URL("../data/x.json", import.meta.url))` in a bundled lib file becomes a web asset path, so the first-party place cards never opened in production and a bare catch returned []. Google hours were refused at 21 days though they may be used for 30 and the free lookups for the month were spent by Dec 3. Any holiday made every place "unknown", and "Christmas Day" was not a date.
+- Rule or check that prevents it: read data files with `path.join(process.cwd(), ...)`, list them in next.config.js outputFileTracingIncludes, and log in the catch. On a holiday offer the ordinary week marked "Usual hours, call first", never as open. Locked by scripts/test-santa-never-blind.mjs. lib/partnerRevenueEngine.js still reads three partner files the broken way: check its live pages.
+- Status: NEW
+
 ### 2026-12-24 · claude (Wayfind lane) · Grand Openings brand photos
 - What happened: 20 Grand Openings cards showed a chain's press photo of another location, labelled "Brand photo, not this place" (Gemini's live sweep found Foxtail Coffee Palmetto, Tampa Theatre reopening, Sacred Pepper Tampa).
 - Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.

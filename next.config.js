@@ -165,6 +165,8 @@ const nextConfig = {
     "/api/cron/atlas-build": ["./data/atlas/priority-place-ids.json"],
     // Wayfind Planner reads seasonal research & first-party Atlas cards on the server via fs.
     "/api/planner": ["./data/christmas-2026-research.json", "./data/atlas/editorial-cards.json"],
+    // Which places get the few free hours lookups each month (lib/hoursFreshnessQueue.js).
+    "/api/cron/inventory-refresh": ["./data/atlas/priority-place-ids.json", "./data/first-party-actions.json", "./data/anchors.json", "./data/christmas-2026-research.json"],
   },
   // 2026-11-11: /api/og/movie once traced ALL of public/ (1.1 GB) and Vercel refused every
   // production deploy. It needs only public/movies, listed above. These excludes keep the big
