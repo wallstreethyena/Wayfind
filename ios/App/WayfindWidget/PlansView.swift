@@ -107,7 +107,7 @@ struct PlansView: View {
             VStack(spacing: 0) {
                 bigTicket(p).frame(maxHeight: .infinity)
                 if let next = after(p, 1).first {
-                    row(next).frame(height: 46).padding(.top, 7)
+                    row(next).frame(height: 44).padding(.top, 7)
                     credits([next]).padding(.top, 2)
                 }
             }
@@ -120,7 +120,7 @@ struct PlansView: View {
         if let p = entry.plans.first {
             let rest = after(p, 3)
             VStack(alignment: .leading, spacing: 0) {
-                bigTicket(p).frame(height: 136)
+                bigTicket(p).frame(height: 134)
                 HStack {
                     Text(entry.area == "Near you" ? "Near you" : "Near \(entry.area)").font(.system(size: 17, weight: .bold)).tracking(-0.2).lineLimit(1)
                     Spacer()
@@ -131,10 +131,7 @@ struct PlansView: View {
                 .padding(.horizontal, 4).padding(.top, 11).padding(.bottom, 3)
                 VStack(spacing: 0) {
                     ForEach(rest, id: \.self) { plan in
-                        row(plan).frame(maxHeight: 62)
-                            .overlay(alignment: .bottom) {
-                                if plan != rest.last { Rectangle().fill(.primary.opacity(0.1)).frame(height: 0.5).padding(.leading, tile.width + 12) }
-                            }
+                        row(plan).frame(maxHeight: 60)
                     }
                 }
                 credits(rest).padding(.top, 3)
@@ -174,6 +171,8 @@ struct PlansView: View {
             ZStack {
                 picture(photo)
                 LinearGradient(stops: [.init(color: .black.opacity(0.08), location: 0), .init(color: .black.opacity(0.3), location: 0.42), .init(color: .black.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
+                // The words stand at the left: bright photos need more shade there.
+                if !shape.standing { LinearGradient(colors: [.black.opacity(0.38), .clear], startPoint: .leading, endPoint: .trailing) }
                 picture(photo).blur(radius: 14, opaque: true)
                     .overlay(Color.black.opacity(0.34))
                     .overlay(LinearGradient(colors: [.white.opacity(0.2), .white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -200,16 +199,34 @@ struct PlansView: View {
     }
 
     private func credit(_ p: Plan) -> some View {
-        Text(p.photo?.credit ?? "").font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.75))
+        Text(Self.whole(p.photo?.credit ?? "")).font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.75))
     }
 
     /// One quiet line for the small pictures, in their order: each author with the licence.
     @ViewBuilder private func credits(_ plans: [Plan]) -> some View {
         let shownCredits = plans.filter { shown($0) != nil }.compactMap { $0.photo?.credit }
         if !shownCredits.isEmpty {
-            Text("Photos: " + shownCredits.joined(separator: ", ")).font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(.secondary)
+            Text(Self.together(shownCredits)).font(.system(size: 8)).lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
         }
+    }
+
+    /// A licence is never split over two lines.
+    private static func whole(_ credit: String) -> String {
+        guard let cut = credit.range(of: " · ") else { return credit }
+        return credit[..<cut.upperBound] + credit[cut.upperBound...].replacingOccurrences(of: " ", with: "\u{00A0}").replacingOccurrences(of: "-", with: "\u{2011}")
+    }
+
+    /// "Photos: Ann Lee, Bo Cruz · CC BY-SA 4.0": authors of one licence share it.
+    private static func together(_ credits: [String]) -> String {
+        var order: [String] = [], authors: [String: [String]] = [:]
+        for credit in credits {
+            let parts = credit.components(separatedBy: " · "), licence = parts.count > 1 ? parts.last! : ""
+            if authors[licence] == nil { order.append(licence) }
+            let name = licence.isEmpty ? credit : parts.dropLast().joined(separator: " · ")
+            if authors[licence]?.contains(name) != true { authors[licence, default: []].append(name) }
+        }
+        return "Photos: " + order.map { licence in whole(authors[licence]!.joined(separator: ", ") + (licence.isEmpty ? "" : " · " + licence)) }.joined(separator: "; ")
     }
 
     /// Month over day, the way it stands on every ticket here.
@@ -232,10 +249,12 @@ struct PlansView: View {
                     .frame(maxHeight: .infinity)
                 VStack(alignment: .leading, spacing: 2) {
                     if photo != nil { Spacer(minLength: 0) }
-                    Text(PlansEntry.joined(when(p), entry.time(p))).font(.system(size: 12, weight: .bold)).textCase(.uppercase).tracking(0.5).lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(photo == nil ? Color.ink.opacity(0.72) : Color(red: 1, green: 0.76, blue: 0.5))
+                    Text(PlansEntry.joined(when(p), entry.time(p), family == .systemLarge ? nil : entry.miles(p) ?? p.city)).font(.system(size: 12, weight: .bold)).textCase(.uppercase).tracking(0.5).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(ink.opacity(soft))
                     Text(p.name).font(.system(size: family == .systemLarge ? 23 : 20, weight: .bold)).tracking(-0.5).lineLimit(2).minimumScaleFactor(0.7)
-                    Text(PlansEntry.joined(p.venue == p.name ? p.city : p.venue ?? p.city, entry.miles(p))).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75).opacity(soft)
+                    if family == .systemLarge {
+                        Text(PlansEntry.joined(p.venue == p.name ? p.city : p.venue ?? p.city, entry.miles(p))).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75).opacity(soft)
+                    }
                     if photo != nil { credit(p).padding(.top, 1) }
                 }
                 .foregroundStyle(ink)
@@ -247,13 +266,13 @@ struct PlansView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var tile: CGSize { family == .systemLarge ? CGSize(width: 74, height: 52) : CGSize(width: 66, height: 46) }
+    private var tile: CGSize { family == .systemLarge ? CGSize(width: 68, height: 45) : CGSize(width: 64, height: 44) }
 
     private func row(_ p: Plan) -> some View {
         let photo = shown(p), shape = TicketShape(cut: tile.height / 2, standing: true, radius: 12, notch: 4)
         return Link(destination: p.link ?? URL(string: "wayfind://florida-events")!) {
             HStack(spacing: 12) {
-                date(p, month: 11, day: 23, photo: photo != nil)
+                date(p, month: 10, day: 21, photo: photo != nil)
                     .shadow(color: .black.opacity(photo == nil ? 0 : 0.55), radius: 3, y: 1)
                     .frame(width: tile.width, height: tile.height)
                     .background {
