@@ -1594,3 +1594,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Dec 10 list allowed a brand press photo when the new place had none; the label did not stop it reading as the place, and the owner rule since Dec 24 is the place's own photo or the tile.
 - Rule or check that prevents it: brand photos removed (the card uses the place's own photo when it has a place id, else the chalkboard tile); scripts/check-no-stand-in-photos.mjs fails on any entry photo marked brand or "not this location".
 - Status: NEW
+
+### 2026-12-24 · claude (Wayfind lane) · "Where to stay" box read as a wall of buttons
+- What happened: the owner found the Valentine's "Where to stay for Valentine's weekend" box "looks weird": six identical dark cards stacked down the phone, each a city name, one line and the same Hotels and Vrbo buttons, no photos (Slack #ai-agent-handoffs, 2026-12-24).
+- Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
+- Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
+- Status: NEW
