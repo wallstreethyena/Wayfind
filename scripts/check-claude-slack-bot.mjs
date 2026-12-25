@@ -64,6 +64,16 @@ ok(core.verifySlackSignature({ rawBody: raw + " ", timestamp: String(now), signa
 ok(core.verifySlackSignature({ rawBody: raw, timestamp: String(now), signature: sig, secret: SECRET, nowSec: now + 301 }) === false, "a replay older than 5 minutes must fail");
 ok(core.verifySlackSignature({ rawBody: raw, timestamp: String(now), signature: sig, secret: "", nowSec: now }) === false, "no secret must fail");
 
+// Read a fake Slack request the way Slack does: form fields always, JSON only
+// on methods that list application/json (others ignore a JSON body).
+const SLACK_JSON_OK = new Set(["chat.postMessage", "conversations.history", "auth.test"]);
+function slackArgs(method, init) {
+  const ct = String((init.headers && init.headers["Content-Type"]) || "");
+  if (ct.startsWith("application/json")) return SLACK_JSON_OK.has(method) ? JSON.parse(init.body || "{}") : {};
+  return Object.fromEntries(new URLSearchParams(String(init.body || "")));
+}
+const replyArgsBad = (b) => !b.channel || !b.ts;
+
 // 5 + 6. Behaviour with fakes (no network, no spend)
 function fakeSlack({ history = [], replies = {}, me = { user_id: "UBOT", bot_id: "BBOT" } } = {}) {
   const posts = [];
@@ -72,12 +82,12 @@ function fakeSlack({ history = [], replies = {}, me = { user_id: "UBOT", bot_id:
     const u = String(url);
     if (u.startsWith("https://api.github.com/")) return new Response("[]", { status: 200 });
     const method = u.replace("https://slack.com/api/", "");
-    const body = JSON.parse(init.body || "{}");
+    const body = slackArgs(method, init);
     calls.push({ method, body });
     ok(init.headers["User-Agent"] === core.USER_AGENT, "Slack calls must use the generic WayfindBot identity");
     if (method === "auth.test") return Response.json({ ok: true, ...me });
     if (method === "conversations.history") return Response.json({ ok: true, messages: history });
-    if (method === "conversations.replies") return Response.json({ ok: true, messages: replies[body.ts] || [] });
+    if (method === "conversations.replies") return replyArgsBad(body) ? Response.json({ ok: false, error: "invalid_arguments" }) : Response.json({ ok: true, messages: replies[body.ts] || [] });
     if (method === "chat.postMessage") { posts.push(body); return Response.json({ ok: true, ts: "1.2" }); }
     return Response.json({ ok: false, error: "unexpected_method" });
   };
@@ -268,11 +278,12 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
       const u = String(url);
       if (u.startsWith("https://api.github.com/")) return new Response("[]", { status: 200 });
       const method = u.replace("https://slack.com/api/", "");
-      const body = JSON.parse(init.body || "{}");
+      const body = slackArgs(method, init);
       calls.push({ method, body });
       if (method === "auth.test") return Response.json({ ok: true, user_id: "UBOT", bot_id: "BBOT" });
       if (method === "conversations.history") return Response.json({ ok: true, messages: [{ ...root, reply_count: 600, latest_reply: fresh }] });
       if (method === "conversations.replies") {
+        if (replyArgsBad(body)) return Response.json({ ok: false, error: "invalid_arguments" });
         const i = body.cursor ? Number(body.cursor.slice(1)) : 0;
         const p = pages[i];
         return Response.json({ ok: true, messages: [root, ...p.messages], has_more: !!p.next, response_metadata: { next_cursor: p.next || "" } });
