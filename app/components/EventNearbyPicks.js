@@ -9,6 +9,7 @@
 // there are more); wider screens show the three side by side. The section's
 // own line says a free event is free and the picks are separate things to book.
 import { TicketCard, TicketCardStyles } from "./ChristmasTicketCard.js";
+import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { EVENT_NEARBY_HEADING, EVENT_NEARBY_SURFACE, eventNearbyIntro } from "../../lib/eventNearbyPicks.js";
@@ -19,7 +20,7 @@ const CSS = `
 .wf-nearby-picks .wf-np-intro{margin:0 0 12px;font-size:14px;line-height:1.5;color:#C9D1D9}
 .wf-np-intro a{color:inherit;text-underline-offset:3px;font-weight:700}
 .wf-np-row .xm-card:target{scroll-margin-top:6rem;outline:2px solid currentColor;outline-offset:-2px}
-.wf-np-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.wf-np-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,calc((100% - 24px) / 3));gap:12px;align-items:stretch;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .wf-np-row>div{scroll-snap-align:start;min-width:0;display:flex}
 .wf-np-row>div>.xm-card{width:100%}
 @media(max-width:719px){.wf-np-row{grid-auto-columns:min(80vw,300px)}}
@@ -45,6 +46,8 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
   if (!rows.length) return null;
   const sameDay = intro ? null : rows.find((row) => row.sharedDate && row.distMi <= 15);
   const firstOnScreen = placement === ENDED_TOP_PLACEMENT;
+  // Every card reserves the same footer slots, so buttons line up (owner 2026-12-24).
+  const slots = ticketCardSlots(rows);
   // A place page can carry two of these sections (tickets and tours), so the
   // heading id follows the section's own click surface and stays unique.
   const headingId = surface === EVENT_NEARBY_SURFACE ? "wf-nearby-picks-h"
@@ -72,6 +75,7 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
               headingLevel={3}
               surface={surface}
               sharePath="https://www.gowayfind.com/christmas-in-florida"
+              slots={slots}
             />
           </div>
         ))}

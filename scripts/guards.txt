@@ -3074,6 +3074,8 @@ node scripts/test-seo-20261207-home-meta.mjs
 node scripts/test-seo-20261207-isr-perf.mjs
 # 2026-12-07 SEO quality recovery: national-chain pruning, clean /places/{slug} URLs + 1-hop redirects, specific Schema.org subtypes + image, city-grouped /places directory, 6-point local usefulness provenance, and event freshness/parity rules.
 node scripts/test-seo-20261207-places-quality.mjs
+# 2026-12-25 SEO engine: place page "Know before you go" never repeats the Why go sentence under Parking or Weather & setting; the place name and the noun "park" are never parking or weather facts.
+node scripts/test-place-usefulness-hints.mjs
 # SEO audit 2026-12-07 (P1-1/P1-2): 301 consolidation redirects, off-topic noindex/pruning, sitemap & llms.txt sync, URL ledger, zero caching changes.
 node scripts/test-seo-20261207-sitemap-canon.mjs
 # SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
@@ -3250,8 +3252,12 @@ node scripts/test-santa-never-blind.mjs
 node scripts/test-selby-nye-sold-out.mjs
 # Related picks at the bottom of /florida-events/* pages (2026-12-23).
 node scripts/test-event-related-picks.mjs
+# One card layout for every card rail: buttons always on the same line, one action row (owner 2026-12-24).
+node scripts/test-card-rail-alignment.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).
 node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
+# No Google Maps visitor photo saved as a file on any card: live /api/photo lane or the designed tile (photo audit 2026-12-24).
+node scripts/check-no-saved-google-photos.mjs
 # Reviewed wrong or stand in place photos (2026-12-24 audit) never reach a place card, page gallery or /api/photo.
 node scripts/check-photo-denylist.mjs

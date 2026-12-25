@@ -1623,3 +1623,21 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the event coverage routine added wf_events rows (Nov 20 to Dec 23) under a new slug for listings the research already had, without a CHRISTMAS_DB_RESEARCH_IDS claim. The live twin check compared Christmas cards only, and these rows never became cards, so nothing flagged them. Folding also moved the card id to the wf_events id, which dropped id keyed extras: the Sarasota Nutcracker's Ticketmaster night and the Conch train's hotel nights.
 - Rule or check that prevents it: unclaimedResearchRowTwins (lib/christmasResearch.js) reads the wf_events rows themselves in the 30 minute canary (scripts/check-christmas-twins-live.mjs). A fold keeps id keyed extras through christmas_research_id (Ticketmaster call sites, reviewedStayDates); scripts/test-christmas-twins.mjs checks every fold's redirect, sitemap, photos, Ticketmaster night and stay nights. Look for a research listing before adding a wf_events row.
 - Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · card buttons sat at different heights
+- What happened: on event pages the owner found the "Things to book nearby" gold buttons and Save / Remind me / Ask someone rows at different heights card to card, the action row wrapping to two lines ("make sure the buttons are aligned always", "it all needs to fit in one horizontal rail"), "More near here tonight" a plain list that did not match, and "Related picks" a bare text list with raw dates like 2026-11-13 that repeated places already on the page.
+- Real cause: the TicketCard footer was pinned to the bottom but its parts had content-driven heights and some cards lacked a part (no price line, no partner line, no Remind me), so everything above the last row floated; the action grid wrapped at 232px; the tonight and related sections were built as one-off text layouts.
+- Rule or check that prevents it: every card rail uses ONE footer: fixed-height slots in a fixed order (button 56px, price line 22px, partner line 36px, actions 44px in one row, compact under 340px), titles clamped to two lines, and the rail passes `slots={ticketCardSlots(rows)}` so a card missing a part keeps an empty slot of the same height (lib/ticketCardSlots.js, app/components/TicketCardRail.js). New rails reuse TicketCardRail or pass slots. Locked by scripts/test-card-rail-alignment.mjs (fails on any <TicketCard> or <ChristmasBrowseCard> drawn without slots, any footer out of order, any slot without a fixed height).
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · "Usual hours, call first" on places it was not true of
+- What happened: after #3822 every Christmas Day pick read "Usual hours, call first", including places with confirmed holiday hours, places with no hours at all and dated events (Skynet, #ai-agent-handoffs); no card gave a number to call, and the warning could appear twice in one answer.
+- Real cause: the label was chosen from the date being a holiday, not from which hours evidence the place had.
+- Rule or check that prevents it: a status label comes from the evidence row (confirmed that day, ordinary week, none, event), never from the date alone, and "call" only shows with a number Wayfind holds. Locked by scripts/test-santa-never-blind.mjs.
+- Status: NEW
+
+### 2026-12-24 · claude.exe (Wayfind lane) · #3835 (hard message run)
+- What happened: Santa read "not the beach" as beach and "not a bar" as bars, ignored a shellfish allergy, and offered Best Buy as fun for kids and Publix as breakfast.
+- Real cause: every word reader matched the noun and skipped the refusal before it; and once the 507 own places loaded live, their shopping, grocery and hotel rows entered asks they do not fit.
+- Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
+- Status: NEW
