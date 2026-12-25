@@ -110,7 +110,7 @@ enum PlanPhotos {
     /// The photo behind each date shown. A widget has little memory, so each is decoded at the size it is drawn.
     static func load(for plans: [Plan]) async -> [String: UIImage] {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let wanted = plans.prefix(8).compactMap(\.photo)
+        let wanted = plans.prefix(10).compactMap(\.photo)
         var out: [String: UIImage] = [:]
         await withTaskGroup(of: (String, UIImage?).self) { group in
             for photo in Set(wanted) { group.addTask { (photo.src, await one(photo.src)) } }

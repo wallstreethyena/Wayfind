@@ -25,6 +25,7 @@
 		B2240701302F000100A336BD /* PlansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2240801302F000100A336BD /* PlansView.swift */; };
 		B2240901302F000100A336BD /* WayfindWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2241001302F000100A336BD /* WayfindWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2242201302F000100A336BD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B2242301302F000100A336BD /* PrivacyInfo.xcprivacy */; };
+		B2242501302F000100A336BD /* WayfindMark.png in Resources */ = {isa = PBXBuildFile; fileRef = B2242601302F000100A336BD /* WayfindMark.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -74,6 +75,7 @@
 		B2241001302F000100A336BD /* WayfindWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WayfindWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2241101302F000100A336BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B2242301302F000100A336BD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B2242601302F000100A336BD /* WayfindMark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = WayfindMark.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +145,7 @@
 				B2240801302F000100A336BD /* PlansView.swift */,
 				B2241101302F000100A336BD /* Info.plist */,
 				B2242301302F000100A336BD /* PrivacyInfo.xcprivacy */,
+				B2242601302F000100A336BD /* WayfindMark.png */,
 			);
 			path = WayfindWidget;
 			sourceTree = "<group>";
@@ -248,6 +251,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2242201302F000100A336BD /* PrivacyInfo.xcprivacy in Resources */,
+				B2242501302F000100A336BD /* WayfindMark.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
