@@ -1532,6 +1532,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `fetchCjJoinedAdvertisers` copied the raw response body into its error, and the pulse note keeps the error.
 - Rule or check that prevents it: never copy a provider's error body into a stored note without `redactBearer` (lib/partnerFeeds.js). Locked by `scripts/test-partner-choice.mjs`.
 
+### 2026-12-24 · claude.exe (Wayfind lane) · Spring Break beach art and motion
+- What happened: the owner liked the matching holiday pages but Spring Break had no icon wallpaper and no animation like Christmas; the first draft let the moving sailboat show through the see-through Group Vote box, behind its words.
+- Real cause: the shared page's panels are translucent, which only looks right over a still background.
+- Rule or check that prevents it: a holiday theme with moving art paints the panels it passes behind solid. `scripts/test-holiday-page.mjs` checks the art is valid, decoration only, still under reduced motion, and moved with transforms only.
+- Status: NEW
+
 ### 2026-12-24 · claude.exe (Wayfind lane) · Sarasota's city page led with a Bradenton place
 - What happened: /things-to-do/sarasota ranked "#1 Kids Empire Bradenton" above the Ringling, Bayfront Park and Ca' d'Zan (Grok, #ai-agent-handoffs).
 - Real cause: city pages rank a 17 mile pool on score alone, and the landing row dropped the record's own town (wf_inventory.locality), so nothing could tell a Bradenton place from a Sarasota one.
