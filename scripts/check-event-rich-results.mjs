@@ -314,6 +314,20 @@ const base = (over = {}) => ({
       event_status: "scheduled", is_free: null, price_min: null, price_max: null, price_band: null, ticket_status: null, official_ticket_url: null,
       official_event_url: "https://christmaslane.com/", source_tier: 1, verification_confidence: "high", tags: [],
     },
+    // December 25, 2026 duplicate sweep: these two research listings folded into
+    // their wf_events pages. The stub is the live kept row read that day.
+    "celebration-of-lights-concourse-2026": {
+      event_id: "pasco-celebration-of-lights-shady-hills-2026", slug: "pasco-celebration-of-lights-shady-hills-2026", event_name: "Pasco Celebration of Lights", city: "Shady Hills", state: "FL",
+      venue: "The Concourse", address: "11919 Alric Pottberg Road, Shady Hills, FL 34610", start_date: "2026-11-27", end_date: "2026-12-27", start_time: "17:00:00", end_time: "21:00:00",
+      event_status: "scheduled", is_free: null, price_min: null, price_max: null, price_band: null, ticket_status: null, official_ticket_url: null,
+      official_event_url: "https://www.pascocelebrationoflights.com/", source_tier: 1, verification_confidence: "high", tags: [], lat: 28.331544993313, lng: -82.562249584346,
+    },
+    "the-ben-winter-wonderland-2026": {
+      event_id: "winter-wonderland-at-the-ben-west-palm-beach-2026", slug: "winter-wonderland-at-the-ben-west-palm-beach-2026", event_name: "Winter Wonderland Ice Rink at The Ben", city: "West Palm Beach", state: "FL",
+      venue: "The Ben, Autograph Collection", address: "251 N Narcissus Ave, West Palm Beach, FL 33401", start_date: "2026-11-04", end_date: "2027-01-03", start_time: "10:00:00", end_time: "21:00:00",
+      event_status: "scheduled", is_free: false, price_min: 15, price_max: 30, price_band: null, ticket_status: "on_sale", official_ticket_url: "https://www.thebenevents.com/event-details/winter-wonderland-at-the-ben-west-palm-2026",
+      official_event_url: "https://www.thebenevents.com/event-details/winter-wonderland-at-the-ben-west-palm-2026", source_tier: 1, verification_confidence: "high", tags: [], lat: 26.71477, lng: -80.05069,
+    },
     "ballet-pensacola-nutcracker-2026": {
       event_id: "ballet-pensacola-nutcracker-2026", slug: "ballet-pensacola-nutcracker-2026", event_name: "Ballet Pensacola's Nutcracker", city: "Pensacola", state: "FL",
       venue: "Pensacola Saenger Theatre", address: "118 S Palafox Pl, Pensacola, FL 32502", start_date: "2026-12-18", end_date: "2026-12-20", start_time: "19:00:00",
@@ -334,7 +348,7 @@ const base = (over = {}) => ({
     // exactly as the live page does; the stub is the live row read that day
     // (price columns null, so the $10 can only come from the verified research).
     const dbRow = DB_PAGE_ROWS[slug] || null;
-    const row = christmasEventPageRow(dbRow, slug);
+    const row = christmasEventPageRow(dbRow, dbRow?.slug || slug);
     const ld = row && eventJsonLd(row, { siteUrl: SITE, today: TODAY });
     ok(ld?.offers?.["@type"] === "Offer" && ld.offers.priceCurrency === "USD" && (expectPrice == null ? !("price" in ld.offers) : ld.offers.price === expectPrice), `${slug}: emits verified Offer (${expectPrice ? "$" + expectPrice : "no fabricated price"})`);
     ok(ld && jsonLdProblems(ld, slug).length === 0 && eventSchemaParityProblems(row, ld).length === 0, `${slug}: passes validator + parity`);

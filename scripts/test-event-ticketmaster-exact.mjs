@@ -52,6 +52,13 @@ for (const [id, day, want] of [
   ["delray-beach-open-2027", "2027-02-17", "0D0064F7768223CC"],
   ["miami-open-2027", "2027-03-20", "0D00651AD3A8B44D"],
   ["slavas-snowshow-fort-lauderdale-2026", "2027-01-02", "0D00652F8D07480E"],
+  // 2026-12-24 sweep
+  ["cinderella-united-european-ballet-fort-lauderdale-2026", "2026-12-26", "0D006494EA25FBBA"],
+  ["cirque-musica-holiday-wonderland-fort-lauderdale-2026", "2026-12-27", "0D0064E2C31186D7"],
+  ["jen-kramer-magical-holiday-show-fort-lauderdale-2026", "2026-12-28", "0D0064D9B4F89933"],
+  ["christmas-family-ball-fort-lauderdale-2026", "2026-12-29", "0D00654DCBF79DE4"],
+  ["grahame-lesh-and-friends-fort-lauderdale-2026", "2026-12-31", "0D006506C0B0796D"],
+  ["jim-gaffigan-everything-is-wonderful-estero-2026", "2026-12-30", "0D0064948D346648"],
 ]) {
   const r = { event_id: id, start_date: day, end_date: null, official_ticket_url: "https://www.example-venue.com/tickets", link_ok: true };
   const t = eventDetailTicketAction(r, { today: day });
