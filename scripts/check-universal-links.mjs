@@ -59,9 +59,12 @@ ok(Array.isArray(detail.appIDs) && detail.appIDs.length >= 1, `applinks.details[
 // the kind of edit that happens for unrelated reasons and breaks this silently.
 const pbx = read("ios/App/App.xcodeproj/project.pbxproj");
 const teams = [...new Set([...pbx.matchAll(/DEVELOPMENT_TEAM = ([A-Z0-9]+);/g)].map((m) => m[1]))];
-const bundles = [...new Set([...pbx.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)].map((m) => m[1].trim().replace(/^"|"$/g, "")))];
+const declared = [...new Set([...pbx.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)].map((m) => m[1].trim().replace(/^"|"$/g, "")))];
+// An extension (the Home Screen widget) carries <app id>.<name> and opens links
+// through the app, so only the app's own id belongs in the AASA.
+const bundles = declared.filter((id) => !declared.some((app) => id.startsWith(app + ".")));
 ok(teams.length === 1, `control: the project declares exactly one development team (got ${JSON.stringify(teams)}) — more than one and "the" app id is ambiguous`);
-ok(bundles.length === 1, `control: the project declares exactly one bundle identifier (got ${JSON.stringify(bundles)})`);
+ok(bundles.length === 1, `control: the project declares exactly one app bundle identifier (got ${JSON.stringify(bundles)})`);
 
 const expected = `${teams[0]}.${bundles[0]}`;
 ok(detail.appIDs.includes(expected),
