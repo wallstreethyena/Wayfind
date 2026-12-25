@@ -40,7 +40,38 @@ eq(heartKindFor("signup_completed", {}), "signup", "sign up earns a moment");
 eq(heartKindFor("screen_view", { screen: "map" }), "map", "opening the map earns a moment");
 eq(heartKindFor("screen_view", { screen: "home" }), null, "other screens earn nothing");
 eq(heartKindFor("itinerary_shared", {}), "plan", "sharing a trip plan earns a moment");
-eq(heartKindFor("tickets_out", {}), "book", "a booking click earns a moment");
+
+// ── partner taps never earn hearts (owner decision 2026-12-25) ───────────
+// Rewarding a tap that leaves for a partner can break partner program rules and
+// inflates our click counts. Every partner outbound action ends in "_out".
+for (const a of ["tickets_out", "coupon_out", "hotel_out", "eats_out", "ta_out", "tour_card_out", "vrbo_out", "book_it_out", "partner_program_out"]) {
+  eq(heartKindFor(a, {}), null, `partner tap ${a} earns no hearts`);
+  eq(heartKindFor(a, { place_id: "ChIJa", provider: "viator" }), null, `partner tap ${a} earns no hearts with any extra`);
+}
+eq(heartKindFor("some_future_partner_out", {}), null, "a new partner action earns nothing by name alone");
+ok(!Object.prototype.hasOwnProperty.call(HEART_RULES, "book"), "there is no booking reward moment");
+// Every "_out" action the app actually logs earns nothing (scan the source, so a
+// new partner button can never slip in). Positive control: the known ones are found.
+{
+  const { readdirSync, statSync } = await import("node:fs");
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const found = new Set();
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      if (f === "node_modules" || f.startsWith(".")) continue;
+      const full = dir + "/" + f;
+      const st0 = statSync(full);
+      if (st0.isDirectory()) walk(full);
+      else if (/\.(m?js|jsx|tsx?)$/.test(f)) {
+        const code = readFileSync(full, "utf8");
+        for (const m of code.matchAll(/["'`]([a-z][a-z0-9_]*_out)["'`]/g)) found.add(m[1]);
+      }
+    }
+  };
+  for (const d of ["app", "lib"]) walk(root + d);
+  ok(found.has("tickets_out") && found.has("hotel_out") && found.has("tour_card_out"), `partner actions found in the source (positive control, ${found.size} names)`);
+  for (const a of found) eq(heartKindFor(a, {}), null, `logged action ${a} earns no hearts`);
+}
 eq(heartKindFor("detail_open", {}), null, "just opening a place earns nothing");
 eq(heartKindFor("toString", {}), null, "prototype names are not actions");
 eq(heartKindFor("trip_log_saved", {}), null, "trip logs reward from the card, not twice through logEvent");

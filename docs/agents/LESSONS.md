@@ -1642,8 +1642,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
 - Status: NEW
 
+### 2026-12-25 · claude.exe (Wayfind lane) · Santa live run, round 3
+- What happened: in a real thread Santa searched bars with a beach filter after both were refused, offered a sushi bar for a shellfish allergy, answered "open tonight" for Saturday, and read "plan my sunday in Venice" as an edit of a Saturday Sarasota draft. With the phone keyboard open the chat had about 150px left (Gemini).
+- Real cause: single message tests. The refusal was stripped from the visitor's words but not from the words the model hands back or from the remembered outing, and an open draft froze the day for every later ask.
+- Rule or check that prevents it: section 7 of `scripts/test-santa-never-blind.mjs`. Test a chat as a thread with a draft open, not as separate messages.
+- Status: NEW
+
 ### 2026-12-25 · claude.exe (Wayfind lane) · Santa's pick cards ran off the phone and would not swipe
 - What happened: the owner's iPhone showed the front pick card cut off at the right edge of Santa's chat, and a finger could not turn the deck.
 - Real cause: the deck sat in CSS grids with no column size, and an `auto` column grows to its longest one line text; the longer holiday hours reasons made it about 530px wide on a 390px phone. The swipe listened to pointer events, which iPhone Safari cancels when it gives a sideways drag to the scrolling chat behind.
 - Rule or check that prevents it: a grid that holds one line (nowrap) text uses `minmax(0, 1fr)`; a swipe inside a scrolling panel claims the touch itself on its first move. Desktop Chrome's phone mode does not show the Safari cancel. Locked by scripts/test-santa-deck-fit-swipe.mjs.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · a new guard was green in CI and stopped the production deploy
+- What happened: #3842 merged on green `guards`, then the Vercel build failed on its new guard: "act(...) is not supported in production builds of React". No deploy could go out until it was fixed; the live site stayed on the version before.
+- Real cause: Vercel runs the guards with NODE_ENV=production, CI does not, and React loads a different build in that mode.
+- Rule or check that prevents it: a guard that mounts React sets `process.env.NODE_ENV = "test"` before importing React. Run every new guard once with `NODE_ENV=production VERCEL=1` before merging, and wait for the pull request's Vercel preview to be green, not only `guards`.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · partner taps earned hearts (#3847)
+- What happened: tapping Get tickets, a hotel, coupon, food, tour or rental button showed a "+10 Plans in motion" heart pop, once a day (raised in #ai-agent-handoffs, Navan Edge Challenge thread).
+- Real cause: the heart reward map listed seven partner outbound actions (`*_out`) as a "book" moment. Rewarding a click that leaves for a partner can break partner program rules and inflates partner tap counts.
+- Rule or check that prevents it: partner taps never earn hearts, points or any reward. `heartKindFor` refuses every action ending in `_out`, and `scripts/test-heart-rewards.mjs` scans app/ and lib/ for every logged `_out` action and fails if one earns hearts. Raising a guard's assertion count also needs its line in `scripts/lib/guard-expectations.tsv` updated (`check-guard-registry` prints the exact line).
 - Status: NEW

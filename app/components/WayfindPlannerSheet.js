@@ -317,6 +317,12 @@ const PLANNER_CSS = `
 .wfp-modal.is-santa .wfp-msg{font-size:17px;line-height:22px;letter-spacing:-.2px}
 .wfp-modal.is-santa .wfp-msg.user{background:#0A84FF}
 .wfp-santa-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;flex:none;padding:6px 12px 8px;background:#000}
+/* With the phone keyboard open the shortcuts and the big face step aside, so the conversation keeps the room
+   (Gemini phone check 2026-12-25). The height query covers phones that shrink the page instead of the visual viewport. */
+.wfp-modal.kb .wfp-santa-actions,.wfp-modal.kb .wfp-grab{display:none}
+.wfp-modal.is-santa.kb .wfp-head{padding-top:4px;padding-bottom:4px}
+.wfp-modal.is-santa.kb .wfp-head .wfp-av{width:30px;height:30px}
+@media (max-height:560px) and (max-width:719px){.wfp-modal{height:100dvh;max-height:100dvh;border-radius:0}.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:4px;padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
 .wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
 .wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
@@ -1362,6 +1368,12 @@ export default function WayfindPlannerSheet() {
     }
   }, [open, messages, proposedPlan, loading, lastEditSummary]);
 
+  // The keyboard opening shortens the chat: keep the newest message in view, not the top of the thread.
+  const keyboardOpen = Boolean(vv);
+  useEffect(() => {
+    if (open && keyboardOpen && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+  }, [open, keyboardOpen]);
+
   const handleSaveProposedPlan = () => {
     if (!proposedPlan || savingRef.current || savedRef.current) return;
     savingRef.current = true;
@@ -1672,7 +1684,7 @@ export default function WayfindPlannerSheet() {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
-          <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
+          <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "") + (vv ? " kb" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
             <div className="wfp-head">
               <span className="wfp-grab" aria-hidden="true" />
               <button type="button" className="wfp-close" aria-label="Close chat" onClick={handleClose}>
