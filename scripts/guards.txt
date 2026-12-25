@@ -3264,3 +3264,5 @@ node scripts/check-photo-denylist.mjs
 
 # Public itinerary requested time and optional cutoff.
 node scripts/test-plan-day-requested-time.mjs
+# Port Charlotte canonical fold + Dec 25-27 truth & WEC Dec 26-27 $14/$16 + post-Dec-23 Santa exclusion (2026-12-25).
+node scripts/test-holiday-port-charlotte-wec-2026.mjs
