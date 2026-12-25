@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// scripts/test-widget-plans.mjs: the feed behind the iPhone Home Screen widget
+// (lib/widgetPlans.js), EXECUTED on fixed rows and a fixed clock.
+import { buildWidgetPlans, widgetCenter, handleWidgetPlans, WIDGET_LIMIT } from "../lib/widgetPlans.js";
+
+let n = 0;
+const ok = (c, m) => { if (!c) { console.error("test-widget-plans: FAIL: " + m); process.exit(1); } n += 1; };
+const NOW = new Date("2026-12-24T23:00:00Z"); // 6 PM in Florida
+const ev = (slug, o = {}) => ({ slug, event_name: "Event " + slug, venue: "Van Wezel", city: "Sarasota", state: "FL", lat: 27.33, lng: -82.54, start_date: "2026-12-25", event_status: "scheduled", verification_confidence: "high", official_url: "https://example.org/" + slug, last_verified_at: "2026-12-23T00:00:00Z", editorial_score: 7, source_tier: 1, card_hook: "A good night out.", ticket_status: "on_sale", tags: [], category: "festival", ...o });
+const here = widgetCenter("27.3", "-82.5");
+const plans = (rows, center = here) => buildWidgetPlans(rows, center, NOW).plans;
+const slugs = (...rows) => plans(rows).map((p) => p.slug).join();
+
+ok(here.located && here.lat === 27.3, "a Florida point is used");
+ok(!widgetCenter("40.7", "-74").located && widgetCenter("40.7", "-74").name === "Sarasota", "New York falls back to Sarasota");
+for (const bad of [[null, null], ["", ""], ["x", "1"], ["999", "1"]]) ok(!widgetCenter(...bad).located, "bad point refused: " + bad);
+ok(slugs(ev("a")) === "a", "positive control: an ordinary event is shown");
+ok(slugs(ev("later", { start_date: "2026-12-26" }), ev("tonight", { start_date: "2026-12-24", start_time: "19:00", end_time: "21:00" }), ev("tomorrow")) === "tonight,tomorrow,later", "tonight, then tomorrow, then later");
+ok(slugs(ev("over", { start_date: "2026-12-24", start_time: "14:00", end_time: "16:00" })) === "", "a show that is over is gone");
+ok(slugs(ev("sold", { event_status: "sold_out" }), ev("off", { event_status: "canceled" }), ev("ga", { state: "GA" }), ev("far", { lat: 25.76, lng: -80.19 }), ev("nowhere", { lat: null, lng: null })) === "", "sold out, cancelled, out of state, far and unplaced events never show");
+ok(slugs(ev("run", { start_date: "2026-12-01", end_date: "2027-01-05" })) === "", "a long run with unconfirmed nights is never promised for tonight");
+ok(slugs(ev("listed", { start_date: "2026-12-01", end_date: "2027-01-05", occurrence_dates: ["2026-12-01", "2026-12-26"] })) === "listed" && plans([ev("listed", { start_date: "2026-12-01", end_date: "2027-01-05", occurrence_dates: ["2026-12-01", "2026-12-26"] })])[0].day === "2026-12-26", "a listed night shows on that night");
+ok(slugs(ev("low", { editorial_score: 6, lat: 27.3, lng: -82.5 }), ev("best", { editorial_score: 9 })) === "best,low", "same day: Wayfind's own score first");
+ok(plans([ev("x1", { event_name: "Same" }), ev("x2", { event_name: "Same" })]).length === 1, "one name once");
+ok(plans(Array.from({ length: 30 }, (_, i) => ev("n" + i))).length === WIDGET_LIMIT, "bounded");
+const t = plans([ev("t", { start_time: "19:30", end_time: "21:00" })])[0];
+ok(t.startsAt === Date.parse("2026-12-26T00:30:00Z") && t.endsAt === Date.parse("2026-12-26T02:00:00Z"), "times are Florida times");
+ok(!/commission|ticket_url|http/i.test(JSON.stringify(t)), "no partner link or commission in the feed");
+const req = new Request("https://www.gowayfind.com/api/widget/plans?lat=27.3&lng=-82.5");
+const down = await handleWidgetPlans(req, { readEvents: async () => { throw new Error("db"); }, now: NOW });
+ok(down.status === 503, "an outage is an error, not an empty week");
+const up = await (await handleWidgetPlans(req, { readEvents: async () => [ev("a")], now: NOW })).json();
+ok(up.v === 1 && up.plans.length === 1 && up.area, "the shape the app decodes");
+console.log(`test-widget-plans: OK (${n} checks)`);

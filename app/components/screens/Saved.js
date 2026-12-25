@@ -11,6 +11,33 @@ import { fetchSavedItems, removeSavedItem } from "../../../lib/savedItems";
 // "N things learned" count can never disagree with the list it counts.
 import { tasteChips } from "../../../lib/taste";
 import { styleHtml } from "../../../lib/styleHtml.js";
+import { isNative } from "../../../lib/isNativeQuick.js";
+
+// iPhone app only: puts an event saved earlier (or on another device) in Apple
+// Wallet. New saves go there by themselves (lib/savedItems.js). Draws nothing on
+// the website, in an app build without Wallet, or when passes cannot be signed.
+let walletProbe = null;
+const WALLET_WORDS = { added: "In Wallet", present: "In Wallet", declined: "Not added", failed: "Try again", skipped: "No date yet" };
+export function WalletButton({ url, title }) {
+  const [state, setState] = useState("hidden");
+  useEffect(() => {
+    if (!isNative()) return;
+    let live = true;
+    import("../../../lib/nativeWallet.js").then(async (m) => {
+      if (!m.walletPassPath(url)) return;
+      walletProbe = walletProbe || m.walletReady();
+      if (await walletProbe && live) setState("ready");
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [url]);
+  if (state === "hidden") return null;
+  const add = async () => {
+    setState("busy");
+    const m = await import("../../../lib/nativeWallet.js");
+    setState(await m.addSavedEventToWallet(url));
+  };
+  return <button className="wf-saved-item-wallet" disabled={state === "busy"} onClick={add} aria-label={"Add " + title + " to Apple Wallet"}>{state === "busy" ? "Adding" : WALLET_WORDS[state] || "Add to Wallet"}</button>;
+}
 
 const SAVED_CSS = `
 .wf-saved-shell{padding:4px 0 28px}
@@ -258,6 +285,7 @@ const SAVED_CSS = `
 .wf-saved-item-image{width:56px;height:56px;flex:0 0 56px;border-radius:11px;background-color:rgba(148,163,184,.1);background-position:center;background-size:cover}
 .wf-saved-item-title{overflow:hidden;color:#F1F5F9;font-size:13px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
 .wf-saved-item-meta{margin-top:4px;color:#8695A9;font-size:11px}
+.wf-saved-item-wallet{flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid rgba(249,115,22,.45);border-radius:999px;background:rgba(249,115,22,.1);color:#FFD3AE;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
 .wf-saved-item-remove{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(148,163,184,.16);border-radius:50%;background:transparent;color:#8998AC;cursor:pointer}
 .wf-saved-detail-head{
   display:flex;
@@ -425,6 +453,7 @@ export default function SavedScreen({ ctx }) {
                           <div className="wf-saved-item-meta">{it.item_type === "deal" ? "Deal" : it.item_type === "event" ? "Event" : it.item_type === "guide" ? "Guide" : "Experience"}{it.provider ? " · via " + (it.provider === "undercover_tourist" ? "Undercover Tourist" : it.provider === "viator" ? "Viator" : it.provider) : ""}</div>
                         </div>
                       </a>
+                      {it.item_type === "event" && <WalletButton url={it.item_url} title={it.item_title} />}
                       <button className="wf-saved-item-remove" onClick={() => removeItem(it)} aria-label={"Remove " + it.item_title}>✕</button>
                     </div>
                   ))}

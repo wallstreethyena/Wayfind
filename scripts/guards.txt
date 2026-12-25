@@ -3251,3 +3251,7 @@ node scripts/test-holiday-page.mjs
 node scripts/check-no-stand-in-photos.mjs
 # Reviewed wrong or stand in place photos (2026-12-24 audit) never reach a place card, page gallery or /api/photo.
 node scripts/check-photo-denylist.mjs
+# iPhone Home Screen widget and saved events in Apple Wallet (owner 2026-12-24).
+node scripts/test-widget-plans.mjs
+node scripts/test-wallet-pass.mjs
+node scripts/check-ios-widget-wiring.mjs
