@@ -979,7 +979,7 @@ scripts/test-halloween-route.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	07c43a5e
 scripts/test-halloween-tours.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	100	0	0	ea4f123594602dbc24e6da34901e8544e11e16d9514c30ac6e6ee89f4842d339
 scripts/test-harvest-owned-hotel-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	0	0	93323a189af5ccd3b41f436983795d77a21effb05ceb05d2c1a1e55417c7a464
 scripts/test-haunt-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	45c22c360d08b2e7472bf00d0deab93969244aeddc199eeef8dc702a8f6a33cc
-scripts/test-heart-rewards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	76	0	0	51143057aad1ea7b6657e097e6a5fa49025680d0f2e2c57670afc05685184337
+scripts/test-heart-rewards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	81	0	0	3ded43ec7d37496ec2a007a2e4f766c08758987cf86bbae1e7832e7690f19e75
 scripts/test-hero-image.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	15	2	1	e1422e62a97667fb64887e7c1b6df8b1d9fc8865f74ccb0ad89d6e6ba9041b9f
 scripts/test-hero-impression-rendered.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	dcf1ef34ec4d8c5885c95cf8e7f719120f156451ab97397f61fe9ae44a88eded
 scripts/test-hero-people-free.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	d6e815af9682ea0248e2f02d05a9803fb9a75532ecd24a5260ea265b8f5fa369
@@ -1339,6 +1339,7 @@ scripts/test-run-guards.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	f740fb2fff07d
 scripts/test-safe-force-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	09804c6ab5a9bf5154763b7c14e422d56ec58f4fdbaab039ef805a0b1e0566d2
 scripts/test-santa-chat.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3d82acd2e5f95fbb37dc1333d95c00987e247ba8b8c252aefc0a2218048f4658
 scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3edf5e5f47ae6f879d7f54316bedfe8ea0c06ad5ea69a4267d3d89042cdc4
+scripts/test-santa-deck-fit-swipe.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	c3db5a9188865e5da47a09e5f4e42c8d7845d88952c0fc7339aa1bfa57956774
 scripts/test-santa-dock.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	5b5f8d769d77bb9259b6463f1db2a0a0867534e0f62afb809a2ec50a4cc8c359
 scripts/test-santa-fallback-fix.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e7096d1cb4b7f4fd74dfc37ee42c7190d2dd89a11ba52972633d8485babbd7b4
 scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	b04ea5d12f99c3cb7df19adb309f8f54dd023f815a287b95e251d5d72fe10dfc

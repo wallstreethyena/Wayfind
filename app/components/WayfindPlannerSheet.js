@@ -253,7 +253,7 @@ const PLANNER_CSS = `
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
 .wfp-close:focus-visible,.wfp-send:focus-visible,.wfp-save-btn:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
-.wfp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
+.wfp-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
 .wfp-stamp{align-self:center;text-align:center;font-size:11px;color:#8E8E93;margin:4px 0 10px;line-height:1.35}
 .wfp-stamp b{font-weight:600}
 .wfp-row{display:flex;align-items:flex-end;gap:7px;animation:wfp-pop .22s cubic-bezier(.2,.9,.3,1.15) both}

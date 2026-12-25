@@ -253,7 +253,7 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
   ok(!/setGone/.test(recsSrc) && /: <PhotoFallbackTile name=\{pick\.name\} category=\{category\} \/>/.test(recsSrc), "a card with no photo keeps its photo block with the site's no photo tile, so it is never a shorter card");
   ok(/WebkitLineClamp: 2/.test(recsSrc) && /minHeight: "2\.5em"/.test(recsSrc), "a name takes two lines at most and always reserves two");
   ok(/Math\.abs\(dx\) < SWIPE_PX/.test(recsSrc) && /e\.key === "ArrowRight"/.test(recsSrc) && /onClick=\{slot === "left" \|\| slot === "right" \? \(\) => setFront\(i\) : undefined\}/.test(recsSrc), "a swipe, the arrow keys or a tap on a waiting card turns the deck");
-  ok(/inert=\{front \? undefined : ""\}/.test(recsSrc), "only the front card's links and buttons can be pressed");
+  ok(/inert=\{front \? undefined : "true"\}/.test(recsSrc), "only the front card's links and buttons can be pressed (the site's React reads an empty inert as false, so it carries a real value)");
   ok(/prefers-reduced-motion: reduce/.test(recsSrc), "the deck does not animate for people who asked for less motion");
 }
 
