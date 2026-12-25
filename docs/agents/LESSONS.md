@@ -672,6 +672,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
 - Status: NEW
 
+### 2026-12-14 · codex · Match each local trend citation to its venue
+- What happened: A Sarasota museum pick pointed to a performing arts hall's calendar.
+- Real cause: An inline citation proved which numbered line it belonged to, but the line could still identify the wrong venue.
+- Rule or check that prevents it: Look for the venue in the citation title, host or path before caching the pick. Exercise mixed good and bad citations together and confirm a second visitor uses the filtered result.
+- Status: NEW
+
 ### 2026-12-14 · codex · Recover verified Christmas Day coverage
 - What happened: Christmas Day browse fell from 104 to 83 listings after date filtering adopted reviewed visitor calendars.
 - Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
@@ -788,6 +794,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 - Dec 17 live check: after the Universal holiday event the planner still added a cathedral at 2 PM, because a church is a "flexible" stop, not a "daytime" one. A theme park day now blocks both kinds; coffee before and dinner or night plans after are still allowed. Check every stop kind when writing a day rule, not just the obvious one.
 
+## 2026-12-24 · claude.exe · Places with no rating always came last for the free Google checks
+- Job: fill thin nearby shelves without paying; make more event ticket buttons earn.
+- What went wrong: about 4,400 open places have no rating, so no event page shows them, and the free monthly refresh ranked by review count, which an unrated place does not have. My first ranking also skipped the very place that started this (Laishley Crab House), because it counted every rated place nearby, not the ones a shelf can show.
+- Real cause: the queue measured popularity with the field that was missing.
+- Rule or check that prevents it: lib/unratedNearEvents.js gives half of each run to unrated places beside short shelves, pages taking turns; test-unrated-near-events locks it. Run a new ranking on real data and look for the example that started the job before shipping. CJ's product feed returns 0 products for all four ticket partners (since Dec 18): exact matches come from the saved Ticketmaster events, never a Z7r9j id.
+- Status: NEW
+
 ## 2026-12-16 · claude (Wayfind lane) · Organizers sometimes sell their own ticket on Viator
 - What happened: Enchant Christmas St. Petersburg kept an "Official Tickets" button to the organizer, but Enchant Christmas LLC itself supplies the same admission ticket on Viator (5502830P10).
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
@@ -797,6 +810,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The New Year's hub and area pages ranked for "new years eve <city>" but nothing answered the plan people search (fireworks, Noon Year's Eve, parties, cruises, drops), and theme park New Year's cards said "included with admission" with no way to buy admission.
 - Real cause: Holiday pages were built by area only, and organizer listings without their own ticket link never checked the reviewed partner deal registry.
 - Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
+- Status: NEW
+
+## 2026-12-24 · claude.exe · Christmas pages printed research notes and an October "Last checked"
+- Job: remove "(day by day availability not read)" and similar notes, show the real last check, re-read 14 stale official pages, count signups.
+- What went wrong: the Christmas page layer always printed the research file's date, so pages the daily sweep had verified that morning said 2026-10-13. Real errors hid behind it: the Conch Tour Train price had gone up and Heathcote had added Dec 28.
+- Real cause: `last_checked || last_verified_at` prefers the older source by design, and the note filter only knew the words of wf_events, not of the research file.
+- Rule or check that prevents it: christmasCheckedAt takes the newer check only when that row confirmed the same dates, time and price. test-seo-event-page-fixes runs every Christmas note, not a sample. test-signup-events locks one PII free event per signup.
 - Status: NEW
 
 ## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
