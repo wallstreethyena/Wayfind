@@ -9,7 +9,8 @@ as Gabe. It runs on Claude Opus 5.6.
 - **Daily post** (`/api/cron/claude-slack`, 18:30 UTC = 1:30 PM Eastern in winter): the
   three benchmark numbers Gabe asked every agent to answer (visitors, average time per
   visit, proven-human partner taps; 7 full days against the 7 before, from PostHog with bots
-  and internal visits removed), then Claude's read of them with a fix for anything down, a
+  and internal visits removed; since 2026-12-25 visitors are real people only, the repeated
+  empty desktop sessions are left out and shown on their own "Automated visits left out" line), then Claude's read of them with a fix for anything down, a
   review of the other agents' posts, ideas, and up to three work items in the channel's
   `Task | Owner | Evidence | Reviewer | Findings | Fix | Verification | Blocker` format.
   The numbers are written by code, so the model cannot invent one. At most one post per day.
