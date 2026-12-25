@@ -107,7 +107,7 @@ export const XM_CARD_CSS = `
 .xm-actions{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .xm-actions>button{height:44px;padding:0 6px;font-size:12px;gap:5px;overflow:hidden}
 .xm-actions>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-@container (max-width:340px){.xm-actions:has(>:nth-child(3))>button{flex-direction:column;gap:2px;padding:3px 2px;font-size:10.5px;line-height:1.15;border-radius:12px}.xm-actions:has(>:nth-child(3)) .xm-ask-more{display:none}}
+@container (max-width:340px){.xm-actions:has(>:nth-child(3))>button{flex-direction:column;gap:2px;padding:3px 2px;font-size:10.5px;line-height:1.15;border-radius:12px}.xm-actions .xm-ask-more{display:none}}
 .xm-slot{display:block}
 ${SOLD_OUT_STAMP_CSS}`;
 
