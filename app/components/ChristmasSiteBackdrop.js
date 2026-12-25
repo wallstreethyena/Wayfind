@@ -9,7 +9,7 @@ import { FestivalLights } from "./ChristmasDecor.js";
 // Snow loads after the page, never in first load JS: the root layout ships on
 // every page and the homepage budget (scripts/check-bundle.mjs) has no room.
 const ChristmasSnow = dynamic(() => import("./ChristmasSnow.js").then((m) => m.ChristmasSnow), { ssr: false });
-const SNOW_DEFER_MS = 8500;
+const SNOW_DEFER_MS = 18000;
 const SNOW_INTERACT_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
 
 // Fixed red field, doodles, gentle snow and garland, the same look as
@@ -23,7 +23,8 @@ export default function ChristmasSiteBackdrop() {
 
   // Defer mounting the 2D canvas snow loop past initial paint/TTI (saves ~460ms
   // main-thread work on slow mobile loads) and skip it entirely on /start
-  // ([data-insider-preview]) where .it-page's opaque dark canvas covers z-index:-1.
+  // ([data-insider-preview]): the first visit page shows the red field and doodles,
+  // without the snow loop, to stay fast.
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     let cancelled = false;

@@ -52,6 +52,14 @@ const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.error("F
   const unknown = buildEventFaq({ name: "Mystery Fest", cost: "See the organiser for admission details", parking: "", verdict: "" }, []);
   ok(unknown.length === 0, "unknown cost, empty parking and no verdict produce no questions (never guessed)");
   ok(buildEventFaq({ name: "" }, []).length === 0, "no name, no FAQ");
+  // No "best" in a generated question (owner, 2026-12-24: ZooTampa and Busch
+  // Gardens asked "What's the best night to go to ..."). The timing topic stays.
+  for (const kind of ["lights", "market", "event", "show"]) {
+    const timing = buildEventFaq({ name: "Christmas in the Wild", kind, insiderTip: "Go on a weeknight early in the run; the last ten days before Christmas are the busiest nights." }, []);
+    const q = timing.find((x) => x.topic === "best_time");
+    ok(q && !/\bbest\b/i.test(q.q || q.question || "") && /Christmas in the Wild/.test(q.q || q.question || ""), `${kind}: the timing question exists and says no "best" (got ${JSON.stringify(q)})`);
+    ok(timing.every((x) => !/\bbest\b/i.test(x.q || x.question || "")), `${kind}: no generated FAQ question says "best"`);
+  }
 
   const sold = buildEventFaq({ name: "Gala", verdict: "Worth it", soldOut: true }, []);
   ok(!sold.some((f) => f.topic === "worth_it"), "a sold out page never answers 'is it worth it'");
@@ -78,6 +86,23 @@ const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.error("F
   ok(noDash("$10–$20 · Great — go early") === "$10 to $20 · Great, go early", "noDash turns ranges into 'to' and other dashes into commas");
   ok(eventFaqKind({ event_name: "Venice Christmas Boat Parade" }) === "boat_parade" && eventFaqKind({ event_name: "Light Up Ocala" }) === "lights"
     && eventFaqKind({ event_name: "Kris Kringle Village" }) === "market" && eventFaqKind({ name: "Taylor Swift", category: "Music" }) === "event", "event kind wording");
+  // 2026-12-16: the "when" question never promises a time the answer lacks.
+  const when = (f) => buildEventFaq({ name: "Town Parade", kind: "parade", ...f }, [])[0];
+  ok(when({ when: "Jan 30, 2027" }).q === "When is Town Parade?", "a date alone is never the answer to 'what time does it start'");
+  ok(when({ when: "Jan 30, 2027 \u00b7 2:00 PM" }).q === "What time does Town Parade start?", "a known start time asks the start time");
+  const noted = when({ when: "Jan 30, 2027", scheduleNote: "Parade steps off at 10 AM" });
+  ok(noted.q === "What time does Town Parade start?" && noted.a === "Town Parade is scheduled for Jan 30, 2027. Parade steps off at 10 AM.", "the page's schedule note answers the hours when the row has no start time");
+  ok(!when({ when: "Jan 30, 2027 \u00b7 2:00 PM", scheduleNote: "Gates 10 AM" }).a.includes("10 AM"), "a start time on the row is never mixed with the note");
+  ok(when({ when: "Jan 30, 2027", scheduleNote: "Start time not printed." }).q === "When is Town Parade?" && !when({ when: "Jan 30, 2027", scheduleNote: "Start time not printed." }).a.includes("printed"), "a note with no clock time adds nothing");
+  ok(when({ multiDay: true, when: "Feb 1 to Feb 3, 2027" }).q === "When is Town Parade?" && when({ multiDay: true, when: "Feb 1 to Feb 3, 2027 \u00b7 6:00 PM" }).q.startsWith("What dates and hours"), "several dates promise hours only when hours are known");
+  const own = buildEventFaq({ name: "Town Parade", kind: "parade", when: "Jan 30, 2027", reviewed: [
+    { q: "What time does the parade start?", a: "The parade starts at 2 p.m.", topic: "when", source_url: "https://example.org/parade" },
+    { q: "No source or topic?", a: "x", topic: "route" }] }, cleanStoredFaq([
+    { q: "When does it start, roughly?", a: "Some time in the afternoon.", topic: "when", source_url: "https://example.org/old" },
+    { q: "Where should you park for it?", a: "Use the city garage downtown.", topic: "parking", source_url: "https://example.org/park" }]));
+  ok(own.length === 2 && own[0].a === "The parade starts at 2 p.m." && own[0].source === "https://example.org/parade" && own[1].topic === "parking", "an answer reviewed for this edition leads, wins its topic and is held to the same cleaning rules");
+  const words = buildEventFaq({ name: "Big Fest", crowds: "extreme", duration: "Full day" }, []);
+  ok(words.find((f) => f.topic === "crowds").a === "Expect very large crowds." && words.find((f) => f.topic === "duration").a === "Plan for a full day.", "one word facts read as sentences");
 }
 
 // ── 2. FAQ component renders the list and the matching markup ─────────────

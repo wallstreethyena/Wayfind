@@ -13,9 +13,8 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import {
-  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingTake, openingTile, openingWhen,
+  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingShelfPhoto, openingTake, openingTile, openingWhen,
 } from "../../lib/grandOpenings.js";
 
 const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
@@ -24,6 +23,12 @@ const RIBBON_STYLE = {
   position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, padding: "5px 6px", textAlign: "center",
   background: "#FACC15", color: "#111", fontSize: 10.5, fontWeight: 900, letterSpacing: ".09em", textTransform: "uppercase",
   lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
+};
+// A brand press photo is not a picture of this project. Say so on the photo.
+const BRAND_STYLE = {
+  position: "absolute", left: 8, top: 8, zIndex: 4, maxWidth: "68%", padding: "4px 7px",
+  background: "rgba(4,8,15,.88)", color: "#fff", fontSize: 10, fontWeight: 800, letterSpacing: ".03em",
+  textTransform: "uppercase", lineHeight: 1.2, pointerEvents: "none", borderRadius: 6,
 };
 
 function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack }) {
@@ -38,15 +43,22 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
         {entries.map((entry, index) => {
           const href = openingPath(entry.slug);
           const soon = state === "soon";
+          const brand = !!(entry.photo && entry.photo.brand);
+          const photo = openingShelfPhoto(entry);
+          // With no photo the placeholder tile already says "Coming soon", so no ribbon is drawn over it.
+          const ribbon = soon && !!photo;
           return (
             <RailCard
               key={entry.slug}
               className="wf-exploding-primary"
-              photo={entry.photo ? entry.photo.src : entry.placeId ? ownedPlacePhotoSrc(entry.placeId, 640, true) : null}
+              photo={photo}
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
-              photoRibbon={soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              photoRibbon={(ribbon || brand) ? <>
+                {brand ? <span data-brand-photo="" data-nosnippet="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
+                {ribbon ? <span data-photo-ribbon="" aria-hidden="true" data-nosnippet="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              </> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
               when={openingWhen(entry, today)}
@@ -56,7 +68,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               href={href}
               ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
               actionItem={{ id: "opening:" + entry.slug, placeId: entry.placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !entry.photo }}
-              eagerMedia={index < 3}
+              eagerMedia={index < 2}
               onOpen={() => {
                 if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
                 if (typeof window !== "undefined") window.location.assign(href);

@@ -56,13 +56,14 @@ for (const name of dedicated) {
 }
 ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides are the blog articles in this repo");
 
-for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
-  const variants = route === "new-years-in-florida" ? ["[region]/page.js"] : ["page.js", "[region]/page.js"];
-  for (const variant of variants) {
-    const rel = `app/${route}/${variant}`;
-    ok(/<SeasonalEditorialPage[\s>]/.test(strip(read(rel))), `${rel} uses the shared editorial frame`);
-  }
+// Owner 2026-12-24: every holiday page and its area pages wear the Christmas page
+// frame (scripts/check-holiday-page-standard.mjs), not the editorial frame.
+for (const rel of ["spring-break-in-florida/page.js", "spring-break-in-florida/[region]/page.js", "valentines-day-in-florida/page.js", "valentines-day-in-florida/[region]/page.js", "fall-in-florida/page.js"]) {
+  const src = strip(read("app/" + rel));
+  ok(/<HolidayPage[\s>]/.test(src) && !/<SeasonalEditorialPage[\s>]/.test(src), `app/${rel} is the shared holiday page`);
 }
+const nyeArea = strip(read("app/new-years-in-florida/[region]/page.js"));
+ok(/<NewYearsHub area=/.test(nyeArea) && !/<SeasonalEditorialPage[\s>]/.test(nyeArea), "New Year's area pages render the New Year's page itself, narrowed to the area");
 const nyeHub = strip(read("app/new-years-in-florida/page.js"));
 const holidayHeader = strip(read("app/components/StatewideHolidayHeader.js"));
 const nyeBrowse = nyeHub.indexOf("<NewYearsHolidayBrowse ");
@@ -78,8 +79,7 @@ ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
 // standard, so they render in the hub's holiday frame (ChristmasTickets).
 const xmasTopic = strip(read("app/christmas-in-florida/[topic]/page.js"));
 ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
-ok(/<SeasonalSearchHub[\s>]/.test(strip(read("app/fall-in-florida/page.js")))
-  && /<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "the fall guide uses the shared editorial frame through SeasonalSearchHub");
+ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "SeasonalSearchHub keeps the shared editorial frame for the guides that use it");
 
 for (const rel of ["app/components/EditorialStandard.js", "app/guides/[slug]/page.js", "app/components/GuideStandardShell.js"]) {
   const src = strip(read(rel));
@@ -103,7 +103,9 @@ ok(/ticket price is not posted/.test(river.find((f) => f.label === "Cost").value
 const Mod = await loadComponent(path.join(ROOT, "app/components/EditorialStandard.js"), ROOT);
 const EditorialStandard = Mod.default;
 const photograph = { src: "/guides/fixture.jpg", alt: "Fixture", credit: "Fixture Source", creditHref: "https://example.org/author", license: { label: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }, caption: "The venue.", modificationNotice: "Cropped to fit." };
-const creditMarkup = renderToStaticMarkup(React.createElement(Mod.EditorialHeroCredit, { image: photograph }));
+const mediaMarkup = renderToStaticMarkup(React.createElement(Mod.EditorialHeroMedia, { image: photograph }));
+const creditMarkup = mediaMarkup + renderToStaticMarkup(React.createElement(Mod.EditorialHeroCredit, { image: photograph }));
+ok(/class="wf-event-photo-credit"[^>]*data-editorial-credit=""/.test(mediaMarkup), "the credit sits on the hero photo itself (owner, 2026-12-22)");
 ok(creditMarkup.includes(photograph.creditHref) && creditMarkup.includes(photograph.license.url) && creditMarkup.includes(photograph.modificationNotice), "the shared hero keeps photographer, license link and modification notice");
 ok(!renderToStaticMarkup(React.createElement(Mod.EditorialHeroMedia, { image: { src: "/api/photo?ref=fixture", source: "google" } })), "an uncredited Google photo cannot enter the shared hero");
 const good = renderToStaticMarkup(React.createElement(EditorialStandard, {

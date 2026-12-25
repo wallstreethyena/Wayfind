@@ -717,8 +717,8 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
     // resolved Google place or null, and that SAME null decides every optional
     // field on the card: photo, score and facts. That is the honesty rule in
     // one variable — a card shows what was resolved and omits what was not.
-    ok(/photo=\{\(h && h\.photo\) \|\| null\}/.test(CF),
-      "…and hands that resolved photo to the card (the placeholder shows only while loading or on a genuine miss)");
+    ok(/photo=\{\(h && h\.photo\) \|\| shelfCardPhoto\(/.test(CF),
+      "…and hands that resolved photo to the card, then the place ladder when the lookup had no picture (the placeholder shows only on a genuine miss)");
     ok(/score=\{h && h\.rating \? toDisplayScore\(governedWayfindScore\(wayfindScore\(h\.rating, h\.reviews\), \{ hasCreatorVideo: true(?:, hasFeaturedCreatorVideo: spotIsFeatured\(s0\))? \}\)\) : null\}/.test(CF),
       "…a registry card scores ONLY when the lookup returned a real rating — an unresolved spot carries no score, never a zero or a guess");
     // 2026-09-01: named venue cards must not share category stock. A real
@@ -734,7 +734,7 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
     // cards use the shared unavailable-photo component.
     const railPhotoContract = (source) => [
       /const shownPhoto = photoSrcFilter\(photo\);\s*const usingFallback = !!fallbackPhoto && fallbackPhoto\.primary === shownPhoto;\s*const displayedPhoto = usingFallback \? fallbackPhoto\.src : shownPhoto;/,
-      /const samePlacePhoto = place\?\.id \? photoSrcFilter\(ownedPlacePhotoSrc\(place\.id, 640\)\) : "";\s*const resolvedPhotoFallback = photoSrcFilter\(photoFallback\) \|\| \(samePlacePhoto && samePlacePhoto !== shownPhoto \? samePlacePhoto : ""\);/,
+      /const samePlacePhoto = place\?\.id \? photoSrcFilter\(ownedPlacePhotoSrc\(place\.id, 1200\)\) : "";\s*const resolvedPhotoFallback = photoSrcFilter\(photoFallback\) \|\| \(samePlacePhoto && samePlacePhoto !== shownPhoto \? samePlacePhoto : ""\);/,
       /const handleImageError = \(ev\) => \{\s*const fallback = ev\.currentTarget\.dataset\.fallback;\s*if \(fallback\) \{\s*ev\.currentTarget\.dataset\.fallback = "";\s*setFallbackPhoto\(\{ primary: shownPhoto, src: fallback \}\);\s*\} else setImgFailed\(shownPhoto\);\s*\};/,
       /\{shownPhoto && imgFailed !== shownPhoto\s*\?\s*<CardPhoto\s+src=\{displayedPhoto\}\s+data-fallback=\{usingFallback \? "" : resolvedPhotoFallback\}[^>]*onError=\{handleImageError\}[^>]*\/>\s*:\s*(?:placeholder \? <EventPlaceholderTile tile=\{placeholder\} \/>\s*:\s*)?placeFallback \|\| <div className="wf-place-card-monogram" aria-hidden="true">\{placeInitials\(title\)\}<\/div>\}/,
     ].every((probe) => probe.test(source));
@@ -744,7 +744,7 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
       ["photoSrcFilter(photo);", "photo;"],
       ["fallbackPhoto.primary === shownPhoto", "true"],
       ["usingFallback ? fallbackPhoto.src : shownPhoto", 'usingFallback ? "/category-stock.jpg" : shownPhoto'],
-      ["photoSrcFilter(ownedPlacePhotoSrc(place.id, 640))", "ownedPlacePhotoSrc(place.id, 640)"],
+      ["photoSrcFilter(ownedPlacePhotoSrc(place.id, 1200))", "ownedPlacePhotoSrc(place.id, 1200)"],
       ["photoSrcFilter(photoFallback) ||", "photoFallback ||"],
       ['ev.currentTarget.dataset.fallback = "";', 'ev.currentTarget.dataset.fallback = fallback;'],
       ["else setImgFailed(shownPhoto);", 'else ev.currentTarget.style.visibility = "hidden";'],

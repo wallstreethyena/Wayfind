@@ -74,7 +74,7 @@ async function renderPair(cat, slug, inventoryRows) {
     return { html: renderToStaticMarkup(el), notFound: false, error: null };
   } catch (e) { return { html: "", notFound: isNotFound(e), error: e }; }
 }
-const cardsIn = (html) => (html.match(/class="wf-place-card-rank"/g) || []).length;
+const cardsIn = (html) => (html.match(/data-iconic-place-card/g) || []).length;
 
 // ── 1. Counting: what the page renders, distinct ─────────────────────────────
 {
@@ -156,7 +156,7 @@ const cardsIn = (html) => (html.match(/class="wf-place-card-rank"/g) || []).leng
   const sar = await renderPair("restaurants", "sarasota", rows("restaurants", LANDING_CITIES.sarasota, 9));
   const sarMeta = await landing.landingMetadata("restaurants", "sarasota");
   const sarH1 = (sar.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "";
-  ok(/^The best restaurants in Sarasota, FL/.test(sarH1) && !sar.html.includes("data-landing-scope") && /^Best Restaurants in Sarasota, FL /.test(sarMeta.title),
+  ok(/^Restaurants in Sarasota, FL/.test(sarH1) && !/\bbest\b/i.test(sarH1) && !sar.html.includes("data-landing-scope") && /^Best Restaurants in Sarasota, FL /.test(sarMeta.title),
     `CONTROL: LANDING_CITIES H1/title unchanged and no scope note (H1: ${sarH1})`);
 }
 

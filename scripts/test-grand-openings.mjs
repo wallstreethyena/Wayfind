@@ -139,7 +139,50 @@ ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dyn
 const card = read("app/components/RailCard.js");
 ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon\}/.test(card), "RailCard takes photoRibbon and draws it inside the photo box");
 const drop = read("app/components/GrandOpeningRails.js");
-ok(/photoRibbon=\{soon\s*\?\s*<span data-photo-ribbon=""[^>]*>Coming soon<\/span>\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/data-photo-ribbon=""[^>]*>Coming soon<\/span>/.test(drop) && /const\s+ribbon\s*=\s*soon\s*&&\s*!!photo;/.test(drop) && /\{ribbon \?/.test(drop), "only a place that is not open yet, and has a photo, gets the COMING SOON banner (the placeholder tile already says it)");
+ok(/data-brand-photo=""[^>]*>Brand photo, not this place<\/span>/.test(drop) && /entry\.photo\.brand/.test(drop), "a brand press photo is labeled on the card as not this place");
+// Trust (Gemini 2026-12-23, "Coming soonComing soon"): a photo ribbon that repeats a label said
+// elsewhere is hidden from screen readers and Google snippets, and on the story page and the
+// /grand-openings cards it carries no text at all (CSS draws data-label), so plain-text readers
+// see the status once.
+ok(/<span data-photo-ribbon=""[^>]*aria-hidden="true"[^>]*data-nosnippet=""/.test(drop), "the rail COMING SOON ribbon is aria-hidden and data-nosnippet (the card's link label already says coming soon)");
+{
+  const storySrc = read("app/grand-openings/[slug]/page.js");
+  const cardSrc = read("app/grand-openings/OpeningCard.js");
+  const ribbonRx = /<span className="go-ribbon" data-label="Coming soon" aria-hidden="true" data-nosnippet="" \/>/;
+  ok(ribbonRx.test(storySrc) && ribbonRx.test(cardSrc), "the story page and grand-openings card ribbons are text-free, aria-hidden, data-nosnippet badges drawn from data-label");
+  const shown = (storySrc.match(/>\s*Coming soon/g) || []).length;
+  ok(shown === 1, `the story page prints "Coming soon" as text exactly once (the status pill); found ${shown}`);
+  ok(/<span className="go-brand" data-brand-photo="" data-label="Brand photo, not this place" aria-hidden="true" data-nosnippet="" \/>/.test(storySrc) && /data-brand-note=""[^>]*>Brand photo, not this place\./.test(storySrc), "the story page's brand badge is drawn from CSS, and the credit line under the photo still says it in text");
+  ok(/<span className="go-brand" data-brand-photo="" data-nosnippet="">Brand photo, not this place<\/span>/.test(cardSrc), "the grand-openings card keeps its brand photo notice as text (the card has no other), out of snippets");
+  ok(/\.go-ribbon\[data-label\]::before,\.go-brand\[data-label\]::before,\.go-pic-label\[data-label\]::before\{content:attr\(data-label\)\}/.test(readFileSync("app/grand-openings/openingsCss.js", "utf8")), "openingsCss draws the badge and tile words from data-label, so the ribbon still shows COMING SOON");
+  // A chalkboard tile (no photo) already says Coming soon: no ribbon over it, and its label is CSS-drawn too (U-Yee Sushi showed COMING SOON on the tile and the ribbon, 2026-12-24).
+  ok(/state === "soon" && heroPhoto \? <span className="go-ribbon"/.test(storySrc) && /state === "soon" && src \? <span className="go-ribbon"/.test(cardSrc), "the ribbon is drawn only over a real photo, never over the chalkboard tile that already says it");
+  const tileRx = /<span className="go-pic-label" data-label=\{tile\.label\} aria-hidden="true" data-nosnippet="" \/>/;
+  ok(tileRx.test(storySrc) && tileRx.test(cardSrc) && !/className="go-pic-label"[^>]*>\{tile\.label\}/.test(storySrc + cardSrc), "the chalkboard tile label carries no text (CSS draws it), so plain text says the status once");
+}
+{
+  let brandPhotos = 0;
+  for (const e of DATA) if (e.photo && e.photo.brand) {
+    brandPhotos += 1;
+    ok(/not this location/i.test(e.photo.license || ""), `[${e.slug}] a brand photo's license says it is not this location`);
+    ok(e.photo.credit && e.photo.creditHref, `[${e.slug}] a brand photo names the brand and links to it`);
+  }
+  ok(brandPhotos >= 0, "brand photo probe ran");
+}
+ok(/photo=\{openingShelfPhoto\(entry\)\}/.test(drop) || (/const\s+photo\s*=\s*openingShelfPhoto\(entry\);/.test(drop) && /\sphoto=\{photo\}/.test(drop)), "the shelf asks openingShelfPhoto for the picture");
+ok(/const src = openingShelfPhoto\(entry\)/.test(read("app/grand-openings/OpeningCard.js")) && /<CardPhoto\b/.test(read("app/grand-openings/OpeningCard.js")), "the Florida openings page uses the same photo ladder, including a matched place photo");
+ok(/const heroPhoto = openingShelfPhoto\(entry/.test(read("app/grand-openings/[slug]/page.js")) && /<CardPhoto\b/.test(read("app/grand-openings/[slug]/page.js")), "the story page uses the same photo ladder");
+ok(/eagerMedia=\{index < 2\}/.test(drop), "only the first two cards on a shelf load their photo eager");
+{
+  const hosted = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" }, placeId: "ChIJX8MaUgAjw4gRebBz-eMHMOE" });
+  ok(hosted === "/_next/image?url=" + encodeURIComponent("/place-photos/batch-example/cover.jpg") + "&w=1200&q=75", "a hosted opening photo uses the 1200px quality 75 rendition");
+  const proxy = lib.openingShelfPhoto({ photo: null, placeId: "ChIJiWn7iMgjw4gRvwbc5_iy5TQ" });
+  ok(proxy === "/api/photo?place=ChIJiWn7iMgjw4gRvwbc5_iy5TQ&g=2&w=1200" && !proxy.includes("nospend=1"), "a matched place with no hosted file uses that place's photo ladder, not a no-spend miss");
+  ok(lib.openingShelfPhoto({ photo: null, placeId: null }) === null, "a card with no hosted file and no place id stays on the chalkboard");
+  const hero = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" } }, { width: 1080, quality: 60 });
+  ok(hero.includes("w=1080") && hero.includes("q=60"), "the story hero asks for the wider rendition");
+}
 ok(/href=\{href\}/.test(drop) && /openingPath\(entry\.slug\)/.test(drop), "every card opens its own Wayfind story page");
 ok(/actionItem=\{\{[^}]*type:\s*"guide"/.test(drop), "the card is saved as a guide, so RailCard never prints Tour in front of a restaurant or store (seen live 2026-12-11)");
 for (const [full, short] of [["Spring 2027", "Spring '27"], ["Late 2026 or early 2027", "Early '27"], ["By spring 2027", "Spring '27"], ["Date to be announced", "TBA"], ["January 2027", "Jan '27"], ["Holiday season 2026", "Dec '26"], ["This winter", "Winter"], ["2027", "2027"], ["Late December 2026", "Late Dec"]]) {

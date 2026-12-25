@@ -3,13 +3,14 @@ import { SITE_URL } from "../../../lib/site";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { safeUrl } from "../../../lib/links.js";
+import CardPhoto from "../../components/CardPhoto.js";
 import PhotoCreditLink from "../../components/PhotoCreditLink.js";
 import ShareButton from "../../components/ShareButton";
 import OpeningCard from "../OpeningCard.js";
 import { OPENINGS_CSS } from "../openingsCss.js";
 import {
   GRAND_OPENINGS_PATH, GRAND_OPENING_SLUGS, OPENING_AREAS, grandOpening, grandOpeningShelves, longDay,
-  openedDay, openedLong, openingCategory, openingHeadline, openingPath, openingState, openingTile, openSinceLine,
+  openedDay, openedLong, openingCategory, openingHeadline, openingPath, openingShelfPhoto, openingState, openingTile, openSinceLine,
 } from "../../../lib/grandOpenings.js";
 import {
   grandOpeningCityHubLinks, grandOpeningMetaDescription, grandOpeningSearchTitle, grandOpeningStorySchemas,
@@ -67,6 +68,7 @@ export default function GrandOpeningStory({ params }) {
   const more = [...shelves.open, ...shelves.soon].filter((other) => other.area === entry.area && other.slug !== entry.slug).slice(0, 6);
   const schemas = grandOpeningStorySchemas(entry, SITE_URL, today);
   const placeHref = entry.placeId ? (hasCleanPlaceSlug(entry.placeId) ? placePath(entry.placeId) : "/p/" + encodeURIComponent(entry.placeId)) : null;
+  const heroPhoto = openingShelfPhoto(entry, { width: 1080, quality: 60 });
   const cityLinks = grandOpeningCityHubLinks(entry);
   return <main className="go" data-grand-opening={entry.slug} data-opening-state={state || "past"}>
     <style dangerouslySetInnerHTML={styleHtml(OPENINGS_CSS)} />
@@ -82,14 +84,17 @@ export default function GrandOpeningStory({ params }) {
       <ShareButton url={shareUrl} title={title} text={entry.what} tone="dark" label="Share" event="page_share" meta={{ surface: "grand_openings", slug: entry.slug }} />
     </div>
     <div className="go-hero" style={{ background: tile.tint }}>
-      {entry.photo
-        ? <img src={entry.photo.src} alt={entry.photo.alt || entry.name} />
-        : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" aria-hidden="true">{tile.label}</span></>}
-      {state === "soon" ? <span className="go-ribbon">Coming soon</span> : null}
+      {heroPhoto
+        ? <CardPhoto src={heroPhoto} alt={entry.photo && entry.photo.alt || entry.name} loading="eager" style={{ objectFit: "cover" }} />
+        : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" data-label={tile.label} aria-hidden="true" data-nosnippet="" /></>}
+      {/* Decorative photo badges: the status pill above and the credit line below already say these in text, so the badges draw their words from CSS (data-label); with no photo the chalkboard tile already says Coming soon, so no ribbon is drawn over it, and stay out of the page text, screen readers and Google snippets ("Coming soonComing soon", Gemini 2026-12-23). */}
+      {entry.photo && entry.photo.brand ? <span className="go-brand" data-brand-photo="" data-label="Brand photo, not this place" aria-hidden="true" data-nosnippet="" /> : null}
+      {state === "soon" && heroPhoto ? <span className="go-ribbon" data-label="Coming soon" aria-hidden="true" data-nosnippet="" /> : null}
     </div>
+    {entry.photo && entry.photo.brand ? <p className="go-credit" data-brand-note="">Brand photo, not this place.</p> : null}
     {entry.photo && entry.photo.credit
       ? <p className="go-credit">Photo: {entry.photo.creditHref ? <PhotoCreditLink href={entry.photo.creditHref} rel="nofollow">{entry.photo.credit}</PhotoCreditLink> : entry.photo.credit}</p>
-      : <p className="go-illustration">Illustration, not a photo of the place.</p>}
+      : heroPhoto ? null : <p className="go-illustration">Illustration, not a photo of the place.</p>}
     <p className="go-lede">{entry.what}</p>
     {entry.ceremony ? <section className="go-box" data-opening-ceremony="">
       <h2>The grand opening</h2>

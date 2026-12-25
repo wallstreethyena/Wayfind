@@ -73,6 +73,23 @@
   }
 }
 
+.holiday {
+  --nl-bg: var(--hp-deep);
+  --nl-glow: transparent;
+  --nl-line: var(--hp-line);
+  --nl-title: var(--cream);
+  --nl-body: var(--muted);
+  --nl-muted: var(--soft);
+  --nl-accent: var(--hp-accent);
+  --nl-field: var(--bg);
+  --nl-field-line: var(--hp-line);
+  --nl-field-text: var(--cream);
+  --nl-btn: var(--wf-holiday-action-bg);
+  --nl-btn-text: var(--wf-holiday-action-text);
+  --nl-btn-line: var(--hp-accent);
+  --nl-check: var(--hp-accent);
+}
+
 .nye {
   --nl-bg: #0f1740;
   --nl-glow: rgba(240, 202, 131, 0.18);
@@ -221,6 +238,48 @@
   transform: translateY(-50%);
   pointer-events: none;
   color: var(--nl-muted);
+}
+
+/* Area already known (2026-12-16): one line under the email, the select
+   opens only on "Change area". */
+.area {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.areaSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 2px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--nl-body);
+}
+.areaSummary::-webkit-details-marker {
+  display: none;
+}
+.areaSummary:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.areaChange {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nl-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.area[open] .areaChange {
+  display: none;
+}
+.area[open] .selectWrap {
+  margin-top: 6px;
 }
 
 .btn {

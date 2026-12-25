@@ -3258,7 +3258,7 @@
       "url": "https://www.gowayfind.com/guides/plant-city-christmas-2026",
       "primary_query": "plant city christmas 2026",
       "geography": "Tampa Bay",
-      "decision": "Plant City Christmas 2026: Christmas Lane runs from Nov 27, plus Lights of Love tree lighting, the parade and Apollo Beach boat parade dates.",
+      "decision": "Christmas Lane in Plant City runs 6 to 10 p.m. Dec. 17 to 23. Santa leaves at 8 p.m. on Christmas Eve. See admission prices and where to park for free.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -6336,7 +6336,7 @@
       "url": "https://www.gowayfind.com/guides/seaworld-orlando-christmas-celebration-2026",
       "primary_query": "seaworld orlando christmas celebration 2026",
       "geography": "Orlando",
-      "decision": "SeaWorld Orlando Christmas Celebration runs select nights Nov 6, 2026 to Jan 4, 2027, included with admission: holiday shows, Santa and ice skating.",
+      "decision": "Find Winter Wonderland on Ice showtimes for your SeaWorld Orlando Christmas visit. Watching is included with park admission. Public skating costs extra.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -6474,6 +6474,168 @@
         "comparison_shortcut": {
           "status": "unknown",
           "evidence": "Dedicated-route shortcut targets need their own verification."
+        },
+        "production_http": {
+          "status": "unknown",
+          "evidence": "No all-page production HTTP response measurement is stored in this source audit."
+        },
+        "google_indexing": {
+          "status": "unknown",
+          "evidence": "Crawlability and sitemap presence do not prove Google indexing."
+        },
+        "search_console_performance": {
+          "status": "unknown",
+          "evidence": "No Search Console connector or export was available; no clicks, impressions, CTR or position were inferred."
+        },
+        "firsthand_evidence": {
+          "status": "unknown",
+          "evidence": "No author visit notes were supplied; source review is not firsthand experience."
+        }
+      }
+    },
+    {
+      "slug": "florida-first-day-hikes-2027",
+      "url": "https://www.gowayfind.com/guides/florida-first-day-hikes-2027",
+      "primary_query": "florida first day hikes 2027",
+      "geography": "Florida",
+      "decision": "Florida State Parks First Day Hikes on January 1, 2027, with Tampa Bay, Osprey and statewide walks. Confirm each park time before you go.",
+      "checks": {
+        "source_route": {
+          "status": "pass",
+          "evidence": "Listed by generateStaticParams; unknown slugs call notFound()."
+        },
+        "source_metadata": {
+          "status": "pass",
+          "evidence": "Shared generator supplies an aligned title, description and visible H1 title input."
+        },
+        "source_canonical": {
+          "status": "pass",
+          "evidence": "Shared metadata builds and emits the per-slug self-canonical."
+        },
+        "source_robots": {
+          "status": "pass",
+          "evidence": "Shared metadata sets index, follow and max-image-preview:large."
+        },
+        "source_sitemap": {
+          "status": "pass",
+          "evidence": "The guide registry is mapped into app/sitemap.js; updated is used as lastModified."
+        },
+        "source_crawlable_html": {
+          "status": "pass",
+          "evidence": "The server component renders the intro and picks as HTML."
+        },
+        "article_schema": {
+          "status": "pass",
+          "evidence": "Article wiring includes the reviewed image. datePublished (2026-12-23) is a real recorded publish date, sourced from git history for legacy entries lacking one."
+        },
+        "breadcrumb_schema": {
+          "status": "pass",
+          "evidence": "BreadcrumbList links Wayfind, Guides and the canonical article URL."
+        },
+        "social_metadata": {
+          "status": "pass",
+          "evidence": "Open Graph and Twitter render the reviewed image through the photo-led hero card (a branded 1200x630 crop, not the raw file)."
+        },
+        "image_record": {
+          "status": "pass",
+          "evidence": "/guides/picks/florida-first-day-hikes-2027/oscar-scherer-pines.webp; 1100x733; Ebyabe; CC BY-SA 3.0."
+        },
+        "representative_image": {
+          "status": "pass",
+          "evidence": "The route and metadata use the same per-slug reviewed image."
+        },
+        "large_image_candidate": {
+          "status": "unknown",
+          "evidence": "Reviewed source image is 1100x733; it is not claimed as a 1200px-wide Discover candidate."
+        },
+        "contextual_guide_links": {
+          "status": "unknown",
+          "evidence": "No intent-fit sibling was added; a same-city link alone is insufficient evidence."
+        },
+        "comparison_shortcut": {
+          "status": "unknown",
+          "evidence": "Existing structured content did not support a useful compact comparison without new research."
+        },
+        "production_http": {
+          "status": "unknown",
+          "evidence": "No all-page production HTTP response measurement is stored in this source audit."
+        },
+        "google_indexing": {
+          "status": "unknown",
+          "evidence": "Crawlability and sitemap presence do not prove Google indexing."
+        },
+        "search_console_performance": {
+          "status": "unknown",
+          "evidence": "No Search Console connector or export was available; no clicks, impressions, CTR or position were inferred."
+        },
+        "firsthand_evidence": {
+          "status": "unknown",
+          "evidence": "No author visit notes were supplied; source review is not firsthand experience."
+        }
+      }
+    },
+    {
+      "slug": "winter-strawberry-u-pick-florida",
+      "url": "https://www.gowayfind.com/guides/winter-strawberry-u-pick-florida",
+      "primary_query": "winter strawberry u pick florida",
+      "geography": "Florida",
+      "decision": "Winter strawberry U pick farms in Bradenton, Clermont and Eustis. Call each farm before you drive, because fields can close.",
+      "checks": {
+        "source_route": {
+          "status": "pass",
+          "evidence": "Listed by generateStaticParams; unknown slugs call notFound()."
+        },
+        "source_metadata": {
+          "status": "pass",
+          "evidence": "Shared generator supplies an aligned title, description and visible H1 title input."
+        },
+        "source_canonical": {
+          "status": "pass",
+          "evidence": "Shared metadata builds and emits the per-slug self-canonical."
+        },
+        "source_robots": {
+          "status": "pass",
+          "evidence": "Shared metadata sets index, follow and max-image-preview:large."
+        },
+        "source_sitemap": {
+          "status": "pass",
+          "evidence": "The guide registry is mapped into app/sitemap.js; updated is used as lastModified."
+        },
+        "source_crawlable_html": {
+          "status": "pass",
+          "evidence": "The server component renders the intro and picks as HTML."
+        },
+        "article_schema": {
+          "status": "pass",
+          "evidence": "Article wiring includes the reviewed image. datePublished (2026-12-23) is a real recorded publish date, sourced from git history for legacy entries lacking one."
+        },
+        "breadcrumb_schema": {
+          "status": "pass",
+          "evidence": "BreadcrumbList links Wayfind, Guides and the canonical article URL."
+        },
+        "social_metadata": {
+          "status": "pass",
+          "evidence": "Open Graph and Twitter render the reviewed image through the photo-led hero card (a branded 1200x630 crop, not the raw file)."
+        },
+        "image_record": {
+          "status": "pass",
+          "evidence": "/guides/picks/winter-strawberry-u-pick-florida/oviedo-strawberry.webp; 1280x1051; AgelessVisionsPhoto; CC BY-SA 3.0."
+        },
+        "representative_image": {
+          "status": "pass",
+          "evidence": "The route and metadata use the same per-slug reviewed image."
+        },
+        "large_image_candidate": {
+          "status": "pass",
+          "evidence": "Reviewed source image is 1280x1051 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+        },
+        "contextual_guide_links": {
+          "status": "unknown",
+          "evidence": "No intent-fit sibling was added; a same-city link alone is insufficient evidence."
+        },
+        "comparison_shortcut": {
+          "status": "unknown",
+          "evidence": "Existing structured content did not support a useful compact comparison without new research."
         },
         "production_http": {
           "status": "unknown",
@@ -7227,7 +7389,7 @@
       "url": "https://www.gowayfind.com/guides/apollo-beach-manatee-viewing-center",
       "primary_query": "Manatee Viewing Center Apollo Beach",
       "geography": "Tampa Bay",
-      "decision": "Tampa Electric's Manatee Viewing Center in Apollo Beach is free daily 10 a.m. to 5 p.m. through April 15. Check live bay cams, parking and trails.",
+      "decision": "Tampa Electric’s Apollo Beach Manatee Viewing Center is free Nov. 1 to April 15. Check live cameras, holiday hours and parking at 6990 Dickman Road.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8604,7 +8766,7 @@
       "url": "https://www.gowayfind.com/guides/st-augustine-christmas-coffee-snow-walk-2026",
       "primary_query": "st augustine christmas coffee snow walk",
       "geography": "St. Augustine",
-      "decision": "Walk St. Augustine for Christmas 2026: St. George Street coffee, the Oldest Wooden School House snowfall and Nights of Lights timing.",
+      "decision": "Check the snow show at 3 St. George Street before you go. Find the St. Augustine Christmas lights map, hot chocolate and a walk to the plaza at dusk.",
       "checks": {
         "source_route": {
           "status": "pass",

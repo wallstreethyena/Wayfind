@@ -1,7 +1,7 @@
 import { SITE_URL } from "../../lib/site";
 import { seasonalSearchMetadata } from "../components/SeasonalSearchHub";
-import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
+import ShareButton from "../components/ShareButton";
 import BoHalloweenHaunt from "../components/BoHalloweenHaunt";
 import { christmasBackdropActive } from "../../lib/christmasBackdrop";
 import { halloweenHauntModel, halloweenHauntProductSchema, halloweenHauntSchema } from "../../lib/halloweenHauntVault";
@@ -75,7 +75,7 @@ export default async function Page() {
       <BoHalloweenHaunt
         model={model}
         showHolidayNow={christmasBackdropActive()}
-        share={<ShareButton url={pageShareUrl("/halloween-in-florida")} title={title} text={description} tone="dark" label="Share" />}
+        share={<ShareButton url={pageShareUrl("/halloween-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: "halloween_haunts" }} />}
       />
     </>
   );

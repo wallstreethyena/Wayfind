@@ -25,7 +25,7 @@ import RailLoading from "./RailLoading";
 import { directionsUrl, RailDevError, RailMascotBusy } from "./kit.js";
 import { toHookLine } from "../../lib/editorialHook";
 import { composeNightOutRails } from "../../lib/nightOutIntent.js";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { priceLabel } from "../../lib/price.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
@@ -45,7 +45,7 @@ const prettyType = (value) => {
 };
 
 function NightOutRailSection({
-  rail, lat, lng, eventCards, eventsPending, onOpenPlace, city,
+  rail, lead = false, lat, lng, eventCards, eventsPending, onOpenPlace, city,
   tourProducts = [], toursPending = false, toursFailed = false, onRetryTours = null,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
@@ -109,7 +109,7 @@ function NightOutRailSection({
           Best match tonight — the only place within 27 miles that clears this
         </p>
         <RailCard className="wf-exploding-primary wf-rail-solo"
-          photo={cardImageSrc(soloItem, 640) || null} place={soloItem}
+          photo={shelfCardPhoto(soloItem) || null} eagerMedia={lead} mediaPriority={lead ? "high" : "low"} place={soloItem}
           title={soloItem.name} eyebrow={type} rank={1}
           score={toDisplayScore(railScoreOf(soloItem))}
           facts={[
@@ -155,7 +155,7 @@ function NightOutRailSection({
           const href = directionsUrl(place);
           return <RailCard key={place.id} className="wf-exploding-primary"
             domRef={index === sentinelIndex ? sentinelRef : undefined}
-            photo={cardImageSrc(place, 640) || null} place={place}
+            photo={shelfCardPhoto(place) || null} eagerMedia={lead && rank <= 2} mediaPriority={lead && rank === 1 ? "high" : "low"} place={place}
             title={place.name} eyebrow={type} rank={rank}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(place.editorial, place.name) || null}
@@ -274,10 +274,10 @@ export default function NightOutRails({
     return failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="night-out" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "night-out" }); }} />;
   }
 
-  return <>{failure ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Some venue results are unavailable. Available events and tours are shown below.</p> : null}{eventSurface?.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach current event inventory. Venue and cached tour results are still available.</p> : null}<GuideRailCollection rails={payload.rails} collectionId="night-out">{payload.rails.map((rail) => {
+  return <>{failure ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Some venue results are unavailable. Available events and tours are shown below.</p> : null}{eventSurface?.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach current event inventory. Venue and cached tour results are still available.</p> : null}<GuideRailCollection rails={payload.rails} collectionId="night-out">{payload.rails.map((rail, railIndex) => {
     const eventCards = Array.isArray(eventSurface?.byRail?.[rail.id]) ? eventSurface.byRail[rail.id] : [];
     const isNightTourRail = rail.id === "night-tours";
-    return <NightOutRailSection key={rail.id} rail={rail} lat={Number.isFinite(lat) ? lat : 0} lng={Number.isFinite(lng) ? lng : 0}
+    return <NightOutRailSection key={rail.id} rail={rail} lead={railIndex === 0} lat={Number.isFinite(lat) ? lat : 0} lng={Number.isFinite(lng) ? lng : 0}
       eventCards={eventCards} eventsPending={!!eventSurface?.pending} onOpenPlace={onOpenPlace} city={city}
       tourProducts={isNightTourRail ? (scopedTours || []) : []}
       toursPending={isNightTourRail && !scopedTours && !toursFailed}

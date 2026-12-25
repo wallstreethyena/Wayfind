@@ -16,6 +16,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-planner-book-actions.mjs": {
+  "protects": "Every book button on an AI-made trip plan (/plan-my-day itinerary builder and the /api/planner chat plan) is one of Wayfind's own tracked routes (/api/<partner>/go) and, resolved the way the route resolves it, carries Wayfind's partner id (Stay22 aid, Viator pid, Awin affiliate id for Rentcars, a tracked commerce provider); restaurants, free places and untracked official links get no button; a one day plan gets no hotel or car row; both surfaces render only tracked hrefs.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Owner 2026-12-16: an AI recommendation's button that skips Wayfind's tracked route or loses the partner id converts and pays nothing, which no dashboard shows."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-viator-image-url.mjs": {
   "protects": "Viator card and ingest paths choose sharp landscape images without rewriting unsupported or unrelated image URLs.",
   "blastRadius": {
@@ -1352,6 +1360,22 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-new-years-topics.mjs": {
+  "protects": "The New Year's Eve topic pages (lib/newYearsEveTopics.js) and the booking box (lib/newYearsEveBooking.js): topic slugs never collide with area ids, topics keep only real matching listings with a page and site map row only above the minimum, questions answered only from listings, every hotel and experience button through /api/hotels/go or /api/commerce/go with a surface, theme park listings selling park admission through the reviewed Undercover Tourist deal.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-16: the New Year's topic pages and booking box carry hotel, Viator and park ticket buttons for the Dec 31 spending peak. A raw partner link loses the commission, a thin topic page is a low-quality page offered to Google, and an invented fact misleads a buyer."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-spring-break-categories.mjs": {
+  "protects": "The category sections of /spring-break-in-florida (lib/springBreakCategories.js): ten iconic categories plus Spring break parties and Festivals and parades, every card with a licensed photo of that exact place or an honestly labelled area photo, every button through our own /go routes, beaches never sold as bookable, events only from dated 2027 curated rows, and no empty photo boxes.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-16: the spring break hub carries Viator tour and ticket buttons, hotel and Vrbo links months before the March 2027 peak. A raw partner link loses the commission, an unlicensed or missing photo breaks the owner's photo rule, and an invented date misleads a buyer."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-spring-break.mjs": {
   "protects": "The spring break 2027 pages (lib/springBreak.js): only curated rows running Mar 1 to Apr 11, 2027 that pass the /florida-events trust gates, no invented price, free or sold-out claim, sorting by start date, and area pages (and sitemap rows) only with at least 3 real listings, retired after the window.",
   "blastRadius": {
@@ -1373,6 +1397,14 @@
   "blastRadius": {
    "category": "revenue",
    "detail": "The booking agent used to share the exhausted Claude cap. A wrong fallback would keep spending that cap, and a ticket or directions reply that invents a seller, a price or an opening would send a guest to the wrong place."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-january-in-florida.mjs": {
+  "protects": "The Florida events in January page (/florida-events/january, lib/floridaMonthEvents.js): only curated rows running in the coming January that pass the /florida-events trust gates, date order never moved by a ticket button, each event's own ticket action (none when sold out), no invented price or free claim, the real MLK and New Year's Day dates, and noindex with no sitemap row while January holds fewer than 25 starting events.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-23: the January page carries event ticket buttons and is built to rank for January searches. A wrong window or date shows the wrong month under Wayfind's name, a ticket on a sold out event sends buyers nowhere, and a thin January a year out is a low-quality page offered to Google."
   },
   "owner": "Revenue QA"
  },
@@ -1481,10 +1513,74 @@
   "owner": "Revenue QA"
  },
  "scripts/test-bm3-taps-tourstrip-ui.mjs": {
-  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX ↗' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book ↗' when price is absent, zero, or invalid (never estimated).",
+  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX \u2197' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book \u2197' when price is absent, zero, or invalid (never estimated).",
   "blastRadius": {
    "category": "trust",
    "detail": "Showing an estimated, $0, or fabricated price on a booking CTA violates pricing honesty and erodes visitor trust at the moment of handoff."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-cruise-port-pages.mjs": {
+  "protects": "Every Florida cruise port page shows only facts sourced from the port's, airport's or county's own pages, and every ride, car rental and hotel button builds a tracked link through /api/commerce/go or /api/hotels/go; the pages stay in the sitemap and the Flying in box links to them.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A mis-registered or untracked port offer sends cruise visitors to the partner with no commission or to the wrong page; an unsourced fare or drive time misleads people trying to make their ship."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-airport-pages.mjs": {
+  "protects": "Every Florida airport page and \"Flying in?\" box shows only facts sourced from the airport's own pages, and every car rental and airport ride button resolves to that program's own airport page and builds a tracked Awin or Travelpayouts link through /api/commerce/go; the box stays mounted on city, town, event and holiday pages.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A mis-registered or untracked airport offer sends visitors to the partner with no commission, or to the wrong airport; a dropped mount silently removes the car rental and ride buttons Gabe asked for on 2026-12-16."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-christmas-tickets.mjs": {
+  "protects": "The Christmas ticket cards: only live listings, no card twice, partner deals never reorder the cards, every button is our /api/*/go route or the row's own https official page (a Fever page through Fever's Impact link), approved labels, dash free copy and a real photo or the designed tile.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A wrong or raw button on the Christmas cards sends buyers to another page or loses the partner commission on the season's busiest ticket list."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-fever-florida-catalog.mjs": {
+  "protects": "Fever's Florida catalog: every row's button opens its own Fever plan through Fever's Impact link, taps count as feverup.com organizer clicks, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "About 300 Fever plans: a wrong plan link sends buyers to the wrong show, an untracked link earns nothing, a wrong date lists a show that is over."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-fever-impact-link.mjs": {
+  "protects": "The Fever earning link (owner 2026-12-18): feverup.com links leave through https://fever.pxf.io/c/7475855/1943759/16345?u=..., subId1 carries the surface, a tracked link is never wrapped twice, look-alike hosts are untouched, schema.org keeps the canonical page, and taps still count as feverup.com organizer clicks.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "An untracked Fever link earns nothing; a loose host test would wrap a look-alike domain under Wayfind's Impact id; a double wrap breaks attribution."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-partner-choice.mjs": {
+  "protects": "When the same event, show, tour or ticket is sold by more than one partner, Wayfind shows it once and the button goes to the partner with the highest known commission rate; an unknown rate keeps the old order; the CJ partner feed reader stores terms and Florida products honestly and the cron is closed without its secret.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can send buyers to a lower-paying partner, show the same listing twice, guess a rate, or report a missing feed as empty."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-stay-nearby-box.mjs": {
+  "protects": "The Stay nearby box, strips and Vrbo homes links: Stay22 hotel area links, verified Vrbo markets only, and a dated Vrbo tap that opens Vrbo's search for the event's own night inside CJ tracking, falling back to the market page for any past, invalid or missing night.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Vrbo homes were about 70% of partner taps on Dec 19 to 22, 2026; a tap that loses CJ tracking or lands on a dead page earns nothing."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-hotel-exact-links.mjs": {
+  "protects": "A hotel button opens Wayfind's own hotel cards and each card's button opens that exact hotel: the proven link list, the small client key list, the real redirect (partner id, night, campaigns, nothing in the request can change the hotel), no guessed place, and bookable hotels first.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression sends a visitor to the wrong hotel, to a partner page with no hotel chosen, or drops our commission on every hotel button on the site."
   },
   "owner": "Revenue QA"
  }

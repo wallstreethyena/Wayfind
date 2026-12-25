@@ -1,0 +1,13 @@
+-- Grand openings photo batch 2026-12-15. Not applied.
+-- Texas Roadhouse Parrish is already in inventory. Read on Dec 15 2026: no photos key, no photo_gallery key, empty photo_url, no ready wf_google_photo_store row.
+-- photo_url is not written, so the Google fallback stays. Cover is the front of 8245 Moccasin Wallow Road. The second photo is the curbside lane of that same building.
+begin;
+update wf_inventory set signals = coalesce(signals,'{}'::jsonb) || jsonb_build_object(
+  'photos', $go_photos$["https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_front.jpg", "https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_curbside.jpg"]$go_photos$::jsonb,
+  'photo_gallery', $go_gallery$[{"url": "https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_front.jpg", "bytes": 35451, "phash": "c3ffffc38300ff00", "width": 600, "height": 452, "source": "local_news_photo", "license": "photo from a local news report of this Parrish restaurant", "license_url": null, "source_ref": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/", "author": "Moccasin Wallow Media", "title": "Texas Roadhouse Parrish", "storage_path": null, "attribution_url": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/", "attribution_text": "Photo: Moccasin Wallow Media", "original_url": "https://moccasinwallow.com/wp-content/uploads/2026/11/texasroadhousemain.jpg", "rights_note": "Front of the Parrish restaurant at 8245 Moccasin Wallow Road, published with the Nov 16 2026 opening report"}, {"url": "https://www.gowayfind.com/place-photos/batch-2026-12-15-grand-openings/texas-roadhouse-parrish/go_curbside.jpg", "bytes": 49522, "phash": "ffffe7838100f0f8", "width": 600, "height": 291, "source": "local_news_photo", "license": "photo from a local news report of this Parrish restaurant", "license_url": null, "source_ref": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/", "author": "Moccasin Wallow Media", "title": "Texas Roadhouse Parrish curbside", "storage_path": null, "attribution_url": "https://moccasinwallow.com/2026/11/16/texas-roadhouse-opens-parrish/", "attribution_text": "Photo: Moccasin Wallow Media", "original_url": "https://i.imgur.com/8c33pb9.jpeg", "rights_note": "Curbside lane of the same Parrish restaurant, captioned in the Nov 16 2026 opening report"}]$go_gallery$::jsonb
+)
+where place_id = 'ChIJiWn7iMgjw4gRvwbc5_iy5TQ'
+  and not (coalesce(signals,'{}'::jsonb) ? 'photos')
+  and not (coalesce(signals,'{}'::jsonb) ? 'photo_gallery')
+  and coalesce(signals->>'photo_url','') = '';
+commit;

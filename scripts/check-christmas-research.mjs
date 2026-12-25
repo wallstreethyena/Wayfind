@@ -99,6 +99,31 @@ const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
     && detail.driving_destination.lat === 27.4670822 && detail.driving_destination.lng === -82.6783617,
   "Cortez: driving actions use the organizer’s preserve lot instead of the museum point");
 }
+
+{
+  const id = "lights-of-lake-park-estates-2026";
+  const address = "Lake Park Dr and 109th Ave N, Largo, FL 33777";
+  const row = CHRISTMAS_RESEARCH_CANONICAL.find((entry) => entry.id === id);
+  const event = researchEvent(row);
+  const dirs = new URL(appleDirectionsUrl(event));
+  ok(row && row.state === "recurring_unconfirmed" && row.city === "Largo" && !CHRISTMAS_PUBLISHED_RESEARCH.some((entry) => entry.event_id === id),
+    "Lake Park Estates stays on the watchlist, and the town is Largo");
+  ok(row.venue_name === "Lake Park Estates" && !/Seminole/.test([row.city, row.venue_name, row.address].join(" ")),
+    "the shown place is Lake Park Estates in Largo, not Seminole");
+  ok(row.parking_access.includes("There is no parking inside the neighborhood") && row.parking_access.includes("Walk in on the public streets and sidewalks")
+    && row.parking_access.includes("No parking is available for this event") && row.parking_access.includes("Parking along roadways is strongly discouraged"),
+    "parking uses the FAQ: no parking inside the neighborhood, walk in, do not park along the roads");
+  ok(event.city === "Largo" && event.venue === "Lake Park Estates" && event.address === address && event.parking_tip === row.parking_access
+    && event.driving_destination.address === address && event.driving_destination.name === "Lake Park Dr and 109th Ave N",
+    "the event shape carries the FAQ intersection, Largo, and the parking words");
+  ok(dirs.searchParams.get("daddr") === address && dirs.searchParams.get("q") === "Lake Park Dr and 109th Ave N"
+    && event.lat == null && event.lng == null && event.coord_kind === "address_only",
+    "directions open the FAQ intersection, and the city centre is not used as a pin");
+  ok(row.start_date == null && row.end_date == null && row.schedule === "unannounced" && row.times === "unannounced",
+    "dates and hours stay unannounced because the FAQ does not name a 2026 run");
+  ok(!CHRISTMAS_DASH_RX.test(row.parking_access) && !CHRISTMAS_DASH_RX.test(event.address) && !CHRISTMAS_DASH_RX.test(event.parking_tip),
+    "Lake Park Estates copy has no punctuation dash");
+}
 const selbyPicks = [
   { id: "ChIJbUvbfQBBw4gRI9UHNWn6MK0", name: "Michelle’s Brown Bag Cafe", distMi: 0.2 },
   { id: "ChIJy6vf9_dBw4gRGg1sXR5UTGU", name: "Project Coffee", distMi: 0.3 },
@@ -375,7 +400,9 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
 // ── 3. Undated season honesty ───────────────────────────────────────────────
 {
   const undated = cards.filter((c) => c.season_undated);
-  ok(undated.length >= 25, `undated season listings are published (${undated.length})`);
+  // Floor lowered from 25 to 20 on Dec 16, 2026: the owner-requested recheck found official
+  // dates for a dozen undated rows (lib/christmasResearchRecheck20261216.js), so they moved to dated.
+  ok(undated.length >= 20, `undated season listings are published (${undated.length})`);
   for (const c of undated) {
     ok(c.start_date === null && c.end_date === null && c.when && c.when.label === "2026 season" && c.when.value === "Dates TBA", `${c.id}: no date, the badge says "2026 season / Dates TBA"`);
     const chip = christmasHonestyChips(c, TODAY).find((x) => x.key === "undated");
@@ -761,11 +788,12 @@ function CITIES() {
 
 // ── 8. The published spectator location corrections ─────────────────────────
 {
-  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 8
+  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 9
+    && CHRISTMAS_RESEARCH_CORRECTIONS["gulfport-boca-ciega-christmas-boat-parade-2026"].address === "5500 Shore Blvd S"
     && CHRISTMAS_RESEARCH_CORRECTIONS["kissimmee-festival-of-lights-parade-2026"].place === "Kissimmee City Hall"
     && CHRISTMAS_RESEARCH_CORRECTIONS["winterfest-boat-parade-2026"].viewing === "Ticketed viewing"
     && CHRISTMAS_RESEARCH_CORRECTIONS["deck-the-chairs-2026"].address === "75 1st Street North, Jacksonville Beach, FL 32250",
-  "eight published corrections including the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
+  "nine published corrections including Gulfport Beach, the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
   const deckTheChairs = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "deck-the-chairs-2026");
   ok(deckTheChairs?.start_date === "2026-11-27" && deckTheChairs?.end_date === "2027-01-01", "Deck the Chairs starts November 27 after the organizer’s announced date change");
   for (const [rid, fix] of Object.entries(CHRISTMAS_RESEARCH_CORRECTIONS)) {
@@ -846,7 +874,10 @@ function CITIES() {
   ok(datedUndatedCards.length === 0, `no card from a confirmed_season_undated row shows a date (${datedUndatedCards.map((c) => c.id).slice(0, 4).join(", ")})`);
   const thirdParty = researchEvent({ id: "x-undated", state: "confirmed_season_undated", start_date: "2026-12-12", end_date: "2026-12-12", schedule: "Dec 12 per a third party", times: "6 PM", price: "unannounced", event_name: "X", city: "Naples", primary_rail: "parades" });
   ok(thirdParty.season_undated === true && thirdParty.start_date === null && thirdParty.end_date === null, "a third party date on an undated row is never published as the date");
-  for (const id of ["high-springs-christmas-parade-2026", "high-springs-tree-lighting-2026", "light-up-sistrunk-2026"]) {
+  // Light Up Sistrunk left this list on Dec 16, 2026: the city of Fort Lauderdale page now prints the date itself.
+  const sistrunk = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "light-up-sistrunk-2026");
+  ok(sistrunk && sistrunk.christmas_state === "confirmed_dated" && sistrunk.start_date === "2026-12-04", "Light Up Sistrunk carries the official city date (Dec 4, 2026)");
+  for (const id of ["high-springs-christmas-parade-2026", "high-springs-tree-lighting-2026"]) {
     const r = RAW.find((x) => x.id === id);
     ok(r && r.start_date === null && r.end_date === null && /per third party, not official/.test(r.schedule), `${id}: the third party date is text only, marked "per third party, not official"`);
   }

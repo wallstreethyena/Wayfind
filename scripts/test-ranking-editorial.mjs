@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
 const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../lib/landingPage.js", import.meta.url), "utf8");
 const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok(s.includes("async function landingEditorials"), "the verified-editorial join exists");
-ok(s.includes("await readPlaceCardCopy(ids, { includeSavedSummary: true })"), "it reads the verified Wayfind cards");
+ok(s.includes("await readPlaceCardCopy(ids, { includeSavedSummary: true, fetchInit: { next: { revalidate: 3600 } } })"), "it reads the verified Wayfind cards");
 ok(/landingWhyFits\(p,\s*eds\[p\.id\]\)/.test(s), "Why it fits CALLS landingWhyFits — sourced two-beat or empty, never whyLine filler");
 ok(/const hook = eds\[p\.id\]\?\.cardLine/.test(code) && /const take = landingCardLine\(hook, p\.name\) \|\| landingCardLine\(why, p\.name\)/.test(code) && /editorial=\{take\}/.test(code),
   "the hook renders as the card line (sourced why as the fallback)");
@@ -155,7 +155,7 @@ ok(/never sells placement/i.test(disclosure) && /commission/i.test(disclosure) &
 // 2026-10-01: the scope ("in <City>" / "in and near <Town>") comes from ONE
 // helper, landingScope(), for the H1 and <title> alike (rendered + compared in
 // scripts/test-evergreen-eligibility.mjs).
-ok(/<h1[^>]*>\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
+ok(/<h1[^>]*>\{`\$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "the H1 carries city.state, matching landingMetadata's <title> and the canonical");
 ok(/const title = `Best \$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "landingMetadata's <title> uses the SAME scope.where as the H1 (no surface makes a stricter claim)");

@@ -26,6 +26,9 @@ const w = dom.window;
 const defineGlobal = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 for (const k of ["window", "document", "HTMLElement", "Node", "Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "sessionStorage", "localStorage", "getComputedStyle"]) defineGlobal(k, w[k]);
 defineGlobal("navigator", w.navigator);
+// The visitor here already said yes to AI answers (lib/aiConsent.js, App Store 5.1.2(i)); the
+// one-time sheet itself is covered by scripts/test-ai-consent.mjs.
+w.localStorage.setItem("wf_ai_consent_v1", "yes");
 defineGlobal("requestAnimationFrame", w.requestAnimationFrame.bind(w));
 defineGlobal("cancelAnimationFrame", w.cancelAnimationFrame.bind(w));
 defineGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -100,7 +103,7 @@ reset();
 routes["POST /api/reserve/concierge"] = async () => [200, { ok: true, say: "Sure.", state: { placeId: "ot-1" }, card: { type: "handoff", url: "/api/reserve/go?placeId=ot-1&date=" + DAY + "&time=19%3A30&party=4", label: "Open Ulele on OpenTable" } }];
 await open({ id: "ot-1", name: "Ulele" }, { prefill: { date: DAY, time: "19:30", partySize: 4 } });
 ok(!!dlg().querySelector("[data-reserve-concierge]") && /Ulele/.test(text()), "the sheet opens the concierge for the place");
-{ const go = dlg().querySelector("[data-reserve-go]"); ok(!!go && go.getAttribute("href").startsWith("/api/reserve/go?") && !/Booked/.test(text()) && !/opentable\.com/i.test(dlg().innerHTML), "handoff: a /api/reserve/go link, no OpenTable address built here, never 'Booked'"); }
+{ const go = dlg().querySelector("[data-reserve-open-form]"); ok(!!go && !dlg().querySelector("iframe") && !/Booked/.test(text()) && !/opentable\.com/i.test(dlg().innerHTML), "handoff: one button that opens the form here, no OpenTable address built here, never 'Booked'"); }
 ok(smallTargets().length === 0 && noSideways(), "concierge in the sheet: 44px tap targets, no sideways scroll (small: " + smallTargets().join() + ")");
 await closeAll();
 for (let i = 0; i < 25; i++) rc.addHandoff({ placeId: "p" + i, name: "P" + i, date: DAY, time: "19:00", party: 2 });

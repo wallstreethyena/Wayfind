@@ -4,7 +4,7 @@ process.env.WF_SUPPRESS_ANALYTICS = "1";
 const { CJ_PARTNERS, CJ_PARTNER_OFFERS, cjPartnerDeepLink, cjPartnerOfferById } = await import("../lib/cjPartners.js");
 const { PROVIDERS, resolveOffer } = await import("../lib/commerceProviders.js");
 const { vrboUrl } = await import("../lib/affiliates.js");
-const { vrboMarketOfferId } = await import("../lib/vrboMarkets.js");
+const { vrboMarketOfferId, VRBO_MARKET_LIST } = await import("../lib/vrboMarkets.js");
 const { guideVacationRentalCta, GUIDE_VRBO_SURFACE } = await import("../lib/guideCta.js");
 const { GET } = await import("../app/api/commerce/go/route.js");
 let pass = 0;
@@ -25,7 +25,8 @@ globalThis.fetch = async () => { throw new Error("Static earning routes must not
 try {
   const expected = { ticketsmarter: "15735296", epicpass: "17171490", vrbo: "10697641" };
   ok(Object.keys(CJ_PARTNERS).length === 3, "all three verified CJ advertisers registered");
-  ok(Object.keys(CJ_PARTNER_OFFERS).length === 40, "all forty verified CJ offers exercised");
+  // 40 through 2026-12-15; +21 Vrbo Florida markets verified 2026-12-16; +17 on 2026-12-22.
+  ok(Object.keys(CJ_PARTNER_OFFERS).length === 78, "all seventy-eight verified CJ offers exercised");
   ok(CJ_PARTNER_OFFERS["enchant-stpete-ticketsmarter"]?.destination === "https://www.ticketsmarter.com/venues/tropicana-field",
     "Enchant resale browse points to the verified St Petersburg venue, not a fabricated ticket/date URL");
   const performances = {
@@ -167,7 +168,7 @@ try {
       ok(cjPartnerDeepLink(key, `https://${CJ_PARTNERS[other].host}/`) === null, `${key}: cannot pay the wrong advertiser for another brand`);
     }
   }
-  for (const city of ["Orlando", "Tampa", "Sarasota", "Siesta Key", "Miami"]) {
+  for (const city of VRBO_MARKET_LIST.map((m) => m.label)) {
     const id = vrboMarketOfferId(city + ", FL");
     ok(CJ_PARTNER_OFFERS[id]?.provider === "vrbo", `${city}: client ID has a server destination`);
     const href = vrboUrl(city + ", Florida, United States");
@@ -185,7 +186,16 @@ try {
     ok(response.status === 302 && dest.pathname === "/click-101643573-10697641" && dest.searchParams.get("url") === "https://www.vrbo.com/vacation-rentals/usa/florida/central-disney-orlando/orlando", "guide Vrbo click 302s through CJ PID 101643573 onto the Orlando market");
     ok(dest.searchParams.get("sid") === GUIDE_VRBO_SURFACE, "guide redirect sid is the guide surface");
   }
-  for (const city of ["", "Paris", "Orlando, CA", "Tampa, Kansas", "constructor", "__proto__", "toString"]) {
+  // Every Vrbo market, through the real handler: a 302 through CJ PID
+  // 101643573 and the Vrbo creative onto that market's own verified page.
+  for (const m of VRBO_MARKET_LIST) {
+    const href = vrboUrl(m.label + ", FL", "stay_homes_check");
+    const response = await GET(new Request(new URL(href, "https://www.gowayfind.com"), { headers: { "user-agent": "Mozilla/5.0" } }));
+    const dest = new URL(response.headers.get("location") || "https://invalid.example/");
+    ok(response.status === 302 && dest.hostname === "www.dpbolvw.net" && dest.pathname === "/click-101643573-10697641" && dest.searchParams.get("url") === CJ_PARTNER_OFFERS[m.offerId].destination,
+      `${m.label}: Vrbo click 302s through CJ onto ${CJ_PARTNER_OFFERS[m.offerId].destination} (got ${response.status} ${dest})`);
+  }
+  for (const city of ["", "Paris", "Orlando, CA", "Tampa, Kansas", "Naples, Italy", "Venice, CA", "constructor", "__proto__", "toString"]) {
     ok(vrboMarketOfferId(city) === null && vrboUrl(city) === null, `${city || "empty"}: no unsupported market link`);
   }
   for (const key of ["constructor", "__proto__", "unknown"]) {

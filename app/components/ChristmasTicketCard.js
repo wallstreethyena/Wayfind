@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { eventActionFields } from "../../lib/shareContext.js";
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
@@ -9,11 +10,13 @@ import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../lib/partnerClick.js";
 import { secondaryTicketPrimaryMatches } from "../../lib/secondaryTicketPrimary.js";
+import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../lib/gulfportParadeIds.js";
 import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../lib/madeiraParadeIds.js";
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 // Owner 2026-11-17: "make it look more like the Viator card" and "too long from top to bottom":
 // every card the same shape, the photo on top at full width (16:9, never a cropped portrait
@@ -116,7 +119,9 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
   const [engaged, setEngaged] = useState(false);
   const engage = () => { if (!engaged) setEngaged(true); };
-  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
+  // Only photos of this event or its venue. When none loads, the card shows
+  // its designed tile, never a stand in picture (owner 2026-12-24).
+  const photos = (row.photos || []).filter((p) => p && !failed.has(p.src) && p.context !== "illustration");
   const onScroll = (event) => {
     engage();
     const el = event.currentTarget;
@@ -167,16 +172,15 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               />
             ) : null}
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
-            {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
             {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
             {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
               <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
-                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
-                {photo.license ? <> · {photo.licenseUrl
-                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
-                  : photo.license}</> : null}
+                {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{shortPhotoCredit(photo.credit, { linked: true })}</PhotoCreditLink> : shortPhotoCredit(photo.credit)}
+                {publicPhotoLicense(photo.license) && !shortPhotoCredit(photo.credit).includes(publicPhotoLicense(photo.license)) ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{publicPhotoLicense(photo.license)}</PhotoCreditLink>
+                  : publicPhotoLicense(photo.license)}</> : null}
                 {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}
@@ -221,6 +225,7 @@ function saveItemFor(row) {
   if (!row || row.isPlace || !row.id) return null;
   const photo = Array.isArray(row.photos) && row.photos[0] ? row.photos[0].src : null;
   return { id: row.id, type: "event", ...eventActionFields(row), title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "",
+    ...(row.id === GULFPORT_PARADE ? { legacySaveId: GULFPORT_ALIAS } : {}),
     ...(row.id === MADEIRA_PARADE_EVENT ? { legacySaveId: MADEIRA_PARADE_RESEARCH } : {}) };
 }
 

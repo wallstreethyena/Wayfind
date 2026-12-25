@@ -132,7 +132,7 @@ export default function GuideDealCards({ slug, region, deals }) {
 
   return (
     <section className="wf-gd-wrap" ref={blockRef} aria-label={`Live deals in ${region}`}>
-      <h2 className="wf-gd-h">Live right now in {region}</h2>
+      <h2 className="wf-gd-h">Live deals in {region}</h2>
       <ul className="wf-gd-list">
         {deals.map((d) => (
           <DealCard key={d.id} d={d} onCardClick={onCardClick} />

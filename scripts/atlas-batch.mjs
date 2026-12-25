@@ -211,7 +211,9 @@ export function buildBatchRequestParams(row, model, systemBlocks) {
   return {
     custom_id: row.place_id,
     params: {
-      model, max_tokens: 700, temperature: 0.4, system: systemBlocks,
+      // No temperature (HTTP 400 on every Claude 5 model). Thinking is always on for
+      // the Sonnet 5.6 default and counts against max_tokens, hence the larger budget.
+      model, max_tokens: 2000, output_config: { effort: "low" }, system: systemBlocks,
       messages: [{ role: "user", content: USER_INSTRUCTION + JSON.stringify(ctx) }],
     },
   };

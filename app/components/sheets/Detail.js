@@ -23,6 +23,28 @@ import PlaceParkingMap from "../PlaceParkingMap.js";
 import useVenueNearby from "../useVenueNearby.js";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, directionsUrl, offerLabel, scoreLabel, stars, PlaceScoreChip, PriceBadge, TRENDING_POPULARITY_THRESHOLD } from "../kit";
 import { priceLevelOf } from "../../../lib/price";
+import { WAYFIND_NOTES, CURATED_NOTES } from "./curatedDetailNotes.js";
+
+const _wfNormNote = (s) => (s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+function _defaultWayfindNotes(name) {
+  const n = String(name || "").toLowerCase().trim();
+  if (!n) return null;
+  for (const k in WAYFIND_NOTES) { if (n.startsWith(k) || (n.length >= 8 && k.startsWith(n))) return WAYFIND_NOTES[k]; }
+  if (n.indexOf("disney") >= 0) return WAYFIND_NOTES["walt disney world"];
+  if (n.indexOf("universal") >= 0) return WAYFIND_NOTES["universal orlando resort"];
+  return null;
+}
+function _defaultCuratedNote(p) {
+  if (!p || !p.name) return null;
+  const note = CURATED_NOTES[_wfNormNote(p.name)];
+  if (!note) return null;
+  if (note.match && p.lat != null && p.lng != null) {
+    const dLat = p.lat - note.match.lat, dLng = p.lng - note.match.lng;
+    const approxMi = Math.sqrt(dLat * dLat + dLng * dLng) * 69;
+    if (approxMi > (note.match.radiusMi || 3)) return null;
+  }
+  return note;
+}
 // v8.82 — the season travels with the share (see lib/fallSkin.fallShareLine).
 import { fallShareLine } from "../../../lib/fallSkin.js";
 import { siteTodayStr } from "../../../lib/siteTime";
@@ -37,6 +59,8 @@ import * as Ranking from "../../../lib/ranking";
 import * as Tags from "../../../lib/tags";
 import * as Aff from "../../../lib/affiliates";
 import { supabase } from "../../../lib/supabase";
+import { blockedMembers, reportedPosts, blockMember, markReported, visiblePosts } from "../../../lib/reviewBlocks.js";
+import { REPORT_REASONS, REVIEW_CONTACT_EMAIL } from "../../../lib/reviewSafetyCopy.js";
 import { isNative, nativePickPhoto } from "../../../lib/native";
 import BookingCTA, { hasBookingCTA } from "../BookingCTA";
 import BookItLink from "../BookItLink";
@@ -825,8 +849,10 @@ export default function DetailSheet({ ctx }) {
     return out.length ? out : null;
   })();
   const rawOpenState = (typeof liveOpen === "function" ? (liveOpen(hydratedDetail) ?? liveOpen(detail)) : (detail && detail.openNow != null ? detail.openNow : null));
-  const curatedNotesList = detail && !detail._event && typeof wayfindNotes === "function" ? wayfindNotes(detail.name) : null;
-  const curatedObj = detail && typeof curatedNote === "function" ? curatedNote(detail) : null;
+  const resolveWayfindNotes = typeof wayfindNotes === "function" ? wayfindNotes : _defaultWayfindNotes;
+  const resolveCuratedNote = typeof curatedNote === "function" ? curatedNote : _defaultCuratedNote;
+  const curatedNotesList = detail && !detail._event ? resolveWayfindNotes(detail.name) : null;
+  const curatedObj = detail ? resolveCuratedNote(detail) : null;
   const curatedNoteText = curatedObj && Array.isArray(curatedObj.items)
     ? curatedObj.items.map((it) => [it && it.head, it && it.body].filter(Boolean).join(": ")).filter(Boolean).join(" ")
     : null;
@@ -1065,6 +1091,30 @@ export default function DetailSheet({ ctx }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [noteLen, setNoteLen] = useState(0);
   const photoInputRef = useRef(null);
+  // Community takes safety (App Store guideline 1.2, 2026-12-16): each person's
+  // own Block list and the posts they reported, plus the open Report / Block
+  // chooser on one post at a time.
+  const [safety, setSafety] = useState({ blocked: [], reported: [] });
+  const [reportFor, setReportFor] = useState(null);
+  const [blockFor, setBlockFor] = useState(null);
+  useEffect(() => { setSafety({ blocked: blockedMembers(user), reported: reportedPosts() }); }, [user && user.id]);
+  useEffect(() => { setReportFor(null); setBlockFor(null); }, [detail && detail.id]);
+  async function reportPost(cp, reason) {
+    setReportFor(null);
+    setSafety((s0) => ({ ...s0, reported: markReported(cp.id) }));
+    try { logEvent("review_report", detail, { reason }); } catch (e) {}
+    try {
+      const r = await fetch("/api/reviews/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ comment_id: cp.id, reason, userId: user ? user.id : null }) });
+      showToast(r.ok ? "Thanks. We hid it and will review it within 24 hours." : "Hidden for you. Email " + REVIEW_CONTACT_EMAIL + " if it needs a closer look.");
+    } catch (e) { showToast("Hidden for you. Email " + REVIEW_CONTACT_EMAIL + " if it needs a closer look."); }
+  }
+  async function blockPoster(cp) {
+    setBlockFor(null);
+    const blocked = await blockMember(cp.user_id, { user, supabase });
+    setSafety((s0) => ({ ...s0, blocked }));
+    try { logEvent("review_block", detail, {}); } catch (e) {}
+    showToast("Blocked. You won't see posts from " + (cp.author || "this member") + ".");
+  }
   useEffect(() => {
     // Reset on a place change — an attached-but-unsaved photo from the last
     // place shouldn't silently ride along to this one.
@@ -1154,16 +1204,23 @@ export default function DetailSheet({ ctx }) {
       const uploaded = await uploadPendingPhotos();
       const photos = [...existingPhotoUrls, ...uploaded].slice(0, COMMENT_MAX_PHOTOS);
       const author = ((_u.email || "member").split("@")[0] || "member").slice(0, 24);
-      const res = await supabase.from("comments").upsert(
-        { place_id: detail.id, place_name: detail.name || "", user_id: _u.id, author, type: commentType, body: v, photos, updated_at: new Date().toISOString() },
-        { onConflict: "user_id,place_id" }
-      );
-      if (res && res.error) {
-        showToast("Couldn't post: " + String((res.error && res.error.message) || "server error").slice(0, 90) + " — saved on this device");
-        try { console.error("[wayfind comment]", res.error.message || res.error); } catch (e2) {}
+      // Posts go through the content filter on the server (App Store guideline
+      // 1.2): /api/reviews/post checks the text and photos, then saves.
+      const _tok = _sd && _sd.session && _sd.session.access_token;
+      const resp = await fetch("/api/reviews/post", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + _tok },
+        body: JSON.stringify({ place_id: detail.id, place_name: detail.name || "", author, type: commentType, body: v, photos }),
+      });
+      const res = await resp.json().catch(() => null);
+      if (!resp.ok || !res || !res.ok) {
+        // A post the filter turned away keeps none of the photos it just uploaded.
+        if (resp.status === 422 && uploaded.length) { try { supabase.storage.from(COMMENT_PHOTO_BUCKET).remove(uploaded).then(() => {}, () => {}); } catch (e3) {} }
+        showToast(((res && res.error) || "Couldn't post right now.") + (resp.status === 422 ? "" : " Saved on this device."));
+        try { console.error("[wayfind comment]", resp.status, res && res.code); } catch (e2) {}
       } else {
         showToast(commentType + (uploaded.length < pendingPhotos.length ? " posted (some photos failed to upload)" : " posted"));
-        setPlacePosts((pp) => [{ place_id: detail.id, user_id: _u.id, author, type: commentType, body: v, photos, created_at: new Date().toISOString() }, ...(pp || []).filter((x) => x.user_id !== _u.id)]);
+        setPlacePosts((pp) => [{ id: res.post && res.post.id, place_id: detail.id, user_id: _u.id, author, type: commentType, body: v, photos, created_at: new Date().toISOString() }, ...(pp || []).filter((x) => x.user_id !== _u.id)]);
         // 2026-08-01 (owner: "after the user posts it pushes but it looks like
         // it remained in the editorial"). A successful post used to leave the
         // draft box showing the SAME text and photos that now also appear in
@@ -1369,6 +1426,7 @@ export default function DetailSheet({ ctx }) {
                       <FallbackImg portraitFit defer={i >= 2} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: compactHero ? 64 : 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
+                    {heroCredit ? <PhotoCredit onPhoto credit={heroCredit} /> : null}
                   </div> : null}
                   {galleryPhotos.length > 1 && (
                     <>
@@ -1386,9 +1444,9 @@ export default function DetailSheet({ ctx }) {
               <div data-detail-headline style={{ padding: expandedHero || compactHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-                  {expandedHero || compactHero ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
-                    {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ fontSize: 12, lineHeight: creditCommission ? 1.45 : "12px", color: "#C9D1D9" }}>
-                      {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
+                  {(expandedHero || compactHero) && creditCommission ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
+                    {expandedHero && creditCommission ? <div data-detail-credit-line style={{ fontSize: 12, lineHeight: 1.45, color: "#C9D1D9" }}>
+                      {creditCommission}
                     </div> : null}
                   </div> : null}
                   <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
@@ -1674,7 +1732,7 @@ export default function DetailSheet({ ctx }) {
                   for. */}
               {editorial ? <WayfindTakeRail editorial={editorial} alreadyShown={whyWayfindPickedBody(insight) || whyWayfindPickedBody({ why_wayfind_picked_this: editorial?.why })} /> : null}
 
-              {(() => { const _wn = !detail._event ? wayfindNotes(detail.name) : null; if (!_wn) return null; return (
+              {(() => { const _wn = !detail._event ? resolveWayfindNotes(detail.name) : null; if (!_wn) return null; return (
                 <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                     <span style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>Insider notes</span>
@@ -1753,7 +1811,7 @@ export default function DetailSheet({ ctx }) {
 
               <div style={{ marginBottom: 16 }}>
               {!detail._event && nearbyTourListAllowed(detail, pinQ) && ["museum", "wildlife", "entertainment", "scenic", "beach", "nature", "landmark", "waterfront"].includes(placeKind(detail)) && (() => {
-                const _hasNoteUrl = (() => { const _n = wayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
+                const _hasNoteUrl = (() => { const _n = resolveWayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
                 // Affiliate leak closure (2026-10-22, The Ringling): a tickety
                 // place (museum/attraction) whose primary honestly cannot be
                 // a Book button — no verified product sells its admission —
@@ -1926,7 +1984,7 @@ export default function DetailSheet({ ctx }) {
                     </div>
                     </>)}
                   </div>
-                  {placePosts.length > 0 ? placePosts.slice(0, 6).map((cp, i) => (
+                  {(() => { const shown = visiblePosts(placePosts, { blocked: safety.blocked, reported: safety.reported, userId: user ? user.id : null }); return shown.length > 0 ? (<>{shown.slice(0, 6).map((cp, i) => (
                     <div key={cp.id || i} style={{ paddingTop: 10, marginTop: i ? 10 : 0, borderTop: `1px solid ${C.border}` }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 3 }}>
                         <span style={{ fontSize: 11.5, fontWeight: 800, color: C.light }}>{cp.author || "member"}</span>
@@ -1941,7 +1999,31 @@ export default function DetailSheet({ ctx }) {
                             )}
                           </span>
                         )}
+                        {!(user && cp.user_id === user.id) && cp.id && (
+                          <span style={{ marginLeft: "auto", display: "inline-flex", gap: 12 }}>
+                            <button onClick={() => { setBlockFor(null); setReportFor(reportFor === cp.id ? null : cp.id); }} aria-expanded={reportFor === cp.id} style={{ background: "transparent", border: "none", color: C.muted, fontSize: 10.5, fontWeight: 700, cursor: "pointer", padding: 0 }}>Report</button>
+                            <button onClick={() => { setReportFor(null); setBlockFor(blockFor === cp.id ? null : cp.id); }} aria-expanded={blockFor === cp.id} style={{ background: "transparent", border: "none", color: C.muted, fontSize: 10.5, fontWeight: 700, cursor: "pointer", padding: 0 }}>Block</button>
+                          </span>
+                        )}
                       </div>
+                      {reportFor === cp.id && (
+                        <div role="group" aria-label="Why are you reporting this post?" style={{ margin: "6px 0 8px", padding: "10px 12px", background: C.adim, border: `1px solid ${C.border}`, borderRadius: 12 }}>
+                          <div style={{ fontSize: 12, fontWeight: 800, color: C.light, marginBottom: 8 }}>What's wrong with this post?</div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                            {Object.entries(REPORT_REASONS).map(([k, label]) => (
+                              <button key={k} onClick={() => reportPost(cp, k)} style={{ padding: "6px 11px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 999, color: C.text, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{label}</button>
+                            ))}
+                          </div>
+                          <div style={{ fontSize: 10.5, color: C.muted, marginTop: 8 }}>We hide it right away and review it within 24 hours.</div>
+                        </div>
+                      )}
+                      {blockFor === cp.id && (
+                        <div style={{ margin: "6px 0 8px", padding: "10px 12px", background: C.adim, border: `1px solid ${C.border}`, borderRadius: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 12, color: C.text, flex: "1 1 160px" }}>Block {cp.author || "this member"}? You won't see their posts anywhere on Wayfind.</span>
+                          <button onClick={() => blockPoster(cp)} style={{ padding: "6px 12px", background: "transparent", border: "1px solid #F26D6D", borderRadius: 999, color: "#F26D6D", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>Block</button>
+                          <button onClick={() => setBlockFor(null)} style={{ padding: "6px 10px", background: "transparent", border: "none", color: C.muted, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
+                        </div>
+                      )}
                       <div style={{ fontSize: 12.5, color: C.text, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{cp.body}</div>
                       {Array.isArray(cp.photos) && cp.photos.length > 0 && (
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
@@ -1951,9 +2033,11 @@ export default function DetailSheet({ ctx }) {
                         </div>
                       )}
                     </div>
-                  )) : (
+                  ))}
+                    <div style={{ fontSize: 10.5, color: C.muted, marginTop: 12 }}>Posts are checked before they go up. Questions about a post? <a href={"mailto:" + REVIEW_CONTACT_EMAIL} style={{ color: C.muted }}>{REVIEW_CONTACT_EMAIL}</a></div>
+                  </>) : (
                     <div style={{ fontSize: 11.5, color: C.muted, marginTop: 10 }}>Be the first to share a tip for this place.</div>
-                  )}
+                  ); })()}
                 </div>
               )}
               {/* v7.15 (owner, 2026-08-11): the experience-tag bubble row is
@@ -2044,7 +2128,7 @@ export default function DetailSheet({ ctx }) {
               )}
 
               {/* v6.25: founder curated note, shown only for properties in CURATED_NOTES. Hand-written, leads the page. */}
-              {(() => { const cn = curatedNote(detail); if (!cn) return null; return (
+              {(() => { const cn = resolveCuratedNote(detail); if (!cn) return null; return (
                 <div style={{ background: `linear-gradient(135deg, ${C.adim} 0%, ${C.card} 55%)`, border: `1px solid ${C.border}55`, borderRadius: 14, padding: "14px 15px", marginBottom: 14 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: cn.intro ? 3 : 10 }}>
                     <span style={{ fontSize: 15 }}>📌</span>

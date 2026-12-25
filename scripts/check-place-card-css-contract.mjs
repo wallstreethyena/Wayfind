@@ -67,6 +67,7 @@ const SHELL_MAP = {
   // Stays menu and its detail sheet both mount inside the home CSS shell.
   "app/components/TripConnections.js": "app/home.js",
   "app/components/EventStayCards.js": "app/components/EventStays.js",
+  "app/components/HotelResults.js": "app/hotels-nearby/page.js",
   "app/components/GuidePlaceCard.js": "app/guides/[slug]/page.js",
   "app/components/IntentPageClient.js": "app/components/RankedExperiencePage.js",
   // Opt-in nearby picks (2026-11-27): mounted only by IntentPageClient on /nearby,

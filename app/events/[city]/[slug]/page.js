@@ -15,12 +15,13 @@ import EventExperienceStyles from "../../../components/EventExperienceStyles.js"
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
-import { isTicketmasterFamily } from "../../../../lib/affiliates.js";
+import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates.js";
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
+import { upcomingListedDays } from "../../../../lib/eventStaySchedule.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { easternEndMs } from "../../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../../components/FeedbackSlot.js";
@@ -29,6 +30,8 @@ import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
 import { timeEventPairings } from "../../../../lib/eventOutingTiming.js";
 import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
 import EventWhere from "../../../components/EventWhere.js";
+import StayNearbyStrip from "../../../components/StayNearbyStrip.js";
+import { stayOptions, homesSurfaceFor } from "../../../../lib/stayNearby.js";
 import EventStory from "./EventStory.js";
 import EventPlan from "./EventPlan.js";
 import EventActions from "./EventActions.js";
@@ -53,8 +56,12 @@ import { buildEventFaq, eventFaqKind } from "../../../../lib/eventFaq.js";
 import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
-import { loadEventNearbyPicks } from "../../../../lib/eventNearbyPicks.js";
+import { loadEventNearbyPicks, loadEndedEventStillOn, eventMoreIntro, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX, EVENT_SHELF_MIN } from "../../../../lib/eventNearbyPicks.js";
+import EventTonightNearby from "../../../components/EventTonightNearby.js";
+import { loadEventTonightNearby } from "../../../../lib/eventTonightNearby.js";
+import { loadPartnerRates } from "../../../../lib/partnerRatesServer.js";
 import PlanWithFriends from "../../../components/PlanWithFriends.js";
+import EventNextSteps from "../../../components/EventNextSteps.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 import { optimizeLocalPhotoSrc } from "../../../../lib/startImageUrl.js";
@@ -333,6 +340,9 @@ async function EventListPage({ params }) {
             <div className="wf-rail" data-rail={`event-window-${params.city}-${params.slug}`} role="region" tabIndex={0} aria-label={`Events ${win.label.toLowerCase()} in ${city.name}`}>
             {events.map((e, idx) => {
               const internal = e.destKind === "internal";
+              // A Fever page leaves through Fever's Impact link (owner 2026-12-18).
+              const fever = !internal && isFeverUrl(e.dest);
+              const out = fever ? feverOutUrl(e.dest, "events_window") : e.dest;
               const visit = internal ? weekendVisit(e, e.date) : null;
               const calendar = showCalendar(e);
               // Preserve explicit times and all-day listings. Supplement only missing hours.
@@ -361,12 +371,12 @@ async function EventListPage({ params }) {
                 eyebrow="Event"
                 when={when}
                 facts={[e.venue || city.name, visit?.price || e.price || null].filter(Boolean)}
-                href={e.dest}
+                href={out}
                 external={!internal}
                 actionItem={{ id: e.id, type: "event", title: e.name, image, url: e.dest, provider: e.source || null }}
                 cta={calendar && !e.ticketed
                   ? { label: "Official schedule ↗", href: calendar, external: true, sponsored: false }
-                  : { label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
+                  : { label: actionLabel, href: out, external: !internal, sponsored: e.ticketed || fever }}
                 ariaLabel={`Open ${e.name}`}
               />;
             })}
@@ -451,11 +461,20 @@ export default async function EventPage({ params }) {
   // TicketButton's /api/ticketmaster/go wrapper (founder P0 above), so it is
   // never handed to the plain website button; the organiser sites the local
   // seeds carry (frrm.org, mywatersideplace.com) are.
-  const site = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
+  // A Fever page leaves through Fever's Impact link here too (owner 2026-12-18).
+  const siteRaw = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
+  const site = siteRaw ? feverOutUrl(siteRaw, "event_detail_site") : null;
   // Ranked nearby places for the map pins + numbered cards — [] when there is
   // nothing honestly nearby (lib/eventPairings.js), and then no shelf at all.
   const lat = e.lat == null || e.lat === "" ? NaN : Number(e.lat);
   const lng = e.lng == null || e.lng === "" ? NaN : Number(e.lng);
+  // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16).
+  const stayTop = cancelled ? null : stayOptions({
+    surface: "event_page_stay_top", homesSurface: homesSurfaceFor("event_page_stay_top"), content: e.id,
+    start: e.date, end: e.end_date || e.endDate || null,
+    lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null,
+    address: [e.venue || e.city || "", streetLine].filter(Boolean).join(", "), city: e.city,
+  });
   // name/date/time/segment/genre feed lib/eventOuting.js's classifyEvent so
   // the picks below are BEFORE/AFTER this specific event (a symphony, a
   // ballgame, a kids' matinee), not a generic top-rated shelf near the point.
@@ -466,9 +485,28 @@ export default async function EventPage({ params }) {
   // picks from the approved ticket partners (lib/eventNearbyPicks.js). [] on
   // a failed read, a cancelled event or no point, and then no section.
   const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
-  const nearbyPicks = !cancelled && Number.isFinite(lat) && Number.isFinite(lng)
+  const nearbyPicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng)
     ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
-    : [];
+    : null) || [];
+  // A thin partner shelf shows the wider list instead (official ticket pages
+  // and database events too), the same rule as /florida-events/[slug].
+  const morePicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng) && nearbyPicks.length < EVENT_SHELF_MIN
+    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    : null) || [];
+  const showMore = morePicks.length > nearbyPicks.length;
+  const shelfPicks = showMore ? morePicks : nearbyPicks;
+  // More near here tonight (owner, voice 2026-12-23): up to three real next
+  // steps for the event's night, right under When and Where (lib/eventTonightNearby.js).
+  const tonightRow = cancelled ? null : await loadEventTonightNearby({
+    event: {
+      city: e.city, name: e.name, id: e.id, slug: params.slug,
+      start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate),
+      start_time: e.time || null, end_time: e.end_time || e.endTime || null,
+    },
+    at: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+    today: siteTodayStr(), pairings: picks, rates: await loadPartnerRates(),
+    exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
+  });
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
@@ -525,6 +563,7 @@ export default async function EventPage({ params }) {
             { label: "Cost", value: show ? "Check Ticketmaster for current prices and availability." : e.price || "See the organiser for admission details" },
           ]}
           scheduleNote={show?.saleSchedule ? <><h2>Ticket sale dates</h2><p>December 2026. All times Eastern.</p><p>{show.saleSchedule}</p></> : null}
+          afterFacts={tonightRow ? <EventTonightNearby row={tonightRow} pageType="provider_event" slug={params.slug} /> : null}
           quickAction={!cancelled && external ? (
             <>
               {/* SEO audit 2026-11-27 (conversion): the one ticket button sits
@@ -534,24 +573,28 @@ export default async function EventPage({ params }) {
                 label={show ? "Check tickets on Ticketmaster ↗" : e.ticketed ? "Get tickets ↗" : "Official site ↗"}
                 eventId={e.id}
                 provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
-                lead={ticketDecisionLine(e, siteTodayStr())}
+                lead={ticketDecisionLine(e, siteTodayStr(), { days: upcomingListedDays({ ...e, start_date: e.start_date || e.date, end_date: e.end_date || e.endDate }, siteTodayStr()) })}
               />
             </>
           ) : null}
           story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
+            {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="event_page_stay_top" homesSurface={homesSurfaceFor("event_page_stay_top")} contentId={e.id} place={e.venue || e.city || ""} /> : null}
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
             {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
-            {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue. */}
-            {!cancelled ? <PlanWithFriends surface="provider_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || e.placeId || "")) ? (e.place_id || e.placeId) : ""} name={e.venue || ""} searchName={e.venue && !/^(tba|tbd|to be announced|to be determined)\b/i.test(String(e.venue).trim()) ? e.venue : ""} /> : null}
-            {/* Get alerts (owner 2026-12-04, the event page standard). */}
-            <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
           </>}
           note={e.ticketed ? "Confirm availability and booking terms with the ticket provider before paying." : "Confirm dates and availability on the official listing."}
           credit={e.image ? <EventHeroCredit eventName={e.name} isVenue={eventImageIsVenue(e, e.image)} style={{ fontSize: 12.5, color: "#8B949E", margin: "0 0 22px" }} linkStyle={{ color: "#FF8A3D", textDecoration: "none", fontWeight: 700 }} /> : null}
           media={e.image ? <div className="wf-event-photo"><EventPlacePhoto hero priority src={e.image} name={e.name} /></div> : <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${e.name}: no photo available yet`}><span>{String(e.name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase()}</span></div>}
         />
       </EventHeroPhotoProvider>
+        {/* Reading order (owner 2026-12-23, lib/eventPageFlow.js): more to do
+            nearby, then the map, then the FAQ; every ask waits for
+            <EventNextSteps> at the end. */}
+        {shelfPicks.length ? <div id="event-more-nearby" data-event-section="More to do" tabIndex={-1}>
+          <EventNearbyPicks picks={shelfPicks} eventName={e.name} isFree={e.is_free === true} placement="before_where"
+            {...(showMore ? { heading: EVENT_MORE_HEADING, surface: EVENT_MORE_SURFACE, intro: eventMoreIntro({ name: e.name, city: e.city, isFree: e.is_free === true }) } : {})} />
+        </div> : null}
         {/* v8.99 — the shared WHERE block (address, official site, map with
             your route, nearby picks). Same component as /florida-events. */}
         {(where || (Number.isFinite(lat) && Number.isFinite(lng))) && (
@@ -568,7 +611,6 @@ export default async function EventPage({ params }) {
             stay={cancelled ? null : { surface: "event_page_stay", start: e.date, end: e.end_date || e.endDate || null, content: e.id }}
           />
         )}
-        <EventNearbyPicks picks={nearbyPicks} eventName={e.name} isFree={e.is_free === true} placement="after_where" />
         {organizerNotes && (
           <details id="event-notes" data-event-section="Organizer notes" tabIndex={-1} style={{ marginTop: 14, borderTop: "1px solid #263041", paddingTop: 12 }}>
             <summary style={{ color: "#CBD5E1", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Organizer notes</summary>
@@ -577,10 +619,16 @@ export default async function EventPage({ params }) {
         )}
         {!cancelled && <EventPlan lat={e.lat} lng={e.lng} city={e.city} venue={e.venue} time={e.time} anchorName={e.venue || e.city || "Event venue"} awaitVenue={eventLocationTrust(e).trust === "provider" && !(e.venueAnchor && e.venueAnchor.source === "wayfind-inventory")} />}
         <EventFaq items={faq} name={e.name} pageUrl={`${CANON}${pagePath}`} />
+        <EventNextSteps>
+          {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue. */}
+          {!cancelled ? <PlanWithFriends surface="provider_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || e.placeId || "")) ? (e.place_id || e.placeId) : ""} name={e.venue || ""} searchName={e.venue && !/^(tba|tbd|to be announced|to be determined)\b/i.test(String(e.venue).trim()) ? e.venue : ""} /> : null}
+          {/* Get alerts (owner 2026-12-04, the event page standard). */}
+          <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
+          <NewsletterSignup source="event" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
+        </EventNextSteps>
         <div style={{ marginTop: 16, fontSize: 11.5, color: "#64748B" }}>
           Listing from {e.source}. Times and availability can change — confirm on the {e.ticketed ? "ticket page" : "official site"} before you go.
         </div>
-        <NewsletterSignup source="event" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
         <a href="/events" style={{ display: "inline-block", marginTop: 20, color: A, fontWeight: 800, fontSize: 13.5, textDecoration: "none" }}>‹ Back to all events</a>
       </div>
     </div>

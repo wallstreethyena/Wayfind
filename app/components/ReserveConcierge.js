@@ -8,6 +8,7 @@
 // "Request sent"; a handoff never claims a table; times shown are only the ones a times card carries.
 // Lazy: Boo and the Reserve sheet load this file with a dynamic import, so none of it ships in the main bundle.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { C } from "./kit";
 import { mainBtn, quietBtn, linkBtn, field, label, chip, errStyle, keepVisible, Bubble } from "./reserveUi.js";
 import ReservePicks from "./ReservePicks.js";
@@ -22,6 +23,7 @@ import { consentParagraph } from "../../lib/bookingAgent/copy.js";
 import { isTerminal } from "../../lib/bookingAgent/stateMachine.js";
 import { trackReserve, savePendingReserve, clearPendingReserve } from "../../lib/reserveOpen.js";
 import { phoneGuestLine } from "../../lib/reservePhone/copy.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 const NAME_NEEDED = ["INVALID_NAME", "NAME_REQUIRED", "NEEDS_NAME", "PROFILE_REQUIRED", "NEEDS_PROFILE", "GUEST_NAME_REQUIRED"];
 const KEEP = ["booked", "requested", "cancelled", "phone_outcome", "agent_progress", "live_browser", "directions", "tickets"]; // cards that stay in the thread after later messages
@@ -108,8 +110,79 @@ function RequestCard({ card, name, busy, sms, onSend }) {
   );
 }
 
+// The booking form itself, inside the chat (owner 2026-12-09: "Wayfind needs to find a way to book it"). This is
+// OpenTable's own reservation form for this restaurant, opened through our /api/reserve/go link with the day, time and
+// party filled in. The guest picks a time and confirms here, in their own browser. It is sandboxed: it can run its form
+// but can never move the Wayfind page. Wayfind cannot see inside it, so nothing here ever says "booked".
+// Owner 2026-12-23: it was a bare 600px frame in the thread, so on a weak signal it was "a massive white box" and people
+// tapped the link out ("we cannot have people leave our app"). Now it fills the screen, says it is loading until the
+// form arrives, and offers the way out only when the form has not arrived.
+export const PANEL_SLOW_MS = 12_000;
+export function BookingPanel({ url, name, summary, placeId, onClose }) {
+  const [state, setState] = useState("loading"); // loading | ready | slow
+  const [attempt, setAttempt] = useState(0);
+  const closeRef = useRef(null);
+  const doneRef = useRef(onClose);
+  doneRef.current = onClose;
+  useEffect(() => {
+    setState("loading");
+    const slow = setTimeout(() => setState((s) => (s === "loading" ? "slow" : s)), PANEL_SLOW_MS);
+    return () => clearTimeout(slow);
+  }, [attempt]);
+  useEffect(() => {
+    const back = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
+    // Captured first, so Escape closes this panel and not the chat behind it.
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); doneRef.current(); } };
+    document.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("keydown", onKey, true); safe(() => back?.focus({ preventScroll: true })); };
+  }, []);
+  const title = "Book " + name + " on OpenTable";
+  return createPortal(
+    <div data-reserve-panel={state} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
+      style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "#1C1C1E", paddingTop: "env(safe-area-inset-top)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 8px 8px 16px", borderBottom: "1px solid #38383A" }}>
+        <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
+          <div style={{ fontSize: 13, color: "#AEAEB2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{summary}</div>
+        </div>
+        <button ref={closeRef} type="button" data-reserve-panel-close="1" onClick={onClose}
+          style={{ minHeight: 44, padding: "0 14px", border: 0, background: "transparent", color: "#0A84FF", font: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>Done</button>
+      </div>
+      <div style={{ position: "relative", flex: "1 1 auto", minHeight: 0 }}>
+        <iframe key={attempt} data-reserve-embed="1" title={title} src={url} referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+          onLoad={() => { setState("ready"); track("reserve_opentable_embed_shown", { place_id: placeId }); }}
+          style={{ display: "block", width: "100%", height: "100%", border: 0, background: state === "ready" ? "#fff" : "#1C1C1E" }} />
+        {state === "ready" ? null : (
+          <div role="status" data-reserve-panel-wait={state} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center", background: "#1C1C1E", color: "#fff" }}>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>{state === "slow" ? "Slow signal. Still opening the open times." : "Getting the open times"}</div>
+            <div style={{ fontSize: 14, color: "#AEAEB2", lineHeight: 1.45 }}>{summary}</div>
+            {state === "slow" ? (
+              <>
+                <button type="button" data-reserve-panel-retry="1" style={{ ...mainBtn, maxWidth: 280 }} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+                <a data-reserve-go="1" href={url} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", color: "#AEAEB2", fontSize: 14 }}>Open it on OpenTable instead</a>
+              </>
+            ) : null}
+          </div>
+        )}
+      </div>
+      {/* A page Wayfind cannot see inside can still paint nothing. Reload is always here; the way out only after one. */}
+      {state === "ready" ? (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, padding: "0 12px env(safe-area-inset-bottom)", borderTop: "1px solid #38383A", fontSize: 13, color: "#AEAEB2" }}>
+          <button type="button" data-reserve-panel-reload="1" onClick={() => setAttempt((n) => n + 1)}
+            style={{ minHeight: 44, border: 0, background: "transparent", color: "#AEAEB2", font: "inherit", fontSize: 13, cursor: "pointer" }}>Not showing? <span style={{ color: "#0A84FF", fontWeight: 700 }}>Reload</span></button>
+          {attempt > 0 ? <a data-reserve-go="1" href={url} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", color: "#AEAEB2" }}>Open it on OpenTable</a> : null}
+        </div>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
 function HandoffCard({ card, state, place }) {
   const [opened, setOpened] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const name = (place && place.name) || (state && state.restaurantName) || "this restaurant";
   const q = safe(() => new URL(card.url, "https://gowayfind.com").searchParams);
   const date = (q && q.get("date")) || (state && state.date) || "";
   const asked = (q && q.get("time")) || (state && state.time) || "";
@@ -132,21 +205,22 @@ function HandoffCard({ card, state, place }) {
     <div data-reserve-card="handoff" style={{ margin: "0 0 10px" }}>
       {summary ? <div data-reserve-handoff-summary="1" style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1.35, marginBottom: 8, overflowWrap: "anywhere" }}>{summary}</div> : null}
       {rounded ? <div data-reserve-handoff-rounded="1" style={{ fontSize: 12.5, color: C.light, margin: "-2px 0 8px", overflowWrap: "anywhere" }}>OpenTable books on the half hour, so I filled in {timeLabel(card.sentTime)}.</div> : null}
-      {/* The booking form itself, inside the chat (owner 2026-12-09: "Wayfind needs to find a way to book it", no API and
-          no partner sign up). This is OpenTable's own reservation form for this restaurant, opened through our
-          /api/reserve/go link with the day, time and party filled in. The guest picks a time and confirms here, in their
-          own browser, without leaving Wayfind. It is sandboxed: it can run its form but can never move the Wayfind page.
-          Wayfind cannot see inside it, so nothing here ever says "booked". */}
       {embed ? (
-        <iframe data-reserve-embed="1" title={"Book " + ((place && place.name) || (state && state.restaurantName) || "this restaurant") + " on OpenTable"} src={card.url}
-          loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
-          onLoad={() => track("reserve_opentable_embed_shown", { place_id: place && place.id })}
-          style={{ display: "block", width: "100%", height: 600, border: 0, borderRadius: 14, background: "#fff", margin: "0 0 8px" }} />
-      ) : null}
-      <a data-reserve-go="1" href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => { log(); setOpened(true); track("reserve_opentable_handoff", { place_id: place && place.id }); }}
-        style={embed ? { display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, color: C.accent, fontSize: 14, fontWeight: 700, textDecoration: "underline", boxSizing: "border-box", textAlign: "center", padding: "8px 16px", overflowWrap: "anywhere" } : { ...mainBtn, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", textAlign: "center" }}>{card.label}</a>
-      <div role="status" data-reserve-handoff-opened={opened ? "1" : undefined} style={{ fontSize: 13.5, fontWeight: 700, color: C.accent, marginTop: opened ? 8 : 0, overflowWrap: "anywhere" }}>{opened ? "Opened on OpenTable. Saved to My reservations." : ""}</div>
-      <Note>{embed ? "Pick a time and finish in the form above. It is OpenTable's own form, so your confirmation comes from OpenTable by email. Wayfind hasn't booked this yet." : "Pick a time and finish on OpenTable. Your confirmation comes from OpenTable by email. Wayfind hasn't booked this yet."}</Note>
+        <>
+          <button type="button" data-reserve-open-form="1" style={mainBtn} onClick={() => { log(); setOpened(true); setPanel(true); track("reserve_opentable_handoff", { place_id: place && place.id }); }}>
+            {opened ? "Back to the open times" : "See open times and book here"}
+          </button>
+          <Note>{opened ? "Saved to My reservations. If you finished, OpenTable emails your confirmation." : "You stay right here in the chat. OpenTable confirms the table by email. Wayfind hasn't booked this yet."}</Note>
+          {panel ? <BookingPanel url={card.url} name={name} summary={summary} placeId={place && place.id} onClose={() => setPanel(false)} /> : null}
+        </>
+      ) : (
+        <>
+          <a data-reserve-go="1" href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => { log(); setOpened(true); track("reserve_opentable_handoff", { place_id: place && place.id }); }}
+            style={{ ...mainBtn, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", textAlign: "center" }}>{card.label}</a>
+          <div role="status" data-reserve-handoff-opened={opened ? "1" : undefined} style={{ fontSize: 13.5, fontWeight: 700, color: C.accent, marginTop: opened ? 8 : 0, overflowWrap: "anywhere" }}>{opened ? "Opened on OpenTable. Saved to My reservations." : ""}</div>
+          <Note>Pick a time and finish on OpenTable. Your confirmation comes from OpenTable by email. Wayfind hasn't booked this yet.</Note>
+        </>
+      )}
     </div>
   );
 }
@@ -583,6 +657,8 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
     const messages = history.slice(Math.max(0, end - 12), end);
     while (messages[0] && messages[0].role !== "user") messages.shift();
     if (!messages.length) return;
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "reserve" }))) return;
     const context = pid.current ? { placeId: pid.current } : {};
     if (guest.current?.guestName && guest.current.placeId === context.placeId) context.hasGuestName = true;
     last.current = { kind: "turn" };
