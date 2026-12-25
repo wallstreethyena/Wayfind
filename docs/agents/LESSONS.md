@@ -1659,3 +1659,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Vercel runs the guards with NODE_ENV=production, CI does not, and React loads a different build in that mode.
 - Rule or check that prevents it: a guard that mounts React sets `process.env.NODE_ENV = "test"` before importing React. Run every new guard once with `NODE_ENV=production VERCEL=1` before merging, and wait for the pull request's Vercel preview to be green, not only `guards`.
 - Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · partner taps earned hearts (#3847)
+- What happened: tapping Get tickets, a hotel, coupon, food, tour or rental button showed a "+10 Plans in motion" heart pop, once a day (raised in #ai-agent-handoffs, Navan Edge Challenge thread).
+- Real cause: the heart reward map listed seven partner outbound actions (`*_out`) as a "book" moment. Rewarding a click that leaves for a partner can break partner program rules and inflates partner tap counts.
+- Rule or check that prevents it: partner taps never earn hearts, points or any reward. `heartKindFor` refuses every action ending in `_out`, and `scripts/test-heart-rewards.mjs` scans app/ and lib/ for every logged `_out` action and fails if one earns hearts. Raising a guard's assertion count also needs its line in `scripts/lib/guard-expectations.tsv` updated (`check-guard-registry` prints the exact line).
+- Status: NEW
