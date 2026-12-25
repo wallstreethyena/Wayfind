@@ -5,6 +5,7 @@ import PlaceDistance from "./PlaceDistance.js";
 // Attribution and the existing analytics event names intentionally stay intact.
 import { useEffect, useMemo, useState } from "react";
 import CardPhoto from "./CardPhoto.js";
+import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import PlaceDetailPhotoHeader from "./PlaceDetailPhotoHeader.js";
 import { wayfindScore, governedWayfindScore } from "../../lib/wayfindScore.js";
 import { toDisplayScore } from "../../lib/score.js";
@@ -79,11 +80,11 @@ function copyForCity(cityLabel = "Orlando", language = "en") {
   };
 }
 
-const PHOTO_FALLBACKS = [
-  "/cards/date-night-adobestock-190984224.jpeg",
-  "/cards/family-adobestock-794890098.jpeg",
-  "/cards/hidden-gems-adobestock-321810820.jpeg",
-];
+// Photo audit 2026-12-24 (owner: a card shows a real, rights-cleared photo of
+// that exact place, or the clean no-photo design). A venue whose own photo is
+// missing or fails used to fall back to stock art (a date-night note, a coaster
+// rider, a Thai beach, the AI neon pin outdoors.jpg). It now shows the shared
+// PhotoFallbackTile, which never implies a photo of the venue.
 
 const CURATED_CARD_PHOTOS = {
   "lake eola park": "/brand/card-lake-eola-kayaking.jpg",
@@ -264,18 +265,12 @@ function whyLine(place, intent, language = "en", cityLabel = "Orlando") {
 }
 
 function Photo({ place, width = 900, eager = false }) {
-  const photoKey = String(place?.id || place?.name || "");
   const curatedPhoto = CURATED_CARD_PHOTOS[String(place?.name || "").trim().toLowerCase()];
-  const placeCategory = categoryOf(place).toLowerCase();
-  const fallback = /outdoors|garden/.test(placeCategory)
-    ? "/cards/outdoors.jpg"
-    : /theme|zoo|aquarium/.test(placeCategory)
-      ? "/cards/family-adobestock-794890098.jpeg"
-      : PHOTO_FALLBACKS[[...photoKey].reduce((sum, char) => sum + char.charCodeAt(0), 0) % PHOTO_FALLBACKS.length];
+  const category = categoryOf(place);
   if (curatedPhoto) return <img src={curatedPhoto} alt="" loading={eager ? "eager" : "lazy"} />;
   return place?.photoRef ? (
-    <CardPhoto inLink src={`/api/photo?ref=${encodeURIComponent(place.photoRef)}&g=2&w=${width}`} alt="" loading={eager ? "eager" : "lazy"} missSrc={fallback} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallback; }} />
-  ) : <img src={fallback} alt="" loading={eager ? "eager" : "lazy"} />;
+    <CardPhoto inLink src={`/api/photo?ref=${encodeURIComponent(place.photoRef)}&g=2&w=${width}`} alt="" loading={eager ? "eager" : "lazy"} fallbackCategory={category} />
+  ) : <PhotoFallbackTile name={place?.name} category={category} decorative />;
 }
 
 function Meta({ place }) {
