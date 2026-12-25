@@ -26,6 +26,7 @@ ok(plans(Array.from({ length: 30 }, (_, i) => ev("n" + i))).length === WIDGET_LI
 const t = plans([ev("t", { start_time: "19:30", end_time: "21:00" })])[0];
 ok(t.startsAt === Date.parse("2026-12-26T00:30:00Z") && t.endsAt === Date.parse("2026-12-26T02:00:00Z"), "times are Florida times");
 ok(!/commission|ticket_url|http/i.test(JSON.stringify(t)), "no partner link or commission in the feed");
+ok(plans([ev("c", { event_name: "Nutcracker (Sarasota)" })])[0].name === "Nutcracker" && plans([ev("d", { event_name: "Lights (The Ringling)" })])[0].name === "Lights (The Ringling)", "only the event's own town is dropped from its name");
 const selby = widgetPhoto({ slug: "selby-gardens-lights-in-bloom-2026" });
 ok(selby && /CC BY-SA 4\.0$/.test(selby.credit) && selby.small === false && selby.src.startsWith("https://www.gowayfind.com/_next/image?"), "an openly licensed photo is shown with author and licence, never small without them");
 ok(widgetPhoto({ slug: "westshore-marina-sunday-market-2026-12-27" })?.small === true, "a venue's own photo, directed by the owner for that event, is shown");
