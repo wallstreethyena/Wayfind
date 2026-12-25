@@ -356,14 +356,38 @@ ok(core.inReviewWindow(new Date("2026-07-01T00:40:00Z")) === true && core.inRevi
   // A thread that cannot be read is an error, not "no news".
   asked = 0;
   const failing = fakeSlack({ history: [{ user: "U1", text: "NYE handoff", ts: nine, reply_count: 0 }] });
-  const failFetch = async (url, init) => String(url).endsWith("conversations.replies") ? Response.json({ ok: false, error: "ratelimited" }) : failing.fetchImpl(url, init);
+  const failFetch = async (url, init) => String(url).endsWith("conversations.replies") ? Response.json({ ok: false, error: "missing_scope" }) : failing.fetchImpl(url, init);
   out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: failFetch, ask: grab });
-  ok(asked === 0 && out.ok === false && out.reason === "slack_thread_read_failed" && out.counts.read_errors === 1, "a thread read error must be reported, never as nothing new");
+  ok(asked === 0 && out.ok === false && out.reason === "slack_thread_read_failed" && out.counts.read_errors === 1 && out.counts.read_error_codes.missing_scope === 1, "a thread read error must be reported with its Slack code, never as nothing new");
+
+  // Rate limited: wait once for Retry-After, then read again and review.
+  asked = 0;
+  let replyCalls = 0, slept = [];
+  const limitedOnce = async (url, init) => {
+    if (String(url).endsWith("conversations.replies") && ++replyCalls === 1) return Response.json({ ok: false, error: "ratelimited" }, { headers: { "Retry-After": "42" } });
+    if (String(url).endsWith("conversations.replies")) return Response.json({ ok: true, messages: [{ user: "U1", text: "NYE handoff", ts: nine }] });
+    return failing.fetchImpl(url, init);
+  };
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: limitedOnce, ask: grab, sleep: async (ms) => { slept.push(ms); } });
+  ok(slept.length === 1 && slept[0] === 42000 && asked === 1 && out.counts.reviewed === 1, "a rate-limited thread read must wait for Retry-After once, then be reviewed");
+  // Still limited after the wait: stop reading, spend nothing, report it.
+  asked = 0; slept = []; replyCalls = 0;
+  const alwaysLimited = async (url, init) => { if (String(url).endsWith("conversations.replies")) { replyCalls++; return Response.json({ ok: false, error: "ratelimited" }, { headers: { "Retry-After": "600" } }); } return failing.fetchImpl(url, init); };
+  out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: alwaysLimited, ask: grab, sleep: async (ms) => { slept.push(ms); } });
+  ok(asked === 0 && out.ok === false && out.reason === "slack_ratelimited" && out.counts.read_error_codes.ratelimited === 1, "a thread still rate limited after one wait must stop the run with no spend");
+  ok(slept.length === 1 && slept[0] === server.RATELIMIT_MAX_WAIT_S * 1000 && replyCalls === 2, "the rate-limit wait must be capped and happen once");
   // Anti-loop skips are counted by reason.
   s3 = fakeSlack({ history: [{ user: "U1", text: "plan", ts: oldRoot, reply_count: 1, latest_reply: twoHours }], replies: { [oldRoot]: [{ user: "U1", text: "plan", ts: oldRoot }, { bot_id: "BBOT", text: "mine", ts: twoHours }] } });
   out = await server.runReviewLoop({ config, posthog, now: run, fetchImpl: s3.fetchImpl, ask: grab });
   ok(out.counts && out.counts.skipped.own_last === 1 && out.reason === "nothing_new", "skips must be counted by reason");
   ok(!JSON.stringify(out.counts).includes("plan") && !JSON.stringify(out.counts).includes("mine"), "counts must hold no message content");
+}
+
+// The review route must allow one Retry-After wait plus one Claude call.
+{
+  const routeSrc = read("app/api/cron/claude-slack-review/route.js");
+  const m = routeSrc.match(/export const maxDuration = (\d+);/);
+  ok(m && Number(m[1]) >= server.RATELIMIT_MAX_WAIT_S + 50 + 30, "review route maxDuration must cover one rate-limit wait, one Claude call and the Slack calls");
 }
 
 // 7. Static: fail-closed routes, one spend path, one channel, cron registered

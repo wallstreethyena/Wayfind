@@ -48,12 +48,16 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
   const firstOnScreen = placement === ENDED_TOP_PLACEMENT;
   // Every card reserves the same footer slots, so buttons line up (owner 2026-12-24).
   const slots = ticketCardSlots(rows);
+  // A place page can carry two of these sections (tickets and tours), so the
+  // heading id follows the section's own click surface and stays unique.
+  const headingId = surface === EVENT_NEARBY_SURFACE ? "wf-nearby-picks-h"
+    : "wf-nearby-picks-h-" + String(surface).replace(/[^a-z0-9_-]/gi, "");
   return (
-    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})} {...(surface !== EVENT_NEARBY_SURFACE ? { "data-still-happening": rows.length } : {})}>
+    <section className="wf-nearby-picks" aria-labelledby={headingId} data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})} {...(surface !== EVENT_NEARBY_SURFACE ? { "data-still-happening": rows.length } : {})}>
       {firstOnScreen ? <link rel="preload" as="image" imageSrcSet={XM_CARD_BG_SRCSET} fetchPriority="high" /> : null}
       <TicketCardStyles />
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <h2 id="wf-nearby-picks-h">{heading}</h2>
+      <h2 id={headingId}>{heading}</h2>
       <p className="wf-np-intro">
         {intro || eventNearbyIntro({ name: eventName, isFree })}
         {sameDay ? <> Also on {sameDay.sharedDate}{" · "}
