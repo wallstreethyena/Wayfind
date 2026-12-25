@@ -13,11 +13,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
+import { christmasTicketmasterUrl } from "../lib/christmasTicketmaster.js";
+import { reviewedStayDates } from "../lib/eventStayCalendars.js";
+import { christmasBrowseListings } from "../lib/christmasBrowse.js";
+import { christmasTicketsModel } from "../lib/christmasTickets.js";
 import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent, unclaimedSameIdResearchSlugs, christmasResearchSitemapRows, unclaimedResearchRowTwins } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
-import { eventJsonLd } from "../lib/curatedEvents.js";
+import { eventJsonLd, eventDetailTicketAction } from "../lib/curatedEvents.js";
 import { reminderFactsFor } from "../lib/eventReminderFacts.js";
 import { eventSocialPosts } from "../lib/eventSocial.js";
 import { HOLIDAYS_2026_GUIDES } from "../lib/guidesHolidays2026.js";
@@ -154,6 +158,34 @@ ok(FOLDED_DEC25.length === 57, "57 reviewed twins in the December 25 sweep, got 
   ok(retiredChristmasEventTarget("heathcote-garden-of-lights-2026") === "garden-of-lights-heathcote-fort-pierce-2026", "Heathcote Garden of Lights has one page");
   ok(retiredChristmasEventTarget("key-west-harbor-walk-of-lights-2026") === "harbor-walk-of-lights-key-west-2026", "Key West Harbor Walk of Lights has one page");
   ok(christmasStaticPhotos("holiday-sights-festive-nights-tour-key-west-2026")[0]?.src === christmasStaticPhotos("conch-train-holiday-lights-tour-2026")[0]?.src && christmasStaticPhotos("conch-train-holiday-lights-tour-2026").length > 0, "the kept Conch Tour Train page shows the reviewed gallery");
+}
+
+// What a research listing earned or knew follows it onto the kept page: the
+// partner Ticketmaster night (the Sarasota Nutcracker, Dec 29) and the reviewed
+// stay calendar (the Conch Tour Train nights), for every fold, not one id.
+// The CALL: the kept wf_events row, merged as the page and the browse merge it.
+{
+  const day = "2026-12-25";
+  let tmChecked = 0;
+  for (const [dbId, rid] of FOLDED_DEC25) {
+    const r = published.get(rid);
+    const db = { event_id: dbId, slug: dbId, event_name: r.event_name, city: r.city, state: "FL", start_date: r.start_date, end_date: r.end_date || null,
+      event_status: "scheduled", source_tier: 1, verification_confidence: "high", lat: r.lat, lng: r.lng };
+    const [kept] = mergeChristmasResearch([db]).filter((row) => row.event_id === dbId);
+    const cal = reviewedStayDates({ slug: rid, event_id: rid });
+    ok(!cal || JSON.stringify(reviewedStayDates(kept)) === JSON.stringify(cal), `${dbId} keeps ${rid}'s reviewed stay nights`);
+    const tm = christmasTicketmasterUrl(rid, day);
+    if (!tm) continue;
+    tmChecked += 1;
+    const enc = encodeURIComponent(tm);
+    const page = eventDetailTicketAction(kept, { today: day });
+    ok(page?.href?.includes("/api/ticketmaster/go?") && page.href.includes(enc), `the kept ${dbId} page keeps ${rid}'s Ticketmaster night (${page?.href})`);
+    const card = christmasBrowseListings([db], day).find((c) => c.id === dbId);
+    const row = card && christmasTicketsModel([card], day, { dealsById: new Map(), max: 3 }).rows.find((x) => x.id === dbId);
+    ok(row?.cta?.href?.includes("/api/ticketmaster/go?") && row.cta.href.includes(enc), `the kept ${dbId} card keeps ${rid}'s Ticketmaster night (${row?.cta?.href})`);
+  }
+  ok(tmChecked >= 1, "at least one fold still has an upcoming Ticketmaster night to carry (the Sarasota Nutcracker)");
+  ok(reviewedStayDates({ slug: "not-a-calendar-2026", event_id: "not-a-calendar-2026" }) === null, "control: no calendar, no invented nights");
 }
 
 // Row level detector (unclaimedResearchRowTwins): the CALL on rows shaped like
