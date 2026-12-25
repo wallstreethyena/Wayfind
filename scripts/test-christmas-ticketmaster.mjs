@@ -105,7 +105,7 @@ ok(christmasTicketmasterAction({ id: multi }, TODAY, "s")?.href.startsWith("/api
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const src = strip(readFileSync(new URL("../lib/christmasTicketmaster.js", import.meta.url), "utf8"));
 ok(!/commission|payout|\bcpa\b|\brate\b/i.test(src), "the match module reads no commission or payout");
-ok(/christmasTicketmasterAction\(card, today, CHRISTMAS_TICKETS_SURFACE\)/.test(strip(readFileSync(new URL("../lib/christmasTickets.js", import.meta.url), "utf8"))), "ticketAction calls the Ticketmaster match");
+ok(/christmasTicketmasterAction\((?:ticketmasterCard\(card, today\)|card), today, CHRISTMAS_TICKETS_SURFACE\)/.test(strip(readFileSync(new URL("../lib/christmasTickets.js", import.meta.url), "utf8"))), "ticketAction calls the Ticketmaster match");
 
 // Pinned show options (a week before the next night): Ticketmaster appears as a
 // secondary choice ONLY from the exact match above, only when the main button is
