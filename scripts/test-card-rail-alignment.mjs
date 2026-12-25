@@ -156,6 +156,7 @@ const rel = eventRelatedPicks({
 });
 ok(rel && rel.cards.length === 2 && !rel.cards.some((c) => c.name === "Already Booked Show"), "a name the page already shows is left out");
 ok(rel.cards[0].when === "Now through Jan 4, 2027" && rel.cards.every((c) => !/\d{4}-\d{2}-\d{2}/.test(c.when)), "dates read like people say them, never a raw date");
+ok(/\d{4}-\d{2}-\d{2}/.test("Tampa · 2026-11-13"), "control: the raw date probe finds the old list's raw date");
 ok(friendlyWhen({ start_date: "2026-12-20", end_date: "2026-12-24" }, today) === "Last day today", "a run ending today says so");
 const { default: EventRelatedPicks } = await loadComponent(REPO + "app/components/EventRelatedPicks.js", REPO);
 const rHtml = renderToStaticMarkup(createElement(EventRelatedPicks, { picks: rel, city: "Dover" }));
