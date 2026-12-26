@@ -1227,5 +1227,21 @@
     ],
     "reason": "Production-only record with no repo file, applied directly by the blog daily-run / event-truth automation lanes 2026-10-29/30 (ledger name and hash read from wf_migration_ledger_hashes()). Reviewed 2026-11-03 against the live ledger text and wf_schema_objects(). Per scripts/apply-migration.mjs policy (never reconstruct a migration file from guesses) and the owner's 2026-09-09 rule (already-live unauthorized migrations are recorded and reviewed as deployed, never rolled back): pin the exact ledger hash and probe the live object on every canary run. Reviewed purpose: Event Truth v4: adds review_kind/next_action/reviewed_by/reviewed_at/resolution to wf_event_truth_backlog, widens the state CHECK to include 'owner_review', adds the owner-review constraints and index, and makes wf_event_truth_status() the single source of truth for SLA/fuse counts used by the event-freshness and event-truth scheduled tasks.",
     "reviewed_by": "Claude (Cowork lane), Wayfind incident fix 2026-11-03 (canary check-migration-reconciliation red 8 runs; owner-requested)"
+  },
+  {
+    "version": "20261226180429",
+    "name": "wf_reserve_platform_links_opentable_batch4",
+    "statements_sha256": "b6082fd9bafeabef68d26cbd8bdad024e2d4675319f18322a74790d22eb40aeb",
+    "reason": "Reviewed double application of one committed file. Two Claude sessions each applied 20261226140000_wf_reserve_platform_links_opentable_batch4.sql after #3873 merged, 23 seconds apart (20261226180429 and 20261226180452). Both ledger bodies are identical to the committed file, and the insert is on conflict do nothing, so the second run changed no rows: 49 rows for the batch, read back. Pin both and map both to the file; do not replay or roll back either.",
+    "reviewed_by": "claude.exe (Wayfind lane), 2026-12-26, owner approved release of #3873",
+    "canonical_file": "20261226140000_wf_reserve_platform_links_opentable_batch4.sql"
+  },
+  {
+    "version": "20261226180452",
+    "name": "wf_reserve_platform_links_opentable_batch4",
+    "statements_sha256": "b6082fd9bafeabef68d26cbd8bdad024e2d4675319f18322a74790d22eb40aeb",
+    "reason": "Reviewed double application of one committed file. Two Claude sessions each applied 20261226140000_wf_reserve_platform_links_opentable_batch4.sql after #3873 merged, 23 seconds apart (20261226180429 and 20261226180452). Both ledger bodies are identical to the committed file, and the insert is on conflict do nothing, so the second run changed no rows: 49 rows for the batch, read back. Pin both and map both to the file; do not replay or roll back either.",
+    "reviewed_by": "claude.exe (Wayfind lane), 2026-12-26, owner approved release of #3873",
+    "canonical_file": "20261226140000_wf_reserve_platform_links_opentable_batch4.sql"
   }
 ]
