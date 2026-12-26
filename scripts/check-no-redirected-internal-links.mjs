@@ -91,8 +91,8 @@ const list = resolveInternalLinks([
   { href: "/guides/things-to-do-in-sarasota-florida", n: 1 }, { href: "/things-to-do/sarasota", n: 2 }, { href: "/self", n: 3 }, { href: "/x", n: 4 },
 ], { selfPath: "/self" });
 ok(list.length === 2 && list[0].href === "/things-to-do/sarasota" && list[1].href === "/x", "control: resolveInternalLinks resolves, drops self and duplicates");
-// Cycle guard: a self-loop cannot hang the resolver (checked on the loop-safe hop logic).
 ok(resolveInternalHref("/places/" + sample.slug + "?a=1") === "/places/" + sample.slug + "?a=1", "control: a final path keeps its query");
+ok(resolveInternalHref("/beaches/parrish?x=1#top") === "/best-beaches/manatee-sarasota?x=1#top", "control: a redirected path keeps its query and hash");
 
 // ── Negative control: the probe catches a planted redirected href ──────────
 {
@@ -215,7 +215,8 @@ let continues = 0, rawContinueRedirects = 0;
 for (const [slug, g] of Object.entries(live)) {
   const next = guideContinue(g, slug, live);
   if (next) { continues += 1; probe("guide Next card on " + slug, "/guides/" + next.slug); ok(next.slug !== slug, `guide ${slug} does not continue to itself`); }
-  const sib = indoorSiblingFor(slug, live);
+  // The guide page calls indoorSiblingFor(params.slug, GUIDES) (all guides, not only live ones): probe that input.
+  const sib = indoorSiblingFor(slug, GUIDES);
   if (sib) probe("guide indoor sibling on " + slug, "/guides/" + sib.slug);
   // What the pre-fix "same region, alphabetical first" rule would have picked.
   const alpha = Object.keys(live).filter((k) => k !== slug && live[k].region === g.region).sort()[0];
