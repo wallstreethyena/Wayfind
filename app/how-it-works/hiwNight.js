@@ -29,7 +29,7 @@ const AMBER = "#E9B872";
 const CREAM = "#F4EDE2";
 const EMBER = [196, 72, 54];
 const FL_VIEW = { west: -87.75, east: -79.75, south: 24.35, north: 31.15 };
-const TAMPA_VIEW = { west: HIW_FOCUS.lng - 0.62, east: HIW_FOCUS.lng + 0.62, south: HIW_FOCUS.lat - 0.48, north: HIW_FOCUS.lat + 0.48 };
+const TAMPA_VIEW = { west: HIW_FOCUS.lng - 0.8, east: HIW_FOCUS.lng + 0.8, south: HIW_FOCUS.lat - 0.62, north: HIW_FOCUS.lat + 0.62 };
 const COS = Math.cos((27.75 * Math.PI) / 180);
 const MAX_DPR = 2;
 
@@ -37,7 +37,7 @@ const MAX_DPR = 2;
 // words own the left. Portrait: the top of the screen, the words own the bottom.
 function mapRect(W, H, portrait) {
   if (portrait) return { x: W * 0.04, y: H * 0.07, w: W * 0.92, h: H * 0.5 };
-  return { x: W * 0.42, y: H * 0.1, w: W * 0.54, h: H * 0.8 };
+  return { x: W * 0.42, y: H * 0.06, w: W * 0.54, h: H * 0.82 };
 }
 
 function projector(view, rect) {
@@ -71,6 +71,17 @@ function sprite(rgb, size = 64, core = 0.16) {
   return c;
 }
 
+// A light sits somewhere inside its real 2.5 km grid cell, not on the grid
+// line itself, so the close view reads as a city at night and not a lattice.
+// The offset is fixed per cell (no randomness between visits).
+function jitter(P, c) {
+  const h = Math.sin(c.gx * 127.1 + c.gy * 311.7) * 43758.5453;
+  const k = Math.sin(c.gx * 269.5 + c.gy * 183.3) * 43758.5453;
+  const dx = (h - Math.floor(h) - 0.5) * 0.8 * 0.025;
+  const dy = (k - Math.floor(k) - 0.5) * 0.8 * 0.025;
+  return P(c.lng + dx, c.lat + dy);
+}
+
 function ease(t) {
   return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 }
@@ -93,8 +104,8 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
   const live = { base: 1, removed: 0, merit: 0, indoor: 0, zoom: 0, route: 0 };
   const TARGETS = [
     { base: 1, removed: 0, merit: 0, indoor: 0, zoom: 0, route: 0 },
-    { base: 0.5, removed: 1, merit: 0, indoor: 0, zoom: 0, route: 0 },
-    { base: 0.32, removed: 0, merit: 1, indoor: 0, zoom: 0, route: 0 },
+    { base: 0.28, removed: 1, merit: 0, indoor: 0, zoom: 0, route: 0 },
+    { base: 0.25, removed: 0, merit: 1, indoor: 0, zoom: 0, route: 0 },
     { base: 0, removed: 0, merit: 0, indoor: 1, zoom: 0, route: 0 },
     { base: 1, removed: 0, merit: 0, indoor: 0, zoom: 1, route: 1 },
     { base: 1, removed: 0, merit: 0, indoor: 0, zoom: 1, route: 1 },
@@ -106,8 +117,9 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
     g.save();
     g.lineJoin = "round";
     g.strokeStyle = COAST_GLOW;
-    g.lineWidth = Math.max(2, P.scale * 0.06);
-    g.filter = `blur(${Math.max(2, P.scale * 0.05).toFixed(1)}px)`;
+    // capped in screen pixels, so the close view gets a thin glow, not a fog
+    g.lineWidth = Math.min(6, Math.max(2, P.scale * 0.06));
+    g.filter = `blur(${Math.min(6, Math.max(2, P.scale * 0.05)).toFixed(1)}px)`;
     for (const ring of rings) {
       g.beginPath();
       ring.forEach(([lng, lat], i) => { const [x, y] = P(lng, lat); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
@@ -144,7 +156,7 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
     if (which === "removed") {
       // the real closed or excluded cells, as red embers
       for (const c of data.removed) {
-        const r = Math.max(2.4, cellPx * 1.4);
+        const r = Math.min(7, Math.max(3.2, cellPx * 1.6));
         const [x, y] = P(c.lng, c.lat);
         g.globalAlpha = 0.9;
         g.drawImage(ember, x - r, y - r, r * 2, r * 2);
@@ -156,12 +168,14 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
       const outdoor = HIW_OUTDOOR.has(c.cat);
       if (which === "indoor" && outdoor) continue;
       const busy = Math.log1p(c.n) / Math.log1p(maxN);
-      const r = Math.max(1.6, cellPx * 0.9) * (1 + busy * 1.6);
-      const [x, y] = P(c.lng, c.lat);
+      // light size is capped in screen pixels, so the close view stays a
+      // night photo and never turns into a grid of blobs
+      const r = Math.min(2.6, Math.max(1.4, cellPx * 0.9)) * (1 + busy * 1.6);
+      const [x, y] = jitter(P, c);
       if (which === "merit") {
         if (!(c.score >= 90)) continue;
-        g.globalAlpha = 0.5 + 0.5 * Math.min(1, (c.score - 90) / 8);
-        const hr = r * 2.4;
+        g.globalAlpha = 0.55 + 0.35 * Math.min(1, (c.score - 90) / 8);
+        const hr = r * 1.05;
         g.drawImage(halo, x - hr, y - hr, hr * 2, hr * 2);
         continue;
       }
@@ -223,6 +237,7 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
     });
     // stops and their tags
     g.font = `600 14px ${fontFamily}`;
+    const placed = [];
     stopsData.forEach((s, i) => {
       const appear = ease(t * 3 - i);
       if (appear <= 0) return;
@@ -243,6 +258,15 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
       let bx = x + 16, by = y - bh - 6;
       if (bx + bw > W - 12) bx = x - 16 - bw;
       if (by < 12) by = y + 14;
+      by = Math.min(by, H - bh - 40); // clear of the live count line
+      // stops close together: move a tag until it clears the ones already drawn
+      for (let guard = 0; guard < 6; guard += 1) {
+        const hit = placed.find((q) => bx < q.x + q.w + 6 && bx + bw + 6 > q.x && by < q.y + q.h + 6 && by + bh + 6 > q.y);
+        if (!hit) break;
+        by = hit.y + hit.h + 8;
+        if (by + bh > H - 40) { by = hit.y - bh - 8; bx = x - 16 - bw; }
+      }
+      placed.push({ x: bx, y: by, w: bw, h: bh });
       g.fillStyle = "rgba(10,10,12,0.82)";
       g.strokeStyle = "rgba(244,237,226,0.16)";
       g.lineWidth = 1;
@@ -306,7 +330,7 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
     let emberA = live.removed;
     if (chapter === 1 && !reducedMotion) {
       const age = (now - chapterAt) / 1000;
-      emberA *= age < 1.6 ? 1 : Math.max(0.25, 1 - (age - 1.6) / 1.8);
+      emberA *= age < 1.6 ? 1 : Math.max(0.6, 1 - (age - 1.6) / 1.8);
       if (age < 3.6) moving = true;
     }
     const g = ctx;
@@ -334,7 +358,9 @@ export function createNight({ canvas, data, reducedMotion = false, fontFamily = 
     g.globalCompositeOperation = "lighter";
     draw(L.base, live.base * (1 - z), true);
     draw(L.zBase, live.base * z, false);
+    g.globalCompositeOperation = "source-over"; // red reads over the warm lights
     draw(L.removed, emberA, false);
+    g.globalCompositeOperation = "lighter";
     draw(L.merit, live.merit, false);
     draw(L.indoor, live.indoor, false);
     g.globalCompositeOperation = "source-over";

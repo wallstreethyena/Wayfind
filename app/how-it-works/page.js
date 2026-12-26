@@ -120,7 +120,7 @@ const FILM_FOCUS = {
   mermaid: ["50%", "45%"],
   gator: ["52%", "55%"],
   flamingos: ["58%", "45%"],
-  keywest: ["42%", "50%"],
+  keywest: ["72%", "50%"],
 };
 // Rendered in Runway for this page (owner approved, Dec 26, 2026) and
 // encoded for the web: 1080p for big screens, 720p for phones.

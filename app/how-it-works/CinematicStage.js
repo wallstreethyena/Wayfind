@@ -235,7 +235,7 @@ export default function CinematicStage({ films = [], nightPoster = null, credit 
           fetch(DATA_URL).then((r) => (r.ok ? r.json() : null)),
           import("../../lib/howItWorksMap.js"),
         ]);
-        if (cancelled || !payload || !canvasRef.current || !stickyRef.current) return;
+        if (cancelled || !payload || !canvasRef.current || !canvasRef.current.parentElement) return;
         const data = map.decodeHiwPayload(payload);
         if (!data || !data.cells.length) return;
         night = mod.createNight({
@@ -246,13 +246,14 @@ export default function CinematicStage({ films = [], nightPoster = null, credit 
         });
         if (!night) return;
         nightRef.current = night;
-        const sticky = stickyRef.current;
+        // The canvas box sits between the letterbox bars, so measure it, not the stage.
+        const box = canvasRef.current.parentElement;
         const ro = new ResizeObserver(() => {
-          const r = sticky.getBoundingClientRect();
+          const r = box.getBoundingClientRect();
           night && night.resize(r.width, r.height);
         });
-        ro.observe(sticky);
-        const r0 = sticky.getBoundingClientRect();
+        ro.observe(box);
+        const r0 = box.getBoundingClientRect();
         night.resize(r0.width, r0.height);
         if (sceneRef.current >= FIRST_NIGHT) night.setChapter(sceneRef.current - FIRST_NIGHT);
         night.start();

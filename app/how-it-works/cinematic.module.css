@@ -85,6 +85,9 @@
 
 /* ── Florida at night ───────────────────────────────────────────────────── */
 .night {
+  /* between the letterbox bars, so the map is never cut by them */
+  top: var(--hiw-bar);
+  bottom: var(--hiw-bar);
   opacity: 0;
   transition: opacity 1400ms ease;
   background: #05070a;
@@ -613,9 +616,11 @@
     font-size: 13px;
   }
 
+  /* its own row under the scene rail, so the two never overlap */
   .liveCount {
-    top: 14px;
-    right: 14px;
+    top: 40px;
+    left: 22px;
+    right: auto;
     bottom: auto;
     font-size: 10.5px;
   }
