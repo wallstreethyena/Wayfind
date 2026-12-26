@@ -1,210 +1,117 @@
-#!/usr/bin/env node
-// scripts/audit-live-images.mjs — WHAT DOES A VISITOR ACTUALLY SEE?
-//
-// Owner report 2026-11-27: "Images are missing all over ... we cannot have a
-// broken site." photo-monitor.mjs measures the /api/photo placeholder rate and
-// guide-visual-monitor.mjs reads guide JSON; neither opens a real page. This
-// opens real pages in a real browser at phone and desktop size and counts,
-// per page, what a person would see:
-//
-//   broken      <img> that finished loading with naturalWidth 0 (the browser's
-//               broken-image icon or an empty box), plus image responses >= 400
-//               and failed image requests
-//   fallback    [data-photo-fallback="unavailable"] tiles (honest "no photo"
-//               art: not broken, but the sourcing backlog the owner sees)
-//   ok          <img> that decoded with real pixels
-//
-// It never calls a paid provider itself: it only loads public pages the way a
-// visitor does. Run it against production (default) or a preview:
-//
-//   AUDIT_BASE_URL=https://www.gowayfind.com AUDIT_OUT=live-image-audit.json node scripts/audit-live-images.mjs
-//
-// Output: a JSON report (AUDIT_OUT) and a
-// markdown summary on stdout (and in $GITHUB_STEP_SUMMARY when set).
-// Exit code 0 means the instrument ran; findings never fail the run unless
-// AUDIT_FAIL_ON_BROKEN=1.
+// LCP lab: cold loads of live pages at phone settings, N runs each, median + spread.
+// Runs in GitHub Actions (live-image-audit workflow on an audit/live-images* branch).
 import { chromium } from "@playwright/test";
-import { writeFileSync, appendFileSync } from "node:fs";
+import fs from "node:fs";
 
-const BASE = (process.env.AUDIT_BASE_URL || "").replace(/\/$/, "");
-const OUT = process.env.AUDIT_OUT || "";
-if (!BASE || !OUT) {
-  console.error("audit-live-images: set AUDIT_BASE_URL (e.g. https://www.gowayfind.com) and AUDIT_OUT (report path)");
-  process.exit(1);
-}
-const MAX_PAGES = Number(process.env.AUDIT_MAX_PAGES || 70);
-const PER_PATTERN = Number(process.env.AUDIT_PER_PATTERN || 5);
-const UA = "WayfindBot/1.0 (https://gowayfind.com) live-image-audit";
+const BASE = (process.env.AUDIT_BASE_URL || "https://www.gowayfind.com").replace(/\/$/, "");
+const OUT = process.env.AUDIT_OUT || "lcp-lab.json";
+const RUNS = Number(process.env.LAB_RUNS || 5);
+const PATHS = (process.env.LAB_PATHS || [
+  "/",
+  "/new-years-in-florida",
+  "/florida-events/fantasy-lights-festival-palm-coast-2026",
+  "/florida-events/light-up-the-bayou-tarpon-springs-2026",
+  "/florida-events/hidden-cypress-farm-christmas-2026",
+  "/florida-events/san-marco-luminaria-2026",
+  "/florida-events/nye-fireworks-on-treasure-island-2026",
+  "/florida-events/putt-the-pier-holiday-edition-st-petersburg-2026",
+  "/florida-events/christmas-at-tara-vero-beach-2026",
+  "/florida-events/space-coast-holiday-village-melbourne-2026",
+].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
 
-const SEEDS = [
-  "/", "/christmas-in-florida", "/events", "/florida-events", "/trending", "/tonight",
-  "/date-night", "/family", "/guides", "/things-to-do/sarasota", "/restaurants/sarasota",
-  "/nightlife/sarasota", "/things-to-do/tampa", "/things-to-do/orlando", "/things-to-do/miami",
-  "/things-to-do/st-petersburg", "/restaurants/tampa", "/restaurants/orlando", "/r/breakfast",
-  "/r/locals", "/r/birthday", "/creators/cindy.selects", "/best-beaches/manatee-sarasota",
-  "/new-years-in-florida", "/spring-break-in-florida", "/group-plans", "/search?q=pizza",
-  "/search?q=christmas%20lights", "/coupons", "/map", "/places", "/hidden-gems", "/latest",
-];
+const PROFILES = {
+  mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36",
+    net: { latency: 150, downloadThroughput: (1638.4 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }, cpu: 4 },
+  desktop: { viewport: { width: 1350, height: 940 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false,
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+    net: { latency: 40, downloadThroughput: (10240 * 1024) / 8, uploadThroughput: (10240 * 1024) / 8 }, cpu: 1 },
+};
+const DEVICES = (process.env.LAB_DEVICES || "mobile").split(",");
 
-// Discovered links are bucketed by route shape so one rail of 30 place links
-// does not eat the whole budget.
-const PATTERNS = [
-  ["place", /^\/(p|places)\/[^/?#]+/],
-  ["event", /^\/events\/[^/]+\/[^/?#]+/],
-  ["guide", /^\/guides\/[^/?#]+/],
-  ["city", /^\/(things-to-do|restaurants|nightlife|events)\/[^/?#]+$/],
-  ["rail", /^\/r\/[^/?#]+/],
-  ["creator", /^\/creators\/[^/?#]+/],
-  ["florida", /^\/florida\/[^/?#]+/],
-  ["itinerary", /^\/itineraries\/[^/?#]+/],
-];
-const VIEWPORTS = [
-  { name: "phone", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  { name: "desktop", width: 1366, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
-];
+const INIT = `(() => {
+  window.__lab = { lcp: null, cls: 0, fcp: null };
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) {
+    const el = e.element; let sel = "";
+    if (el) { const parts = []; let n = el; for (let i = 0; n && n.nodeType === 1 && i < 4; i++, n = n.parentElement) parts.unshift(n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (n.className && typeof n.className === "string" ? "." + n.className.trim().split(/\\s+/).slice(0, 2).join(".") : "")); sel = parts.join(">"); }
+    window.__lab.lcp = { t: Math.round(e.startTime), url: e.url || "", size: e.size, sel, load: Math.round(e.loadTime || 0) };
+  } }).observe({ type: "largest-contentful-paint", buffered: true });
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__lab.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === "first-contentful-paint") window.__lab.fcp = Math.round(e.startTime); }).observe({ type: "paint", buffered: true });
+})();`;
 
-function bucketOf(path) {
-  for (const [name, rx] of PATTERNS) if (rx.test(path)) return name;
-  return null;
-}
+const med = (a) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
-async function scrollEverything(page) {
-  // Pages scroll the window and also inner rails (horizontal scrollers).
-  await page.evaluate(async () => {
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const h = () => Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-    for (let y = 0; y < h() && y < 40000; y += Math.round(window.innerHeight * 0.8)) {
-      window.scrollTo(0, y);
-      await sleep(220);
-    }
-    const rails = [...document.querySelectorAll("*")].filter((el) => {
-      const s = getComputedStyle(el);
-      return (s.overflowX === "auto" || s.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 40;
-    }).slice(0, 60);
-    for (const r of rails) {
-      for (let x = 0; x < r.scrollWidth && x < 12000; x += r.clientWidth) { r.scrollLeft = x; await sleep(90); }
-    }
-    window.scrollTo(0, 0);
-  });
-}
-
-async function auditPage(context, path) {
-  const page = await context.newPage();
-  const badResponses = [];
-  const failedRequests = [];
-  page.on("response", (res) => {
-    const req = res.request();
-    if (req.resourceType() === "image" && res.status() >= 400) badResponses.push({ url: res.url(), status: res.status() });
-  });
-  page.on("requestfailed", (req) => {
-    if (req.resourceType() === "image") {
-      const err = req.failure()?.errorText || "failed";
-      if (!/ERR_ABORTED/.test(err)) failedRequests.push({ url: req.url(), error: err });
-    }
-  });
-  let status = 0, error = null;
+async function one(browser, path, dev) {
+  const p = PROFILES[dev];
+  const ctx = await browser.newContext({ viewport: p.viewport, deviceScaleFactor: p.deviceScaleFactor, isMobile: p.isMobile, hasTouch: p.hasTouch, userAgent: p.userAgent, locale: "en-US", timezoneId: "America/New_York" });
+  await ctx.addInitScript(INIT);
+  const page = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...p.net });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
+  const prio = new Map();
+  cdp.on("Network.requestWillBeSent", (e) => { prio.set(e.request.url, e.request.initialPriority); });
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(String(e.message).slice(0, 160)));
+  const url = BASE + path + (path.includes("?") ? "&" : "?") + "lab=" + Date.now();
+  let status = 0;
   try {
-    const res = await page.goto(BASE + path, { waitUntil: "domcontentloaded", timeout: 45000 });
-    status = res?.status() || 0;
-    await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-    await scrollEverything(page);
-    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-  } catch (e) {
-    error = String(e?.message || e).slice(0, 200);
-  }
-  let dom = { imgs: [], fallbacks: [], links: [], bgBroken: [] };
-  try {
-    dom = await page.evaluate(() => {
-      const imgs = [...document.images].map((im) => ({
-        src: im.currentSrc || im.src || "",
-        alt: im.alt || "",
-        complete: im.complete,
-        w: im.naturalWidth,
-        visible: !!(im.offsetWidth || im.offsetHeight || im.getClientRects().length),
-        lazy: im.loading === "lazy",
-      }));
-      const fallbacks = [...document.querySelectorAll('[data-photo-fallback="unavailable"]')].map((el) => ({
-        label: el.getAttribute("aria-label") || "",
-        visible: !!(el.offsetWidth || el.offsetHeight),
-      }));
-      const links = [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
-      return { imgs, fallbacks, links };
-    });
-  } catch {}
-  await page.close();
-  const broken = dom.imgs.filter((i) => i.src && !i.src.startsWith("data:") && i.complete && i.w === 0 && i.visible);
-  const emptySrc = dom.imgs.filter((i) => !i.src && i.visible);
-  const ok = dom.imgs.filter((i) => i.complete && i.w > 0);
+    const resp = await page.goto(url, { waitUntil: "load", timeout: 90000 });
+    status = resp ? resp.status() : 0;
+  } catch (e) { errs.push("goto: " + String(e.message).slice(0, 120)); }
+  await page.waitForTimeout(3000);
+  const data = await page.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0] || {};
+    const res = performance.getEntriesByType("resource").map((r) => ({ name: r.name, type: r.initiatorType, start: Math.round(r.startTime), end: Math.round(r.responseEnd), bytes: r.transferSize || 0, rb: r.renderBlockingStatus || "" }));
+    return { lab: window.__lab, ttfb: Math.round(nav.responseStart || 0), docEnd: Math.round(nav.responseEnd || 0), docBytes: nav.transferSize || 0, docDecoded: nav.decodedBodySize || 0, load: Math.round(nav.loadEventEnd || 0), dcl: Math.round(nav.domContentLoadedEventEnd || 0), res };
+  }).catch((e) => ({ err: String(e.message) }));
+  await ctx.close();
+  if (data.err) return { path, dev, status, errs: [...errs, data.err] };
+  const imgs = data.res.filter((r) => r.type === "img" || r.type === "link" && /image|\.(webp|avif|jpe?g|png|svg)/i.test(r.name) || r.type === "css" && /\.(webp|avif|jpe?g|png|svg)/i.test(r.name));
+  const lcpRes = data.lab.lcp && data.lab.lcp.url ? data.res.find((r) => r.name === data.lab.lcp.url) : null;
+  const short = (u) => u.replace(BASE, "").replace(/^https?:\/\//, "").slice(0, 120);
+  const before = lcpRes ? data.res.filter((r) => r.start <= lcpRes.start && r.name !== lcpRes.name).sort((a, b) => a.start - b.start).map((r) => `${r.start} ${r.type} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`) : [];
   return {
-    path, status, error,
-    images: dom.imgs.length, ok: ok.length,
-    broken: broken.map((b) => ({ src: b.src.slice(0, 300), alt: b.alt.slice(0, 120) })),
-    emptySrc: emptySrc.length,
-    fallbacks: dom.fallbacks.filter((f) => f.visible).length,
-    fallbackNames: dom.fallbacks.filter((f) => f.visible).map((f) => f.label.replace(/^Photo not available( for )?/, "")).slice(0, 40),
-    badResponses: badResponses.slice(0, 40),
-    failedRequests: failedRequests.slice(0, 40),
-    links: dom.links,
+    path, dev, status, errs,
+    lcp: data.lab.lcp ? data.lab.lcp.t : null, lcpSel: data.lab.lcp ? data.lab.lcp.sel : "", lcpUrl: data.lab.lcp ? short(data.lab.lcp.url) : "",
+    lcpReqStart: lcpRes ? lcpRes.start : null, lcpReqEnd: lcpRes ? lcpRes.end : null, lcpPrio: lcpRes ? prio.get(lcpRes.name) || "" : "",
+    fcp: data.lab.fcp, cls: Math.round(data.lab.cls * 10000) / 10000, ttfb: data.ttfb, docEnd: data.docEnd, docKB: Math.round(data.docBytes / 1024), docRawKB: Math.round(data.docDecoded / 1024), dcl: data.dcl, load: data.load,
+    reqs: data.res.length, totalKB: Math.round(data.res.reduce((s, r) => s + r.bytes, 0) / 1024 + data.docBytes / 1024),
+    imgKB: Math.round(imgs.reduce((s, r) => s + r.bytes, 0) / 1024), imgN: imgs.length,
+    blockingCss: data.res.filter((r) => r.rb === "blocking").map((r) => `${short(r.name)} ${Math.round(r.bytes / 1024)}KB ${r.end}ms`),
+    imgsTop: imgs.sort((a, b) => a.start - b.start).slice(0, 14).map((r) => `${r.start}-${r.end} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`),
+    before: before.slice(0, 40),
   };
 }
 
-async function main() {
-  const browser = await chromium.launch();
-  const report = { base: BASE, ranAt: new Date().toISOString(), viewports: {} };
-  for (const vp of VIEWPORTS) {
-    const context = await browser.newContext({ ...vp, userAgent: UA + " " + vp.name, viewport: { width: vp.width, height: vp.height } });
-    const queue = [...SEEDS];
-    const seen = new Set(queue);
-    const perBucket = {};
-    const pages = [];
-    while (queue.length && pages.length < MAX_PAGES) {
-      const path = queue.shift();
-      const r = await auditPage(context, path);
-      const { links, ...rest } = r;
-      pages.push(rest);
-      console.error(`[${vp.name}] ${path} status=${r.status} imgs=${r.images} ok=${r.ok} broken=${r.broken.length} bad=${r.badResponses.length} failed=${r.failedRequests.length} fallback=${r.fallbacks}${r.error ? " ERR " + r.error : ""}`);
-      for (const href of links || []) {
-        if (!href || !href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
-        const clean = href.split("#")[0];
-        const bucket = bucketOf(clean.split("?")[0]);
-        if (!bucket || seen.has(clean)) continue;
-        perBucket[bucket] = (perBucket[bucket] || 0) + 1;
-        if (perBucket[bucket] > PER_PATTERN) continue;
-        seen.add(clean);
-        queue.push(clean);
-      }
+const browser = await chromium.launch();
+const all = [];
+for (const dev of DEVICES) {
+  for (let i = 0; i < RUNS; i++) {
+    for (const path of PATHS) {
+      const r = await one(browser, path, dev);
+      r.run = i + 1;
+      all.push(r);
+      console.log(`${dev} run${i + 1} ${path} lcp=${r.lcp} fcp=${r.fcp} ttfb=${r.ttfb} cls=${r.cls} img=${r.imgKB}KB lcpEl=${r.lcpSel} ${r.lcpUrl} req@${r.lcpReqStart}`);
     }
-    await context.close();
-    report.viewports[vp.name] = pages;
   }
-  await browser.close();
-  writeFileSync(OUT, JSON.stringify(report, null, 2));
-
-  const lines = [`# Live image audit: ${BASE}`, `Ran ${report.ranAt}`, ""];
-  for (const [vp, pages] of Object.entries(report.viewports)) {
-    const sum = (k) => pages.reduce((a, p) => a + (Array.isArray(p[k]) ? p[k].length : p[k] || 0), 0);
-    lines.push(`## ${vp}: ${pages.length} pages`, "",
-      `- images loaded fine: ${sum("ok")} of ${sum("images")}`,
-      `- broken images (visible, 0 px): ${sum("broken")}`,
-      `- image responses >= 400: ${sum("badResponses")}; failed image requests: ${sum("failedRequests")}`,
-      `- empty-src images: ${sum("emptySrc")}`,
-      `- "no photo" fallback tiles: ${sum("fallbacks")}`, "",
-      "| page | imgs | ok | broken | 4xx/5xx | failed | fallback |", "|---|---|---|---|---|---|---|");
-    for (const p of pages) lines.push(`| ${p.path} | ${p.images} | ${p.ok} | ${p.broken.length} | ${p.badResponses.length} | ${p.failedRequests.length} | ${p.fallbacks} |`);
-    const hosts = {};
-    for (const p of pages) for (const b of [...p.broken.map((x) => x.src), ...p.badResponses.map((x) => x.url + " (" + x.status + ")"), ...p.failedRequests.map((x) => x.url + " (" + x.error + ")")]) {
-      let key; try { const u = new URL(b.split(" (")[0]); key = u.host + u.pathname.split("/").slice(0, 3).join("/"); } catch { key = b.slice(0, 60); }
-      hosts[key] = (hosts[key] || 0) + 1;
-    }
-    lines.push("", "### broken by source", "", ...Object.entries(hosts).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([h, n]) => `- ${h}: ${n}`), "");
-    lines.push("### sample broken", "", ...pages.flatMap((p) => [...p.broken.map((b) => `- ${p.path}: ${b.src} (${b.alt})`), ...p.badResponses.map((b) => `- ${p.path}: ${b.url} -> ${b.status}`), ...p.failedRequests.map((b) => `- ${p.path}: ${b.url} -> ${b.error}`)]).slice(0, 80), "");
-  }
-  const md = lines.join("\n");
-  console.log(md);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
-  const totalBroken = Object.values(report.viewports).flat().reduce((a, p) => a + p.broken.length + p.badResponses.length, 0);
-  if (process.env.AUDIT_FAIL_ON_BROKEN === "1" && totalBroken > 0) process.exit(2);
 }
-
-main().catch((e) => { console.error(e); process.exit(1); });
+await browser.close();
+fs.writeFileSync(OUT, JSON.stringify(all, null, 1));
+let md = `## LCP lab (${RUNS} cold runs, ${new Date().toISOString()})\n\n| device | page | LCP median (min-max) | FCP | TTFB | CLS | img KB | doc KB gz/raw | LCP element |\n|---|---|---|---|---|---|---|---|---|\n`;
+for (const dev of DEVICES) for (const path of PATHS) {
+  const rs = all.filter((r) => r.path === path && r.dev === dev);
+  const l = rs.map((r) => r.lcp).filter(Number.isFinite);
+  const last = rs[rs.length - 1] || {};
+  md += `| ${dev} | ${path} | ${med(l)} (${Math.min(...l)}-${Math.max(...l)}) | ${med(rs.map((r) => r.fcp))} | ${med(rs.map((r) => r.ttfb))} | ${med(rs.map((r) => r.cls))} | ${med(rs.map((r) => r.imgKB))} | ${last.docKB}/${last.docRawKB} | ${(last.lcpSel || "").slice(-60)} ${last.lcpUrl ? "`" + last.lcpUrl.slice(0, 60) + "`" : ""} |\n`;
+}
+md += "\n### First run detail\n";
+for (const r of all.filter((x) => x.run === 1)) {
+  md += `\n#### ${r.dev} ${r.path}\nLCP ${r.lcp} (req ${r.lcpReqStart}-${r.lcpReqEnd} ${r.lcpPrio}), blocking CSS: ${r.blockingCss.join("; ")}\n\n\`\`\`\nIMAGES:\n${r.imgsTop.join("\n")}\nBEFORE LCP REQUEST:\n${r.before.join("\n")}\n\`\`\`\n`;
+}
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+fs.writeFileSync(OUT.replace(/\.json$/, ".md"), md);
+console.log(md);
