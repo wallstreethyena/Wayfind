@@ -1158,7 +1158,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   // What they ruled out never comes back as a pick, unless it is also what they asked for.
-  const ruledOutKinds = refused.filter((k) => k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food"));
+  // An allergy's kinds (`hard`) stay out even when asked for: a seafood craving never undoes a shellfish allergy.
+  const ruledOutKinds = refused.filter((k) => k.hard || (k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food")));
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
