@@ -28,7 +28,8 @@ ok(!upcoming.some((r) => r.id === "cancelled-sarasota"), "a cancelled event is n
 ok(!upcoming.some((r) => r.id === "selby-nye-gala-2026"), "the page's own event is not repeated");
 
 const guide = matchingGuideForEvent(event, today);
-ok(guide?.href === "/guides/things-to-do-in-sarasota-florida", `Sarasota events link the city guide (got ${guide?.href})`);
+// The Sarasota city guide was consolidated into /things-to-do/sarasota; the card links the FINAL address, not the 308 hop.
+ok(guide?.href === "/things-to-do/sarasota", `Sarasota events link the city guide at its final address (got ${guide?.href})`);
 ok(matchingGuideForEvent({ city: "Nowhereville" }, today) == null, "a city with no guide gets no guide link");
 
 const places = relatedPlacePicks([

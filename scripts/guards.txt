@@ -3284,3 +3284,5 @@ node scripts/test-january-occurrence-truth-2026.mjs
 node scripts/test-best-of-areas.mjs
 # Cached pages can always refresh: pages refreshing at once share one read, best-of pages allow their live photo check (2026-12-26).
 node scripts/test-static-page-refresh.mjs
+# No internal link points at an address that 308-redirects: place pages, event pages, /beaches nearby lists, field articles, guide Next cards, all by calling the producers (2026-12-26).
+node scripts/check-no-redirected-internal-links.mjs
