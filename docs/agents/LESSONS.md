@@ -1749,3 +1749,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
 - Status: NEW
+
+### 2026-12-26 · claude.exe · social posting agent, switched off
+- What happened: five scheduled Facebook posts failed on Nov 26 to 30 with "You have reached your Metricool account limit" after 20 posts that month, and nothing counted the posts.
+- Real cause: every job that posts through Metricool shares one monthly limit, and no job checked it.
+- Rule or check that prevents it: `lib/socialAutopost.js` counts the month and keeps slots for the blog job; the blog job itself still does not count.
+- Status: WATCH
