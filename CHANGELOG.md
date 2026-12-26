@@ -12,6 +12,15 @@ Follow up to v8.66.19. This changes the mention linker only, at the owner's requ
   - 2 appear only in a search query, source label or ticket card.
 - Locked by `check-guide-place-mentions`. It now counts only exact `/places/<slug>` links, so a `/p/<id>` link never counts. It includes stop headings in the reading order reference and has a no-regression check against the prose-only build.
 
+## v8.66.20: a listed event's page reads its saved copy in about 18 ms instead of a 2 second scan
+
+Follow up to v8.66.18. The live recrawl found 6 Ticketmaster event pages answering 500 under load (18 list links), each 200 one at a time.
+
+- **Root cause.** When Ticketmaster fails briefly, the page falls back to the saved feed copy. That lookup (`k like 'ev%|%'` plus a JSON containment check) was a full scan of 2,503 feed rows, 332 MB, and took 2.1 seconds on an idle database. Under 20 parallel requests it passed its 4 second limit. The 6 rows were present, current and valid, in the city list feeds that had just shown them.
+- **Fix.** The fallback first reads only the city list feed rows, by their exact cache keys: 22 rows by primary key, measured at 17.8 ms. The keys come from one new function, `lib/eventsFeedKey.js`, which the events API uses to write them and the list page and the fallback use to read them, so they cannot drift. An event in no list feed (a home app link, say) still gets the old lookup. Ticketmaster stays first, a definite Ticketmaster 404 or 410 is still a real 404, and past or called off events stay out. One `event_cache_fallback` log line (via, ms) shows when the fallback runs.
+- The quoted key list was checked against the real database API: it matches a value with a comma and a space exactly, and the unquoted form does not.
+- Locked by `test-event-detail-list-agreement`, which reproduces the miss: Ticketmaster answers 429 and the broad scan hangs, while the list feed row is there. It failed on the old code (9 failures). It also pins the Tampa key to the string stored in production, and checks that the API, the list page and the fallback all build keys through the shared function.
+
 ## v8.66.19: guide visit plans and quick answers link the venues they name
 
 The live crawl of 2026-12-26 found 62 of the 131 venue pairs in `lib/guidePlaceMentions.js` not linked on their guide pages, because the mention linker skipped the visit plan and some other prose blocks. This changes the mention linker only (owner request; the guides area is otherwise untouched, with no restyle and no copy edits).

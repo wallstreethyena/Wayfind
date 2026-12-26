@@ -107,6 +107,7 @@ import PlanWithFriends from "../../components/PlanWithFriends.js";
 import EventNextSteps from "../../components/EventNextSteps.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
+import { eventTicketmasterExactNights } from "../../../lib/eventTicketmasterExact.js";
 import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
@@ -480,6 +481,10 @@ export default async function CuratedEventPage({ params }) {
   const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates() });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
   const ticket = sellerDate?.action || primaryTicket;
+  // One button per night when the seller is Ticketmaster and the row has two or more
+  // exact performances still ahead (lib/eventTicketmasterExact.eventTicketmasterExactNights).
+  const ticketNights = !tampaNights.length && !sellerDate && ticket && ticket.provider === "ticketmaster"
+    ? eventTicketmasterExactNights(e.event_id, siteTodayStr()) : [];
   // Price, date and honest urgency right above the ticket button (owner
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
@@ -677,7 +682,9 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
-  const whenLine = e.visitAnswer?.when || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
+  // when_line: an organizer-checked line for nights that start at different times
+  // (lib/verifiedEventCorrections2026.js), so one start_time is never shown for both.
+  const whenLine = e.visitAnswer?.when || e.when_line || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
   // items in wf_event_faqs first, then this row's own fields), and Save to
@@ -784,6 +791,21 @@ export default async function CuratedEventPage({ params }) {
               ))}
             </div>
             <p style={{ ...S.p, fontSize: 13, margin: 0 }} data-tampa-rnb-timing="">{TAMPA_RNB_TIMING}</p>
+            <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
+          </section>
+        ) : ticketNights.length ? (
+          <section style={S.ticketWrap} data-event-ticket-nights="" aria-label="Choose your show date">
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "#F1F5F9", margin: "0 0 8px" }}>Choose your show date</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
+              {ticketNights.map((night) => (
+                <a key={night.date + (night.time || "")} data-event-night-ticket={night.date} style={{ ...S.tix, padding: "7px 6px", minHeight: 48, fontSize: 13, display: "grid", alignContent: "center", gap: 0 }}
+                  href={night.ticketHref} target="_blank" rel="sponsored nofollow noopener"
+                  aria-label={night.label + " tickets for " + e.event_name}
+                  {...(crownTracked ? { "data-wf-ticket": "1", "data-wf-ticket-kind": "affiliate" } : {})}>
+                  <span>{night.label}</span><span>Tickets ↗</span>
+                </a>
+              ))}
+            </div>
             <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
           </section>
         ) : ticket ? (

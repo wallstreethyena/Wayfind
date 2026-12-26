@@ -96,13 +96,14 @@ ok("product rows keep only https links and real numbers", () => {
 // ── One run against a fake network ──
 const sb = { url: "https://sb.test", key: "k" };
 function fakeFetch({ rejectProducts = false } = {}) {
-  const writes = [];
+  const writes = [], queries = [];
   const fn = async (url, init = {}) => {
     const u = String(url);
     if (u.startsWith(sb.url)) { writes.push({ u, body: init.body ? JSON.parse(init.body) : null }); return new Response(null, { status: 201 }); }
     if (u.startsWith("https://advertiser-lookup.api.cj.com/")) return new Response(XML, { status: 200 });
     if (u === "https://ads.api.cj.com/query") {
       const q = JSON.parse(init.body).query;
+      queries.push(q);
       if (q.includes("__type")) return Response.json({ data: { q: { fields: [{ name: "products", args: [{ name: "companyId", type: { name: "ID" } }], type: { name: "ShoppingProductList" } }] }, t: { fields: [{ name: "resultList", type: { kind: "LIST", ofType: { name: "Product" } } }] } } });
       if (q.includes("productFeeds(")) return Response.json({ data: { productFeeds: { totalCount: 1, count: 1, resultList: [{ adId: "9", feedName: "Tickets", advertiserId: "111", advertiserName: "TicketNetwork", productCount: 12, sourceFeedType: "TRAVEL" }] } } });
       if (rejectProducts) return Response.json({ errors: [{ message: "Cannot query field \"imageLink\" on type \"Product\"." }] });
@@ -110,7 +111,7 @@ function fakeFetch({ rejectProducts = false } = {}) {
     }
     throw new Error("unexpected fetch " + u);
   };
-  return { fn, writes };
+  return { fn, writes, queries };
 }
 const env = { CJ_API_TOKEN: "tok_live_value", CJ_PUBLISHER_COMPANY_ID: "123", NEXT_PUBLIC_CJ_PID: "456" };
 
@@ -128,6 +129,9 @@ n++;
   assert.deepEqual(r.cj.feedPartners, ["ticketnetwork", "undercover_tourist"]);
   assert.ok(f.writes.some((w) => w.u.includes("wf_partner_products") && w.body[0].title.startsWith("NUTCRACKER!")));
   assert.match(feedsPulseNote(r), /3 rates, 1 Florida products/);
+  const { CJ_PID } = await import("../lib/deals.js");
+  const asked = f.queries.filter((q) => q.includes("products("));
+  assert.ok(asked.length && asked.every((q) => q.includes(`linkCode(pid: "${CJ_PID}")`)) && !asked.some((q) => q.includes('"456"')), "the product search sends our own CJ property id, never the env value");
   assert.match(feedsPulseNote(r), /; 1 feeds open to us/, "the note says whether partners publish a feed");
   const logged = f.writes.find((w) => w.u.includes("wf_partner_feed_runs") && w.body.step === "products");
   assert.deepEqual(logged.body.detail.feedList.feeds.map((x) => [x.advertiser_id, x.products, x.type]), [["111", 12, "TRAVEL"]]);
@@ -191,6 +195,23 @@ console.log(`test-partner-choice: ${n} checks passed (payout order, unknown-rate
   assert.deepEqual(got.diag.catalog["111"], { total: 2, scanned: 2, florida: 1 });
   assert.ok(calls.some((q) => !q.includes("keywords:")), "the whole catalog was read without keywords");
   console.log("test-partner-choice: catalog fallback OK (Florida filter, per-partner totals)");
+}
+
+// ── Keyword matches from other states are dropped, and a slow feed still keeps what it read ──
+{
+  const { fetchCjProducts } = await import("../lib/partnerFeeds.js");
+  const fetchImpl = async () => Response.json({ data: { products: { totalCount: 2, resultList: [
+    { id: "ca", title: "Show - Hollywood, CA", advertiserId: "111" }, { id: "fl", title: "Show - Hollywood, FL", advertiserId: "111" },
+  ] } } });
+  const base = { token: "t", cid: "1", pid: "2", partnerIds: ["111"], fetchImpl, providers: { 111: "ticketnetwork" } };
+  const got = await fetchCjProducts({ ...base, keywords: ["Hollywood"] });
+  assert.deepEqual(got.products.map((p) => [p.product_id, p.provider]), [["fl", "ticketnetwork"]], "only the Florida show, credited by advertiser id");
+  let t = 0;
+  const slow = await fetchCjProducts({ ...base, keywords: ["Hollywood", "Tampa"], budgetMs: 10, clock: () => (t += 6) });
+  assert.equal(slow.products.length, 1, "rows read before the time budget are kept");
+  assert.equal(slow.rejected, false);
+  assert.match(slow.diag.stoppedAt, /keyword Tampa/);
+  console.log("test-partner-choice: out of state matches dropped, time budget keeps partial reads");
 }
 
 // ── The partner feed runs once a day (it ran every 20 minutes only while its first runs were read) ──

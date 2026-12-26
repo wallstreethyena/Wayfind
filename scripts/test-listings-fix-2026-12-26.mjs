@@ -9,6 +9,7 @@
 //   3. Grahame Lesh & Friends: two nights at different times (Dec 30 8 PM,
 //      Dec 31 9 PM), never one 8 PM start for both.
 // Hermetic: zero network, real shared modules executed.
+import { readFileSync } from "node:fs";
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow } from "../lib/christmasEventPage.js";
 import { christmasResearchSitemapRows } from "../lib/christmasResearch.js";
 import { withVerifiedEventCorrections } from "../lib/verifiedEventCorrections2026.js";
@@ -26,7 +27,9 @@ ok(live?.start_date === "2026-12-26" && live?.end_date === "2026-12-29", "Sailor
 ok(!/Dec(ember)? 30|\b30\b/.test(String(live?.schedule_note || "")), "no Dec 30 show is printed");
 ok(/2 PM and 7 PM/.test(live?.schedule_note || "") && /1 PM and 5 PM/.test(live?.schedule_note || ""), "the note gives both show patterns");
 ok(live?.official_ticket_url === "https://tickets.circusarts.org/events/cmu2swjql09pfgjqyubaaon6h", "the button is the organizer's own ticket page");
-ok(live?.place_id === "ChIJ_7HQ31xAw4gRW_78_LlAKD8" && live?.city === "Sarasota", "the arena is the Sailor Circus place in Sarasota");
+// No place ID: the "Sailor Circus" place's only photo is a 1950s Sarasota High School dog act,
+// which the page would label as a venue photo of the arena. The clean no-photo design shows instead.
+ok(live && !live.place_id && live.city === "Sarasota" && live.lat === 27.3232769, "the arena keeps its map point but borrows no place photo");
 ok(live?.price_kind === "unannounced", "no price is printed that the organizer page does not show");
 ok(christmasLiveEventPageRow(null, SAILOR, "2026-12-29"), "still live on the last day");
 ok(!christmasLiveEventPageRow(null, SAILOR, "2026-12-30") && christmasEndedResearchPageRow(SAILOR, "2026-12-30")?.event_status === "completed",
@@ -46,6 +49,13 @@ ok(withVerifiedEventCorrections({ ...wonderStored, start_date: "2027-11-20" }) .
 // 3. Grahame Lesh
 const lesh = withVerifiedEventCorrections({ slug: "grahame-lesh-and-friends-fort-lauderdale-2026", start_date: "2026-12-30", end_date: "2026-12-31", start_time: "20:00:00", select_nights: false });
 ok(/Dec 30 at 8 PM/.test(lesh.schedule_note) && /Dec 31, at 9 PM/.test(lesh.schedule_note), "Grahame Lesh gives each night its own start time");
+ok(/Dec 30 at 8 PM/.test(lesh.when_line) && /Dec 31 at 9 PM/.test(lesh.when_line), "Grahame Lesh's When line names both start times, never one 8 PM for both nights");
+ok(/9 PM/.test(lesh.card_hook) && /8 PM/.test(lesh.card_hook), "Grahame Lesh's intro line names both shows");
+{
+  // The event page's When line reads when_line before it builds "dates · start_time".
+  const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8").replace(/\/\/[^\n]*/g, "");
+  ok(/const whenLine = e\.visitAnswer\?\.when \|\| e\.when_line \|\|/.test(page), "the /florida-events When line uses an organizer-checked when_line first");
+}
 ok(JSON.stringify(occurrenceDatesFor(lesh)) === JSON.stringify(["2026-12-30", "2026-12-31"]), "both nights are occurrences");
 
 if (fail.length) {

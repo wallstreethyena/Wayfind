@@ -17,6 +17,7 @@ import { localStaplesFor, isNoRunStaple, parseLibCalICS, parseICSDate, libcalId,
 import { getBusinessFeeds, businessEventsFrom } from "../../../lib/businessFeeds.js";
 import { creatorEventsFor } from "../../../lib/creatorEvents.js";
 import { FALL_FEED_CACHE_VERSION } from "../../../lib/curatedFallFeed.js";
+import { eventsFeedKey, MAX_CITY_LENGTH, MAX_KEYWORD_LENGTH } from "../../../lib/eventsFeedKey.js";
 import { currentCuratedFeed, replaceCachedCurated, withCuratedEventPhotos } from "../../../lib/curatedEventsFeed.js";
 import { fetchCuratedEvents, CURATED_REACH_MI, CURATED_SOURCE, refreshCuratedDayFields } from "../../../lib/curatedEvents.js";
 import { cget, cset, DAY } from "../../../lib/serverCache";
@@ -663,8 +664,6 @@ async function fromBusinessFeeds(lat, lng, radius) {
 // deadline; a hung provider yields { timedOut } after `ms` instead of
 // stalling the whole response, and never touches the other providers.
 const PROVIDER_TIMEOUT_MS = 6000;
-const MAX_CITY_LENGTH = 80;
-const MAX_KEYWORD_LENGTH = 80;
 
 function invalidInput(message) {
   return { error: message };
@@ -776,7 +775,6 @@ async function withDeadline(provider, promise, ms = PROVIDER_TIMEOUT_MS) {
 // feed (the Columbus, OH poster). Cached payloads built before the rule may hold
 // out-of-state rows, so the key moves.
 // trending-20261105: curated rows now carry `tags` (Trending Now shelves), so no cached feed may lack them.
-const EVENTS_FEED_RULES = "florida-v4-holiday-discovery-affiliates-20261106";
 // One Discovery re-read per geo cell. Not the 21-day feed cache, and not a
 // place/photo TTL: those rules stay where they are.
 function ticketmasterStartKey(lat, lng, radius) {
@@ -862,7 +860,7 @@ async function aggregateEventsRaw({ lat, lng, keyword, radius, city }) {
     // visitor inside one cell was always going to receive substantially the
     // same event set; the finer key bought nothing and billed for it. Same bug
     // shape as the city-unlock metro fallback fixed in v8.29.8, different meter.
-    evK = "ev2|" + FALL_FEED_CACHE_VERSION + "|" + EVENTS_FEED_RULES + "|" + Number(lat).toFixed(1) + "|" + Number(lng).toFixed(1) + "|" + (radius || 25) + "|" + String(city || "").toLowerCase().slice(0, MAX_CITY_LENGTH) + "|" + String(keyword || "").toLowerCase().slice(0, MAX_KEYWORD_LENGTH);
+    evK = eventsFeedKey({ lat, lng, radius, city, keyword });
     // A normal/default feed is shared, so the 21-day fresh cache is the first
     // source consulted.  Interactive keyword searches deliberately continue
     // to refresh, while still retaining the existing stale fallback below.
