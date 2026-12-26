@@ -1671,3 +1671,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the heart reward map listed seven partner outbound actions (`*_out`) as a "book" moment. Rewarding a click that leaves for a partner can break partner program rules and inflates partner tap counts.
 - Rule or check that prevents it: partner taps never earn hearts, points or any reward. `heartKindFor` refuses every action ending in `_out`, and `scripts/test-heart-rewards.mjs` scans app/ and lib/ for every logged `_out` action and fails if one earns hearts. Raising a guard's assertion count also needs its line in `scripts/lib/guard-expectations.tsv` updated (`check-guard-registry` prints the exact line).
 - Status: NEW
+
+### 2026-12-25 · claude.exe · New Year's photos
+- What happened: 30 New Year's cards showed the designed tile; five of them were second copies of events whose reviewed photo was already in the repo.
+- Real cause: a curated row and an organizer pick with different names stay two cards unless the pair is listed in ORGANIZER_PICK_BY_CURATED_SLUG, and the photo follows only the organizer id.
+- Rule or check that prevents it: before looking for a photo, check for a twin that already has one; the pairs are locked in `scripts/test-new-years-eve.mjs`. Look at a stored "venue" photo before reusing it: the CityWalk row in wf_place_photo shows Islands of Adventure.
+- Status: NEW

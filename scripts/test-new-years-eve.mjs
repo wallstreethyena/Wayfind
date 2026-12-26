@@ -203,6 +203,12 @@ ok(adultCard.family === false, "an explicit 21+ restriction overrides conflictin
     ["tampa-riverwalk-new-years-eve-fireworks-2026", "Tampa Riverwalk New Year's Eve Fireworks", "Tampa", "tampa-riverwalk-nye-2026"],
     ["sloppy-joes-conch-shell-drop-key-west-2026", "Sloppy Joe's 33rd Annual New Year's Eve Conch Shell Drop", "Key West", "key-west-conch-drop-2026"],
     ["orchestra-miami-new-years-eve-celebration-2026", "Orchestra Miami New Year's Eve Celebration", "Miami Beach", "orchestra-miami-nye-2026"],
+    // Dec 25: five more pairs, each checked for the same event, place and night.
+    ["seaside-new-years-eve-celebration-2026", "Seaside New Year's Eve Celebration", "Seaside", "seaside-countdown-2026"],
+    ["new-years-eve-fireworks-vilano-beach-2026", "New Year's Eve Fireworks at Vilano Beach", "St. Augustine", "vilano-beach-fireworks-2026"],
+    ["punta-gorda-new-years-eve-fireworks-fishermens-village-2026", "New Year's Eve Celebration & Fireworks at Fishermen's Village", "Punta Gorda", "punta-gorda-fishermens-village-fireworks-2026"],
+    ["new-years-eve-waterside-place-lakewood-ranch-2026", "New Year's Eve at Waterside Place (Lakewood Ranch)", "Lakewood Ranch", "waterside-place-nye-2026"],
+    ["downtown-countdown-gainesville-2026", "Downtown Countdown (Gainesville New Year's Eve)", "Gainesville", "gainesville-downtown-countdown-2026"],
   ];
   const folded = nyeModel(twins.map(([slug, name, city]) => row({ event_id: slug, slug, event_name: name, city, venue: name })), TODAY, { now: NOW });
   for (const [slug, , , pickId] of twins) {
