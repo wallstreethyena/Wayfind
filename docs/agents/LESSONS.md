@@ -1822,3 +1822,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the other session had written in the Slack thread that it would step in if nobody answered. The first claimer waited an hour on checks and did not read the thread again before the write.
 - Rule or check that prevents it: read the claim thread and the migration ledger in the step right before any production write, and answer a handoff question before going on. A double load is recorded by pinning both ledger versions to the file.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · CJ product feed: the wrong property id
+- What happened: after #3880 fixed the query, CJ listed 4 feeds open to us (TicketNetwork 184,740 items, TicketSmarter 128,287, CityPASS 155, one empty test feed) and still refused every product search: "promotional property not found for id: 8008611".
+- Real cause: `lib/partnerFeeds.js` read the property id from `NEXT_PUBLIC_CJ_PID`, an env value nothing else on the site uses any more, while every earning link carries the reviewed constant `CJ_PID` in `lib/deals.js`. The env value was wrong and nobody could see it.
+- Rule or check that prevents it: one property id, one constant. The feed uses `CJ_PID`; `scripts/test-partner-choice.mjs` asserts the search sends it even when the env var says something else.
+- Status: NEW
