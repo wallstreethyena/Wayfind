@@ -113,6 +113,13 @@ ok(christmasEventRail(ev("x-spooky", "Halloween Trail", "2026-12-01", "2026-12-0
 ok(CHRISTMAS_EVENT_RAIL["mvmcp-2026"] === "theme-parks" && CHRISTMAS_EVENT_RAIL["jollywood-nights-2026"] === "theme-parks" && !Object.values(CHRISTMAS_EVENT_RAIL).filter((r) => r === "parties").length && CHRISTMAS_EVENT_RAIL["cocoa-beach-holiday-boat-parade-2026"] === "boat-parades" && CHRISTMAS_EVENT_RAIL["winter-park-christmas-parade-2026"] === "parades", "existing wf_events rows carry an explicit rail");
 ok(CHRISTMAS_EVENT_RAIL["snowcat-ridge-2026"] === "theme-parks" && CHRISTMAS_EVENT_RAIL["christmas-town-2026"] === "theme-parks", "Snowcat Ridge shares the theme parks rail with Busch Gardens Christmas Town");
 ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "every mapped rail is one of the nine");
+{
+  // Twelve Nights of Wonder (supabase/migrations/20261226230000_...): its name has no
+  // Christmas word, so the explicit entry is what lists it. Control: the same row
+  // under another id is not Christmas.
+  const twelve = (id) => ({ event_id: id, event_name: "Twelve Nights of Wonder", start_date: "2026-12-20", end_date: "2026-12-31", tags: ["christmas", "holiday", "winter-village", "carousel", "fireworks", "family"] });
+  ok(christmasEventRail(twelve("twelve-nights-of-wonder-orlando-2026")) === "towns-markets" && christmasEventRail(twelve("x-unmapped-twelve-nights")) === null, "Twelve Nights of Wonder is routed by its explicit rail, and the same name unmapped is not Christmas");
+}
 ok(classify("sarasota-boat-parade-2026") === "boat-parades" && classify("lighted-regatta-2026") === "boat-parades", "an unmapped boat parade or regatta falls back to boat-parades");
 ok(classify("both-words-2026") === "boat-parades", "an event matching boat parade AND lights is claimed once, by boat-parades");
 ok(classify("town-parade-2026") === "parades", "an unmapped Christmas parade falls back to parades");
