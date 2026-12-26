@@ -3275,3 +3275,5 @@ node scripts/test-holiday-port-charlotte-wec-2026.mjs
 node scripts/test-january-occurrence-truth-2026.mjs
 # Best of <area> vacation pages: licensed photo per card, honest buttons, beaches never bookable, area events only (2026-12-26).
 node scripts/test-best-of-areas.mjs
+# No static page downloads the whole event catalog itself; pages refreshing at once share one read; best-of pages stay refreshable (2026-12-26).
+node scripts/test-event-page-catalog.mjs

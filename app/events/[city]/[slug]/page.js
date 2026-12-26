@@ -57,6 +57,7 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
 import { loadEventNearbyPicks, loadEndedEventStillOn, eventMoreIntro, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX, EVENT_SHELF_MIN } from "../../../../lib/eventNearbyPicks.js";
+import { EVENT_PAGE_NEARBY_DEPS } from "../../../../lib/eventPageCatalog.js";
 import EventTonightNearby from "../../../components/EventTonightNearby.js";
 import { loadEventTonightNearby } from "../../../../lib/eventTonightNearby.js";
 import { loadPartnerRates } from "../../../../lib/partnerRatesServer.js";
@@ -486,12 +487,12 @@ export default async function EventPage({ params }) {
   // a failed read, a cancelled event or no point, and then no section.
   const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
   const nearbyPicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng)
-    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
+    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
     : null) || [];
   // A thin partner shelf shows the wider list instead (official ticket pages
   // and database events too), the same rule as /florida-events/[slug].
   const morePicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng) && nearbyPicks.length < EVENT_SHELF_MIN
-    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, ...EVENT_PAGE_NEARBY_DEPS })
     : null) || [];
   const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;

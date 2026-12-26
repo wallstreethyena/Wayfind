@@ -1732,3 +1732,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
   call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
 - A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
   answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Event list timeouts, frozen best-of pages and slow first loads were one cause
+- What happened: Sentry WAYFIND-29, 2A and 1R came back after every busy deploy, and field LCP stayed over 2.5 s on event pages. The Dec 19 fix (#3707) was written but never merged, and later work added another whole-list read to every event page.
+- Real cause: (1) each event page render downloaded the whole event list (943 downloads in 14 minutes after a deploy); (2) a cold instance refreshed the hub and every Christmas topic page at once, each with its own heavy reads and a 4 second deadline; (3) /best-of/[area] made a no-store photo read on an hourly cached page, so every refresh failed and the page stayed frozen; (4) field TTFB looked healthy (0.2 s) because the browser reports the early 103 response, while the real wait on an uncached page was about 2 s (`finalResponseHeadersStart`).
+- Rule or check that prevents it: a static page reads the list only through lib/eventPageCatalog.js, and pages that refresh together pass the same reader so they share one read (lib/shareReads.js, christmasBrowseCached). A cached page that runs the live photo check is force-static. An incident fix is not done until it is merged and seen live. Judge uncached speed by `finalResponseHeadersStart`, not TTFB.
+- Status: PROMOTED → scripts/test-event-page-catalog.mjs
