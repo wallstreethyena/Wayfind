@@ -1,3 +1,18 @@
+## v8.66.21: visit plan stop headings link their place cards
+
+Follow up to v8.66.19. This changes the mention linker only, at the owner's request: heading text is unchanged and the link uses the pick heading's existing anchor and style.
+
+- **Stop headings.** A visit plan stop heading whose name is exactly a verified venue in `lib/guidePlaceMentions.js` now links to `/places/<slug>`, using the same anchor as a linked pick heading. The same rule is ready for a pick heading that has no place id (none today). Links are still decided in reading order while the page builds its tree, and each venue gets one place card link per page.
+- **Counts: 103 of 131 pairs** now render exactly one `/places/<slug>` link (82 before). All 82 earlier links still render, and the guard checks that.
+- **28 cannot link without a decision or a copy edit**, each listed with its reason in the guard:
+  - 15 sit only in a pick heading that already links the in-app detail `/p/<id>`. That route is pinned by `test-shell-key-guide-deeplinks`.
+  - 6 names never appear in the guide's copy.
+  - 3 headings are longer than the venue name.
+  - 1 heading names an event, not the venue.
+  - 1 is a FAQ question.
+  - 2 appear only in a search query, source label or ticket card.
+- Locked by `check-guide-place-mentions`. It now counts only exact `/places/<slug>` links, so a `/p/<id>` link never counts. It includes stop headings in the reading order reference and has a no-regression check against the prose-only build.
+
 ## v8.66.19: guide visit plans and quick answers link the venues they name
 
 The live crawl of 2026-12-26 found 62 of the 131 venue pairs in `lib/guidePlaceMentions.js` not linked on their guide pages, because the mention linker skipped the visit plan and some other prose blocks. This changes the mention linker only (owner request; the guides area is otherwise untouched, with no restyle and no copy edits).
