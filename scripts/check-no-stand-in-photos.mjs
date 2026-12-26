@@ -116,7 +116,7 @@ ok(settled.length === 2 && settled.every((r) => r.photos.length === 0), "a venue
 // Organizer and venue website photos (Dec 25): exact ids only, a hosted file,
 // a credit and its https source page. A look alike id gets nothing.
 const official = JSON.parse(fs.readFileSync(path.join(ROOT, "data/season-official-photos.json"), "utf8"));
-const { officialEventPhoto, officialPlacePhoto } = await import(path.join(ROOT, "lib/seasonOfficialPhotos.js"));
+const { officialEventPhoto, officialEventVenuePhoto, officialPlacePhoto } = await import(path.join(ROOT, "lib/seasonOfficialPhotos.js"));
 const officialRows = [...Object.entries(official.events), ...Object.entries(official.places)];
 ok(officialRows.length >= 50, `control: the official photo list loads (${officialRows.length})`);
 for (const [id, p] of officialRows) {
@@ -124,6 +124,16 @@ for (const [id, p] of officialRows) {
   ok(/^Photo: \S/.test(p.credit) && /^https?:\/\//.test(p.creditHref) && p.alt && p.license && p.width >= 640, `${id}: credit, source page, description and a usable size`);
 }
 ok(new Set(officialRows.map(([, p]) => p.src)).size === officialRows.length, "no official photo is used for two listings");
+// A venue link names an event and a venue photo that both exist, and never outranks the event's own photo.
+const { photoRights } = await import(path.join(ROOT, "lib/photoRights.js"));
+for (const [id, key] of Object.entries(official.eventVenues)) {
+  ok(official.places[key] && !official.events[id], `${id}: its venue photo exists and it has no event photo of its own`);
+  ok(officialEventVenuePhoto(id)?.src === official.places[key].src && officialEventVenuePhoto(id).context === "venue", `${id}: shows its venue, labeled as the venue`);
+}
+ok(!officialEventVenuePhoto("wjct-soundstage") && !officialEventVenuePhoto("constructor"), "control: a venue key or a near id is not an event");
+// Someone else's photo is never recorded as Wayfind's own.
+for (const [id, p] of officialRows) ok(photoRights(p).rights_class === (/^(CC|Public)/.test(p.license) ? "licensed" : "organizer_unverified"), `${id}: rights recorded honestly (${photoRights(p).rights_class})`);
+ok(photoRights({ src: "/events/community-food.jpg" }).rights_class === "wayfind_owned", "control: our own file stays ours");
 const [eventId] = Object.keys(official.events);
 const [placeId] = Object.keys(official.places);
 ok(officialEventPhoto(eventId)?.context === "event" && officialPlacePhoto(placeId)?.context === "venue", "control: an exact id gets its photo");

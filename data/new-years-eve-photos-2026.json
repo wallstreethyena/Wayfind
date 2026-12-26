@@ -1627,5 +1627,51 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "context": "venue",
     "modificationNotice": "Resized for display. Adaptation retains the source license."
+  },
+  "icon-park-new-years-eve-beach-ball-drop-orlando-2026": {
+    "src": "/events/nye-2026/icon-park-wheel-night.jpg",
+    "width": 960,
+    "height": 1280,
+    "alt": "The Wheel at ICON Park lit up at night",
+    "credit": "Kiran891",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:The_Wheel_at_ICON_Park_(purple_green).jpg",
+    "license": "CC BY-SA 4.0",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit and resized.",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "popcaan-new-years-eve-sunrise-2026": {
+    "src": "/events/nye-2026/amerant-bank-arena.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "Amerant Bank Arena in Sunrise at night",
+    "credit": "Gatorfan252525",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:View_of_Amerant_Bank_Arena_from_Publix_Plaza_before_a_Florida_Panthers_game_during_the_2023-24_season..jpg",
+    "license": "CC BY-SA 4.0",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit and resized.",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "downtown-new-port-richey-nye-ball-drop-2026": {
+    "src": "/events/nye-2026/sims-park-new-port-richey.jpg",
+    "width": 1280,
+    "height": 800,
+    "alt": "The Sims Park amphitheater in downtown New Port Richey",
+    "credit": "City of New Port Richey",
+    "creditHref": "https://www.cityofnewportrichey.org/",
+    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit and resized."
+  },
+  "tin-roof-orlando-nye-at-the-roof-2026": {
+    "src": "/events/nye-2026/tin-roof-orlando.jpg",
+    "width": 1280,
+    "height": 852,
+    "alt": "Tin Roof beside The Wheel at ICON Park in Orlando at night",
+    "credit": "Tin Roof Orlando",
+    "creditHref": "https://tinrooforlando.com/about/",
+    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit and resized."
   }
 }
