@@ -354,7 +354,7 @@ for (const a of UNLINKABLE) check(Object.hasOwn(GUIDES, a.guide) && !GUIDES[a.gu
     ["dek", /introduction=\{\(g\.dek \|\| g\.description\) \? mentioned\(g\.dek \|\| g\.description\) : null\}/],
     ["quickSummary", /<p>\{mentioned\(g\.quickSummary\)\}<\/p>/],
     ["teaser", /\{mentioned\(g\.teaser\)\}/],
-    ["intro", /mentioned\(visitPlan\.intro\)/],
+    ["intro", /<GuideMentionText text=\{visitPlan\.intro\} segments=\{splitMentions\(visitPlan\.intro, mentions, mentionUsed\)\} \/>/],
     ["visit plan", /<GuideVisitPlan\b/],
     ["pick blurb", /mentioned\(pick\.blurb\)/],
     ["pick tip", /mentioned\(pick\.tip\)/],
