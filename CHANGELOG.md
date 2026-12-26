@@ -1,3 +1,10 @@
+## v8.66.16: four trip links the owner asked for, and compare pages list each comparison once
+
+From the live link crawl of 2026-12-26 (`scripts/audit-site-structure.mjs`).
+
+- **Trip links.** "Plan the rest of the trip" now links the Tampa Riverwalk guide to The Tampa Riverwalk place card, Disney World vs Universal Orlando to Universal Epic Universe, The Dalí Museum to The Ringling in Sarasota, and the Sarasota rainy day guide to Mote SEA (`lib/tripCrossLinks.js`). Every target is an existing place card. Locked by `check-trip-cross-links`, which now calls `tripCrossLinksFor` for each of the four and checks the Dalí place page carries its link.
+- **Compare lists.** "More Florida comparisons" listed a link twice on 5 compare pages when a page's related links repeated another comparison. `moreComparisonLinks(page)` in `lib/comparePages.js` keeps the first entry per href, and the page renders it. Locked in `test-compare-pages`: unique hrefs, nothing dropped, and the page renders the helper.
+
 ## v8.66.0: FareHarbor (FHDN) commerce provider and booking webhook, shipping dark
 
 Adds the plumbing for FareHarbor's affiliate network. It is switched off until two Vercel variables exist, and nothing on the site shows a FareHarbor card or button yet.
