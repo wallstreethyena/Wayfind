@@ -1806,3 +1806,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause (measured): the detail fallback query on `wf_places_cache` (`k like 'ev%|%'` plus `v @> [{"id": …}]`) is a parallel sequential scan of 2,503 feed rows (332 MB of JSON): 2.1 s on an idle database (EXPLAIN ANALYZE), and it returns up to five ~584 kB feed arrays. Under concurrent renders it passes the 4 s deadline, so a row the list is serving cannot be read back. The rows were present and passed the validator (`tm_Z7r9jZ1AA7ara` checked).
 - Rule or check that prevents it: a lookup by id must be O(1), never a containment scan over a shared JSON cache. The fix needs an owner decision: an index or a per-event cache table (a migration), or a cache-first detail page (changes the provider-authority contract `test-events-contract` locks). Until then, `resolveCachedTicketmaster` should log why it returned null.
 - Status: WATCH
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
+- What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
+- Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
+- Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+- Status: NEW
