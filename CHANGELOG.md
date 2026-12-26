@@ -1,3 +1,12 @@
+## v8.66.19: guide visit plans and quick answers link the venues they name
+
+The live crawl of 2026-12-26 found 62 of the 131 venue pairs in `lib/guidePlaceMentions.js` not linked on their guide pages, because the mention linker skipped the visit plan and some other prose blocks. This changes the mention linker only (owner request; the guides area is otherwise untouched, with no restyle and no copy edits).
+
+- **More prose links.** The first mention of a listed venue now links its place card in the visit plan (stop arrival, why and tip, section paragraphs, nearby stops), the quick answer, the teaser and the dek, sharing one per page set with the intro, pick blurbs, tips and FAQ answers. Each venue still links once per page, at its first mention in reading order. `GuideVisitPlan` takes a `renderText` prop; headings, addresses and link labels stay plain.
+- **Rendered coverage: 82 of 131 pairs** render exactly one link, measured by rendering the real blocks with each guide's data. The other 49 cannot link without a heading or copy change, and are listed with a reason in the guard. 25 appear only in a pick heading, 8 only in a visit plan stop heading, 6 never appear in the guide's copy, 4 only in a search query field, 3 only in a quick facts cell, 2 only in a map label, and 1 only in a FAQ question.
+- `orlando-christmas-concerts-and-santa-2026` keeps its pairs. The guide ended on 2026-12-24 and left the sitemap, but its page still renders (archived, noindex), and 3 of its 4 venues link.
+- Locked by `check-guide-place-mentions`, which now asserts rendered output. Every pair must render exactly one link or sit in the allowlist with a reason, and a pair on the allowlist that renders fails as stale.
+
 ## v8.66.0: FareHarbor (FHDN) commerce provider and booking webhook, shipping dark
 
 Adds the plumbing for FareHarbor's affiliate network. It is switched off until two Vercel variables exist, and nothing on the site shows a FareHarbor card or button yet.

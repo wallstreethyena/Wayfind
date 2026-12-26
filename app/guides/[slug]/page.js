@@ -1075,7 +1075,7 @@ export default async function GuidePage({ params }) {
           ) : null}
         jumpHref={faqJump ? "#" + faqJump.id : "#guide"}
         jumpLabel={faqJump?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
-        introduction={g.dek || g.description}
+        introduction={(g.dek || g.description) ? mentioned(g.dek || g.description) : null}
         actions={<ShareButton
           url={shareUrl}
           title={g.title}
@@ -1088,12 +1088,12 @@ export default async function GuidePage({ params }) {
           {g.quickSummary ? (
             <section className="wf-guide-answer" data-q1-answer-box="" aria-label="Quick answer">
               <strong>Quick answer</strong>
-              <p>{g.quickSummary}</p>
+              <p>{mentioned(g.quickSummary)}</p>
             </section>
           ) : null}
           {g.teaser && !visitPlan ? (
             <p className="wf-guide-teaser" style={{ margin: "0 0 14px", fontSize: 16.5, lineHeight: 1.5, color: "#FBBF24", fontWeight: 650 }}>
-              {g.teaser}
+              {mentioned(g.teaser)}
             </p>
           ) : null}
           {visitPlan ? (
@@ -1104,7 +1104,7 @@ export default async function GuidePage({ params }) {
               ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} mentions={mentions} used={mentionUsed} /></p>
               : <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
-          <GuideVisitPlan plan={visitPlan} />
+          <GuideVisitPlan plan={visitPlan} renderText={mentioned} />
           {g.companionGuide ? (
             <p style={S.p}>
               For an active indoor plan, see our picks for <a href={g.companionGuide.href} style={S.footerLink}>{g.companionGuide.label}</a>.
