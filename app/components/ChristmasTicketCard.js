@@ -385,7 +385,7 @@ export function TicketCard({
                     {opts.map((o, i) => (
                       <span key={o.provider}>
                         {i ? <span aria-hidden="true">{"· "}</span> : null}
-                        <a href={o.href} target="_blank" rel="sponsored nofollow noopener" data-option-provider={o.provider} aria-label={"Tickets at " + o.label + ", opens in a new tab"}>{o.label}</a>
+                        <a href={o.href} target="_blank" rel="sponsored nofollow noopener" data-option-provider={o.provider} aria-label={(o.ariaLabel || "Tickets at " + o.label) + ", opens in a new tab"}>{o.label}</a>
                       </span>
                     ))}
                   </p>

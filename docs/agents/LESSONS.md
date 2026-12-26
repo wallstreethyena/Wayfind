@@ -1706,6 +1706,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause of the design choices: the guides already hold researched picks with reviewed, licensed photos (`lib/guidePickPhotos.js`), so every card reuses one of those photos of that exact place and a pick without one is left off. City pages (`/things-to-do/<city>`) and guides belong to other lanes, so nothing there was edited; the new pages link to them, and only to live guides (`currentGuides`), because several summer 2026 guides are withheld now.
 - Rule or check that prevents it: `scripts/test-best-of-areas.mjs` (licensed photo on every card, never one photo twice on a page, beaches never sold as tickets or tours, buttons only through our own routes, area events only from the next 30 days, failed event read keeps the picks). A new layout that wraps `DisplayFontScope` must be added to both lists in `scripts/test-font-fallback-metrics.mjs`. Still open: the ranked city pages and city guides could link to their best-of page (city lane, guides lane).
 
+- Follow-up (live check, same day): the shared card read every "Also on" link aloud as "Tickets at <name>", so a stay card said "Tickets at Vrbo homes". An option can now carry its own `ariaLabel`; best-of stay cards say "Vacation homes on Vrbo near <place>", locked in `scripts/test-best-of-areas.mjs`.
 ### 2026-12-26 · claude.exe (Wayfind lane) · Field LCP failing on phones and computers
 - What happened: the Command Center warned that field LCP p75 was 2.8 s on phones and 2.7 s on computers. Event pages are two of every three phone samples; earlier lab-only fixes did not move the field number.
 - Real cause: two late rebuilds that the lab never counted. (1) /start is prerendered as "/start" but hydrates at "/", and the layout's quick links row chose differently for the two paths, so React error #418 rebuilt the whole homepage ~3.6 s in. (2) The lazily loaded Feedback control switched phone pages to the #wf-scroll column layout ~5 s in, so Chrome re-timed the event title as LCP (1.0 s -> 5-6 s). Plus below-fold photos preloaded eagerly on the homepage and the New Year's guide. Note: web-vitals TTFB on Vercel is the 103 Early Hints time, so field "resource load delay" also hides server wait.
@@ -1722,3 +1723,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the take-back patterns matched anywhere in a line, with no check for who was talking, a question or an exception, and a pattern with no allergen meant "all". My tests only had the happy take-backs. The safety filter also required an allergy word in the same sentence.
 - Rule or check that prevents it: for a safety rule, test the lines that must NOT trigger it as hard as the ones that must, and make the unclear case fall to the safe side (keep the allergy). Take-backs now need the visitor's own clear statement, sentence by sentence; allergy kinds are `hard`; the filter cuts any safety promise while an allergy is held. Locked by sections 10 and 11 of `scripts/test-santa-holds-allergies.mjs`, red-proved against #3855.
 - Status: NEW
+
+## 2026-12-26: Santa allergy take-backs read only the visitor's own words (follow-up to #3860)
+- A comma split ("My husband said, no allergies.") cut the reporting words away and cleared every allergy. Any line that
+  names someone else or reports speech never takes an allergy back (OTHER_PERSON_RX in lib/plannerAsk.js).
+- "No allergies except shellfish" in a fresh chat now holds shellfish (KEPT_ALLERGY_RX).
+- The last allergy filter (withAllergyCheck) drops skip-marked and allergy-excluded picks even when none are left, and the
+  call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
+- A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
+  answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.

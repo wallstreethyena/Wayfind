@@ -57,7 +57,7 @@ import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
-import { allergyNote, askedCount, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, withoutRefused, withoutSafetyClaims, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
+import { askedCount, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, withAllergyCheck, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -1493,21 +1493,7 @@ export async function POST(req) {
   // later), so the allergies and ruled out kinds are kept on the outing and replayed with the visitor's newer words.
   const { held, allergies, refused } = chatConstraints(priorHeld, conversationHistory, message);
   const outingOut = santaHost ? withHeldConstraints(outing, held) : outing;
-  const withAllergyNote = (rawPayload) => {
-    if (!allergies.length || typeof rawPayload?.reply !== "string") return rawPayload;
-    // Wayfind can not check a kitchen, so no reply or card ever calls a place safe for the allergy.
-    let payload = { ...rawPayload, reply: withoutSafetyClaims(rawPayload.reply) || allergyNote(allergies),
-      ...(Array.isArray(rawPayload.picks) ? { picks: rawPayload.picks.map((p) => (p && typeof p.fitReason === "string" ? { ...p, fitReason: withoutSafetyClaims(p.fitReason) } : p)) } : {}),
-      ...(Array.isArray(rawPayload.proposedPlan?.days) ? { proposedPlan: { ...rawPayload.proposedPlan, days: rawPayload.proposedPlan.days.map((day) => (Array.isArray(day?.stops)
-        ? { ...day, stops: day.stops.map((stop) => (stop && typeof stop.why === "string" ? { ...stop, why: withoutSafetyClaims(stop.why) || null } : stop)) } : day)) } } : {}) };
-    // Only an answer that sends them somewhere to eat; never a pick its own words tell them to skip.
-    const kept = (payload.picks || []).filter((p) => !/\b(?:I(?:[’']d| would)|you should|better to)\s+(?:skip|avoid|pass on|steer clear)\b|\bskip (?:this|it)\b/i.test(p.fitReason || ""));
-    if (kept.length && kept.length < payload.picks.length) payload = { ...payload, picks: kept };
-    const newPlan = payload.proposedPlan && !["no_change", "clarify"].includes(payload.mode);
-    if (!(payload.picks?.some((p) => p.isFood) || newPlan || payload.mode === "reserve")) return payload;
-    const note = allergyNote(allergies);
-    return payload.reply.includes(note) ? payload : { ...payload, reply: `${payload.reply} ${note}`.trim() };
-  };
+  const withAllergyNote = (rawPayload) => withAllergyCheck(rawPayload, allergies, refused);
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
   const okJsonNow = (rawPayload) => {
     // The noted payload's picks go out: the allergy pass may have dropped a pick or a safety claim.
