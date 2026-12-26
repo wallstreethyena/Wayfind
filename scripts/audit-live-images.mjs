@@ -30,11 +30,13 @@ const PROFILES = {
 const DEVICES = (process.env.LAB_DEVICES || "mobile").split(",");
 
 const INIT = `(() => {
-  window.__lab = { lcp: null, cls: 0, fcp: null };
+  window.__lab = { lcp: null, cls: 0, fcp: null, lcps: [], removed: [] };
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) { if (n.nodeType === 1 && (n.matches && (n.matches("h1,main,section,#event-overview") || (n.querySelector && n.querySelector("h1"))))) window.__lab.removed.push(Math.round(performance.now()) + " " + n.tagName + (n.id ? "#" + n.id : "") + "." + String(n.className || "").slice(0, 40)); } }).observe(document, { childList: true, subtree: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) {
     const el = e.element; let sel = "";
     if (el) { const parts = []; let n = el; for (let i = 0; n && n.nodeType === 1 && i < 4; i++, n = n.parentElement) parts.unshift(n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (n.className && typeof n.className === "string" ? "." + n.className.trim().split(/\\s+/).slice(0, 2).join(".") : "")); sel = parts.join(">"); }
     window.__lab.lcp = { t: Math.round(e.startTime), url: e.url || "", size: e.size, sel, load: Math.round(e.loadTime || 0) };
+    window.__lab.lcps.push(Math.round(e.startTime) + " " + e.size + " " + sel.slice(-50));
   } }).observe({ type: "largest-contentful-paint", buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__lab.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === "first-contentful-paint") window.__lab.fcp = Math.round(e.startTime); }).observe({ type: "paint", buffered: true });
@@ -55,27 +57,29 @@ async function one(browser, path, dev) {
   const prio = new Map();
   cdp.on("Network.requestWillBeSent", (e) => { prio.set(e.request.url, e.request.initialPriority); });
   const errs = [];
-  page.on("pageerror", (e) => errs.push(String(e.message).slice(0, 160)));
-  const url = BASE + path + (path.includes("?") ? "&" : "?") + "lab=" + Date.now();
-  let status = 0;
+  page.on("pageerror", (e) => errs.push("pageerror " + String(e.message).slice(0, 200)));
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + " " + m.text().slice(0, 200)); });
+  const url = BASE + path;
+  let status = 0, hdr = {};
   try {
     const resp = await page.goto(url, { waitUntil: "load", timeout: 90000 });
     status = resp ? resp.status() : 0;
+    if (resp) { const h = resp.headers(); hdr = { cache: h["x-vercel-cache"] || "", age: h["age"] || "", cc: (h["cache-control"] || "").slice(0, 60), id: (h["x-vercel-id"] || "").split("::")[0] }; }
   } catch (e) { errs.push("goto: " + String(e.message).slice(0, 120)); }
   await page.waitForTimeout(3000);
   const data = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] || {};
     const res = performance.getEntriesByType("resource").map((r) => ({ name: r.name, type: r.initiatorType, start: Math.round(r.startTime), end: Math.round(r.responseEnd), bytes: r.transferSize || 0, rb: r.renderBlockingStatus || "" }));
-    return { lab: window.__lab, ttfb: Math.round(nav.responseStart || 0), docEnd: Math.round(nav.responseEnd || 0), docBytes: nav.transferSize || 0, docDecoded: nav.decodedBodySize || 0, load: Math.round(nav.loadEventEnd || 0), dcl: Math.round(nav.domContentLoadedEventEnd || 0), res };
+    return { lab: window.__lab, ttfb: Math.round(nav.responseStart || 0), finalTtfb: Math.round(nav.finalResponseHeadersStart || nav.responseStart || 0), interim: Math.round(nav.firstInterimResponseStart || 0), docEnd: Math.round(nav.responseEnd || 0), docBytes: nav.transferSize || 0, docDecoded: nav.decodedBodySize || 0, load: Math.round(nav.loadEventEnd || 0), dcl: Math.round(nav.domContentLoadedEventEnd || 0), res };
   }).catch((e) => ({ err: String(e.message) }));
   await ctx.close();
-  if (data.err) return { path, dev, status, errs: [...errs, data.err] };
+  if (data.err) return { path, dev, status, hdr, errs: [...errs, data.err] };
   const imgs = data.res.filter((r) => r.type === "img" || r.type === "link" && /image|\.(webp|avif|jpe?g|png|svg)/i.test(r.name) || r.type === "css" && /\.(webp|avif|jpe?g|png|svg)/i.test(r.name));
   const lcpRes = data.lab.lcp && data.lab.lcp.url ? data.res.find((r) => r.name === data.lab.lcp.url) : null;
   const short = (u) => u.replace(BASE, "").replace(/^https?:\/\//, "").slice(0, 120);
   const before = lcpRes ? data.res.filter((r) => r.start <= lcpRes.start && r.name !== lcpRes.name).sort((a, b) => a.start - b.start).map((r) => `${r.start} ${r.type} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`) : [];
   return {
-    path, dev, status, errs,
+    path, dev, status, hdr, errs: errs.slice(0, 8), lcps: data.lab.lcps.slice(-6), removed: data.lab.removed.slice(0, 6), finalTtfb: data.finalTtfb, interim: data.interim,
     lcp: data.lab.lcp ? data.lab.lcp.t : null, lcpSel: data.lab.lcp ? data.lab.lcp.sel : "", lcpUrl: data.lab.lcp ? short(data.lab.lcp.url) : "",
     lcpReqStart: lcpRes ? lcpRes.start : null, lcpReqEnd: lcpRes ? lcpRes.end : null, lcpPrio: lcpRes ? prio.get(lcpRes.name) || "" : "",
     fcp: data.lab.fcp, cls: Math.round(data.lab.cls * 10000) / 10000, ttfb: data.ttfb, docEnd: data.docEnd, docKB: Math.round(data.docBytes / 1024), docRawKB: Math.round(data.docDecoded / 1024), dcl: data.dcl, load: data.load,
@@ -95,6 +99,7 @@ for (const dev of DEVICES) {
       const r = await one(browser, path, dev);
       r.run = i + 1;
       all.push(r);
+      console.log(`${dev} run${i + 1} ${path} cache=${(r.hdr || {}).cache} age=${(r.hdr || {}).age} pop=${(r.hdr || {}).id} ttfbFinal=${r.finalTtfb} interim=${r.interim} lcps=[${(r.lcps || []).join(" | ")}] removed=[${(r.removed || []).join(" | ")}] errs=[${(r.errs || []).join(" | ")}]`);
       console.log(`${dev} run${i + 1} ${path} lcp=${r.lcp} fcp=${r.fcp} ttfb=${r.ttfb} cls=${r.cls} img=${r.imgKB}KB lcpEl=${r.lcpSel} ${r.lcpUrl} req@${r.lcpReqStart}`);
     }
   }
