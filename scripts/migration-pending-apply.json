@@ -159,5 +159,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
+  },
+  {
+    "file": "supabase/migrations/20261226140000_wf_reserve_platform_links_opentable_batch4.sql",
+    "sha256": "176d399ec583fba87ff33da693432b584a37b316995f717d4491233670584c48",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3873 OpenTable links batch 4 (55 restaurants)",
+    "reason": "Pending only until this PR merges: the lane applies the merged file's exact bytes through the Supabase connector right after merge and replaces this entry with the receipt. Additive insert of 55 verified OpenTable ids, idempotent (on conflict do nothing), limited to OPERATIONAL places. Rollback: delete from public.wf_reserve_platform_links where verified_by = 'claude.exe OpenTable page check 2026-12-26 batch 4'."
   }
 ]
