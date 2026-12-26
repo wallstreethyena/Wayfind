@@ -6,6 +6,7 @@ The live crawl of 2026-12-26 (20 requests at a time) recorded 404 on 7 Ticketmas
 - **Fix** (`lib/eventResolve.js`). A brief failure with no cached copy now throws `EventSourceUnavailableError`, which the page answers with HTTP 500, never a 404. This was checked on a production build with Ticketmaster stubbed to 429: 500 for a phone browser and for Googlebot. A definite removal at Ticketmaster (404 or 410) still answers 404, also checked. The cache fallback now accepts the same rows the list reader can serve: fresh, or written in the last 30 days (its stale window). The still running check uses the list's `lastEventDay` rule; Ticketmaster rows carry one date today, so that changes nothing for them.
 - **JAX airport page.** "Things to do in St. Augustine" pointed at `/things-to-do/st-augustine`, which is not published. It now links "Restaurants in St. Augustine" (`/restaurants/st-augustine`, a published page) in `lib/airports.js`.
 - Locked by `test-event-detail-list-agreement`: stubbed fetch, pinned clock, env cleared by name. It failed on the old code (7 failures), and it checks every airport town link against `landingCityParams`, the param set the routes serve.
+
 ## v8.66.17: internal links point at the final address, never at a redirect
 
 The live crawl of 2026-12-26 found 23 internal targets that answer with a 308 redirect, linked 186 times. Each link now goes straight to the page that answers. No redirect was added or removed.
@@ -17,6 +18,7 @@ The live crawl of 2026-12-26 found 23 internal targets that answer with a 308 re
 - **/beaches nearby lists** only name published city pages, so Parrish, Ellenton, Lakewood Ranch and Orlando are gone from them (`landingNearbyCityLinks` in `lib/landing.js`).
 - **Field articles** render the two raw place id links at the place's slug path (`lib/fieldArticleLinks.js`). The article data is unchanged.
 - Locked by `check-no-redirected-internal-links`. It calls every one of these producers, for all 1122 places, 14 towns, 101 landing pages, every field article and every live guide, and fails on any href the redirect map, the place id redirects or `next.config.js` would 308.
+
 ## v8.66.16: four trip links the owner asked for, and compare pages list each comparison once
 
 From the live link crawl of 2026-12-26 (`scripts/audit-site-structure.mjs`).
@@ -755,6 +757,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   gets the honest uncovered panel; an /api/rails that never settles shows a
   bounded skeleton for 12s then an honest failure and a Try again that recovers
   to 436 Tampa cards; /v8 renders its server-ranked places instead of skeletons.
+
 ## v8.41.0 - The menu takes you to the place cards
 
 - Owner, on a screenshot of the homepage with Stays underlined and the amazon
@@ -806,6 +809,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   anywhere in app/ names a screen that does not render. check-shell-scroll,
   check-collection-look and test-session-map-parity follow the extraction instead
   of assuming the code is still inline; none of the three is weakened.
+
 ## v8.42.0 - Thirteen more Clipp certificates, and the coupons finally find their own place cards
 
 - Owner, 2026-08-23: "i went to clipp and they had tons of great coupons make sure
@@ -1967,6 +1971,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   same no-op. Every "jump back to the top" they implement has never fired.
   app/home.js:8575 is the one that does it correctly — it scrolls scrollRef AND
   the window. Capped and listed; not fixed in this release.
+
 ## v8.23 - The share button that was missing everywhere, and the deal registry 37 guides were never wired to
 - Owner, on the rail cards: "add a share button to these amazon rail cards ... when
   it goes as a text message are we able to optimize the image to make it look like
@@ -3162,6 +3167,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   Places proxy + shared cache (absent = direct browser calls = Places 429 exposure);
   YOUTUBE_API_KEY enables the video-reviews block. Both must be set in Vercel Production
   for those features to light up.
+
 ## v5.90 - Harden the SHARED cache across all three sources — stay live when Google 429s, Foursquare limits, or SerpApi caps
 - Reliability is not cosmetic: every bug lands at the moment of decision. This
   makes ONE Supabase-backed pool (new lib/serverCache.js) that all three place/event
