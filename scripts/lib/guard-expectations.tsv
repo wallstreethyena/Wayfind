@@ -393,7 +393,7 @@ scripts/check-photo-credit-under-headline.mjs	1	RENDER	blocks-ci-and-deploy	1	Re
 scripts/check-photo-denylist.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	dfe73be745ec66f58db89ece373911cd5f082006943e0ede63114d6451a3b16d
 scripts/check-photo-outcome-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	94e684a594407efa3310a4775d949b69abca7bd5397e6cb19b28a9db202e9d7f
 scripts/check-photo-rail-swipe.mjs	0	RENDER	blocks-ci-and-deploy	1	-	48	0	0	07c720f6f154f063f6dd841ab5bd4d9047923956f6ca96e47deaad3347dff3d8
-scripts/check-photo-surface-registry.mjs	0	CALL	blocks-ci-and-deploy	1	-	61	0	0	6bb4e6a122c15b258a52d1e6d487a3a79d35752550351ae2b87059a507b90f31
+scripts/check-photo-surface-registry.mjs	0	CALL	blocks-ci-and-deploy	1	-	65	0	0	0c99428cb74a56f5d15a4b21694d9d6729ecd015afdc31d2fa7ad76347858868
 scripts/check-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	0f42671f28fa7d2880c503f655e25bf018ec955eeb148042c6198f1853a5a85e
 scripts/check-pick-medallion.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	7	2	2	f76832d4b34fa0cb56455d18deba640e9ca9f1f6352afdb4755390b07ddf5ce0
 scripts/check-pin-quarantine-live.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	44	0	0	3bd1c8938ac355bebcaf21c428367e62840f6984a5151765a97629080fed19eb
