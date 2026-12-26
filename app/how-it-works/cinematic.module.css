@@ -1,0 +1,657 @@
+/* /how-it-works, cinematic redesign (owner note 2026-12-26): a pinned,
+   letterboxed picture (films, then Florida at night) with the words scrolling
+   over it like captions. No glass boxes, no neon: a warm black, cream type,
+   one thin amber accent. */
+.page {
+  --hiw-ink: #07090b;
+  --hiw-cream: #f4ede2;
+  --hiw-muted: #c9bfaf;
+  --hiw-amber: #e9b872;
+  --hiw-fade: 700ms;
+  background: var(--hiw-ink);
+  color: var(--hiw-cream);
+  font-family: var(--wf-sans);
+  overflow-x: clip;
+}
+
+.stage {
+  position: relative;
+  /* height of each letterbox bar: zero unless the screen is wider than 2.39:1 allows */
+  --hiw-bar: 0px;
+}
+
+.sticky {
+  position: sticky;
+  /* Below the seasonal garland when it shows (scripts/check-sticky-under-garland.mjs). */
+  top: var(--wf-fixed-top, 0px);
+  height: calc(100vh - var(--wf-fixed-top, 0px));
+  height: calc(100svh - var(--wf-fixed-top, 0px));
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(120% 90% at 30% 40%, #14110e 0%, var(--hiw-ink) 70%);
+  font-family: var(--wf-sans);
+}
+
+/* ── The films ──────────────────────────────────────────────────────────── */
+.films,
+.film,
+.night {
+  position: absolute;
+  inset: 0;
+}
+
+.film {
+  opacity: 0;
+  transition: opacity var(--hiw-fade) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.film[data-on="1"] {
+  opacity: 1;
+}
+
+.film video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: var(--fx, 50%) var(--fy, 50%);
+  /* tame the generated clips' bright skies and lift nothing to pure black */
+  filter: saturate(0.9) contrast(1.04) brightness(0.95);
+  transform: scale(1.06);
+  transition: transform 9s cubic-bezier(0.2, 0.6, 0.2, 1), filter 900ms ease;
+}
+
+/* the slow push in while a scene is on screen */
+.film[data-on="1"] video {
+  transform: scale(1);
+}
+
+/* the cold open: the rocket's first frame, held still and dark */
+.stage[data-scene="0"] .film[data-film="0"] video {
+  filter: saturate(0.8) contrast(1.02) brightness(0.68);
+  transform: scale(1.1);
+}
+
+/* the films sink into the night as the chapters begin */
+.stage[data-act="night"] .films {
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+
+.films {
+  transition: opacity 1200ms ease;
+}
+
+/* ── Florida at night ───────────────────────────────────────────────────── */
+.night {
+  opacity: 0;
+  transition: opacity 1400ms ease;
+  background: #05070a;
+}
+
+.stage[data-act="night"] .night {
+  opacity: 1;
+}
+
+.nightPoster,
+.nightCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nightPoster {
+  display: grid;
+  place-items: center;
+  padding: 10vh 4vw 10vh 42vw;
+  box-sizing: border-box;
+  transition: opacity 900ms ease;
+}
+
+.nightPosterSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.nightCanvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.stage[data-night="1"] .nightCanvas {
+  opacity: 1;
+}
+
+.stage[data-night="1"] .nightPoster {
+  opacity: 0;
+}
+
+/* ── Grade, grain, bars ─────────────────────────────────────────────────── */
+.grade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 9, 12, 0.3) 0%, rgba(8, 9, 12, 0) 34%),
+    linear-gradient(90deg, rgba(7, 9, 11, 0.84) 0%, rgba(7, 9, 11, 0.4) 42%, rgba(7, 9, 11, 0) 68%),
+    radial-gradient(120% 100% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+  animation: hiwGrain 0.9s steps(6) infinite;
+}
+
+@keyframes hiwGrain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+.barTop,
+.barBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--hiw-bar);
+  background: #000;
+  z-index: 2;
+}
+
+.barTop { top: 0; }
+.barBottom { bottom: 0; }
+
+/* Wide screens get 2.39:1 bars; never on phones or tall windows. */
+@media (min-width: 960px) and (min-aspect-ratio: 16/10) {
+  .stage {
+    --hiw-bar: max(0px, calc((100svh - var(--wf-fixed-top, 0px) - 100vw / 2.39) / 2));
+  }
+}
+
+/* ── The AI label: one label, on its own dark backing, readable on any sky.
+   Worst case (cream over this backing over pure white) is about 5.3:1. ── */
+.credit {
+  position: absolute;
+  right: 24px;
+  bottom: calc(var(--hiw-bar) + 18px);
+  z-index: 3;
+  padding: 6px 10px 5px;
+  border-radius: 4px;
+  background: rgba(8, 8, 10, 0.62);
+  color: rgba(244, 237, 226, 0.94);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.stage[data-act="film"] .credit {
+  opacity: 1;
+}
+
+/* ── Scene rail: where you are in the six ───────────────────────────────── */
+.rail {
+  position: absolute;
+  right: 44px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 20px;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.rail i {
+  display: block;
+  width: 10px;
+  height: 1.5px;
+  background: rgba(244, 237, 226, 0.3);
+  transition: width 400ms ease, background 400ms ease;
+}
+
+.stage:not([data-scene="0"]) .rail {
+  opacity: 1;
+}
+
+.stage:is([data-scene="1"], [data-scene="7"]) .rail i[data-k="0"],
+.stage:is([data-scene="2"], [data-scene="8"]) .rail i[data-k="1"],
+.stage:is([data-scene="3"], [data-scene="9"]) .rail i[data-k="2"],
+.stage:is([data-scene="4"], [data-scene="10"]) .rail i[data-k="3"],
+.stage:is([data-scene="5"], [data-scene="11"]) .rail i[data-k="4"],
+.stage:is([data-scene="6"], [data-scene="12"]) .rail i[data-k="5"] {
+  width: 22px;
+  background: var(--hiw-cream);
+}
+
+.liveCount {
+  position: absolute;
+  right: 28px;
+  bottom: calc(var(--hiw-bar) + 18px);
+  z-index: 3;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 237, 226, 0.72);
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.stage[data-act="night"] .liveCount {
+  opacity: 1;
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd6a0;
+  box-shadow: 0 0 8px rgba(255, 214, 160, 0.7);
+}
+
+/* ── The words (server rendered, the whole story on their own) ──────────── */
+.steps {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-100vh + var(--wf-fixed-top, 0px));
+  margin-top: calc(-100svh + var(--wf-fixed-top, 0px));
+}
+
+.step {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(20px, 7.5vw, 132px);
+  box-sizing: border-box;
+}
+
+.card {
+  width: min(560px, 100%);
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Words show only for the settled scene (CinematicStage sets data-shown).
+   Without JS, every step stays visible. A step holding keyboard focus always shows. */
+.stage[data-js="1"] .card {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 520ms ease, transform 760ms cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+.stage[data-js="1"] .step[data-shown="1"] .card,
+.stage[data-js="1"] .step:focus-within .card {
+  opacity: 1;
+  transform: none;
+}
+
+.slate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(244, 237, 226, 0.86);
+}
+
+.slate::before {
+  content: "";
+  width: 30px;
+  height: 1.5px;
+  background: var(--hiw-amber);
+  flex: none;
+}
+
+.slateNum {
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.9em;
+}
+
+.h1 {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.h1Big {
+  font-size: clamp(56px, 7.2vw, 112px);
+  line-height: 0.98;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--hiw-cream);
+}
+
+.h1Sub {
+  font-size: clamp(24px, 2.9vw, 44px);
+  line-height: 1.15;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: var(--hiw-muted);
+}
+
+.lede {
+  margin: 26px 0 0;
+  max-width: 34em;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--hiw-muted);
+}
+
+.scrollCue {
+  margin: 34px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(244, 237, 226, 0.6);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(40px, 4.3vw, 64px);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--hiw-cream);
+  max-width: 13ch;
+}
+
+.body {
+  margin: 18px 0 0;
+  max-width: 31em;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--hiw-muted);
+}
+
+.textLink {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 8px 0 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--hiw-cream);
+  text-decoration: underline;
+  text-decoration-color: var(--hiw-amber);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 8px;
+  pointer-events: auto;
+}
+
+.textLink::after {
+  content: "  \2192";
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 26px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--hiw-cream);
+  color: #0e0c0a;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.legend {
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 10px 28px;
+  font-size: 14px;
+  color: var(--hiw-muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.textLink:focus-visible,
+.cta:focus-visible,
+.ctaPrimary:focus-visible,
+.ctaGhost:focus-visible {
+  outline: 2px solid var(--hiw-amber);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* ── After the story ─────────────────────────────────────────────────────── */
+.finale {
+  position: relative;
+  z-index: 1;
+  padding: 88px clamp(20px, 7.5vw, 132px) 96px;
+  text-align: center;
+  background: var(--hiw-ink);
+  border-top: 1px solid rgba(244, 237, 226, 0.08);
+}
+
+.finaleTitle {
+  margin: 0 0 12px;
+  font-size: clamp(32px, 4.4vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--hiw-cream);
+}
+
+.finaleBody {
+  margin: 0 auto 30px;
+  max-width: 520px;
+  font-size: 18px;
+  color: var(--hiw-muted);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ctaPrimary,
+.ctaGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.ctaPrimary {
+  background: var(--hiw-cream);
+  color: #0e0c0a;
+}
+
+.ctaGhost {
+  border: 1px solid rgba(244, 237, 226, 0.28);
+  color: var(--hiw-cream);
+}
+
+.share {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0 0;
+}
+
+.fine {
+  margin: 32px auto 0;
+  max-width: 560px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #9d958a;
+}
+
+.fine a {
+  color: var(--hiw-cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ── Phones and tall windows: full frame film, words at the bottom ──────── */
+@media (max-aspect-ratio: 17/20), (max-width: 959px) {
+  .grade {
+    background:
+      linear-gradient(180deg, rgba(8, 9, 12, 0.34) 0%, rgba(8, 9, 12, 0) 22%),
+      linear-gradient(180deg, rgba(7, 9, 11, 0) 38%, rgba(7, 9, 11, 0.62) 62%, rgba(7, 9, 11, 0.92) 100%);
+  }
+
+  .step {
+    align-items: flex-end;
+    padding: 0 22px 9svh;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .slate {
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    margin-bottom: 14px;
+  }
+
+  .slate::before {
+    width: 20px;
+  }
+
+  .h1Big {
+    font-size: clamp(52px, 15vw, 80px);
+  }
+
+  .h1Sub {
+    font-size: 22px;
+  }
+
+  .lede,
+  .body {
+    font-size: 16px;
+  }
+
+  .title {
+    font-size: clamp(34px, 9.8vw, 46px);
+  }
+
+  .credit {
+    top: 14px;
+    right: 14px;
+    bottom: auto;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .rail {
+    top: 22px;
+    left: 22px;
+    right: auto;
+    transform: none;
+    grid-auto-flow: column;
+    gap: 7px;
+  }
+
+  .rail i {
+    width: 6px;
+    height: 2px;
+  }
+
+  .stage:is([data-scene="1"], [data-scene="7"]) .rail i[data-k="0"],
+  .stage:is([data-scene="2"], [data-scene="8"]) .rail i[data-k="1"],
+  .stage:is([data-scene="3"], [data-scene="9"]) .rail i[data-k="2"],
+  .stage:is([data-scene="4"], [data-scene="10"]) .rail i[data-k="3"],
+  .stage:is([data-scene="5"], [data-scene="11"]) .rail i[data-k="4"],
+  .stage:is([data-scene="6"], [data-scene="12"]) .rail i[data-k="5"] {
+    width: 12px;
+  }
+
+  .nightPoster {
+    padding: 7svh 4vw 43svh;
+  }
+
+  .legend {
+    grid-template-columns: repeat(2, max-content);
+    font-size: 13px;
+  }
+
+  .liveCount {
+    top: 14px;
+    right: 14px;
+    bottom: auto;
+    font-size: 10.5px;
+  }
+
+  .ctaPrimary,
+  .ctaGhost {
+    width: 100%;
+    max-width: 360px;
+  }
+}
+
+/* ── Reduced motion: still frames, no grain movement, no push in ─────────── */
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    --hiw-fade: 0ms;
+  }
+
+  .grain {
+    animation: none;
+  }
+
+  .film video,
+  .film[data-on="1"] video {
+    transform: none;
+    transition: none;
+  }
+
+  .films,
+  .night,
+  .nightPoster,
+  .nightCanvas {
+    transition: none;
+  }
+
+  .stage[data-js="1"] .card {
+    transform: none;
+    transition: opacity 160ms linear;
+  }
+}

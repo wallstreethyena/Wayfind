@@ -4,13 +4,18 @@
 // Owner ask 2026-12-25: "more engaging and more like in your face animation
 // ... reference the most unique things about florida ... things jump out of
 // the map and at you". So the page opens with "Only in Florida": six Florida
-// icons burst out of a sunset map, one per scroll beat (hiwShow.js), then
-// night falls and the real Wayfind map lights up for the six chapters.
+// moments, one per scroll beat, then night falls and the real Wayfind map
+// lights up for the six chapters.
 //
-// The words are server-rendered and complete on their own: a phone with no
-// WebGL, a reader who prefers reduced motion, a crawler and a screen reader all
-// get the whole story. HowItWorksStage then lays a 3D Florida built from real
-// Wayfind places behind them (hiwScene.js, loaded after the page has painted).
+// Owner note 2026-12-26: "the graphic looks horrible and needs to look
+// cinematic" (the 3D island, palms and neon pins read as toy-like). So the
+// picture is now the six films themselves, full frame and letterboxed, then
+// Florida at night drawn from real places (CinematicStage.js, hiwNight.js).
+// No three.js and no WebGL.
+//
+// The words are server-rendered and complete on their own: a phone that never
+// loads the picture, a reader who prefers reduced motion, a crawler and a
+// screen reader all get the whole story.
 //
 // Every claim here must stay true of the product:
 //   - merit-only ranking, money kept out of the Score: /how-wayfind-ranks;
@@ -38,9 +43,9 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import ShareButton from "../components/ShareButton";
 import { policyPageLd } from "../../lib/brandEntity.js";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../lib/floridaMap.js";
-import { HIW_CATEGORIES } from "../../lib/howItWorksMap.js";
-import HowItWorksStage from "./HowItWorksStage";
-import styles from "./howItWorks.module.css";
+import { HIW_CATEGORIES, hiwLightColor } from "../../lib/howItWorksMap.js";
+import CinematicStage from "./CinematicStage";
+import styles from "./cinematic.module.css";
 
 const PATH = "/how-it-works";
 const TITLE = "How Wayfind works | Florida picks ranked on merit";
@@ -102,11 +107,21 @@ const SHOW = [
   },
 ];
 
-// The films that burst out of the map, one per moment, in SHOW order. Each is
+// The films, one per moment, in SHOW order. Each is
 // a short generated scene (Runway, made for Wayfind, so Wayfind holds the
 // rights) and says so in its corner credit; none is passed off as footage of
 // a real show, venue or animal. `srcPortrait` is the phone cut of the same clip.
 const FILM_CREDIT = "AI generated scene";
+// Where each film's subject sits in the frame (read off the poster frames), so
+// a phone's tall crop keeps the rocket, the manatee or the rooster in view.
+const FILM_FOCUS = {
+  rocket: ["49%", "50%"],
+  manatee: ["52%", "50%"],
+  mermaid: ["50%", "45%"],
+  gator: ["52%", "55%"],
+  flamingos: ["58%", "45%"],
+  keywest: ["42%", "50%"],
+};
 // Rendered in Runway for this page (owner approved, Dec 26, 2026) and
 // encoded for the web: 1080p for big screens, 720p for phones.
 const FILMS = ["rocket", "manatee", "mermaid", "gator", "flamingos", "keywest"].map((key) => ({
@@ -114,6 +129,7 @@ const FILMS = ["rocket", "manatee", "mermaid", "gator", "flamingos", "keywest"].
   src: `/how-it-works/films/${key}-1080.mp4`,
   srcPortrait: `/how-it-works/films/${key}-720.mp4`,
   poster: `/how-it-works/films/${key}-poster.jpg`,
+  focus: FILM_FOCUS[key],
 }));
 
 // The chapters. They play at scroll positions 7..12, after the opening.
@@ -136,7 +152,7 @@ const CHAPTERS = [
     n: "03",
     kicker: "Ranked on merit",
     title: "Every place earns its Wayfind Score",
-    body: "A track record built by many real visitors counts for more than a handful of perfect ratings. The taller the light, the higher the score. Nobody can pay for a score or a spot, and commission never changes the order.",
+    body: "A track record built by many real visitors counts for more than a handful of perfect ratings. The brightest lights are the best scored places. Nobody can pay for a score or a spot, and commission never changes the order.",
     link: { href: "/how-wayfind-ranks", text: "Read how we rank" },
   },
   {
@@ -161,21 +177,19 @@ const CHAPTERS = [
   },
 ];
 
-function Poster() {
+// The still behind the chapters until the night map has loaded (or where it
+// never does): the outline alone, no lights, because every light must be a
+// real place.
+function NightPoster() {
   return (
-    <svg className={styles.posterSvg} viewBox={`0 0 ${FLORIDA_MAP_W} ${FLORIDA_MAP_H}`} role="presentation" aria-hidden="true" focusable="false">
+    <svg className={styles.nightPosterSvg} viewBox={`0 0 ${FLORIDA_MAP_W} ${FLORIDA_MAP_H}`} role="presentation" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">
       <defs>
-        <linearGradient id="hiw-coast" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFD28A" />
-          <stop offset="0.55" stopColor="#FF8A3D" />
-          <stop offset="1" stopColor="#FF4FA3" />
-        </linearGradient>
-        <radialGradient id="hiw-land" cx="0.7" cy="0.55" r="0.75">
-          <stop offset="0" stopColor="#2f6e55" />
-          <stop offset="1" stopColor="#173b33" />
+        <radialGradient id="hiw-night-land" cx="0.72" cy="0.55" r="0.8">
+          <stop offset="0" stopColor="#151c22" />
+          <stop offset="1" stopColor="#0c1116" />
         </radialGradient>
       </defs>
-      <path d={FLORIDA_MAP_PATH} fill="url(#hiw-land)" stroke="url(#hiw-coast)" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={FLORIDA_MAP_PATH} fill="url(#hiw-night-land)" stroke="#E9B872" strokeOpacity="0.38" strokeWidth="0.7" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -184,44 +198,44 @@ export default function HowItWorksPage() {
   return (
     <div className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PAGE_LD) }} />
-      <HowItWorksStage poster={<Poster />} films={FILMS.map((f) => ({ ...f, credit: FILM_CREDIT }))}>
-        <header className={`${styles.step} ${styles.hero}`} data-hiw-step="0">
-          <div className={styles.heroCard}>
-            <p className={styles.kicker}>How Wayfind works</p>
+      <CinematicStage nightPoster={<NightPoster />} films={FILMS} credit={FILM_CREDIT}>
+        <header className={styles.step} data-hiw-step="0">
+          <div className={styles.card}>
+            <p className={styles.slate}>How Wayfind works</p>
             <h1 className={styles.h1}><span className={styles.h1Big}>Only in Florida.</span><span className={styles.h1Sub}>And we find the best of it.</span></h1>
             <p className={styles.lede}>Rockets, gators, mermaids and sunsets that stop a whole town. Scroll through the Florida we love, then see how Wayfind ranks more than 20,000 places on merit. Nobody can pay to be on a list.</p>
-            <p className={styles.scrollCue} aria-hidden="true"><span>Scroll</span><span className={styles.chevron} /></p>
+            <p className={styles.scrollCue} aria-hidden="true">Scroll</p>
           </div>
         </header>
         {SHOW.map((b, i) => (
-          <section key={b.key} className={`${styles.step} ${styles.showStep}`} data-hiw-step={i + 1} aria-labelledby={`hiw-show-${b.key}`}>
-            <div className={styles.showCard}>
-              <p className={styles.place}><span className={styles.pin} aria-hidden="true" />{b.place}</p>
-              <h2 id={`hiw-show-${b.key}`} className={styles.showTitle}>{b.title}</h2>
-              <p className={styles.showBody}>{b.body}</p>
-              {b.link ? <a className={styles.showLink} href={b.link.href}>{b.link.text}</a> : null}
+          <section key={b.key} className={styles.step} data-hiw-step={i + 1} aria-labelledby={`hiw-show-${b.key}`}>
+            <div className={styles.card}>
+              <p className={styles.slate}><span className={styles.slateNum}>{String(i + 1).padStart(2, "0")} / 06</span>{b.place}</p>
+              <h2 id={`hiw-show-${b.key}`} className={styles.title}>{b.title}</h2>
+              <p className={styles.body}>{b.body}</p>
+              {b.link ? <a className={styles.textLink} href={b.link.href}>{b.link.text}</a> : null}
             </div>
           </section>
         ))}
         {CHAPTERS.map((c, i) => (
           <section key={c.n} className={styles.step} data-hiw-step={i + SHOW_STEPS} aria-labelledby={`hiw-${c.n}`}>
             <div className={styles.card}>
-              <p className={styles.kicker}><span className={styles.num}>{c.n}</span>{c.kicker}</p>
-              <h2 id={`hiw-${c.n}`} className={styles.h2}>{c.title}</h2>
+              <p className={styles.slate}><span className={styles.slateNum}>{c.n}</span>{c.kicker}</p>
+              <h2 id={`hiw-${c.n}`} className={styles.title}>{c.title}</h2>
               <p className={styles.body}>{c.body}</p>
               {c.legend ? (
                 <ul className={styles.legend} aria-label="What the colors mean">
-                  {HIW_CATEGORIES.map((k) => (
-                    <li key={k.key}><span className={styles.swatch} style={{ background: k.color, boxShadow: `0 0 10px ${k.color}` }} />{k.label}</li>
+                  {HIW_CATEGORIES.map((k, ci) => (
+                    <li key={k.key}><span className={styles.swatch} style={{ background: hiwLightColor(ci) }} />{k.label}</li>
                   ))}
                 </ul>
               ) : null}
-              {c.cta ? <a className={styles.ctaSmall} href={c.cta.href}>{c.cta.text}</a> : null}
+              {c.cta ? <a className={styles.cta} href={c.cta.href}>{c.cta.text}</a> : null}
               {c.link ? <a className={styles.textLink} href={c.link.href}>{c.link.text}</a> : null}
             </div>
           </section>
         ))}
-      </HowItWorksStage>
+      </CinematicStage>
 
       <section className={styles.finale} aria-labelledby="hiw-go">
         <h2 id="hiw-go" className={styles.finaleTitle}>Ready when you are</h2>

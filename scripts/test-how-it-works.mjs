@@ -6,8 +6,9 @@
 //    outside Florida's box is drawn, and the wire format round-trips.
 // 2. The day-plan route only uses real cells of the right kinds, and draws
 //    nothing when the data cannot fill all three stops.
-// 3. three.js stays off every other route: it is imported by exactly one
-//    file, and that file is reached only through a dynamic import().
+// 3. The picture layer stays light: no three.js anywhere on the page (the
+//    cinematic redesign, owner note 2026-12-26), the night map reached only
+//    through a dynamic import(), and every scene's words gated on the scene.
 // 4. The page is reachable (footer, trust block, sitemap) and its words stand
 //    on their own without the 3D layer.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -19,6 +20,7 @@ import {
   pickPlanStops,
   pillarHeight,
   projectLngLat,
+  hiwLightColor,
   HIW_CATEGORIES,
   HIW_FOCUS,
 } from "../lib/howItWorksMap.js";
@@ -76,8 +78,9 @@ const rings = floridaRings();
 ok(rings.length === FLORIDA_RINGS.length && rings.length >= 10 && rings[0].length > 400, "mainland plus islands, detailed enough to zoom");
 ok(rings.every((r) => r.every(([lng, lat]) => lat >= 24.4 && lat <= 31.1 && lng >= -87.7 && lng <= -79.8)), "every coastline point is inside Florida's box");
 ok(HIW_CATEGORIES.length === 6 && new Set(HIW_CATEGORIES.map((c) => c.color)).size === 6, "six kinds, six distinct colors");
+ok(new Set(HIW_CATEGORIES.map((_, i) => hiwLightColor(i))).size === 6 && HIW_CATEGORIES.every((_, i) => /^#[0-9a-f]{6}$/.test(hiwLightColor(i))), "six distinct night light colors, valid hex");
 
-// ── 3. three.js stays on this page ───────────────────────────────────────────
+// ── 3. The picture layer ─────────────────────────────────────────────────────
 function walk(dir, out = []) {
   for (const name of readdirSync(join(ROOT, dir))) {
     if (name === "node_modules" || name.startsWith(".")) continue;
@@ -89,18 +92,23 @@ function walk(dir, out = []) {
 }
 const sources = [...walk("app"), ...walk("lib")];
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const threeImporters = sources.filter((p) => /from\s+["']three(?:\/[^"']*)?["']|import\(\s*["']three/.test(strip(read(p))));
-// three.js lives only in the lazily loaded scene chunk: hiwScene.js and the
-// Florida show module it imports (hiwShow.js), which nothing else may import.
-const SCENE_FILES = [join("app", "how-it-works", "hiwScene.js"), join("app", "how-it-works", "hiwShow.js")];
-ok(threeImporters.length > 0 && threeImporters.every((p) => SCENE_FILES.includes(p)), `three.js is imported only by the lazy scene files (found: ${threeImporters.join(", ") || "none"}; ${sources.length} files scanned)`);
-const showImporters = sources.filter((p) => /from\s+["']\.\/hiwShow(?:\.js)?["']|hiwShow(?:\.js)?["']\s*\)/.test(strip(read(p))) && !p.endsWith("hiwShow.js"));
-ok(showImporters.length === 1 && showImporters[0] === SCENE_FILES[0], `hiwShow.js is imported only by hiwScene.js (found: ${showImporters.join(", ") || "none"})`);
-const sceneImporters = sources.filter((p) => /hiwScene/.test(strip(read(p))) && !p.endsWith("hiwScene.js"));
-ok(sceneImporters.length === 1 && sceneImporters[0] === join("app", "how-it-works", "HowItWorksStage.js"), `only the stage reaches the scene (found: ${sceneImporters.join(", ")})`);
-const stage = strip(read("app/how-it-works/HowItWorksStage.js"));
-ok(/import\(\s*["']\.\/hiwScene\.js["']\s*\)/.test(stage) && !/^\s*import[^(]*hiwScene/m.test(stage), "the stage loads the scene with a dynamic import(), never a static one");
-ok(/whenIdle\(/.test(stage) && /prefers-reduced-motion/.test(stage) && /saveData/.test(stage), "the 3D layer waits for idle and respects reduced motion and Save-Data");
+const HIW_DIR = join("app", "how-it-works");
+const hiwFiles = sources.filter((p) => p.startsWith(HIW_DIR));
+const threeOnPage = hiwFiles.filter((p) => /from\s+["']three(?:\/[^"']*)?["']|import\(\s*["']three/.test(strip(read(p))));
+ok(hiwFiles.length > 0 && threeOnPage.length === 0, `no three.js on /how-it-works (found: ${threeOnPage.join(", ") || "none"}; ${hiwFiles.length} files scanned)`);
+const nightImporters = sources.filter((p) => /hiwNight/.test(strip(read(p))) && !p.endsWith("hiwNight.js"));
+ok(nightImporters.length === 1 && nightImporters[0] === join(HIW_DIR, "CinematicStage.js"), `only the stage reaches the night map (found: ${nightImporters.join(", ") || "none"})`);
+const stage = strip(read("app/how-it-works/CinematicStage.js"));
+ok(/import\(\s*["']\.\/hiwNight\.js["']\s*\)/.test(stage) && !/^\s*import[^(]*hiwNight/m.test(stage), "the stage loads the night map with a dynamic import(), never a static one");
+ok(/whenIdle\(/.test(stage) && /prefers-reduced-motion/.test(stage) && /saveData/.test(stage), "the picture waits for idle and respects reduced motion and Save-Data");
+// Words belong to the scene (owner report 2026-12-26: a headline showed over the wrong film).
+ok(/showWords\(-1\)/.test(stage) && /FADE_MS/.test(stage) && /SETTLE_MS/.test(stage), "changing scene hides the old words first; new words wait for the fade and a resting scroll");
+const css = read("app/how-it-works/cinematic.module.css");
+ok(/\.stage\[data-js="1"\] \.card \{[^}]*opacity: 0/.test(css) && /data-shown="1"\] \.card/.test(css) && /:focus-within \.card/.test(css), "words show only for the settled scene, always without JS, always when focused");
+ok(/\.credit \{[^}]*background: rgba\(8, 8, 10, 0\.6\d\)/.test(css), "the AI label sits on its own dark backing");
+ok(/prefers-reduced-motion: reduce/.test(css) && /\.grain \{\s*animation: none/.test(css), "reduced motion stops the grain and the push in");
+const night = strip(read("app/how-it-works/hiwNight.js"));
+ok(!/Math\.random/.test(night), "the night map adds no random or decorative lights");
 
 // ── 4. The page itself ───────────────────────────────────────────────────────
 const page = read("app/how-it-works/page.js");
@@ -141,4 +149,4 @@ if (fails.length) {
   for (const f of fails) console.error("  ✗ " + f);
   process.exit(1);
 }
-console.log(`test-how-it-works: ${pass} checks passed (${sources.length} app/lib files scanned for three.js)`);
+console.log(`test-how-it-works: ${pass} checks passed (${hiwFiles.length} page files scanned for three.js)`);
