@@ -1773,3 +1773,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl follow-up: event detail pages still fail under crawl load
+- What happened: after #3877 shipped, the live recrawl (20 requests at a time) found 6 Ticketmaster event pages answering 500 (18 links), all 200 one at a time. #3877 made the failure honest (500, not 404) but did not make list and detail agree, so the earlier entry's "prevents it" line is not yet true.
+- Real cause (measured): the detail fallback query on `wf_places_cache` (`k like 'ev%|%'` plus `v @> [{"id": …}]`) is a parallel sequential scan of 2,503 feed rows (332 MB of JSON): 2.1 s on an idle database (EXPLAIN ANALYZE), and it returns up to five ~584 kB feed arrays. Under concurrent renders it passes the 4 s deadline, so a row the list is serving cannot be read back. The rows were present and passed the validator (`tm_Z7r9jZ1AA7ara` checked).
+- Rule or check that prevents it: a lookup by id must be O(1), never a containment scan over a shared JSON cache. The fix needs an owner decision: an index or a per-event cache table (a migration), or a cache-first detail page (changes the provider-authority contract `test-events-contract` locks). Until then, `resolveCachedTicketmaster` should log why it returned null.
+- Status: WATCH
