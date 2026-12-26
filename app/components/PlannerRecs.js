@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CardPhoto from "./CardPhoto.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { isGooglePlaceId } from "../../lib/placePhoto.js";
@@ -99,7 +99,7 @@ function TableAction({ pick, disabled, onBook }) {
 const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 
 // ONE pick card. Every card has the same parts in the same order (photo, name on up to two lines, one line each for
-// the facts, the hours and the reason, then one action row pinned to the bottom), and the deck stretches all of its
+// the facts and the hours, up to two for the reason, then one action row pinned to the bottom), and the deck stretches all of its
 // cards to the tallest one, so no card is ever a different size from its neighbours.
 // With onPick (the Group Vote search) the card is a choice, not a link: its name is plain text, the hours line is
 // left out (search results carry no hours, and none are made up), and the one action is a clear button that picks it.
@@ -111,7 +111,7 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, sh
   const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
   const reason = p.fitReason || p.take || "";
   return (
-    <div data-wf-rec={p.id} data-wf-rec-status={p.status} inert={front ? undefined : ""}
+    <div data-wf-rec={p.id} data-wf-rec-status={p.status} inert={front ? undefined : "true"}
       style={{ display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", pointerEvents: front ? "auto" : "none" }}>
       <RecPhoto pick={p} eager={front} />
       <div style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", padding: "10px 12px", minWidth: 0 }}>
@@ -123,7 +123,7 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, sh
         </div>
         <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, color: C.muted, marginTop: 4, ...ONE_LINE }}>{meta}</div>
         {picking && !showStatus ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
-        <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 18, color: C.light, marginTop: 3, ...ONE_LINE }}>{reason}</div>
+        <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 36, color: C.light, marginTop: 3, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", overflowWrap: "anywhere" }}>{reason}</div>
         <div data-wf-rec-actions={p.id} style={{ marginTop: "auto", paddingTop: 4, minHeight: 44, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
           {picking ? (
             <button type="button" data-wf-rec-pick={p.id} disabled={disabled} onClick={() => onPick(p)} aria-label={`${pickLabel}: ${p.name}`}
@@ -138,6 +138,12 @@ function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel: label, sh
             </a>
           ) : null}
           {picking ? null : p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
+          {p.call && p.status !== "open" ? (
+            <a href={p.call.href} data-wf-rec-call={p.id} aria-label={`Call ${p.name}, ${p.call.label}`}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
+              Call {p.call.label}
+            </a>
+          ) : null}
           {!picking && !p.cta && p.href ? (
             <a href={p.href} data-wf-rec-details={p.id} aria-label={`See details: ${p.name}`}
               style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none" }}>
@@ -167,6 +173,79 @@ const SLOT_STYLE = {
   stack: { transform: "scale(.84)", zIndex: 1, opacity: 0, pointerEvents: "none" },
 };
 const SWIPE_PX = 36;
+const SLIDE = "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease";
+// One column that may be narrower than its text. A plain grid column grows to its longest one-line text, and a long
+// reason pushed every card off the right edge of a phone (owner, 2026-12-25).
+const ONE_COLUMN = "minmax(0, 1fr)";
+
+// Which way a finger is going, decided once per touch: "x" turns the deck, "y" stays the chat's own scroll.
+export function swipeAxis(dx, dy) {
+  if (!dx && !dy) return null;
+  return Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+}
+// 1 = next card, -1 = the one before, 0 = too short to mean it.
+export function swipeStep(dx) {
+  if (Math.abs(dx) < SWIPE_PX) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+// Finger swipes. The chat behind the deck scrolls, and iPhone Safari hands a sideways drag to that scroll and cancels
+// the pointer events, so the deck never turned there. A sideways finger is claimed here on its first move (a listener
+// that may call preventDefault), the front card follows it, and a cancelled touch still counts as far as it got.
+function useFingerSwipe(stageRef, on, turnRef, swipedRef) {
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!on || !stage) return undefined;
+    let t = null;
+    const release = () => {
+      if (t && t.card) { t.card.style.transition = SLIDE; t.card.style.transform = "none"; }
+      t = null;
+    };
+    const start = (e) => {
+      release();
+      if (e.touches.length !== 1) return;
+      const p = e.touches[0];
+      swipedRef.current = false;
+      t = { id: p.identifier, x: p.clientX, y: p.clientY, dx: 0, axis: null, card: null };
+    };
+    const move = (e) => {
+      if (!t) return;
+      if (e.touches.length !== 1) { release(); return; }
+      const p = e.touches[0];
+      if (p.identifier !== t.id) return;
+      const dx = p.clientX - t.x;
+      if (!t.axis) t.axis = swipeAxis(dx, p.clientY - t.y);
+      if (t.axis !== "x") return;
+      if (e.cancelable) e.preventDefault();
+      t.dx = dx;
+      if (!t.card) {
+        t.card = stage.querySelector('[data-wf-rec-slot="front"]');
+        if (t.card) t.card.style.transition = "none";
+      }
+      if (t.card) t.card.style.transform = `translateX(${Math.round(dx)}px) rotate(${(dx / 40).toFixed(2)}deg)`;
+    };
+    const end = () => {
+      if (!t) return;
+      const step = t.axis === "x" ? swipeStep(t.dx) : 0;
+      release();
+      if (!step) return;
+      swipedRef.current = true;
+      turnRef.current(step);
+      // A touch swipe sends no click to clear the flag, so it clears itself.
+      setTimeout(() => { swipedRef.current = false; }, 350);
+    };
+    stage.addEventListener("touchstart", start, { passive: true });
+    stage.addEventListener("touchmove", move, { passive: false });
+    stage.addEventListener("touchend", end);
+    stage.addEventListener("touchcancel", end);
+    return () => {
+      stage.removeEventListener("touchstart", start);
+      stage.removeEventListener("touchmove", move);
+      stage.removeEventListener("touchend", end);
+      stage.removeEventListener("touchcancel", end);
+    };
+  }, [on, stageRef, turnRef, swipedRef]);
+}
 
 // THE DECK (owner 2026-12-09: "stacked like cards that you can swipe left and right but you can see the score",
 // like the share menu's deck). The picks sit stacked in one spot: a swipe, a tap on a card behind, or the arrow keys
@@ -181,20 +260,24 @@ export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick thi
   const at = front < n ? front : 0;
   const turn = (step) => setFront((f) => ((f < n ? f : 0) + step + n) % n);
   const many = n > 1;
+  const stageRef = useRef(null);
+  const turnRef = useRef(turn);
+  useEffect(() => { turnRef.current = turn; });
+  useFingerSwipe(stageRef, many, turnRef, swiped);
   return (
-    <div data-wf-rec-deck={n}>
+    <div data-wf-rec-deck={n} style={{ minWidth: 0, maxWidth: "100%" }}>
       <style dangerouslySetInnerHTML={styleHtml("@media (prefers-reduced-motion: reduce){[data-wf-rec-slot]{transition:none!important}}")} />
-      <div data-wf-rec-stage="1" role="group" aria-roledescription={many ? "carousel" : undefined} aria-label={many ? `${n} picks. Swipe or use the arrow keys to see each one.` : undefined}
+      <div ref={stageRef} data-wf-rec-stage="1" role="group" aria-roledescription={many ? "carousel" : undefined} aria-label={many ? `${n} picks. Swipe or use the arrow keys to see each one.` : undefined}
         tabIndex={many ? 0 : undefined}
-        onPointerDown={many ? (e) => { downX.current = e.clientX; swiped.current = false; } : undefined}
+        onPointerDown={many ? (e) => { if (e.pointerType === "touch") return; downX.current = e.clientX; swiped.current = false; } : undefined}
         onPointerUp={many ? (e) => {
           if (downX.current === null) return;
           const dx = e.clientX - downX.current;
           downX.current = null;
-          if (Math.abs(dx) < SWIPE_PX) return;
+          const step = swipeStep(dx);
+          if (!step) return;
           swiped.current = true;
-          turn(dx < 0 ? 1 : -1);
-          // A touch swipe sends no click to clear the flag, so it clears itself.
+          turn(step);
           setTimeout(() => { swiped.current = false; }, 350);
         } : undefined}
         onPointerCancel={many ? () => { downX.current = null; } : undefined}
@@ -203,14 +286,14 @@ export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick thi
           if (e.key === "ArrowRight") { e.preventDefault(); turn(1); }
           else if (e.key === "ArrowLeft") { e.preventDefault(); turn(-1); }
         } : undefined}
-        style={{ display: "grid", padding: "6px 0 14px", overflow: "hidden", touchAction: "pan-y", WebkitUserSelect: "none", userSelect: "none", outline: "none" }}>
+        style={{ display: "grid", gridTemplateColumns: ONE_COLUMN, padding: "6px 0 14px", overflow: "hidden", touchAction: "pan-y", WebkitUserSelect: "none", userSelect: "none", outline: "none" }}>
         {picks.map((p, i) => {
           const slot = recDeckSlot(i, at, n);
           return (
             <div key={p.id} data-wf-rec-slot={slot} aria-hidden={slot === "front" || slot === "solo" ? undefined : true}
               onClick={slot === "left" || slot === "right" ? () => setFront(i) : undefined}
               style={{ gridArea: "1 / 1", width: "72%", justifySelf: many ? "center" : "start", borderRadius: 14, willChange: "transform", cursor: slot === "left" || slot === "right" ? "pointer" : undefined,
-                transition: "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease", ...SLOT_STYLE[slot] }}>
+                transition: SLIDE, ...SLOT_STYLE[slot] }}>
               <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} showStatus={showStatus} />
             </div>
           );
@@ -238,9 +321,9 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
     else steps.push({ group: p.group || "", picks: [p] });
   }
   return (
-    <div data-wf-recs={list.length} style={{ margin: "8px 0 4px", display: "grid", gap: 8 }}>
+    <div data-wf-recs={list.length} style={{ margin: "8px 0 4px", display: "grid", gridTemplateColumns: ONE_COLUMN, gap: 8 }}>
       {steps.map((step, i) => (
-        <div key={step.group + ":" + step.picks[0].id} style={{ display: "grid", gap: 6, minWidth: 0 }}>
+        <div key={step.group + ":" + step.picks[0].id} style={{ display: "grid", gridTemplateColumns: ONE_COLUMN, gap: 6, minWidth: 0 }}>
           {step.group ? <div data-wf-rec-group={step.group} style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.3, textTransform: "uppercase", color: C.accent, marginTop: i ? 6 : 0 }}>{step.group}</div> : null}
           <RecDeck picks={step.picks} disabled={disabled} onBook={onBook} />
         </div>

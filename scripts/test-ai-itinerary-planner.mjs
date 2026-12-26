@@ -2719,7 +2719,7 @@ const workingKey = seededCommit.tripKey;
     // Changed 2026-12-24: on a holiday Wayfind's own Parrish places are offered on their usual hours, and say so.
     const usualStop = (json) => json.proposedPlan?.days.length === 1 && json.proposedPlan.days[0].date === date
       && json.proposedPlan.days[0].stops.length === 1 && json.proposedPlan.days[0].stops[0].city === "Parrish"
-      && json.proposedPlan.days[0].stops[0].confidence.label === "Check holiday hours" && /hours are not confirmed, so call first/.test(json.reply);
+      && json.proposedPlan.days[0].stops[0].confidence.label === "Check holiday hours" && /hours are not confirmed, so check first/.test(json.reply);
     ok(result.status === 200 && usualStop(result.json),
     "The real Santa route offers one Parrish place on its usual hours, marked unconfirmed, when nothing is confirmed on a holiday night");
     const freshChat = await postPlanner({ voice: "santa", message: "What can we do tonight in Parrish?" }, "198.51.100.238");

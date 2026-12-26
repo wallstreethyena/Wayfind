@@ -90,7 +90,11 @@ const ok = (cond, msg) => {
 
     globalThis.__wfW2Pathname = "/guides/siesta-key";
     const ssrGuideHtml = renderToString(e(SiteFeedbackEntry));
-    ok(ssrGuideHtml === "", `SSR of SiteFeedbackEntry on '/guides/siesta-key' emits empty markup before mount (got ${JSON.stringify(ssrGuideHtml)})`);
+    // 2026-12-26: public document routes server-render the inert dock shell, so the
+    // phone column layout is in the first paint instead of switching ~5 s in
+    // (app/components/siteFeedbackDock.js). Still no CSR bailout element, and the
+    // hydration below must still report 0 errors.
+    ok(/data-feedback-shell=""/.test(ssrGuideHtml) && !/data-csr-bailout/.test(ssrGuideHtml), `SSR of SiteFeedbackEntry on '/guides/siesta-key' emits only the inert dock shell before mount (got ${JSON.stringify(ssrGuideHtml.slice(-200))})`);
 
     const dom = new JSDOM('<!doctype html><html><body><div id="h1"></div><div id="h2"></div></body></html>', { url: "https://www.gowayfind.com/?app=1" });
     globalThis.window = dom.window;

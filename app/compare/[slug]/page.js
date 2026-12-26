@@ -12,7 +12,7 @@ import { COMPARE_CSS } from "../compareCss.js";
 import { guidePhotoSrcSet } from "../../../lib/guideImageUrl.js";
 import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import {
-  COMPARE_PAGES, COMPARE_SLUGS, COMPARE_HUB_PATH, COMPARE_UPDATED, comparePage, comparePath, compareTicketHref,
+  COMPARE_PAGES, COMPARE_SLUGS, COMPARE_HUB_PATH, COMPARE_UPDATED, comparePage, comparePath, moreComparisonLinks, compareTicketHref,
   compareStayHref, comparePageSchema, currentSeriesEvent, isSoldOutEvent, eventDateRange, eventPagePath,
 } from "../../../lib/comparePages.js";
 
@@ -93,10 +93,10 @@ export default async function ComparePage({ params }) {
   const anySeason = seasonCols.some((c) => c.rows.some((r) => r.row));
   const schema = comparePageSchema(page);
   const shareUrl = SITE_URL + comparePath(page.slug);
-  const others = COMPARE_PAGES.filter((p) => p.slug !== page.slug);
+  const moreLinks = moreComparisonLinks(page);
   // Curated trip cross links (lib/tripCrossLinks.js). Merit only, no ranking input.
   // Dedupe by href against everything the "More Florida comparisons" list already links.
-  const shownHrefs = new Set([...others.map((o) => comparePath(o.slug)), ...page.related.map((r) => r.href)]);
+  const shownHrefs = new Set(moreLinks.map((m) => m.href));
   const tripLinks = tripCrossLinksFor("/compare/" + page.slug).filter((l) => !shownHrefs.has(l.to));
   const heroSizes = "(max-width: 680px) 50vw, 480px";
   const sideSizes = "(max-width: 680px) calc(100vw - 32px), 470px";
@@ -223,8 +223,7 @@ export default async function ComparePage({ params }) {
 
     <h2 className="cmp-h2">More Florida comparisons</h2>
     <ul className="cmp-more">
-      {others.map((p) => <li key={p.slug}><a href={comparePath(p.slug)}>{p.navTitle}</a></li>)}
-      {page.related.map((r) => <li key={r.href}><a href={r.href}>{r.label}</a></li>)}
+      {moreLinks.map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}
     </ul>
 
     {tripLinks.length > 0 ? <section aria-label="Plan the rest of the trip" data-trip-cross-links="">

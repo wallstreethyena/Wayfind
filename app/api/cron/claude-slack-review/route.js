@@ -12,7 +12,7 @@
 // new is an EXPECTED state: a pulse with attempted 0, no alert.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 import { runReviewLoop } from "../../../../lib/claudeSlack/server.js";
 import { recordPulse } from "../../../../lib/jobPulse.js";

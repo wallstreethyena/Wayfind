@@ -22,13 +22,13 @@
   z-index: 0;
 }
 
+/* Before the 3D loads (or where it never does): the same sunset, painted. */
 .sky {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(90% 70% at 66% 38%, rgba(31, 79, 140, 0.32) 0%, rgba(8, 18, 36, 0) 62%),
-    radial-gradient(60% 50% at 20% 90%, rgba(255, 138, 61, 0.07) 0%, rgba(0, 0, 0, 0) 70%),
-    linear-gradient(180deg, #050b17 0%, #03060c 70%);
+    radial-gradient(14vmax 14vmax at 74% 38%, rgba(255, 236, 190, 0.95) 0%, rgba(255, 170, 90, 0.55) 30%, rgba(255, 120, 90, 0) 70%),
+    linear-gradient(180deg, #170a38 0%, #4a1460 26%, #c22b6e 46%, #ff7a52 58%, #ffb15c 63%, #3a1440 64%, #1a0a26 100%);
 }
 
 .poster {
@@ -70,6 +70,20 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+.label_icon {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(24, 8, 36, 0.62);
+  border: 1px solid rgba(255, 200, 140, 0.55);
+  color: #fff3e3;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+  box-shadow: 0 4px 18px rgba(255, 79, 163, 0.28);
 }
 
 .label {
@@ -126,10 +140,17 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 95% at 60% 45%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.85) 100%);
+  background:
+    linear-gradient(90deg, rgba(14, 4, 26, 0.55) 0%, rgba(14, 4, 26, 0.25) 32%, rgba(14, 4, 26, 0) 55%),
+    radial-gradient(120% 95% at 60% 45%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.7) 100%);
+}
+
+.stage[data-phase="show"] .liveCount {
+  opacity: 0;
 }
 
 .liveCount {
+  transition: opacity 600ms ease;
   position: absolute;
   right: 18px;
   bottom: 16px;
@@ -231,17 +252,35 @@
 }
 
 .h1 {
-  margin: 0 0 16px;
-  font-size: clamp(40px, 7.4vw, 76px);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  font-weight: 800;
+  margin: 0 0 18px;
   color: #fff;
   text-wrap: balance;
-  background: linear-gradient(100deg, #ffffff 30%, #ffd6b8 62%, #ff9bd0 100%);
+}
+
+.h1Big {
+  display: block;
+  font-size: clamp(48px, 8.6vw, 112px);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 8%, #fff0b8 42%, #ff9a3d 72%, #ff3d8b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 5px 0 rgba(38, 6, 44, 0.9)) drop-shadow(0 16px 32px rgba(0, 0, 0, 0.55));
+  padding-right: 0.08em;
+}
+
+.h1Sub {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(22px, 2.6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 800;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
 }
 
 .lede {
@@ -277,6 +316,134 @@
 @keyframes hiwNudge {
   0%, 100% { transform: translateY(-2px) rotate(45deg); opacity: 0.6; }
   50% { transform: translateY(4px) rotate(45deg); opacity: 1; }
+}
+
+/* The Florida show: huge words that slam in as their icon jumps out. */
+.showStep {
+  align-items: flex-end;
+  padding-bottom: 11vh;
+  padding-bottom: 11svh;
+}
+
+.showCard {
+  width: min(720px, 100%);
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 13px 6px 10px;
+  border-radius: 999px;
+  background: rgba(24, 8, 36, 0.6);
+  border: 1px solid rgba(255, 196, 130, 0.5);
+  color: #ffe1bf;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.pin {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff4fa3;
+  box-shadow: 0 0 0 3px rgba(255, 79, 163, 0.25), 0 0 12px #ff4fa3;
+}
+
+.showTitle {
+  margin: 14px 0 14px;
+  max-width: 13ch;
+  font-size: clamp(44px, 7.2vw, 104px);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  text-wrap: balance;
+  background: linear-gradient(180deg, #ffffff 6%, #fff0b8 40%, #ff9a3d 70%, #ff3d8b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 5px 0 rgba(38, 6, 44, 0.92)) drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6));
+  padding-right: 0.1em;
+  transform-origin: 0% 100%;
+}
+
+.showBody {
+  margin: 0;
+  max-width: 500px;
+  font-size: clamp(16px, 1.5vw, 18px);
+  line-height: 1.5;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(20, 4, 30, 0.9), 0 2px 22px rgba(0, 0, 0, 0.85);
+}
+
+.showLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.showLink::after {
+  content: " \2192";
+  white-space: pre;
+}
+
+.showLink:focus-visible {
+  outline: 3px solid #ffc93c;
+  outline-offset: 3px;
+}
+
+/* Slam in. Only once the script runs, so the words never hide without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-js="1"] .showStep .place,
+  .stage[data-js="1"] .showStep .showBody,
+  .stage[data-js="1"] .showStep .showLink {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 420ms ease 160ms, transform 520ms cubic-bezier(0.2, 1.2, 0.3, 1) 160ms;
+  }
+
+  .stage[data-js="1"] .showStep .showTitle {
+    opacity: 0;
+    transform: scale(1.35) translateY(30px) skewX(-8deg);
+    transition: opacity 260ms ease, transform 620ms cubic-bezier(0.2, 1.55, 0.35, 1);
+  }
+
+  .stage[data-js="1"] .showStep[data-active="1"] .place,
+  .stage[data-js="1"] .showStep[data-active="1"] .showBody,
+  .stage[data-js="1"] .showStep[data-active="1"] .showLink,
+  .stage[data-js="1"] .showStep[data-active="1"] .showTitle {
+    opacity: 1;
+    transform: none;
+  }
+
+  .stage[data-js="1"] .hero .h1Big {
+    animation: hiwSlam 900ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+  }
+}
+
+@keyframes hiwSlam {
+  0% { opacity: 0; transform: scale(1.5) translateY(30px) skewX(-10deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
 }
 
 .h2 {
@@ -465,8 +632,30 @@
     margin: 0 auto;
   }
 
-  .h1 {
-    font-size: clamp(38px, 11vw, 54px);
+  .h1Big {
+    font-size: clamp(46px, 14vw, 72px);
+  }
+
+  .h1Sub {
+    font-size: 21px;
+  }
+
+  .showStep {
+    padding-bottom: 8svh;
+  }
+
+  .showCard {
+    margin: 0 auto;
+    max-width: 520px;
+  }
+
+  .showTitle {
+    font-size: clamp(38px, 11.5vw, 62px);
+    max-width: 12ch;
+  }
+
+  .showBody {
+    font-size: 16px;
   }
 
   .posterSvg {
@@ -487,8 +676,8 @@
   /* Keeps the words readable where they sit over the lit map. */
   .vignette {
     background:
-      linear-gradient(180deg, rgba(3, 6, 12, 0) 48%, rgba(3, 6, 12, 0.55) 72%, rgba(3, 6, 12, 0.82) 100%),
-      radial-gradient(120% 95% at 60% 40%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.8) 100%);
+      linear-gradient(180deg, rgba(10, 4, 20, 0) 44%, rgba(10, 4, 20, 0.55) 68%, rgba(6, 4, 14, 0.85) 100%),
+      radial-gradient(120% 95% at 60% 40%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.6) 100%);
   }
 
   .ctaPrimary,
@@ -507,5 +696,61 @@
   .canvas,
   .poster {
     transition: none;
+  }
+}
+
+/* The films that burst out of the map in the opening. */
+.films {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  background: #0b0612;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 210, 150, 0.35);
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 50%;
+}
+
+.filmCredit {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+/* Phones held upright: a widescreen film cropped to the full screen keeps
+   only a thin middle strip, so the film fills the top of the screen instead
+   and fades into the dark behind the words. */
+@media (max-aspect-ratio: 17/20) {
+  .film {
+    inset: 0 0 auto 0;
+    height: 64%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    box-shadow: none;
+  }
+  .filmCredit {
+    bottom: auto;
+    top: 14px;
+    right: 14px;
   }
 }

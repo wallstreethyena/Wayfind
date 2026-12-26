@@ -1,3 +1,40 @@
+## v8.66.19: guide visit plans and quick answers link the venues they name
+
+The live crawl of 2026-12-26 found 62 of the 131 venue pairs in `lib/guidePlaceMentions.js` not linked on their guide pages, because the mention linker skipped the visit plan and some other prose blocks. This changes the mention linker only (owner request; the guides area is otherwise untouched, with no restyle and no copy edits).
+
+- **More prose links.** The first mention of a listed venue now links its place card in the visit plan (stop arrival, why and tip, section paragraphs, nearby stops), the quick answer, the teaser and the dek, sharing one per page set with the intro, pick blurbs, tips and FAQ answers. Each venue still links once per page, at its first mention in reading order: the page decides every link while it builds its tree (`splitMentions` at call time, visit plan prose pre-linked with `prelinkTexts`), never during render, because the server renderer can defer a subtree. `GuideVisitPlan` takes a `renderText` prop; headings, addresses and link labels stay plain.
+- **Rendered coverage: 82 of 131 pairs** render exactly one link, measured by rendering the real blocks with each guide's data. The other 49 cannot link without a heading or copy change, and are listed with a reason in the guard. 25 appear only in a pick heading, 8 only in a visit plan stop heading, 6 never appear in the guide's copy, 4 only in a search query field, 3 only in a quick facts cell, 2 only in a map label, and 1 only in a FAQ question.
+- `orlando-christmas-concerts-and-santa-2026` keeps its pairs. The guide ended on 2026-12-24 and left the sitemap, but its page still renders (archived, noindex), and 3 of its 4 venues link.
+- Locked by `check-guide-place-mentions`, which now asserts rendered output. Every pair must render exactly one link or sit in the allowlist with a reason, and a pair on the allowlist that renders fails as stale. Each block must carry exactly the links a plain reading order split assigns it, and a reverse order render must match. Turning visit plan linking back to render time fails 27 checks.
+
+## v8.66.18: a brief Ticketmaster failure no longer turns a listed event into a 404, and the JAX airport page loses a dead link
+
+The live crawl of 2026-12-26 (20 requests at a time) recorded 404 on 7 Ticketmaster event pages linked from the Miami, Orlando and Tampa tonight, this weekend and this month lists. Requested one at a time about 2.5 hours later, all 7 answered 200. So the pages existed, and the 404 was made at request time.
+
+- **Root cause.** The detail page asks Ticketmaster for the event on every request. When that call fails briefly (429, timeout, 5xx), it falls back to the event feed cache. Before this change, a miss there, or a failed or slow read (4 second limit), came back as "no such event", so the page answered 404 for a row the list had just shown. The page logs nothing on that path, so production logs cannot say which step failed during the crawl.
+- **Fix** (`lib/eventResolve.js`). A brief failure with no cached copy now throws `EventSourceUnavailableError`, which the page answers with HTTP 500, never a 404. This was checked on a production build with Ticketmaster stubbed to 429: 500 for a phone browser and for Googlebot. A definite removal at Ticketmaster (404 or 410) still answers 404, also checked. The cache fallback now accepts the same rows the list reader can serve: fresh, or written in the last 30 days (its stale window). The still running check uses the list's `lastEventDay` rule; Ticketmaster rows carry one date today, so that changes nothing for them.
+- **JAX airport page.** "Things to do in St. Augustine" pointed at `/things-to-do/st-augustine`, which is not published. It now links "Restaurants in St. Augustine" (`/restaurants/st-augustine`, a published page) in `lib/airports.js`.
+- Locked by `test-event-detail-list-agreement`: stubbed fetch, pinned clock, env cleared by name. It failed on the old code (7 failures), and it checks every airport town link against `landingCityParams`, the param set the routes serve.
+
+## v8.66.17: internal links point at the final address, never at a redirect
+
+The live crawl of 2026-12-26 found 23 internal targets that answer with a 308 redirect, linked 186 times. Each link now goes straight to the page that answers. No redirect was added or removed.
+
+- **One resolver.** `lib/internalHref.js` `resolveInternalHref` follows the SEO consolidation map (`lib/seoRedirects.js`, with a cycle guard) and turns `/places/<Google place id>` into the place's slug path. It never builds a URL of its own: every output is the input, a destination from the redirect map, or `placePath(id)`.
+- **Event pages** link `/things-to-do/<town>` instead of the retired `things-to-do-in-<town>-florida` guides (`lib/eventRelatedPicks.js`).
+- **Place pages** link the Christmas and New Year's hubs instead of the retired 2026 holiday guides, and drop an "Also featured in" link that would repeat another (`placeGuideLinks` in `lib/placeUsefulness.js`).
+- **Guide "Next" cards** skip retired guides. Alphabetical order picked the boat parade guide for every Florida region guide (`lib/guideCta.js`, `lib/guideNow.js`).
+- **/beaches nearby lists** only name published city pages, so Parrish, Ellenton, Lakewood Ranch and Orlando are gone from them (`landingNearbyCityLinks` in `lib/landing.js`).
+- **Field articles** render the two raw place id links at the place's slug path (`lib/fieldArticleLinks.js`). The article data is unchanged.
+- Locked by `check-no-redirected-internal-links`. It calls every one of these producers, for all 1122 places, 14 towns, 101 landing pages, every field article and every live guide, and fails on any href the redirect map, the place id redirects or `next.config.js` would 308.
+
+## v8.66.16: four trip links the owner asked for, and compare pages list each comparison once
+
+From the live link crawl of 2026-12-26 (`scripts/audit-site-structure.mjs`).
+
+- **Trip links.** "Plan the rest of the trip" now links the Tampa Riverwalk guide to The Tampa Riverwalk place card, Disney World vs Universal Orlando to Universal Epic Universe, The Dalí Museum to The Ringling in Sarasota, and the Sarasota rainy day guide to Mote SEA (`lib/tripCrossLinks.js`). Every target is an existing place card. Locked by `check-trip-cross-links`, which now calls `tripCrossLinksFor` for each of the four and checks the Dalí place page carries its link.
+- **Compare lists.** "More Florida comparisons" listed a link twice on 5 compare pages when a page's related links repeated another comparison. `moreComparisonLinks(page)` in `lib/comparePages.js` keeps the first entry per href, and the page renders it. Locked in `test-compare-pages`: unique hrefs, nothing dropped, and the page renders the helper.
+
 ## v8.66.0: FareHarbor (FHDN) commerce provider and booking webhook, shipping dark
 
 Adds the plumbing for FareHarbor's affiliate network. It is switched off until two Vercel variables exist, and nothing on the site shows a FareHarbor card or button yet.
@@ -729,6 +766,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   gets the honest uncovered panel; an /api/rails that never settles shows a
   bounded skeleton for 12s then an honest failure and a Try again that recovers
   to 436 Tampa cards; /v8 renders its server-ranked places instead of skeletons.
+
 ## v8.41.0 - The menu takes you to the place cards
 
 - Owner, on a screenshot of the homepage with Stays underlined and the amazon
@@ -780,6 +818,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   anywhere in app/ names a screen that does not render. check-shell-scroll,
   check-collection-look and test-session-map-parity follow the extraction instead
   of assuming the code is still inline; none of the three is weakened.
+
 ## v8.42.0 - Thirteen more Clipp certificates, and the coupons finally find their own place cards
 
 - Owner, 2026-08-23: "i went to clipp and they had tons of great coupons make sure
@@ -1941,6 +1980,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   same no-op. Every "jump back to the top" they implement has never fired.
   app/home.js:8575 is the one that does it correctly — it scrolls scrollRef AND
   the window. Capped and listed; not fixed in this release.
+
 ## v8.23 - The share button that was missing everywhere, and the deal registry 37 guides were never wired to
 - Owner, on the rail cards: "add a share button to these amazon rail cards ... when
   it goes as a text message are we able to optimize the image to make it look like
@@ -3136,6 +3176,7 @@ Live after seeding: Pumpkin Season **6**, Halloween Nights **6**, Family Fall
   Places proxy + shared cache (absent = direct browser calls = Places 429 exposure);
   YOUTUBE_API_KEY enables the video-reviews block. Both must be set in Vercel Production
   for those features to light up.
+
 ## v5.90 - Harden the SHARED cache across all three sources — stay live when Google 429s, Foursquare limits, or SerpApi caps
 - Reliability is not cosmetic: every bug lands at the moment of decision. This
   makes ONE Supabase-backed pool (new lib/serverCache.js) that all three place/event

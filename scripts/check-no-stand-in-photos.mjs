@@ -113,6 +113,39 @@ const dead = { resolve: async () => ({ type: "missing" }), findFree: async () =>
 const settled = await withHolidayPhotos([withVenue, bare], { deps: dead, budgetMs: 2000 });
 ok(settled.length === 2 && settled.every((r) => r.photos.length === 0), "a venue photo the store cannot serve leaves the designed tile, never a stand in");
 
+// Organizer and venue website photos (Dec 25): exact ids only, a hosted file,
+// a credit and its https source page. A look alike id gets nothing.
+const official = JSON.parse(fs.readFileSync(path.join(ROOT, "data/season-official-photos.json"), "utf8"));
+const { officialEventPhoto, officialPlacePhoto } = await import(path.join(ROOT, "lib/seasonOfficialPhotos.js"));
+const officialRows = [...Object.entries(official.events), ...Object.entries(official.places)];
+ok(officialRows.length >= 50, `control: the official photo list loads (${officialRows.length})`);
+for (const [id, p] of officialRows) {
+  ok(/^\/events\/season-2027\/[\w-]+\.jpg$/.test(p.src) && fs.existsSync(path.join(ROOT, "public", p.src)), `${id}: the photo file is hosted by us`);
+  ok(/^Photo: \S/.test(p.credit) && /^https?:\/\//.test(p.creditHref) && p.alt && p.license && p.width >= 640, `${id}: credit, source page, description and a usable size`);
+}
+ok(new Set(officialRows.map(([, p]) => p.src)).size === officialRows.length, "no official photo is used for two listings");
+const [eventId] = Object.keys(official.events);
+const [placeId] = Object.keys(official.places);
+ok(officialEventPhoto(eventId)?.context === "event" && officialPlacePhoto(placeId)?.context === "venue", "control: an exact id gets its photo");
+ok(!officialEventPhoto(eventId + "-x") && !officialPlacePhoto(placeId.slice(0, -1)) && !officialEventPhoto("constructor") && !officialPlacePhoto(""), "a near id gets no photo");
+const venueCard = holidayEventRow({ id: "x-candle", name: "Concert", city: "Sarasota" }, { event_id: "x-candle", venue: "Hall", place_id: placeId }, { hubPath: "/x", chip: "Live music", today: "2026-12-24" });
+ok(venueCard.photos[0]?.src === official.places[placeId].src, "a card at that exact venue shows the venue's own photo");
+
+// Dec 26: the Christmas shows and lights that were blank keep their own hosted photo, one picture per event.
+const DEC26 = ["nutcracker-magical-christmas-ballet-sarasota-2026", "nutcracker-magical-christmas-ballet-fort-myers-2026", "cirque-musica-holiday-wonderland-fort-lauderdale-2026", "cirque-musica-holiday-wonderland-palm-beach-2026", "jen-kramer-magical-holiday-show-fort-lauderdale-2026", "a-drag-queen-christmas-fort-myers-2026", "a-drag-queen-christmas-west-palm-beach-2026", "a-drag-queen-christmas-jacksonville-2026", "christmas-at-tara-vero-beach-2026", "sandis-music-and-light-shows-west-palm-beach-2026", "fishermens-village-holiday-festival-of-lights-2026", "luminary-green-park-holiday-projection-orlando-2026", "nights-of-lights-miami-2026", "bonita-springs-holiday-stroll-2026"];
+const dec26Srcs = [];
+for (const id of DEC26) {
+  const list = xmas.christmasStaticPhotos(id);
+  dec26Srcs.push(...list.map((p) => p.src));
+  ok(list.length > 0 && list.every((p) => fs.existsSync(path.join(ROOT, "public", p.src)) && /^Photo: \S/.test(p.credit) && p.creditHref && p.alt.length > 20), `${id}: shows its own credited photo`);
+}
+ok(new Set(dec26Srcs).size === dec26Srcs.length, "no Dec 26 Christmas photo is used for two events");
+ok(xmas.christmasStaticPhotos("jen-kramer-magical-holiday-show-2026").length === 0, "control: a near id gets no photo");
+const { christmasEventRail } = await import(path.join(ROOT, "lib/christmasIntentRails.js"));
+const railOf = (event_name) => christmasEventRail({ event_id: "x-" + event_name.length, event_name, start_date: "2026-12-28", end_date: "2026-12-28" });
+for (const name of ["Jen Kramer's Magical Holiday Show (Fort Lauderdale)", "Christmas Family Ball (Fort Lauderdale)", "Cirque Musica: Holiday Wonderland (Palm Beach)", "A Drag Queen Christmas (Jacksonville)", "The Grinch Musical"]) ok(railOf(name) === "shows-outings", `${name} is a show, not a market`);
+ok(railOf("RAM Holiday Market") === "towns-markets" && railOf("Holiday Lights Spectacular") === "lights", "control: a market stays a market and lights stay lights");
+
 if (failures) {
   console.error(`check-no-stand-in-photos: ${failures} of ${assertions} assertions failed`);
   process.exit(1);

@@ -17,8 +17,9 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
-import { firstDropPosterId, posterSeasonLive } from "../lib/posterSeasons.js";
+import { firstDropPosterId, posterDropLive } from "../lib/posterSeasons.js";
 import { RAILS } from "../lib/rails.js";
+import { greenvilleHomePosters } from "../lib/greenvilleEntry.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -144,6 +145,27 @@ try {
   }
 } finally { globalThis.Date = NativeDate; }
 
+// Real SSR fixtures on the exact Eastern transition; NYE is a page link,
+// not an opened drop. Local market rails must not inherit this Florida tile.
+try {
+  for (const [iso, first] of [["2026-12-26T04:59:59Z", "christmas"], ["2026-12-26T05:00:00Z", "newyear"], ["2027-01-01T04:59:59Z", "newyear"], ["2027-01-01T05:00:00Z", null], ["2028-12-26T05:00:00Z", "newyear"]]) {
+    globalThis.Date = class extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [iso])); }
+      static now() { return new NativeDate(iso).getTime(); }
+    };
+    const html = renderToStaticMarkup(createElement(DaypartRail, { rails: RAILS, places: {}, thin: [], initialDaypart: "afternoon" }));
+    const view = readOpen(html);
+    ok(first ? view.ids[0] === first : !view.ids.includes("christmas") && !view.ids.includes("newyear"), `${iso}: expected annual first tile or normal shelf`);
+    const doc = new JSDOM(html).window.document;
+    if (first === "newyear") {
+      ok(!view.ids.includes("christmas") && view.sel !== "newyear" && view.sel === firstDropPosterId(view.ids, (id) => byId.get(id)), `${iso}: no Christmas or invented NYE drop on cold entry`);
+      ok(doc.querySelector('.wf8-tile[data-id="newyear"] a[href="/new-years-in-florida"]') || doc.querySelector('.wf8-tile[data-id="newyear"][href="/new-years-in-florida"]'), `${iso}: existing NYE guide CTA`);
+    }
+    const local = readOpen(renderToStaticMarkup(createElement(DaypartRail, { rails: greenvilleHomePosters(RAILS), localMarket: "greenville", places: {}, thin: [], initialDaypart: "afternoon" })));
+    ok(!local.ids.includes("newyear") && local.sel === (first === "christmas" ? "christmas" : "today"), `${iso}: Greenville retains its own cold-open rule`);
+  }
+} finally { globalThis.Date = NativeDate; }
+
 const effectBody = (at, ending) => {
   const start = railCode.lastIndexOf("useEffect(() => {", at);
   const end = railCode.indexOf(ending, at);
@@ -154,7 +176,7 @@ const savedBody = effectBody(railCode.indexOf('sessionStorage.getItem("wf_poster
 const restoreStart = railCode.indexOf("const restore = (event) => {");
 const restoreEnd = railCode.indexOf("\n    };", restoreStart);
 const restoreBody = railCode.slice(restoreStart + "const restore = (event) => {".length, restoreEnd);
-const retirementMatch = /useLayoutEffect\(\(\) => \{(\s*if \(selected !== "augtober"[\s\S]*?)\n  \}, \[selected, fallPosterLive\]\);/.exec(railCode);
+const retirementMatch = /useLayoutEffect\(\(\) => \{(\s*if \(posterDropLive\(selected, siteDay\)\)[\s\S]*?)\n  \}, \[selected, siteDay\]\);/.exec(railCode);
 const openMatch = /const open = useCallback\(\(id, src\) => \{([\s\S]*?)\n  \}, \[/.exec(railCode);
 ok(restoreStart >= 0 && restoreEnd > restoreStart && retirementMatch && openMatch,
   "probe: restoration, midnight retirement and opening handlers exist in the real component");
@@ -163,7 +185,7 @@ function runSelection(body, id, day) {
   const saved = { id, ts: NativeDate.now(), returnPosition: { top: 120 } };
   const scope = {
     initialRail: null, localMarket: null, selected: id, id, src: "fixture", event: { detail: { poster: saved } },
-    fallPosterLive: posterSeasonLive("augtober", day), railById: byId,
+    siteDay: day, posterDropLive, railById: byId,
     window: { location: { pathname: "/", search: "" } },
     sessionStorage: { getItem: () => JSON.stringify(saved), removeItem: () => { state.removed = true; } },
     landingSkipsDefaultPoster: () => false, setSelected: (value) => { state.selected = value; },
@@ -180,6 +202,8 @@ for (const [label, body] of [["saved reload", savedBody], ["Back restore", resto
   ok(runSelection(body, "augtober", "2027-08-15").selected === "augtober", `${label}: Fall opens when the annual season returns`);
   ok(runSelection(body, "augtober", "2026-11-11").selected !== "augtober", `${label}: retired Fall cannot reopen on November 11`);
   ok(runSelection(body, "christmas", "2026-11-11").selected === "christmas", `${label}: another collection keeps its existing behavior`);
+  ok(runSelection(body, "christmas", "2026-12-25").selected === "christmas", `${label}: Christmas remains through Dec25`);
+  ok(runSelection(body, "christmas", "2026-12-26").selected !== "christmas", `${label}: stale Christmas cannot reopen Dec26`);
 }
 if (retirementMatch) {
   const retired = runSelection(retirementMatch[1], "augtober", "2026-11-11");
@@ -188,7 +212,10 @@ if (retirementMatch) {
   ok(runSelection(retirementMatch[1], "augtober", "2026-11-10").selected === "before"
     && runSelection(retirementMatch[1], "christmas", "2026-11-11").selected === "before",
     "midnight retirement preserves Fall before the deadline and every other collection");
-  const broken = retirementMatch[1].replace('selected !== "augtober" || fallPosterLive', 'true');
+  const retiredChristmas = runSelection(retirementMatch[1], "christmas", "2026-12-26");
+  ok(retiredChristmas.selected === null && retiredChristmas.removed && retiredChristmas.cancelled, "midnight retirement also closes Christmas and clears pending restoration");
+  ok(runSelection(retirementMatch[1], "christmas", "2026-12-25").selected === "before", "Christmas remains selected through Dec25");
+  const broken = retirementMatch[1].replace('posterDropLive(selected, siteDay)', 'true');
   ok(broken !== retirementMatch[1] && runSelection(broken, "augtober", "2026-11-11").selected !== null,
     "mutation control: skipping retirement reproduces an open Fall collection after its deadline");
 }

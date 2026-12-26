@@ -161,10 +161,10 @@
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
   },
   {
-    "file": "supabase/migrations/20261214205900_wf_events_path_to_christmas_lakewood_ranch.sql",
-    "sha256": "c6d7f0244310a5f260da4a1686ff7a556f3ceb8356af9b5fbb41b5c554ba3219",
+    "file": "supabase/migrations/20261226020000_wf_events_two_fever_shows_unproven.sql",
+    "sha256": "bab354f3eb1368d4e35a8b58b5a54284d4f53974534f286be3d6b84c2123cc42",
     "decision_owner": "wallstreethyena",
-    "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
-    "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
+    "tracking": "#3824 follow up, owner request 2026-12-25",
+    "reason": "Applied right after merge through the canonical path; the receipt replaces this line. Takes two Fever shows with no dates and no tickets off sale."
   }
 ]
