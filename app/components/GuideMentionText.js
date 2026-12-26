@@ -55,20 +55,58 @@ export function splitMentions(text, mentions, used) {
 
 const LINK_STYLE = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 };
 
+// Headings. A pick or visit plan stop heading whose text is EXACTLY a verified venue name
+// (no containment: "SeaWorld Orlando Christmas Celebration" is an event at the venue, not
+// the venue) links once per page, through the same `used` Set the prose linker shares.
+// Returns "/places/<slug>" and marks the name used, or null (no pair, or already linked).
+export function claimHeading(name, mentions, used) {
+  if (typeof name !== "string" || !name || !(used instanceof Set) || used.has(name)) return null;
+  for (const m of mentions || []) {
+    if (m && m[0] === name && m[1]) {
+      used.add(name);
+      return "/places/" + m[1];
+    }
+  }
+  return null;
+}
+
+// FIFO lookup: results[key] handed back in the order they were decided.
+function queueLookup(entries, fallback) {
+  const queues = new Map();
+  for (const [key, value] of entries) {
+    if (!queues.has(key)) queues.set(key, []);
+    queues.get(key).push(value);
+  }
+  return (key) => {
+    const q = queues.get(key);
+    return q && q.length ? q.shift() : fallback(key);
+  };
+}
+
 // Pre-link prose strings in the order given (eagerly, now) and return a
 // renderText(text) lookup that hands back each string's pre-linked node, in the
 // same order; a repeated string gets its own result each time, then plain text.
 export function prelinkTexts(texts, link) {
-  const queues = new Map();
+  const entries = [];
   for (const t of Array.isArray(texts) ? texts : []) {
-    if (typeof t !== "string") continue;
-    if (!queues.has(t)) queues.set(t, []);
-    queues.get(t).push(link(t));
+    if (typeof t === "string") entries.push([t, link(t)]);
   }
-  return (t) => {
-    const q = queues.get(t);
-    return q && q.length ? q.shift() : t;
-  };
+  return queueLookup(entries, (t) => t);
+}
+
+// Visit plan: walk visitPlanItems(plan) in render order (eagerly, now). A heading item is
+// claimed with claim(name) -> href|null, a prose item is linked with link(text). Returns the
+// props GuideVisitPlan takes: renderText(text) and headingHref(name), each handing back its
+// results in the order they were decided.
+export function prelinkVisitPlan(items, claim, link) {
+  const prose = [];
+  const heads = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || typeof item.text !== "string") continue;
+    if (item.kind === "heading") heads.push([item.text, claim(item.text)]);
+    else prose.push([item.text, link(item.text)]);
+  }
+  return { renderText: queueLookup(prose, (t) => t), headingHref: queueLookup(heads, () => null) };
 }
 
 export default function GuideMentionText({ text, mentions, used, segments }) {

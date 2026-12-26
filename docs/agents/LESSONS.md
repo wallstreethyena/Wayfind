@@ -1514,6 +1514,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
 ### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
 - What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
 - Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
@@ -1785,6 +1789,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
+- What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
+- Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
+- Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
+- What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
+- Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
+- Rule or check that prevents it: an endorsement is handed out only on a server answer read from our own listings (`checkPickedBadgeTarget`, same no spend reader and public page gate as the Top Rated badge); a failed read is never a yes and is never cached. `scripts/test-picked-by-wayfind.mjs` locks it; red-proved by ignoring the gate.
+- Status: NEW
+
 ### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
 - What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
 - Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
@@ -1813,8 +1829,14 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: read the claim thread and the migration ledger in the step right before any production write, and answer a handoff question before going on. A double load is recorded by pinning both ledger versions to the file.
 - Status: NEW
 
-### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
-- What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
-- Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
-- Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+### 2026-12-26 · claude.exe (Wayfind lane) · CJ product feed: the wrong property id
+- What happened: after #3880 fixed the query, CJ listed 4 feeds open to us (TicketNetwork 184,740 items, TicketSmarter 128,287, CityPASS 155, one empty test feed) and still refused every product search: "promotional property not found for id: 8008611".
+- Real cause: `lib/partnerFeeds.js` read the property id from `NEXT_PUBLIC_CJ_PID`, an env value nothing else on the site uses any more, while every earning link carries the reviewed constant `CJ_PID` in `lib/deals.js`. The env value was wrong and nobody could see it.
+- Rule or check that prevents it: one property id, one constant. The feed uses `CJ_PID`; `scripts/test-partner-choice.mjs` asserts the search sends it even when the env var says something else.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl gaps: #3886 (event fallback), #3889 (guide heading links)
+- What happened: the earlier follow-up said the event detail fallback needed an index or a cache-first page. A code-only fix existed: the list feed rows have known keys, so reading them by primary key took 17.8 ms instead of a 2.1 s scan. Live at 20 parallel, all 632 requests answered 200 and the fallback ran 3 times via the list feed (472 to 845 ms). Separately, the guide heading plan assumed pick headings had no place id; all 26 did, and they link the in-app detail /p/<id>, which never counts as a /places link.
+- Real cause: the lookup asked "which cached feed holds this id" across every feed, when the page that linked the event had read one specific, computable key. In the second case, a plan was written from the allowlist reasons without reading the data.
+- Rule or check that prevents it: build cache keys in one shared function that writer and readers both call (`lib/eventsFeedKey.js`, locked by `test-event-detail-list-agreement`). Count only exact `/places/<slug>` hrefs, and keep a no-regression baseline (`check-guide-place-mentions`). When main lands a commit every 12 to 18 minutes, merge on whichever comes first: the run going green or main moving (the synced loop). Treat a 20-minute checkout hang as infrastructure, not a red guard.
+- Status: NEW (supersedes the WATCH entry "event detail pages still fail under crawl load")
