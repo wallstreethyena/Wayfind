@@ -152,6 +152,7 @@ export default function HowItWorksStage({ poster, films = [], children }) {
       const p = progressRef.current;
       const beat = Math.round(p);
       const W = host.clientWidth, H = host.clientHeight;
+      let open = 0;
       nodes.forEach((el, i) => {
         const st = state[i];
         const myBeat = i + 1;
@@ -177,6 +178,7 @@ export default function HowItWorksStage({ poster, films = [], children }) {
           return;
         }
         st.closedAt = now;
+        open = Math.max(open, Math.min(1, k));
         el.style.visibility = "visible";
         if (video && video.paused && st.target === 1) {
           const pr = video.play();
@@ -197,6 +199,13 @@ export default function HowItWorksStage({ poster, films = [], children }) {
         el.style.opacity = String(Math.min(1, k * 4).toFixed(3));
         if (video) video.style.transform = `scale(${(1.12 - 0.12 * Math.min(1, k)).toFixed(4)})`;
       });
+      // While a film is open, the scene behind it dims, so a phone's film
+      // fades into dark rather than into the map or the poster's horizon.
+      const dim = (open * 0.88).toFixed(3);
+      if (host.dataset.dim !== dim) {
+        host.dataset.dim = dim;
+        host.style.backgroundColor = `rgba(6, 3, 12, ${dim})`;
+      }
     };
     raf = requestAnimationFrame(tick);
     const io = new IntersectionObserver((entries) => {
