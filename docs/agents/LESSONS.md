@@ -1749,3 +1749,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Christmas cards blank after the photo clean up
+- What happened: 41 Christmas events still ahead showed the no photo tile, several with a Get Tickets button. Finished photos for some of them had waited in draft pull requests (#3782, #3787, #3798) since Dec 23. A magic show and a ball were labelled "Market".
+- Real cause: the clean up removed wrong photos and nobody owned finding the right ones; the coverage report counted blanks but did not name them. An event name with no show word fell through to the market rail.
+- Rule or check that prevents it: taking a photo down also starts its replacement. `scripts/report-christmas-photo-coverage.mjs` now lists every blank card, ticketed and soonest first. `scripts/check-no-stand-in-photos.mjs` locks 13 events' photos and the show label.
+- Status: NEW
