@@ -1754,6 +1754,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the event page catalog fix (#3707) sat unmerged for a week. In that week two more per-render whole-catalog reads were added to the same event pages (the related events rows and the "More near here tonight" row), and its test no longer matched the page.
 - Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
+
+### 2026-12-26 · Claude (Wayfind listings lane) · Sailor Circus, Wonderland, Grahame Lesh, Oyster Drop, Grand Openings
+- What happened: the 8 AM work board found the Sailor Circus holiday show (opening that day at 2 PM) missing, Wonderland Circus's stored note stopping at Dec 24, Grahame Lesh's page selling only Dec 30, the Oyster Drop missing and Grand Openings still "Checked December 10". Every agent had findings; nobody claimed the builds.
+- Real cause: event facts live in three places (wf_events rows, the Christmas research file, the New Year's code list) and a stored "This week" schedule note never ages. Multi-night Ticketmaster matches only ever sold the next night.
+- Rule or check that prevents it: a holiday-season show goes in the research file (its page ends itself the day after its last show); a stale wf_events note is corrected in lib/verifiedEventCorrections2026.js keyed on slug and start date; any event with two or more exact Ticketmaster nights now gets one button per night (eventTicketmasterExactNights). Grand Openings may say "by <day>" when a dated report says a place is open but gives no opening day, never a guessed day. Locked by test-listings-fix-2026-12-26 and its part 2.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas cards blank after the photo clean up
@@ -1802,6 +1807,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a lookup by id must be O(1), never a containment scan over a shared JSON cache. The fix needs an owner decision: an index or a per-event cache table (a migration), or a cache-first detail page (changes the provider-authority contract `test-events-contract` locks). Until then, `resolveCachedTicketmaster` should log why it returned null.
 - Status: WATCH
 
+### 2026-12-26 · claude.exe (Wayfind lane) · One approved file loaded by two sessions (#3873)
+- What happened: two Claude sessions both had the owner's go for the same release and each applied the same migration, 23 seconds apart. No rows changed, but the ledger holds it twice, which the canary refuses.
+- Real cause: the other session had written in the Slack thread that it would step in if nobody answered. The first claimer waited an hour on checks and did not read the thread again before the write.
+- Rule or check that prevents it: read the claim thread and the migration ledger in the step right before any production write, and answer a handoff question before going on. A double load is recorded by pinning both ledger versions to the file.
 ### 2026-12-26 · claude.exe (Wayfind lane) · Every New Year's page went empty or 404 at midnight on Jan 1
 - What happened: `nyeModel` reads the edition from the calendar year of "today". At midnight Eastern on Jan 1 the year flips, the model looks for Dec 31 of the new year, finds nothing, and the hub showed no listings while all nine area pages and every topic page (/new-years-in-florida/tampa-bay, /fireworks ...) answered 404. Probed offline: Dec 31 gave 113 listings and 9 area pages, Jan 1 gave 0 and 0. Caught before it happened.
 - Real cause: the "thin page is a 404" rule was written for the season and never asked what happens when the season ends. The ended event rule (2026-12-16, never a dead end) covered event pages, not the holiday hubs.

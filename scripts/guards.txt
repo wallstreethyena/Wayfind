@@ -3130,6 +3130,7 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
 node scripts/test-grand-openings.mjs
+node scripts/test-listings-fix-2026-12-26-part2.mjs
 node scripts/test-snippet-hidden-chrome.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
@@ -3176,6 +3177,8 @@ node scripts/test-ga4-loader.mjs
 node scripts/test-opentable-links-dec11-batch2.mjs
 # 2026-12-12: OpenTable links batch 3 (supabase/migrations/20261212070000_wf_reserve_platform_links_opentable_batch3.sql): 48 verified ids, none already linked.
 node scripts/test-opentable-links-batch3.mjs
+# 2026-12-26: OpenTable links batch 4 (supabase/migrations/20261226140000_wf_reserve_platform_links_opentable_batch4.sql): 49 verified ids, none already linked.
+node scripts/test-opentable-links-batch4.mjs
 # STOP FOR GABE #2 (held PR): Organization public claims + venue/press outreach kits.
 node scripts/test-bm3-trust-org-claims.mjs
 # 2026-12-12: TourStrip visible card refresh (held PR): positive partner-feed price CTA, review count, and duration, never estimated or $0.
