@@ -1624,6 +1624,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: StayCityPicks (shared by the Valentine's, Christmas and spring break pages) was built as a text-and-buttons grid with no picture and no theme, so on a phone every card stacked into a long column of repeated buttons.
 - Rule or check that prevents it: each base card leads with a reviewed photo of its own city (lib/stayCityPhotos.js, locationRestriction must match) or the designed tile, photo cards first; phones get one swipe row; the holiday theme colors it. Locked by scripts/test-stay-nearby-box.mjs section 9.
 
+### 2026-12-25 · claude.exe (Wayfind lane) · the 40% visitor "drop" was a bot wave in the week before
+- What happened: the daily benchmark read visitors 4,861 (Dec 18-24) vs 8,064 (Dec 11-17), down 40%, and the owner asked the agents to find the cause.
+- Real cause: on Dec 13-14 a wave of desktop Chrome sessions (mostly Singapore and China datacenter addresses, some US cloud cities) loaded one page each with no referrer or our own domain as referrer, zero taps, and either left in under 10 s or never sent page_exit (headless tabs left open). PostHog's $virt_is_bot misses them because their user agent looks like a browser, and the 2026-09 repeat rule only caught the quick ones, so the benchmark counted about 6,300 automated visitors that week. Real people went 1,932 to 1,754 (-9%), mostly because Bonita's Kris Kringle Village (Dec 12-13 only) ended; Google clicks held, tracking held, partner taps rose 15 to 24.
+- Rule or check that prevents it: visitor headline, daily chart and channel table count people only through automatedSessionIdsSql (lib/commandCenter/sources/posthog.js): desktop, no outside referrer, one page, no tap, quick or no exit, same browser|os fingerprint in 5+ sessions. Behaviour only, never country. Raw visitors ride along and the Slack benchmark prints "Automated visits left out" without an up/down verdict. trafficQuality (tq-2026-12-25) uses the same rule. Locked by scripts/test-command-center.mjs and scripts/check-claude-slack-bot.mjs. Before calling a traffic move, split raw vs people first.
+- Status: NEW
+
 ### 2026-12-25 · claude (Wayfind lane) · duplicate Christmas event pages
 - What happened: the hourly benchmark found the Conch Tour Train tour on two event pages with two prices ($32.25 research page, $34.95 page checked Dec 24), and Gemini found the same split for Heathcote Garden of Lights and Key West Harbor Walk of Lights. A row level scan found 57 such pairs, each page naming itself the main copy.
 - Real cause: the event coverage routine added wf_events rows (Nov 20 to Dec 23) under a new slug for listings the research already had, without a CHRISTMAS_DB_RESEARCH_IDS claim. The live twin check compared Christmas cards only, and these rows never became cards, so nothing flagged them. Folding also moved the card id to the wf_events id, which dropped id keyed extras: the Sarasota Nutcracker's Ticketmaster night and the Conch train's hotel nights.
@@ -1648,8 +1654,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `splitRefused`, `statedAllergy` and `isWrongKind` in `lib/plannerAsk.js`; section 6 of `scripts/test-santa-never-blind.mjs`. Fixing a source that loaded empty needs a look at what it now lets in.
 - Status: NEW
 
+### 2026-12-25 · claude.exe (Wayfind lane) · Santa live run, round 3
+- What happened: in a real thread Santa searched bars with a beach filter after both were refused, offered a sushi bar for a shellfish allergy, answered "open tonight" for Saturday, and read "plan my sunday in Venice" as an edit of a Saturday Sarasota draft. With the phone keyboard open the chat had about 150px left (Gemini).
+- Real cause: single message tests. The refusal was stripped from the visitor's words but not from the words the model hands back or from the remembered outing, and an open draft froze the day for every later ask.
+- Rule or check that prevents it: section 7 of `scripts/test-santa-never-blind.mjs`. Test a chat as a thread with a draft open, not as separate messages.
+- Status: NEW
+
 ### 2026-12-25 · claude.exe (Wayfind lane) · Santa's pick cards ran off the phone and would not swipe
 - What happened: the owner's iPhone showed the front pick card cut off at the right edge of Santa's chat, and a finger could not turn the deck.
 - Real cause: the deck sat in CSS grids with no column size, and an `auto` column grows to its longest one line text; the longer holiday hours reasons made it about 530px wide on a 390px phone. The swipe listened to pointer events, which iPhone Safari cancels when it gives a sideways drag to the scrolling chat behind.
 - Rule or check that prevents it: a grid that holds one line (nowrap) text uses `minmax(0, 1fr)`; a swipe inside a scrolling panel claims the touch itself on its first move. Desktop Chrome's phone mode does not show the Safari cancel. Locked by scripts/test-santa-deck-fit-swipe.mjs.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · a new guard was green in CI and stopped the production deploy
+- What happened: #3842 merged on green `guards`, then the Vercel build failed on its new guard: "act(...) is not supported in production builds of React". No deploy could go out until it was fixed; the live site stayed on the version before.
+- Real cause: Vercel runs the guards with NODE_ENV=production, CI does not, and React loads a different build in that mode.
+- Rule or check that prevents it: a guard that mounts React sets `process.env.NODE_ENV = "test"` before importing React. Run every new guard once with `NODE_ENV=production VERCEL=1` before merging, and wait for the pull request's Vercel preview to be green, not only `guards`.
+- Status: NEW
+
+### 2026-12-25 · claude.exe (Wayfind lane) · partner taps earned hearts (#3847)
+- What happened: tapping Get tickets, a hotel, coupon, food, tour or rental button showed a "+10 Plans in motion" heart pop, once a day (raised in #ai-agent-handoffs, Navan Edge Challenge thread).
+- Real cause: the heart reward map listed seven partner outbound actions (`*_out`) as a "book" moment. Rewarding a click that leaves for a partner can break partner program rules and inflates partner tap counts.
+- Rule or check that prevents it: partner taps never earn hearts, points or any reward. `heartKindFor` refuses every action ending in `_out`, and `scripts/test-heart-rewards.mjs` scans app/ and lib/ for every logged `_out` action and fails if one earns hearts. Raising a guard's assertion count also needs its line in `scripts/lib/guard-expectations.tsv` updated (`check-guard-registry` prints the exact line).
 - Status: NEW
