@@ -1673,5 +1673,16 @@
     "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
     "context": "venue",
     "modificationNotice": "Cropped to fit and resized."
+  },
+  "treasure-coast-fire-fest-port-st-lucie-2026": {
+    "src": "/events/season-2027/midflorida-event-center.jpg",
+    "width": 847,
+    "height": 611,
+    "alt": "The MIDFLORIDA Event Center in Port St. Lucie at dusk",
+    "credit": "MIDFLORIDA Event Center",
+    "creditHref": "https://www.midfloridaeventcenter.com/",
+    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+    "modificationNotice": "Cropped to fit and resized.",
+    "context": "venue"
   }
 }

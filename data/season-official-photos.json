@@ -649,6 +649,16 @@
       "creditHref": "https://commons.wikimedia.org/wiki/File:2024_Grand_Prix_of_St_Petersburg_Grand_(53583774396).jpg",
       "license": "CC BY 2.0",
       "modificationNotice": "Cropped to fit and resized."
+    },
+    "daytona-beach-bike-week-2027": {
+      "src": "/events/season-2027/daytona-bike-week.jpg",
+      "width": 1280,
+      "height": 960,
+      "alt": "Motorcycles on Main Street under a Daytona Beach Welcomes Bikers banner",
+      "credit": "Photo: Gamweb",
+      "creditHref": "https://commons.wikimedia.org/wiki/File:DBBW-0433.JPG",
+      "license": "CC BY-SA 3.0",
+      "modificationNotice": "Cropped to fit and resized."
     }
   },
   "places": {
@@ -1291,6 +1301,26 @@
       "creditHref": "https://www.sanibelcommunityhouse.net/rentals",
       "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
       "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJacgdI5d654gRH-ZIspxFHKE": {
+      "src": "/events/season-2027/orlando-family-stage.jpg",
+      "width": 1280,
+      "height": 819,
+      "alt": "The seats and thrust stage of Orlando Family Stage",
+      "credit": "Photo: Orlando Family Stage",
+      "creditHref": "https://orlandofamilystage.com/about/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "midflorida-event-center": {
+      "src": "/events/season-2027/midflorida-event-center.jpg",
+      "width": 847,
+      "height": 611,
+      "alt": "The MIDFLORIDA Event Center in Port St. Lucie at dusk",
+      "credit": "Photo: MIDFLORIDA Event Center",
+      "creditHref": "https://www.midfloridaeventcenter.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
     }
   },
   "eventVenues": {
@@ -1325,6 +1355,7 @@
     "fever-candlelight-tribute-to-adele-boca-raton-472213": "st-gregorys-boca-choir",
     "fever-candlelight-disney-love-songs-boca-raton-829329": "st-gregorys-boca-choir",
     "palm-coast-strawberry-fest-2027": "florida-agricultural-museum",
-    "sanibel-shell-show-and-festival-2027": "sanibel-community-house"
+    "sanibel-shell-show-and-festival-2027": "sanibel-community-house",
+    "port-saint-lucie-strawberry-fest-2027": "midflorida-event-center"
   }
 }
