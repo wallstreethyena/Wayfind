@@ -1,12 +1,12 @@
-// POST /api/mcp: the public Wayfind connector for Claude and other assistants
-// that speak MCP. Public guide: /connect. Rules: lib/connectorTools.js.
+// POST /api/mcp: the public Wayfind connector for Claude, ChatGPT, Grok and
+// other assistants that speak MCP. Public guide: /connect. Rules: lib/connectorTools.js.
 //
 // NOT in middleware.js's matcher, on purpose. That guard admits same-origin
 // browser calls and counts 120 a minute per IP; every Claude user reaches us
 // from the same small Anthropic address range, so it would block all of them at
 // once. There is no metered upstream here (scripts/test-claude-connector.mjs),
 // every read is cached, and this route keeps its own wider per-IP limit.
-import { handleConnectorRequest } from "../../../lib/connectorProtocol.js";
+import { corsHeadersFor, handleConnectorRequest } from "../../../lib/connectorProtocol.js";
 import { connectorDeps } from "../../../lib/connectorData.js";
 import { routeRateLimitHit } from "../../../lib/apiGuard.js";
 import { captureServerInBackground } from "../../../lib/serverEvents.js";
@@ -35,7 +35,7 @@ async function planTrip(picks, callerIp) {
 
 async function handle(request) {
   if (routeRateLimitHit("connector", ip(request), PER_MINUTE)) {
-    return Response.json({ jsonrpc: "2.0", error: { code: -32000, message: "Too many requests. Try again in a minute." } }, { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
+    return Response.json({ jsonrpc: "2.0", error: { code: -32000, message: "Too many requests. Try again in a minute." } }, { status: 429, headers: { "retry-after": "60", "cache-control": "no-store", ...corsHeadersFor(request.headers.get("origin")) } });
   }
   return handleConnectorRequest(request, {
     deps: { ...connectorDeps, planTrip: (picks) => planTrip(picks, ip(request)) },
@@ -44,4 +44,4 @@ async function handle(request) {
   });
 }
 
-export { handle as GET, handle as POST, handle as DELETE };
+export { handle as GET, handle as POST, handle as DELETE, handle as OPTIONS };

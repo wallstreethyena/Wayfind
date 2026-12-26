@@ -1780,6 +1780,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
+- What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
+- Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
+- Rule or check that prevents it: a public MCP allowlist names every assistant origin it claims to serve, answers OPTIONS, and the follow-up is rebuilt on current main. `scripts/test-claude-connector.mjs` locks ChatGPT and Grok origins plus find_things_to_do.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · every assistant's visits were tagged as Claude's (#3764)
+- What happened: the connector was about to open to ChatGPT and Grok while every link it returned still carried `utm_source=claude` and the booking surface `claude_connector`. A visit or sale from ChatGPT would have been counted as Claude's, so nobody could tell which assistant brings people. Caught in review before merge.
+- Real cause: the tag was a constant written when Claude was the only caller. Opening the door to a second caller did not come with the question "what did we hardcode for the first one?".
+- Rule or check that prevents it: a link tag names the caller from a fixed list (`CONNECTOR_ASSISTANTS`), decided per request (address `?src=`, then Origin, then User-Agent), and a caller we cannot name is `assistant`, never a guess. `/connect` hands each assistant its own address. `scripts/test-claude-connector.mjs` locks it, including hostile `src` values and two callers at the same moment.
 ### 2026-12-26 · claude.exe · US dollar report amounts could land on a booking in another currency (#3783)
 - What happened: the Viator history replay filled a booking's missing sale amount from the partner report. The report stores US dollar figures, but the fill did not look at the booking's own currency, so a booking Viator reported in euros could have been stamped with a dollar amount under a euro label. Caught in review before merge; no production row was touched.
 - Real cause: the fill treated "amount is missing" as the only condition. Currency was copied as a separate, optional field instead of being part of the decision, and the write was not conditional, so a feed event arriving between the read and the write could be overwritten.
