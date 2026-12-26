@@ -1682,3 +1682,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a curated row and an organizer pick with different names stay two cards unless the pair is listed in ORGANIZER_PICK_BY_CURATED_SLUG, and the photo follows only the organizer id.
 - Rule or check that prevents it: before looking for a photo, check for a twin that already has one; the pairs are locked in `scripts/test-new-years-eve.mjs`. Look at a stored "venue" photo before reusing it: the CityWalk row in wf_place_photo shows Islands of Adventure.
 - Status: NEW
+
+### 2026-12-25 · claude.exe · Valentine's and Spring Break photos
+- What happened: gathering venue photos by web address offered a chapel in another state, a church in England, a Pomona race track for Gainesville, and club photos from Los Angeles and Dallas on the Tampa club's own page.
+- Real cause: a venue's own site mixes other locations, renderings and stock into the page, and a guessed web address can be a namesake.
+- Rule or check that prevents it: read the page title, open every photo and read its file name before using it. `lib/seasonOfficialPhotos.js` matches exact ids only; `scripts/check-no-stand-in-photos.mjs` locks it.
+- Status: NEW
