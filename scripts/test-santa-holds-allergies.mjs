@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+// scripts/test-santa-holds-allergies.mjs: an allergy or a "not the beach" said in Santa's chat holds for the whole chat.
+//
+// Skynet bug hunt 2026-12-25 (Slack #ai-agent-handoffs): the chat sends only its last 12 messages
+// (sanitizeConversationHistory), and the allergy and refusal checks read only those, so a shellfish allergy said seven
+// messages earlier was gone and seafood houses came back. The chat now carries a small held list on its outing, set and
+// cleared only by the visitor's own words, reset by a new chat. Offline: no network, no model.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadComponent } from "./lib/jsxLoad.mjs";
+import { allergyNote, chatConstraints, heldConstraints, heldKinds, isRefusedPlace, releasedAllergies, sanitizeHeldConstraints, statedAllergies, withoutSafetyClaims } from "../lib/plannerAsk.js";
+import { outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../lib/plannerOuting.js";
+import { sanitizeConversationHistory } from "../lib/wayfindPlanner.js";
+import { cleanFindRequest, findTables } from "../lib/reserveFind.js";
+
+let count = 0;
+const ok = (v, m) => { assert.ok(v, m); count += 1; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); count += 1; };
+const TODAY = "2026-12-26";
+const SEAFOOD = { name: "Dry Dock Waterfront Grill", primaryType: "seafood_restaurant" };
+const OYSTERS = { name: "Owen's Fish Camp", primaryType: "restaurant", tags: ["seafood", "oysters"] };
+const ITALIAN = { name: "Trattoria", primaryType: "italian_restaurant" };
+
+/**
+ * One visit, the way the wire carries it: each turn the browser sends the bounded transcript and the outing it got
+ * back, the server works out the turn's rules and returns the outing, and the browser stores it after a JSON round trip.
+ */
+function chat() {
+  let transcript = [];
+  let outing = null;
+  return {
+    say(message, reply = "Here are a few ideas.") {
+      const history = sanitizeConversationHistory(transcript);
+      const priorHeld = sanitizePlannerOuting(outing)?.held || null;
+      const turn = chatConstraints(priorHeld, history, message);
+      const tripOuting = updatePlannerOuting(outingWithoutHeld(sanitizePlannerOuting(outing)), message, { today: TODAY });
+      outing = sanitizePlannerOuting(JSON.parse(JSON.stringify(withHeldConstraints(tripOuting, turn.held))));
+      transcript = [...transcript, { role: "user", text: message }, { role: "assistant", text: reply }];
+      return { ...turn, history, keys: turn.refused.map((k) => k.key), outing };
+    },
+    get outing() { return outing; },
+  };
+}
+const leavesOut = (turn, place) => isRefusedPlace(place, turn.refused);
+
+// 1. Control: the window really is 12 messages, so the old read lost the allergy after six more exchanges.
+{
+  const c = chat();
+  c.say("I'm allergic to shellfish, dinner ideas in Sarasota?");
+  for (const t of ["what about lunch", "coffee near me", "something fun", "maybe a museum", "anything for kids", "what's open late"]) c.say(t);
+  const t = c.say("somewhere else");
+  ok(!t.history.some((m) => /shellfish/i.test(m.text)), "control: the bounded window no longer holds the allergy message");
+  eq(t.allergies, ["shellfish"], "the allergy still holds seven exchanges later");
+  ok(leavesOut(t, SEAFOOD) && leavesOut(t, OYSTERS) && !leavesOut(t, ITALIAN), "seafood houses stay out, other food stays in");
+  ok(allergyNote(t.allergies).includes("shellfish"), "the call ahead line names the allergy");
+  const plan = c.say("ok plan my saturday in Sarasota");
+  ok(leavesOut(plan, SEAFOOD) && plan.allergies.length === 1, "a new day plan still leaves out seafood");
+  const reserve = c.say("book a table for 2 at 7");
+  ok(leavesOut(reserve, OYSTERS), "a table request still leaves out seafood");
+  eq(c.outing.held, { allergies: ["shellfish"], refused: [] }, "the held list rides on the stored outing");
+}
+
+// 2. "Not the beach" and "not a bar" hold too, until the visitor asks for that kind again.
+{
+  const c = chat();
+  c.say("something fun in Sarasota but not the beach");
+  c.say("anything to do tonight thats not a bar");
+  for (const t of ["what about lunch", "coffee", "a museum", "kids stuff", "late night food", "shopping"]) c.say(t);
+  const t = c.say("show me more");
+  eq(t.keys.sort(), ["bars", "beach"], "both refusals hold past the window");
+  const back = c.say("ok actually a beach day sunday");
+  eq(back.keys, ["bars"], "asking for the beach again lifts only that refusal");
+  const food = c.say("forget food, something indoors");
+  ok(food.keys.includes("food"), "forget food counts for its own turn");
+  ok(!c.say("plan my saturday").keys.includes("food"), "and does not carry to the next one");
+}
+
+// 3. Two allergies, a correction, a full take-back, and a new chat.
+{
+  const c = chat();
+  c.say("my wife is allergic to shellfish and peanuts");
+  eq(c.say("dinner tonight").allergies, ["shellfish", "peanuts"], "two allergies are both held");
+  ok(/shellfish and peanuts/.test(allergyNote(["shellfish", "peanuts"])) && /allergies before you order/.test(allergyNote(["shellfish", "peanuts"])), "the line names both");
+  eq(c.say("sorry I meant peanuts, not shellfish").allergies, ["peanuts"], "a correction drops only the named one");
+  eq(c.say("we have no allergies actually").allergies, [], "taking it back clears the list");
+  eq(c.outing?.held, undefined, "nothing is left behind once the list is empty");
+  const fresh = chat();
+  eq(fresh.say("dinner ideas").allergies, [], "a new chat starts with nothing held");
+}
+
+// 4. The words: what counts as stating, denying and taking back an allergy.
+eq(["allergic to shellfish and peanuts", "peanut allergy, thai food", "celiac", "gluten free pizza", "no food allergies", "I am not allergic to fish", "free things to do", "we have a food allergy and a shellfish allergy"].map(statedAllergies),
+  [["shellfish", "peanuts"], ["peanuts"], ["gluten"], ["gluten"], [], [], [], ["shellfish"]], "allergies read one by one; denials and controls not");
+eq(["I'm not allergic to fish", "no allergies", "forget the shellfish allergy", "the peanut allergy was a mistake", "allergic to peanuts, not shellfish", "what about fish tacos"].map(releasedAllergies),
+  [{ all: false, items: ["fish"] }, { all: true, items: [] }, { all: false, items: ["shellfish"] }, { all: false, items: ["peanuts"] }, { all: false, items: ["shellfish"] }, { all: false, items: [] }], "take-backs, and a control");
+eq(heldConstraints(null, ["no shrimp allergy", "not allergic to fish"]), { allergies: [], refused: [] }, "denials never read as an allergy or as 'no seafood'");
+eq(heldConstraints({ allergies: ["shellfish"] }, ["what about fish tacos"]).allergies, ["shellfish"], "asking for a dish never lifts an allergy");
+eq(heldKinds({ allergies: ["shellfish"], refused: ["bars"] }).map((k) => k.key).sort(), ["bars", "seafood"], "a shellfish allergy leaves out seafood houses");
+
+// 5. The browser's copy is untrusted: only known allergens and kinds survive, food and meals are never held.
+eq(sanitizeHeldConstraints({ allergies: ["shellfish", "<script>", "peanut"], refused: ["beach", "food", "dinner", "nope", 4] }), { allergies: ["shellfish", "peanuts"], refused: ["beach"] }, "the held list is cut to known values");
+eq(sanitizeHeldConstraints("x"), { allergies: [], refused: [] }, "junk is an empty list");
+eq(outingWithoutHeld(withHeldConstraints(null, { allergies: ["shellfish"] })), null, "the trip code sees no outing when only the list was held");
+
+// 6. Santa never calls a place safe for an allergy.
+eq(withoutSafetyClaims("Try Duval's. Their kitchen is safe for shellfish allergies. Enjoy!"), "Try Duval's. Enjoy!", "a safety claim is cut");
+eq(withoutSafetyClaims("Mote is a safe bet for kids on a rainy day."), "Mote is a safe bet for kids on a rainy day.", "control: safe about something else stays");
+ok(!/\bsafe\b/i.test(allergyNote(["shellfish"])), "the allergy line itself never says safe");
+
+// 7. Reserve: the table finder leaves out what the chat holds, from the request the chat sends.
+{
+  const row = (id, name, cuisines, primary_type) => ({ place_id: id, name, locality: "Sarasota", metro: "sarasota", cuisines, primary_type, status: "OPERATIONAL", lat: 27.33, lng: -82.53, signals: { rating: 4.6, reviews: 900 } });
+  const inventory = [row("ChIJseafoodhouse00001", "Owen's Fish Camp", ["seafood"], "seafood_restaurant"), row("ChIJitalianplace00001", "Trattoria Sarasota", ["italian"], "italian_restaurant"), row("ChIJbarandgrill00001", "Corner Tavern", ["american"], "bar")];
+  const repository = {
+    async listVisiblePartners() { return []; }, async listActivePlatformPlaceIds() { return []; }, async listPlatformLinks() { return []; }, async getInventoryPlace() { return null; }, async slots() { return []; },
+    async searchRestaurants(a) { return inventory.slice(0, a.limit ?? inventory.length); },
+  };
+  const find = (extra) => findTables({ repository, env: {}, request: cleanFindRequest({ lat: 27.33, lng: -82.53, recommend: true, ...extra }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) });
+  const all = (await find({})).picks.map((p) => p.name);
+  ok(all.includes("Owen's Fish Camp") && all.includes("Corner Tavern"), "control: the seafood house and the tavern are found without a held list");
+  const held = (await find({ avoidAllergies: ["shellfish"], avoid: ["bars"] })).picks.map((p) => p.name);
+  eq(held, ["Trattoria Sarasota"], "a shellfish allergy and 'not a bar' leave only the trattoria");
+  eq(cleanFindRequest({ avoid: ["<x>"], avoidAllergies: ["poison"] }, TODAY).avoid, [], "unknown values are dropped");
+}
+
+// 8. Wiring: the route, the chat and the table list use the held list, and a new chat clears it.
+const src = (f) => readFileSync(f, "utf8");
+const route = src("app/api/planner/route.js");
+ok(/chatConstraints\(priorHeld, conversationHistory, message\)/.test(route) && /outing: outingOut/.test(route), "the route reads and returns the held list");
+ok(!/statedAllergy\)/.test(route), "the route no longer reads the allergy from the 12 message window alone");
+ok(/const payload = withAllergyNote\(rawPayload\)/.test(route), "the picks that go out are the allergy-checked ones");
+const sheet = src("app/components/WayfindPlannerSheet.js");
+ok(/const resetSession = useCallback\(\(\) => \{[\s\S]{0,120}outingRef\.current = null;/.test(sheet), "a new chat drops the held list with the outing");
+ok(/avoid: heldNow\(text\)/.test(sheet) && /getAvoid=\{heldNow\}/.test(sheet) && /avoid=\{m\.avoid \|\| null\}/.test(sheet), "table picks and the concierge get the held list");
+ok(/body\.avoidAllergies = held\.allergies/.test(src("app/components/ReservePicks.js")) && /data-reserve-picks-allergy/.test(src("app/components/ReservePicks.js")), "the table list sends the list and shows the allergy line");
+ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveConcierge.js")) && /\.\.\.avoid \}, today\)/.test(src("lib/reserveConcierge.js")), "the concierge's other places honour it too");
+
+// 9. The real /api/planner route (network stubbed, no keys, zero spend): the allergy said 14 messages ago is out of
+// the window the browser sends, and only the held list on the outing keeps it.
+{
+  for (const k of ["ANTHROPIC_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY", "WAYFIND_GATE", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) delete process.env[k];
+  process.env.NEXT_PUBLIC_POSTHOG_DISABLED = "1";
+  globalThis.fetch = async (url) => {
+    if (/api\.(?:openai|anthropic)\.com/.test(String(url && url.url ? url.url : url))) throw new Error("test-santa-holds-allergies: no model call here");
+    return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
+  let ip = 0;
+  const post = async (body) => {
+    ip += 1;
+    const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", { method: "POST",
+      headers: { "content-type": "application/json", origin: "https://www.gowayfind.com", "x-forwarded-for": `203.0.113.${ip}` }, body: JSON.stringify(body) }));
+    return { status: res.status, json: await res.json() };
+  };
+  const transcript = [{ role: "user", text: "I'm allergic to shellfish" }, { role: "assistant", text: "Got it." }];
+  for (const t of ["coffee", "a museum", "something for kids", "a park", "shopping", "late night", "live music"]) transcript.push({ role: "user", text: t }, { role: "assistant", text: "Here are a few ideas." });
+  const base = { voice: "santa", contextCity: "Sarasota", homeCity: "Sarasota", point: { lat: 27.336, lng: -82.531 }, message: "3 dinner spots for tonight", conversationHistory: transcript };
+  const seaPick = (picks) => (picks || []).filter((p) => isRefusedPlace({ name: p.name, primaryType: p.type, type: p.type, tags: p.tags }, heldKinds({ allergies: ["shellfish"] })));
+  const lost = await post({ ...base, outing: { city: "Sarasota" } });
+  ok(lost.status === 200 && (lost.json.picks || []).some((p) => p.isFood) && !/can't check a kitchen/.test(lost.json.reply || ""), "red proof: without the held list the 12 message window has forgotten the allergy");
+  const kept = await post({ ...base, outing: { city: "Sarasota", held: { allergies: ["shellfish"], refused: ["beach"] } } });
+  ok(kept.status === 200 && Array.isArray(kept.json.picks) && kept.json.picks.length > 0, `dinner picks come back (${kept.json.mode})`);
+  ok(/can't check a kitchen for shellfish/.test(kept.json.reply || "") && !/\bsafe\b/i.test(kept.json.reply || ""), "the reply carries the call ahead line and never says safe: " + kept.json.reply);
+  eq(seaPick(kept.json.picks).map((p) => p.name), [], "no seafood house among the picks");
+  eq(kept.json.outing?.held, { allergies: ["shellfish"], refused: ["beach"] }, "the route hands the held list back for the next turn");
+  const cleared = await post({ ...base, message: "actually we have no allergies, 3 dinner spots", outing: kept.json.outing });
+  ok(!/can't check a kitchen/.test(cleared.json.reply || "") && !cleared.json.outing?.held?.allergies?.length, "the visitor taking it back clears it on the real route");
+}
+
+console.log(`test-santa-holds-allergies: OK (${count} assertions)`);
