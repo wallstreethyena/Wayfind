@@ -38,6 +38,10 @@ import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 // gift, holly, tree, snowflake and sparkle doodles), right anchored and sized
 // to the card height. Text uses the skin's warm light colours. The ticket
 // button is gold and cream with dark red text so it still stands out on red.
+// The two background files the .xm-card CSS below picks (640 on 1x screens,
+// 1100 at 1.5x and up). Pages where a ticket card is the first thing on screen
+// preload this srcset at high priority (EventNearbyPicks, the homepage).
+export const XM_CARD_BG_SRCSET = "/christmas/card-bg-640.webp?v=3 1x, /christmas/card-bg-1100.webp?v=3 1.5x";
 export const XM_CARD_CSS = `
 .xm-card{--xm-cream:#FFF6F0;--xm-warm:#F7DCCB;--xm-soft:#E9C3B0;--xm-rose:#E8B48A;--xm-ink:#4A0610;display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;color:var(--xm-cream);background:#5A0712 url(/christmas/card-bg-640.webp?v=3) right top/auto 100% no-repeat;border:1px solid rgba(232,180,138,.9);border-radius:16px;box-shadow:0 10px 26px rgba(40,2,8,.55),0 0 14px rgba(192,16,42,.28);scroll-margin-top:12px}
 @media(min-resolution:1.5dppx){.xm-card{background-image:url(/christmas/card-bg-1100.webp?v=3)}}
