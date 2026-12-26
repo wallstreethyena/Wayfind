@@ -43,6 +43,15 @@ const packed = eventRelatedPicks({ event, rows, pairings: [{ id: "ChIJ-one", nam
 ok(packed && packed.events.length && packed.guide && packed.places.length, "the packed section carries events, guide and places");
 ok(eventRelatedPicks({ event: { city: "" }, rows: [], pairings: [], today }) == null, "an empty section is omitted");
 
+// A page whose own map point is missing (lat/lng null) shows no distance, never
+// "5761 mi away" from 0,0 (the Wonderland Circus page, Dec 26, 2026).
+const withPoint = eventRelatedPicks({ event, rows, pairings: [], today });
+ok(withPoint.cards.some((c) => /mi away/.test(c.city || "")), "positive control: a page with a map point shows nearby distances");
+const noPoint = eventRelatedPicks({ event: { ...event, lat: null, lng: null }, rows, pairings: [], today });
+ok(noPoint && noPoint.cards.length && noPoint.cards.every((c) => !/mi away/.test(c.city || "")), "a page with no map point shows no distance on its nearby cards");
+const zeroPoint = eventRelatedPicks({ event: { ...event, lat: 0, lng: 0 }, rows, pairings: [], today });
+ok(zeroPoint && zeroPoint.cards.every((c) => !/\d{3,} mi away/.test(c.city || "")), "a 0,0 point is treated as missing, never thousands of miles");
+
 const live = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 const ended = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
 ok(/<EventRelatedPicks[\s>]/.test(live), "the live florida-events template renders Related picks");
