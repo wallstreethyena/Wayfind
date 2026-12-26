@@ -1754,6 +1754,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the event page catalog fix (#3707) sat unmerged for a week. In that week two more per-render whole-catalog reads were added to the same event pages (the related events rows and the "More near here tonight" row), and its test no longer matched the page.
 - Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
+
+### 2026-12-26 · Claude (Wayfind listings lane) · Sailor Circus, Wonderland, Grahame Lesh, Oyster Drop, Grand Openings
+- What happened: the 8 AM work board found the Sailor Circus holiday show (opening that day at 2 PM) missing, Wonderland Circus's stored note stopping at Dec 24, Grahame Lesh's page selling only Dec 30, the Oyster Drop missing and Grand Openings still "Checked December 10". Every agent had findings; nobody claimed the builds.
+- Real cause: event facts live in three places (wf_events rows, the Christmas research file, the New Year's code list) and a stored "This week" schedule note never ages. Multi-night Ticketmaster matches only ever sold the next night.
+- Rule or check that prevents it: a holiday-season show goes in the research file (its page ends itself the day after its last show); a stale wf_events note is corrected in lib/verifiedEventCorrections2026.js keyed on slug and start date; any event with two or more exact Ticketmaster nights now gets one button per night (eventTicketmasterExactNights). Grand Openings may say "by <day>" when a dated report says a place is open but gives no opening day, never a guessed day. Locked by test-listings-fix-2026-12-26 and its part 2.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas cards blank after the photo clean up
