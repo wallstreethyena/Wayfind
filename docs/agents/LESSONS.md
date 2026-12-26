@@ -1840,6 +1840,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `christmasEventRail` falls back to name words (christmas, holiday, lights, winter village); "Twelve Nights of Wonder" matches none, so without an explicit rail the row would have had an event page but never reached /christmas-in-florida or its Orlando page.
 - Rule or check that prevents it: a seasonal event whose name has no season word gets an explicit `CHRISTMAS_EVENT_RAIL` entry in the same PR, with a classifier control (`check-christmas-rails`: the same row under another id is not Christmas). Write `last_verified_at` as the time the source was actually read, and dry run a new row inside a rolled back transaction before the PR.
 
+### 2026-12-26 · claude.exe (Wayfind lane) · "Coming up near" cards showed the blank tile over real photos
+- What happened: on the Dover Festival of Lights page, Winter Village Tampa, the Victorian Christmas Stroll and Christmas at Dinosaur World showed the no-photo tile in the "Coming up near" rail, though each one's own page shows credited hosted photos.
+- Real cause: `relatedEventCards` (lib/eventRelatedPicks.js) read only the row's `hero_image` and `eventPhotos()`; it never read the hosted gallery (`christmasStaticPhotos`) that the event pages and other rails use.
+- Rule or check that prevents it: one photo picker for the rail, `relatedCardPhoto`: row photo, owned set, then the event's own hosted gallery by slug or event_id through `christmasCardRail` (drops saved Google Maps and wrong-place photos), each with its own credit, else the tile. `scripts/test-event-related-picks.mjs` locks the three events, Snowcat Ridge staying on the tile, and the row photo still leading.
+
 ### 2026-12-26 · claude.exe (Wayfind lane) · Santa's neighborhood asks searched the whole city
 - What happened: live Dec 26, "Restaurants on St Armands Circle" ended with an Amish buffet 2.4 mi away, a breakfast spot in Osprey 10.1 mi away and a coffee shop 9 mi away. Same for every neighborhood alias (Ybor, Wynwood, Lido Key, Disney Springs and the rest).
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
