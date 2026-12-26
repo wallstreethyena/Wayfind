@@ -98,6 +98,8 @@ const STANDARD = {
   "app/why-locals-go/[slug]/page.js": "app/why-locals-go/[slug]/page.js",
   "app/reports/page.js": "app/reports/page.js",
   "app/badge/page.js": "app/badge/page.js",
+  // 2026-12-23: free Picked by Wayfind website badge hub, own ShareButton.
+  "app/picked-by-wayfind/page.js": "app/picked-by-wayfind/page.js",
   "app/embed/page.js": "app/embed/page.js",
   "app/connect/page.js": "app/connect/page.js",
   "app/how-it-works/page.js": "app/how-it-works/page.js",
