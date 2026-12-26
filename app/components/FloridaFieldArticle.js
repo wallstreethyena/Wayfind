@@ -10,11 +10,43 @@ function articleLink(label, href) {
   return measurement ? <ArticleLinkBoundary href={href} measurement={measurement}>{label}</ArticleLinkBoundary> : <a href={href}>{label}</a>;
 }
 
+// "$55 to $80" from a show's [lowest, highest] organizer seat price; a free
+// show (price null) is included with paid gate admission.
+export function concertPriceLabel(price) {
+  if (!Array.isArray(price)) return "Free with paid gate admission";
+  const [lo, hi] = price;
+  return lo === hi ? "$" + lo : "$" + lo + " to $" + hi;
+}
+
+// 2026-12-26: an event's verified headline lineup (organizer page) with the
+// organizer's own seller links. Off-site organizer ticket links carry
+// data-wf-outbound-ticket so the tap is counted, never rewritten.
+function concertSection(article) {
+  const c = article.concerts;
+  if (!c || !Array.isArray(c.shows) || c.shows.length === 0) return null;
+  const outbound = { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": article.slug };
+  return { id: "visit-concerts", title: c.title, body: <>
+    <p>{c.note} <span className={styles.checked}>Checked <time dateTime={c.checked[0]}>{c.checked[1]}</time>.</span></p>
+    <p className={styles.concertAction}><a className={styles.ticketButton} href={c.action.href} target="_blank" rel="nofollow noopener" {...outbound}>{c.action.label}<span aria-hidden="true"> ↗</span></a></p>
+    <ol className={styles.concerts}>{c.shows.map((show) =>
+      <li key={show.date + show.time + show.act}>
+        <div className={styles.show}>
+          <time dateTime={show.date}>{show.day} · {show.time}</time>
+          <strong>{show.act}</strong>
+          <span>{concertPriceLabel(show.price)}</span>
+        </div>
+        <a className={styles.showTicket} href={show.href} target="_blank" rel="nofollow noopener" aria-label={(show.price ? show.act + " tickets" : "Gate ticket for " + show.act) + " on Etix"} {...outbound}>{show.price ? "Tickets" : "Gate ticket"}<span aria-hidden="true"> ↗</span></a>
+      </li>)}</ol>
+  </> };
+}
+
 export function fieldArticleSections(article, officialAction, includeOfficial = false) {
   const plans = fieldArticlePlanLinks(article, officialAction, includeOfficial);
+  const concerts = concertSection(article);
   return [
     { id: "visit-facts", title: "Visit decisions", body: <dl className={styles.facts}>{article.facts.map(([term, value]) =>
       <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl> },
+    ...(concerts ? [concerts] : []),
     ...article.sections.map(([title, ...paragraphs], i) => ({
       id: "visit-section-" + (i + 1), title, body: paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>),
     })),
@@ -28,7 +60,7 @@ export function fieldArticleSections(article, officialAction, includeOfficial = 
 export function EventFieldArticle({ article }) {
   return <section id="visit-guide" data-event-section="Visit guide" aria-labelledby="visit-guide-heading" tabIndex={-1} className={styles.event}>
     <h2 id="visit-guide-heading">{article.title}</h2>
-    <p className={styles.byline}>By <a href="/about">Gabriel Pereira</a> · Updated <time dateTime="2026-12-03">December 3, 2026</time></p>
+    <p className={styles.byline}>By <a href="/about">Gabriel Pereira</a> · Updated <time dateTime={article.updated?.[0] || "2026-12-03"}>{article.updated?.[1] || "December 3, 2026"}</time></p>
     <div className={styles.article}>
       <p>{article.intro}</p>
       <GuideFigure image={FIELD_IMAGES[article.slug]} role="pick" />
