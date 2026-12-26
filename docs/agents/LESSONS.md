@@ -1750,6 +1750,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
 - Status: NEW
 
+### 2026-12-26 · claude.exe · social posting agent, switched off
+- What happened: five scheduled Facebook posts failed on Nov 26 to 30 with "You have reached your Metricool account limit" after 20 posts that month, and nothing counted the posts.
+- Real cause: every job that posts through Metricool shares one monthly limit, and no job checked it.
+- Rule or check that prevents it: `lib/socialAutopost.js` counts the month and keeps slots for the blog job; the blog job itself still does not count.
+- Status: WATCH
+
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas refresh timeouts, frozen best-of pages and slow first loads
 - What happened: Sentry WAYFIND-29 and 2A came back after every busy deploy, and field LCP stayed over 2.5 s on event pages while field TTFB looked healthy.
 - Real cause: (1) a cold instance refreshed the Christmas hub and every topic page at once, each with its own heavy reads and a 4 second deadline, so they starved each other; (2) /best-of/[area] made a no-store photo read on an hourly cached page, so every refresh failed and the page stayed on its first copy; (3) the browser counts the early 103 reply as TTFB (0.3 s) while an uncached event page really waited about 2 s (`finalResponseHeadersStart`).

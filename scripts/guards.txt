@@ -2823,6 +2823,8 @@ node scripts/check-home-diet.mjs
 node scripts/test-game-plan-and-entity-resolution.mjs
 
 node scripts/test-owned-social-reconcile.mjs
+# Social posting agent: shipped switched off, every rule can say no, no network (2026-12-26).
+node scripts/test-social-autopost.mjs
 
 # 2026-11-12: background Place Details daily line + refresh dedup (Lane B, google lookup waste).
 node scripts/test-background-daily-line.mjs
