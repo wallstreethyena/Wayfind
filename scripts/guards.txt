@@ -3251,6 +3251,7 @@ node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
 node scripts/test-santa-never-blind.mjs
+node scripts/test-santa-holds-allergies.mjs
 node scripts/test-santa-deck-fit-swipe.mjs
 # Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
 node scripts/test-selby-nye-sold-out.mjs
@@ -3272,3 +3273,5 @@ node scripts/test-plan-day-requested-time.mjs
 node scripts/test-holiday-port-charlotte-wec-2026.mjs
 # Marcello/January + Beautiful/Slava/Fever occurrence truth, cross-year When labels, and January TM CTA & preservation controls (2026-12-25).
 node scripts/test-january-occurrence-truth-2026.mjs
+# Best of <area> vacation pages: licensed photo per card, honest buttons, beaches never bookable, area events only (2026-12-26).
+node scripts/test-best-of-areas.mjs

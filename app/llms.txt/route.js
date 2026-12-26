@@ -26,6 +26,7 @@ import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
 import { EMBED_HUB_PATH } from "../../lib/trustEmbed.js";
 import { TOOL_LIST } from "../../lib/connectorTools.js";
 import { CONNECTOR_URL } from "../../lib/connectorCard.js";
+import { BEST_OF_AREAS, bestOfPath } from "../../lib/bestOfAreas.js";
 
 export const revalidate = 3600;
 
@@ -40,6 +41,7 @@ export function GET() {
     .map((slug) => `- [${published[slug].title}](${SITE_URL}/guides/${slug})`);
 
   const comparisons = COMPARE_PAGES.map((p) => `- [${p.h1}](${SITE_URL}${comparePath(p.slug)})`);
+  const bestOf = BEST_OF_AREAS.map((a) => `- [${a.title}](${SITE_URL}${bestOfPath(a.id)}): ${a.description}`);
   const christmasHubs = CHRISTMAS_TOPIC_SLUGS
     .filter((slug) => CHRISTMAS_TOPIC_PAGES[slug] && CHRISTMAS_TOPIC_PAGES[slug].kind !== "region")
     .map((slug) => `- [${CHRISTMAS_TOPIC_PAGES[slug].h1}](${SITE_URL}${christmasTopicPath(slug)})`);
@@ -89,6 +91,12 @@ earn commission are disclosed on the page that carries them.
 - [Christmas in Florida](${SITE_URL}/christmas-in-florida): statewide directory of Florida holiday events, parades, lights, and shows.
 ${christmasHubs.join("\n")}
 - [New Year's Eve in Florida](${SITE_URL}/new-years-in-florida): statewide directory of Florida New Year's Eve fireworks, events, and countdowns.
+
+## Best of Florida vacation areas
+
+Editors' picks for each area, each with a licensed photo of the place, plus that area's events in the next 30 days:
+
+${bestOf.join("\n")}
 
 ## Data reports
 

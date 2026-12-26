@@ -609,7 +609,7 @@ export function LiveBrowserCard({ card }) {
 // ({ send(text), choose(pick) }) and draws each item from `onSnapshot({ items, busy, who, renderCard })`, so
 // picks, questions, the review card and the result all land in the same bubbles. The booking state (place, date,
 // time, party, idempotency keys) still lives here, once, and a table is still only ever created by the Confirm tap.
-export default function ReserveConcierge({ initialPlace, initialMessage, embedded, onClose, thread, controlRef, onSnapshot }) {
+export default function ReserveConcierge({ initialPlace, initialMessage, embedded, onClose, thread, controlRef, onSnapshot, getAvoid }) {
   const startPlace = initialPlace && initialPlace.id ? initialPlace : null;
   const idRef = useRef(1);
   const [items, setItems] = useState(() => (thread ? [] : [{ id: 0, role: "assistant", text: greeting(startPlace && startPlace.name), card: null }]));
@@ -624,6 +624,8 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
   const logRef = useRef(null);
   const convo = useRef([]); // what the server sees: the guest's words and its own `say`
   const pid = useRef(startPlace ? startPlace.id : "");
+  const getAvoidRef = useRef(getAvoid);
+  getAvoidRef.current = getAvoid;
   const place = useRef(startPlace);
   const srv = useRef({ placeId: null, date: null, time: null, partySize: null });
   const last = useRef({ kind: "turn" });
@@ -661,6 +663,10 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
     if (!(await ensureAiConsent({ surface: "reserve" }))) return;
     const context = pid.current ? { placeId: pid.current } : {};
     if (guest.current?.guestName && guest.current.placeId === context.placeId) context.hasGuestName = true;
+    // The chat's allergies and ruled out kinds, so other places offered never include what the visitor refused.
+    const held = typeof getAvoidRef.current === "function" ? getAvoidRef.current() : null;
+    if (held?.refused?.length) context.avoid = held.refused;
+    if (held?.allergies?.length) context.avoidAllergies = held.allergies;
     last.current = { kind: "turn" };
     setBusyBoth(true); setCardError("");
     const r = await conciergeTurn({ messages, context, state: srv.current });

@@ -62,6 +62,11 @@ ok(quickNavItems("2026-12-18").slice(1).every((it) => it.primary === false), "on
 
 // 2. Where the row draws.
 for (const p of ["/", "/p/abc123", "/embed", "/embed/x", "/api/x", "/email/x", "/go/florida", "/bell-estates", ""]) ok(quickNavHidden(p), "no row on " + JSON.stringify(p));
+// The start page is prerendered as "/start" and hydrates at "/" (middleware
+// rewrite): the layout's row must decide the same for both, or hydration fails
+// (#418) and the whole page is rebuilt on the client (phone lab, Dec 26).
+ok(quickNavHidden("/start") === quickNavHidden("/") && quickNavHidden("/start") === true, "the layout row makes the same (hidden) choice for /start and /");
+ok(quickNavCurrent("/start") === quickNavCurrent("/"), "the start page's own row marks the same item on the server (/start) and in the browser (/)");
 for (const p of ["/florida-events/hot-cocoa-holidays-bike-parade-cocoa-2026", "/events/tampa/this-weekend", "/christmas-in-florida", "/new-years-in-florida", "/this-weekend", "/things-to-do/sarasota", "/start-something"]) ok(!quickNavHidden(p), "the row draws on " + p);
 ok(quickNavCurrent("/christmas-in-florida") === "christmas" && quickNavCurrent("/christmas-in-florida/tampa") === "christmas" && quickNavCurrent("/this-weekend") === "weekend", "the current page is marked");
 ok(quickNavCurrent("/florida-events/x") === null && quickNavCurrent("/christmas-in-floridax") === null, "control: other pages mark nothing");
