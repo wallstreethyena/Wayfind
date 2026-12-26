@@ -52,7 +52,15 @@ for (const p of COMPARE_PAGES) {
   ok((p.related || []).every((r) => hrefs.includes(r.href)), p.slug + ": every related href is still linked");
   moreDupesSeen += (COMPARE_PAGES.filter((o) => o.slug !== p.slug).length + (p.related || []).length) - hrefs.length;
 }
-ok(moreDupesSeen > 0, "positive control: the raw others+related lists do contain duplicates, so the dedupe is exercised (" + moreDupesSeen + ")");
+// Positive control on a synthetic page (not on today's data, which may lose its repeats): a related
+// link that repeats another compare page, and a related link listed twice, each render once, first label wins.
+{
+  const [p0, p1] = COMPARE_PAGES;
+  const fx = moreComparisonLinks({ slug: p0.slug, related: [{ href: comparePath(p1.slug), label: "repeat" }, { href: "/guides/fixture", label: "a" }, { href: "/guides/fixture", label: "b" }] });
+  const hits = (h) => fx.filter((m) => m.href === h);
+  ok(hits(comparePath(p1.slug)).length === 1 && hits(comparePath(p1.slug))[0].label === p1.navTitle && hits("/guides/fixture").length === 1 && hits("/guides/fixture")[0].label === "a",
+    "positive control: a repeated href renders once and the first label wins (synthetic page; today's data repeats " + moreDupesSeen + " hrefs)");
+}
 const stripC = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 const pageSrc = stripC(readFileSync(root + "app/compare/[slug]/page.js", "utf8"));
 ok(/\bmoreLinks\s*=\s*moreComparisonLinks\(\s*page\s*\)/.test(pageSrc) && /moreLinks\.map\(\(\w+\)\s*=>\s*<li[^>]*><a href=\{\w+\.href\}>/.test(pageSrc), "compare page renders moreComparisonLinks(page) into <a href> items (static source check)");
