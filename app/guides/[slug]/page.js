@@ -1100,11 +1100,11 @@ export default async function GuidePage({ params }) {
             </p>
           ) : null}
           {visitPlan ? (
-            <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{mentioned(visitPlan.intro)}</p>
+            <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={visitPlan.intro} segments={splitMentions(visitPlan.intro, mentions, mentionUsed)} /></p>
           ) : (
             // scripts/guide-seo-audit-lib.mjs pins the plain `<p className="wf-guide-intro" ...>{g.intro}</p>`, so a guide with no verified mentions keeps that exact element.
             mentions.length
-              ? <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{mentioned(g.intro)}</p>
+              ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} segments={splitMentions(g.intro, mentions, mentionUsed)} /></p>
               : <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
           <GuideVisitPlan plan={visitPlan} renderText={prelinkTexts(visitPlanProse(visitPlan), mentioned)} />
