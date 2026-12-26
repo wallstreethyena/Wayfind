@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
-import { allergyNote, chatConstraints, heldConstraints, heldKinds, isRefusedPlace, releasedAllergies, sanitizeHeldConstraints, statedAllergies, withoutSafetyClaims } from "../lib/plannerAsk.js";
+import { allergyNote, chatConstraints, heldConstraints, heldKinds, isRefusedPlace, releasedAllergies, sanitizeHeldConstraints, statedAllergies, withAllergyCheck, withoutSafetyClaims } from "../lib/plannerAsk.js";
 import { outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../lib/plannerOuting.js";
 import { sanitizeConversationHistory } from "../lib/wayfindPlanner.js";
 import { cleanFindRequest, findTables } from "../lib/reserveFind.js";
@@ -157,6 +157,43 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
     eq(withoutSafetyClaims(t), "", `a safety promise is cut: "${t}"`);
   }
   eq(withoutSafetyClaims("Great Italian food. This is safe for you. Try the patio."), "Great Italian food. Try the patio.", "only the promise is cut from a longer reply");
+}
+
+// 12. Skynet's review of #3860 (2026-12-26, at af862b78): someone else's words still cleared allergies once a comma cut
+// the reporting verb away, an exception in a fresh chat saved nothing, and the last pick filter kept a lone skip-marked
+// pick and injected seafood picks. Someone else's words never take an allergy back; the last filter drops what an allergy
+// rules out even when that leaves no picks, and the call ahead line stays.
+{
+  const both = { allergies: ["shellfish", "peanuts"] };
+  const after = (t) => heldConstraints(both, [t]).allergies;
+  for (const t of ["My husband said, no allergies.", "My friend said, I am not allergic to peanuts.", 'My wife said "no allergies"', "They have no allergies",
+    "my son told me, no allergies", "According to my friend, we have no allergies", "She's not allergic to peanuts"]) {
+    eq(after(t), ["shellfish", "peanuts"], `someone else's words keep both allergies: "${t}"`);
+  }
+  eq(heldConstraints({}, ["No allergies except shellfish"]).allergies, ["shellfish"], "a fresh chat: \"No allergies except shellfish\" holds shellfish");
+  eq(heldConstraints({}, ["no allergies, except shellfish and peanuts"]).allergies, ["shellfish", "peanuts"], "a fresh chat: both named exceptions hold");
+  eq(heldConstraints({}, ["I'm not allergic to anything but peanuts"]).allergies, ["peanuts"], "a fresh chat: \"not allergic to anything but peanuts\" holds peanuts");
+  eq(statedAllergies("No allergies here, 3 dinner spots"), [], "a plain \"no allergies\" still names none");
+  // Still clears: the visitor's own clear take-back, mixed with a dinner ask, and a named correction.
+  eq(after("actually we have no allergies, 3 dinner spots"), [], "the visitor's own take-back with a dinner ask still clears");
+  eq(after("sorry I meant peanuts, not shellfish"), ["peanuts"], "a named correction still works");
+
+  const refused = chatConstraints(both, [], "3 dinner spots").refused;
+  const pick = (name, type, extra = {}) => ({ id: name, name, type, isFood: true, fitReason: `${name} is a good dinner.`, ...extra });
+  const skipOnly = withAllergyCheck({ mode: "recommend", reply: "One pick tonight.", picks: [pick("Bistro", "Restaurant", { fitReason: "I'd skip this one with your allergy." })] }, both.allergies, refused);
+  eq(skipOnly.picks, [], "a lone pick its own words say to skip is dropped, even when that leaves none");
+  ok(/can't check a kitchen for shellfish and peanuts/.test(skipOnly.reply), "and the call ahead line stays: " + skipOnly.reply);
+  const seaOnly = withAllergyCheck({ mode: "recommend", reply: "Owen's Fish Camp has great shrimp.", picks: [pick("Owen's Fish Camp", "Seafood restaurant")] }, both.allergies, refused);
+  eq(seaOnly.picks, [], "a lone injected seafood house is dropped at the last filter");
+  ok(!/Owen's/.test(seaOnly.reply) && /can't check a kitchen/.test(seaOnly.reply), "the reply no longer names it and keeps the call ahead line: " + seaOnly.reply);
+  const mixed = withAllergyCheck({ mode: "recommend", reply: "Owen's Fish Camp has shrimp. Taverna Toscana has pasta.",
+    picks: [pick("Owen's Fish Camp", "Restaurant", { facts: { tags: ["seafood"] } }), pick("Taverna Toscana", "Italian restaurant")] }, both.allergies, refused);
+  eq(mixed.picks.map((p) => p.name), ["Taverna Toscana"], "a mixed list keeps only the place the allergy does not rule out (seafood known from its tags)");
+  ok(!/Owen's/.test(mixed.reply) && /Taverna Toscana/.test(mixed.reply) && /can't check a kitchen/.test(mixed.reply), "the reply drops the cut place's sentence: " + mixed.reply);
+  const fine = withAllergyCheck({ mode: "recommend", reply: "Two picks.", picks: [pick("Taverna Toscana", "Italian restaurant"), pick("Columbia", "Cuban restaurant")] }, both.allergies, refused);
+  eq(fine.picks.length, 2, "nothing is cut when nothing is ruled out");
+  const none = withAllergyCheck({ mode: "recommend", reply: "Owen's Fish Camp.", picks: [pick("Owen's Fish Camp", "Seafood restaurant")] }, [], []);
+  eq(none.picks.length, 1, "with no allergy held the last filter changes nothing");
 }
 
 // 9. The real /api/planner route (network stubbed, no keys, zero spend): the allergy said 14 messages ago is out of
