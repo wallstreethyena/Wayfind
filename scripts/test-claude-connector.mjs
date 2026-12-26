@@ -22,11 +22,14 @@ const fail = [];
 const ok = (condition, message) => { if (condition) pass++; else fail.push(message); };
 
 delete process.env.WAYFIND_CONNECTOR_PLANNER; // the default is OFF; the planner checks below switch it on themselves
+delete process.env.WAYFIND_CONNECTOR_GUIDE_CARDS; // candidate feature must remain off by default
 const { handleConnectorRequest, SUPPORTED_VERSIONS, MODERN_VERSION, SERVER_INSTRUCTIONS } = await loadComponent(path.join(ROOT, "lib/connectorProtocol.js"), ROOT);
 const { TOOL_LIST, CITY_NAMES, eventWindow, firstDayInWindow, resolveCity, listTools, bookingUrl, COMMISSION_NOTE } = await loadComponent(path.join(ROOT, "lib/connectorTools.js"), ROOT);
 const { connectorCard } = await loadComponent(path.join(ROOT, "lib/connectorCard.js"), ROOT);
-const { guideList } = await loadComponent(path.join(ROOT, "lib/connectorData.js"), ROOT);
+const { guideList, connectorDeps } = await loadComponent(path.join(ROOT, "lib/connectorData.js"), ROOT);
+const { guideCardsEnabled, clientSupportsGuideCards, guidePagePath, guideTextFallback, RESOURCE_URI, RESOURCE_MIME, UI_EXTENSION } = await loadComponent(path.join(ROOT, "lib/connectorGuideCards.js"), ROOT);
 
+const { guideLink, guideConnectorPage, GUIDE_TRACK } = await loadComponent(path.join(ROOT, "lib/connectorGuideLinks.js"), ROOT);
 const NOW = new Date("2026-12-23T15:00:00Z"); // a Wednesday morning in Florida
 const event = (slug, over = {}) => ({
   slug, event_id: slug, event_name: `Event ${slug}`, start_date: "2026-12-26", end_date: null, start_time: "18:00", end_time: "21:00",
@@ -240,6 +243,66 @@ ok((await call("find_guides", { city: "Crystal River" })).structuredContent.tota
 ok((await call("find_guides", { keyword: "zzzz" })).structuredContent.note, "an empty guide search says so");
 const realGuides = guideList("2026-12-23");
 ok(realGuides.length > 10 && realGuides.every((x) => x.path.startsWith("/") && x.title) && realGuides.some((x) => x.path === "/christmas-in-florida") && !guideList("2027-06-01").some((x) => x.path === "/christmas-in-florida"), "the real guide list is published guides plus in-season holiday hubs");
+
+// ── guide-card pilot: static owned data, negotiated UI, graceful fallback ──────
+const uiCaps = { extensions: { [UI_EXTENSION]: { mimeTypes: [RESOURCE_MIME] } } };
+const guideRpc = (method, params = {}, caps = uiCaps, opts = {}) => post(rpc(method, { ...params, _meta: { ...meta(), "io.modelcontextprotocol/clientCapabilities": caps } }), { ...opts, headers: { "mcp-protocol-version": MODERN_VERSION, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}), ...opts.headers } });
+const sarasotaGuidePath = "/guides/things-to-do-sarasota";
+const uiGuideDeps = { ...deps, readGuides: async () => [{path:sarasotaGuidePath,title:"Sarasota guide fixture",description:"Read the guide.",area:"Sarasota"}], readGuideImages: connectorDeps.readGuideImages };
+const oldGuide = (await guideRpc("tools/call", {name:"find_guides",arguments:{city:"Sarasota"}}, uiCaps, {with:uiGuideDeps})).body.result;
+ok(!guideCardsEnabled({}) && !guideCardsEnabled({WAYFIND_CONNECTOR_GUIDE_CARDS:"true"}), "guide-card pilot defaults off and requires explicit on");
+ok(clientSupportsGuideCards(uiCaps) && !clientSupportsGuideCards({}) && !clientSupportsGuideCards({extensions:{[UI_EXTENSION]:{mimeTypes:["text/plain"]}}}), "only matching advertised Apps MIME negotiates");
+ok(!oldGuide.structuredContent.guides[0].image && oldGuide.content.length===1, "off preserves original guide payload");
+ok(!(await guideRpc("tools/list")).body.result.tools.find(t=>t.name==="find_guides")._meta?.ui, "off does not advertise UI");
+ok((await guideRpc("resources/read",{uri:RESOURCE_URI})).body.error.code===-32601, "off cannot serve UI");
+ok(guidePagePath("https://www.gowayfind.com"+sarasotaGuidePath+"?utm_source=claude&utm_medium=connector")===sarasotaGuidePath && !guidePagePath("https://evil.example"+sarasotaGuidePath) && !guidePagePath("https://www.gowayfind.com"+sarasotaGuidePath+"?redirect=https://evil.example"), "only the exact owned guide path can obtain an image");
+const neutralGuide = "https://www.gowayfind.com"+sarasotaGuidePath+"?"+GUIDE_TRACK;
+const canonicalGuide = "https://www.gowayfind.com"+sarasotaGuidePath;
+ok(guideConnectorPage(sarasotaGuidePath)===neutralGuide && guideLink(neutralGuide)===neutralGuide, "generated guide link labels only the neutral connector surface");
+ok(guideLink(canonicalGuide)===canonicalGuide && guidePagePath(canonicalGuide)===sarasotaGuidePath, "unattributed guide URL stays unattributed");
+ok(guideLink(canonicalGuide+"?utm_source=claude&utm_medium=connector")===canonicalGuide && guideLink(canonicalGuide+"?utm_source=chatgpt&utm_medium=connector")===canonicalGuide && guideLink(canonicalGuide+"?utm_source=gemini&utm_medium=connector")===canonicalGuide, "old Claude and non-Claude URL labels are stripped, never inferred");
+ok(guideLink(canonicalGuide+"?utm_source=unknown&utm_medium=connector")===canonicalGuide && guideLink(canonicalGuide+"?utm_source=%ZZ&utm_medium=connector")===canonicalGuide && guideLink(canonicalGuide+"?utm_source=claude&utm_source=gemini&utm_medium=connector")===canonicalGuide, "unknown malformed and duplicate attribution stripped");
+ok(!guideLink(canonicalGuide+"?redirect=https://evil.example") && !guideLink(canonicalGuide+"?utm_source=claude&token=x") && !guideLink(canonicalGuide+"#fragment") && !guideLink("https://www.gowayfind.com@evil.example"+sarasotaGuidePath), "no unsafe parameters, fragments or impersonated host");
+ok(!guideConnectorPage(sarasotaGuidePath+"?utm_source=claude") && !guideConnectorPage("/guides/../admin") && !guideLink("https://www.gowayfind.com/guides/../admin") && guideLink("https://www.gowayfind.com/guides")!==null, "only raw owned guide and hub paths");
+ok(oldGuide.structuredContent.guides[0].url===neutralGuide && oldGuide.structuredContent.more==="https://www.gowayfind.com/guides?"+GUIDE_TRACK, "text-only tool output carries neutral source on cards and more");
+ok(realGuides.every(row=>guideConnectorPage(row.path)), "every published guide and seasonal hub retains a usable neutral link");
+const fallbackAttribution=guideTextFallback({guides:[{title:"legacy",url:canonicalGuide+"?utm_source=claude&utm_medium=connector"},{title:"other",url:canonicalGuide+"?utm_source=chatgpt"},{title:"unsafe",url:canonicalGuide+"?redirect=https://evil.example"},{title:"neutral",url:neutralGuide}]});
+ok(fallbackAttribution.includes("legacy — "+canonicalGuide) && fallbackAttribution.includes("other — "+canonicalGuide) && fallbackAttribution.includes("neutral — "+neutralGuide) && !fallbackAttribution.includes("utm_source=claude") && !fallbackAttribution.includes("utm_source=chatgpt") && !fallbackAttribution.includes("evil.example"), "readable fallback preserves canonical destinations without false provenance or unsafe links");
+const noOriginGuide = (await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},uiCaps,{with:uiGuideDeps})).body.result;
+const claudeOriginGuide = (await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},uiCaps,{with:uiGuideDeps,headers:{origin:"https://claude.ai"}})).body.result;
+ok(noOriginGuide.structuredContent.guides[0].url===neutralGuide && claudeOriginGuide.structuredContent.guides[0].url===neutralGuide, "no Origin based provider attribution");
+process.env.WAYFIND_CONNECTOR_GUIDE_CARDS = "on";
+const richDiscovery=(await guideRpc("server/discover")).body.result;
+ok(richDiscovery.capabilities.extensions[UI_EXTENSION] && richDiscovery.capabilities.resources && !richDiscovery.cacheScope, "on advertises server support without public capability-dependent cache");
+const legacyList=(await post(rpc("tools/list"),{headers:{"mcp-protocol-version":"2025-11-25"}})).body.result.tools;
+ok(!legacyList.find(t=>t.name==="find_guides")._meta?.ui, "legacy stateless client still text-only");
+const noUi=(await guideRpc("tools/list",{},{})).body.result;
+ok(!noUi.tools.find(t=>t.name==="find_guides")._meta?.ui && !noUi.cacheScope, "unnegotiated caller gets original descriptors");
+const richTools=(await guideRpc("tools/list")).body.result.tools;
+ok(richTools.find(t=>t.name==="find_guides")._meta.ui.resourceUri===RESOURCE_URI && richTools.find(t=>t.name==="find_guides").outputSchema && richTools.filter(t=>t.name!=="find_guides").every(t=>!t._meta?.ui), "only find_guides is associated with the negotiated card UI");
+ok((await guideRpc("resources/list")).body.result.resources[0].mimeType===RESOURCE_MIME, "single UI resource is advertised with correct MIME");
+const uiResource=(await guideRpc("resources/read",{uri:RESOURCE_URI})).body.result.contents[0];
+ok(uiResource.uri===RESOURCE_URI && uiResource.mimeType===RESOURCE_MIME && uiResource._meta.ui.csp.resourceDomains.join()==="https://www.gowayfind.com" && !uiResource._meta.ui.csp.connectDomains.length && !uiResource._meta.ui.csp.frameDomains.length, "resource CSP allows first-party static images only; no network or subframes");
+ok(uiResource.text.includes("wayfind-logo-white-orange-transparent-a.png") && uiResource.text.includes("max-width:680px") && uiResource.text.includes("object-fit:cover") && !uiResource.text.includes("__WF_DEMO"), "approved UI shape without demo fixtures");
+ok((await guideRpc("resources/read",{uri:"file:///etc/passwd"})).body.error.code===-32602, "unknown resource URI refused");
+ok((await guideRpc("resources/read",{uri:RESOURCE_URI},{})).body.error.code===-32601, "non-UI caller cannot read resource");
+ok((await guideRpc("resources/read",{uri:RESOURCE_URI},uiCaps,{headers:{origin:"https://evil.example"}})).status===403, "origin guard applies to UI too");
+const richGuide=(await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},uiCaps,{with:uiGuideDeps})).body.result;
+const richImage=richGuide.structuredContent.guides[0].image;
+ok(richImage.url.startsWith("https://www.gowayfind.com/guides/verified/") && richImage.credit && richImage.licenseUrl && richImage.source && richImage.modificationNotice, "actual owned Sarasota editorial image carries all rights and source fields");
+ok(richGuide.structuredContent.guides[0].url===oldGuide.structuredContent.guides[0].url && richGuide.content[0].text===oldGuide.content[0].text && richGuide.content[1].text.includes(oldGuide.structuredContent.guides[0].url), "ranked guide and original JSON plus readable link fallback remain unchanged");
+const fallbackGuide=(await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},{},{with:uiGuideDeps})).body.result;
+ok(!fallbackGuide.structuredContent.guides[0].image && fallbackGuide.content[1].text.includes(oldGuide.structuredContent.guides[0].url), "text-only host still has a useful original link");
+const unavailableImage=(await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},uiCaps,{with:{...uiGuideDeps,readGuideImages:async()=>{throw new Error("unavailable")}}})).body.result;
+ok(!unavailableImage.isError && !unavailableImage.structuredContent.guides[0].image && unavailableImage.content[1].text.includes(oldGuide.structuredContent.guides[0].url), "image registry outage never hides valid guide");
+const unsafeImage=(await guideRpc("tools/call",{name:"find_guides",arguments:{city:"Sarasota"}},uiCaps,{with:{...uiGuideDeps,readGuideImages:async()=>({[sarasotaGuidePath]:{kind:"documentary",url:"https://lh3.googleusercontent.com/photo"}})}})).body.result;
+ok(!unsafeImage.structuredContent.guides[0].image, "external image rejected even at internal enrichment boundary");
+const actualImages=await connectorDeps.readGuideImages([sarasotaGuidePath,"/guides/missing-test-no-image","/christmas-in-florida","https://evil.example/photo"]);
+ok(Object.keys(actualImages).join()===sarasotaGuidePath, "no guessed hub, unreviewed, or external image");
+const richEmpty=(await guideRpc("tools/call",{name:"find_guides",arguments:{keyword:"zzzz"}},uiCaps,{with:uiGuideDeps})).body.result;
+ok(richEmpty.structuredContent.total_matches===0 && richEmpty.content[1].text.includes("No Wayfind guide matches"), "empty answer remains honest with text");
+delete process.env.WAYFIND_CONNECTOR_GUIDE_CARDS;
+ok((await guideRpc("resources/list")).body.error.code===-32601, "rollback hides resources");
 
 // ── the trip planner: built, off, capped ────────────────────────────────────
 const planned = [];

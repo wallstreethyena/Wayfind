@@ -258,6 +258,17 @@ for (const rel of Object.keys(EXEMPT)) {
     "red-proof: removing the curated event detail registration leaves a detected, unregistered, unexempt venue-photo renderer");
 }
 
+// The assistant guide card is a real photo surface, not a brand-only exception.
+// It uses rights-reviewed editorial assets and has no place-photo crawl endpoint.
+{
+  const renderer = "lib/connectorGuideCardHtml.js";
+  const surface = PHOTO_SURFACES.find((s) => s.id === "connector-guide-cards");
+  ok(importCandidates.some((c) => c.rel === renderer && c.sig.includes("<img")), "red-proof precondition: connector cards are detected as a real image renderer");
+  ok(surface?.components.includes(renderer) && surface.perCity === false && surface.endpoints.length === 0 && !surface.static && !EXEMPT[renderer] && !NON_PHOTO_IMAGE_FILES[renderer], "connector cards are registered separately with no place-photo crawl, never exempt");
+  const without = new Set(PHOTO_SURFACES.filter((s)=>s.id!=="connector-guide-cards").flatMap(s=>s.components || []));
+  ok(!without.has(renderer), "red-proof: deleting the connector photo surface leaves its renderer unregistered");
+}
+
 // ── EXTRACTION HONESTY (2026-09-17, production-measured) ──────────────────
 // A rail SECTION HEADER is not a place card, and an RSC-escaped URL must not
 // leak "\u0026w=640" into a place id. Both produced false "unsourceable"
