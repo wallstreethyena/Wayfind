@@ -1,7 +1,7 @@
 import SeasonalSearchNav from "../../components/SeasonalSearchNav";
 import { placePath } from "../../../lib/placePaths.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
-import GuideVisitPlan, { guideVisitPlan } from "../../components/GuideVisitPlan";
+import GuideVisitPlan, { guideVisitPlan, visitPlanProse } from "../../components/GuideVisitPlan";
 import { haversineMiles } from "../../../lib/mapLocationTruth.js";
 import { seasonalHubsForGuide } from "../../../lib/seasonalSearch";
 // v4.16 — Server-rendered SEO guide pages. No "use client": these render to
@@ -32,7 +32,7 @@ import GuideDayAction from "../../components/GuideDayAction";
 import { guideDayAction, guideEventOfferEnded, scopedGuideBodyCta, visibleQuickChoices } from "../../../lib/guideActionPlan.js";
 import { noSaleEvents, unavailableDestination } from "../../../lib/ticketAvailability.js";
 import GuideStays from "../../components/GuideStays";
-import GuideMentionText from "../../components/GuideMentionText";
+import GuideMentionText, { splitMentions, prelinkTexts } from "../../components/GuideMentionText";
 import { GUIDE_PLACE_MENTIONS } from "../../../lib/guidePlaceMentions.js";
 import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import { GuideFacts, GuideReadingNav, guidePickImage, guidePickFigureImage, GUIDE_EDITORIAL_CSS } from "./GuideEditorial";
@@ -559,7 +559,10 @@ export default async function GuidePage({ params }) {
   // by every prose string below, so a venue links once per page.
   const mentions = GUIDE_PLACE_MENTIONS[params.slug] || [];
   const mentionUsed = new Set();
-  const mentioned = (text) => <GuideMentionText text={text} mentions={mentions} used={mentionUsed} />;
+  // Links are decided NOW, in the order the page builds its tree (= reading order),
+  // never at render time: the server renderer may defer a subtree, which would let a
+  // later block claim a venue first.
+  const mentioned = (text) => <GuideMentionText text={text} segments={splitMentions(text, mentions, mentionUsed)} />;
   const tripLinks = tripCrossLinksFor("/guides/" + params.slug);
   const visitPlan = guideVisitPlan(params.slug);
   // Picks with no registered photo stay in the record and off the page
@@ -1075,7 +1078,7 @@ export default async function GuidePage({ params }) {
           ) : null}
         jumpHref={faqJump ? "#" + faqJump.id : "#guide"}
         jumpLabel={faqJump?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
-        introduction={g.dek || g.description}
+        introduction={(g.dek || g.description) ? mentioned(g.dek || g.description) : null}
         actions={<ShareButton
           url={shareUrl}
           title={g.title}
@@ -1088,23 +1091,23 @@ export default async function GuidePage({ params }) {
           {g.quickSummary ? (
             <section className="wf-guide-answer" data-q1-answer-box="" aria-label="Quick answer">
               <strong>Quick answer</strong>
-              <p>{g.quickSummary}</p>
+              <p>{mentioned(g.quickSummary)}</p>
             </section>
           ) : null}
           {g.teaser && !visitPlan ? (
             <p className="wf-guide-teaser" style={{ margin: "0 0 14px", fontSize: 16.5, lineHeight: 1.5, color: "#FBBF24", fontWeight: 650 }}>
-              {g.teaser}
+              {mentioned(g.teaser)}
             </p>
           ) : null}
           {visitPlan ? (
-            <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={visitPlan.intro} mentions={mentions} used={mentionUsed} /></p>
+            <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={visitPlan.intro} segments={splitMentions(visitPlan.intro, mentions, mentionUsed)} /></p>
           ) : (
             // scripts/guide-seo-audit-lib.mjs pins the plain `<p className="wf-guide-intro" ...>{g.intro}</p>`, so a guide with no verified mentions keeps that exact element.
             mentions.length
-              ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} mentions={mentions} used={mentionUsed} /></p>
+              ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} segments={splitMentions(g.intro, mentions, mentionUsed)} /></p>
               : <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
-          <GuideVisitPlan plan={visitPlan} />
+          <GuideVisitPlan plan={visitPlan} renderText={prelinkTexts(visitPlanProse(visitPlan), mentioned)} />
           {g.companionGuide ? (
             <p style={S.p}>
               For an active indoor plan, see our picks for <a href={g.companionGuide.href} style={S.footerLink}>{g.companionGuide.label}</a>.
