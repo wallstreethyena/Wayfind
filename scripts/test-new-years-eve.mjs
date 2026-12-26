@@ -388,4 +388,16 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   ok(/withVerifiedEventCorrections\(withVerifiedNyeSchedule\(/.test(ce), "curated rows pass through the verified corrections on every surface");
 }
 
+// Speed (2026-12-26): the themed rails sit below the ticket picks, so no rail
+// photo may load eagerly (13 raw 1280px preloads, ~2 MB, in the Dec 25 phone
+// lab), and photos go through /_next/image with the raw file as the retry.
+{
+  const railsSrc = readFileSync(new URL("../app/components/NewYearsEveRails.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  ok(/<RailCard[\s/>]/.test(railsSrc) && (railsSrc.match(/eagerMedia=\{/g) || []).length === 1, "control: the NYE rail card passes eagerMedia exactly once");
+  ok(/eagerMedia=\{false\}/.test(railsSrc) && /mediaPriority="low"/.test(railsSrc), "NYE rail photos are lazy and low priority");
+  ok(/optimizeCardPhotoSrc\(image,/.test(railsSrc) && /photo=\{optImage \|\| null\}/.test(railsSrc) && /photoFallback=\{rawImageFallback\}/.test(railsSrc),
+    "NYE rail photos are resized by /_next/image with the raw photo as the one retry");
+}
+
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

@@ -68,11 +68,12 @@ const countRootHas = (text) => (strip(text).match(ROOT_HAS) || []).length;
 }
 
 // 2. The whole tree. Every source file under app/ and lib/ that can carry CSS.
-// SiteFeedback.js is the one known holder: its body:has() rules lay out phone DOCUMENT
+// siteFeedbackDock.js (moved out of SiteFeedback.js 2026-12-26 so the layout can server-render
+// the dock) is the one known holder: its body:has() rules lay out phone DOCUMENT
 // pages (not the home feed) from the server-rendered first paint, so replacing them needs
 // a server-rendered body class, not this client helper. The count is pinned so it can only
 // go down; the file is not on the home page (section 6 proves the home shell's sheets).
-const KNOWN = new Map([["app/components/SiteFeedback.js", 6]]);
+const KNOWN = new Map([["app/components/siteFeedbackDock.js", 6]]);
 const files = [];
 (function walk(dir) {
   for (const name of readdirSync(path.join(root, dir))) {
