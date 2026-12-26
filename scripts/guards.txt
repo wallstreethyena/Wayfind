@@ -3162,7 +3162,10 @@ node scripts/test-event-detail-standard.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# Event pages read the event catalog from the shared hourly entry, never the database per render (incident 2026-12-19, function duration 66x).
+node scripts/test-event-page-catalog.mjs
 node scripts/test-ended-event-still-on.mjs
+node scripts/test-ended-event-stays.mjs
 node scripts/test-event-yearround-picks.mjs
 node scripts/test-site-quick-nav.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
@@ -3250,6 +3253,7 @@ node scripts/test-how-it-works.mjs
 # Santa reads the person, not the pattern (owner 2026-12-23): the phone's own location, a town they rule out, corrections read by the model, the itinerary in its place in the thread, and tables as the photo deck.
 node scripts/test-santa-knows-where.mjs
 node scripts/test-santa-never-blind.mjs
+node scripts/test-santa-holds-allergies.mjs
 node scripts/test-santa-deck-fit-swipe.mjs
 # Selby NYE Gala sold out + Asolo dark on Christmas Day (2026-12-23).
 node scripts/test-selby-nye-sold-out.mjs
@@ -3275,3 +3279,5 @@ node scripts/test-plan-day-requested-time.mjs
 node scripts/test-holiday-port-charlotte-wec-2026.mjs
 # Marcello/January + Beautiful/Slava/Fever occurrence truth, cross-year When labels, and January TM CTA & preservation controls (2026-12-25).
 node scripts/test-january-occurrence-truth-2026.mjs
+# Best of <area> vacation pages: licensed photo per card, honest buttons, beaches never bookable, area events only (2026-12-26).
+node scripts/test-best-of-areas.mjs

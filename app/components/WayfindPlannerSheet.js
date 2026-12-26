@@ -26,7 +26,7 @@ import { SantaFace } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useDialogFocus } from "./kit.js";
 import { plannerPersona, plannerVoiceForCharacter, pickLine, stopEmoji, sortStopsByTime } from "../../lib/plannerPersona.js";
-import { outingReservationPrefill, sanitizePlannerOuting, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
+import { outingReservationPrefill, sanitizePlannerOuting, withHeldConstraints, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
 import {
   collectPlannerArrival,
   loadPlannerThread,
@@ -54,7 +54,7 @@ import { classifySantaMessage, isSantaHolidayTicketRequest, TRIP_WORDS } from ".
 import { isReserveDelegation, parseReserveIntent, readReserveNumberReply } from "../../lib/guestReserveIntent.js";
 import { weekdayIsAmbiguous } from "../../lib/reserveDates.js";
 import { formatReserveTime } from "../../lib/reserveFormat.js";
-import { readAsk } from "../../lib/plannerAsk.js";
+import { allergyNote, heldConstraints, readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
 import PlannerVibeChips from "./PlannerVibeChips.js";
 import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
@@ -559,6 +559,16 @@ export default function WayfindPlannerSheet() {
     return resolveSearchArea({ text, selectedPlace: seedPlaceRef.current, storedPoint: currentSpot(), pageCity: cityStatedRef.current || extractCityFromPath(path) ? pageCity : null, nowMs: Date.now() });
   }, [currentSpot]);
 
+  // The allergies and ruled out kinds this whole chat holds (the server only ever sees its last 12 messages), read
+  // from every visitor message on screen plus the one being sent. Kept on the outing so the next turn starts from it.
+  const heldNow = useCallback((sending = "") => {
+    const turns = messagesRef.current.filter((m) => m && m.role === "user" && typeof m.text === "string").map((m) => m.text);
+    if (sending && turns.at(-1) !== sending) turns.push(sending);
+    const held = heldConstraints(outingRef.current?.held, turns);
+    outingRef.current = withHeldConstraints(outingRef.current, held);
+    return held;
+  }, []);
+
   const showSantaTables = useCallback((text, details, { delegated = false, showUser = true } = {}) => {
     const prior = santaDiscoveryRef.current;
     const candidate = areaFor(text);
@@ -574,11 +584,11 @@ export default function WayfindPlannerSheet() {
     if (area.source === "unknown") entries.push({ role: "assistant", text: persona.askCity, santaIntake: entryKey });
     else {
       entries.push({ role: "assistant", text: delegated ? persona.chooseFood : persona.findFood, santaIntake: entryKey });
-      entries.push({ role: "picks", k: entryKey, intent, area, santa: true, santaIntake: entryKey });
+      entries.push({ role: "picks", k: entryKey, intent, area, santa: true, santaIntake: entryKey, avoid: heldNow(text) });
       trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve_find", voice: "santa", has_active_trip: false });
     }
     setMessages((prev) => [...prev.filter((message) => !prior || message.santaIntake !== prior.entryKey), ...entries]);
-  }, [areaFor]);
+  }, [areaFor, heldNow]);
 
   const recordFirstAnswer = useCallback((clock, mode, host) => {
     if (!clock || clock !== firstAnswerClock.current || clock.answered) return;
@@ -619,7 +629,7 @@ export default function WayfindPlannerSheet() {
         entries.push({ role: "assistant", text: p.askCity });
       } else {
         entries.push({ role: "assistant", text: p.findFood });
-        entries.push({ role: "picks", k: Date.now(), intent, area });
+        entries.push({ role: "picks", k: Date.now(), intent, area, avoid: heldNow(text) });
       }
       setMessages((prev) => [...prev, ...entries]);
       trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve_find", voice: v, has_active_trip: false });
@@ -632,6 +642,9 @@ export default function WayfindPlannerSheet() {
     santaDiscoveryRef.current = null;
     selectedReserveRef.current = true;
     lastReserveTextRef.current = initialMessage;
+    // A named restaurant: Santa still says he can't check its kitchen for the allergy the chat holds.
+    const held = heldNow(text);
+    if (held.allergies.length) entries.push({ role: "assistant", text: allergyNote(held.allergies) });
     if (!conciergeRef.current) {
       if (v !== "santa") entries.push({ role: "assistant", text: p.reserveIntro });
       if (entries.length) setMessages((prev) => [...prev, ...entries]);
@@ -647,10 +660,10 @@ export default function WayfindPlannerSheet() {
     if (named || seedPl) restaurantChosenRef.current = true;
     const area = !restaurantChosenRef.current && !(reserveSnapRef.current && reserveSnapRef.current.placeKnown) ? areaFor(clean) : null;
     if (area && area.source !== "unknown") {
-      pendingPicksRef.current = { role: "picks", k: Date.now() + 1, intent: { date: details.date || undefined, time: details.time || undefined, partySize: details.partySize || undefined }, area };
+      pendingPicksRef.current = { role: "picks", k: Date.now() + 1, intent: { date: details.date || undefined, time: details.time || undefined, partySize: details.partySize || undefined }, area, avoid: held };
     }
     trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve", voice: v, has_active_trip: false });
-  }, [areaFor, showSantaTables]);
+  }, [areaFor, heldNow, showSantaTables]);
 
   /** A restaurant tapped in the thread: start or continue the one booking with it. Not a booking yet. */
   const pickRestaurant = useCallback((pick, pickedIntent = null, entryKey = null) => {
@@ -1513,6 +1526,7 @@ export default function WayfindPlannerSheet() {
             area={m.area || null}
             title={picksTitle(m.area, m.santa)}
             santa={m.santa === true}
+            avoid={m.avoid || null}
             disabled={m.santa && santaDiscoveryRef.current?.entryKey !== m.k}
             onPick={(pick) => pickRestaurant(pick, m.santa ? m.intent : null, m.santa ? m.k : null)}
             onReady={() => showLoadedDeck(m)}
@@ -1670,6 +1684,7 @@ export default function WayfindPlannerSheet() {
             thread
             controlRef={conciergeRef}
             onSnapshot={onReserveSnapshot}
+            getAvoid={heldNow}
             initialMessage={reserveSeed.initialMessage}
             initialPlace={reserveSeed.initialPlace}
           />

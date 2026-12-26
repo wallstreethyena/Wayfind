@@ -312,6 +312,19 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
     ok(ph && ph.credit && ph.credit.length <= 60, `${id}: carries a short credit`);
   }
   ok(stayCityPhoto("fort-lauderdale") === null && stayCityPhoto("not-a-base") === null, "a base with no photo of its own city gets none (the card draws its tile)");
+  // 2026-12-25: the Miami card showed the Miami Beach photo, and CC credits
+  // were plain text with no licence link or change note.
+  const miami = stayCityPhoto("miami");
+  ok(miami && !/miami beach|south beach/i.test(miami.alt) && /downtown miami|bayfront park/i.test(miami.alt), "Miami shows the city of Miami itself, never a Miami Beach photo");
+  ok(STAY_CITY_PHOTO_KEYS.miami[0] !== STAY_CITY_PHOTO_KEYS["miami-beach"][0], "Miami and Miami Beach never share one photo");
+  for (const id of Object.keys(STAY_CITY_PHOTO_KEYS)) {
+    const ph = stayCityPhoto(id);
+    if (!/^CC\b/.test(ph.license)) continue;
+    ok(/^https:\/\//.test(ph.authorHref) && /^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(ph.licenseHref) && ph.adapted.length > 10, `${id}: a CC credit links its source and licence and carries the change note`);
+  }
+  ok(stayCityPhoto("tampa").license === "CC BY-SA 3.0" && stayCityPhoto("st-petersburg").license === "CC BY 4.0", "positive control: the Tampa and St. Pete credits are the CC ones checked above");
+  const scpRaw = readFileSync(REPO + "app/components/StayCityPicks.js", "utf8");
+  ok(/<PhotoCreditLink href=\{photo\.authorHref\}/.test(scpRaw) && /<PhotoCreditLink href=\{photo\.licenseHref\}/.test(scpRaw) && /photo\.adapted \? " · Adapted"/.test(scpRaw) && /title=\{photo\.adapted/.test(scpRaw), "the card links author and licence and says Adapted with the change note");
   const v = cityStayPicks({ surface: "valentines_stay", start: "2027-02-13", why: VALENTINES_STAY_WHY, today: "2026-12-24" });
   ok(v.length === STAY_CITY_BASES.length && v.every((p) => p.why === VALENTINES_STAY_WHY[p.id]), "Valentine's picks use the Valentine's lines");
   ok(v.filter((p) => p.photo).length >= 5, "most statewide bases show a real photo");

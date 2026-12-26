@@ -24,7 +24,7 @@ import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
 import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
-import { outingForAsk, startsFreshPlan, applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
+import { outingForAsk, startsFreshPlan, applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
   isEntityInDestinationMetro,
@@ -57,7 +57,7 @@ import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
-import { allergyNote, askedCount, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, standingRefusals, statedAllergy, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
+import { askedCount, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, withAllergyCheck, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -1158,7 +1158,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   // What they ruled out never comes back as a pick, unless it is also what they asked for.
-  const ruledOutKinds = refused.filter((k) => k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food"));
+  // An allergy's kinds (`hard`) stay out even when asked for: a seafood craving never undoes a shellfish allergy.
+  const ruledOutKinds = refused.filter((k) => k.hard || (k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food")));
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
@@ -1431,7 +1432,9 @@ export async function POST(req) {
   const activeTrip = sanitizeActiveTrip(body && body.activeTrip);
   const seedPlace = body && body.seedPlace && typeof body.seedPlace === "object" ? body.seedPlace : null;
   const savedPlaces = Array.isArray(body && body.savedPlaces) ? body.savedPlaces.slice(0, 20) : [];
-  const priorOuting = santaHost ? sanitizePlannerOuting(body?.outing) : null;
+  // The chat's held allergies and ruled out kinds travel with the outing; the trip code reads the outing without them.
+  const priorHeld = santaHost ? sanitizePlannerOuting(body?.outing)?.held || null : null;
+  const priorOuting = santaHost ? outingWithoutHeld(sanitizePlannerOuting(body?.outing)) : null;
   const nowMs = Date.now();
   const now = new Date(nowMs);
   const outingDestination = santaHost && (parsePlannerCity(message) || parsePlannerCity(priorOuting?.city || pageCity || ""));
@@ -1486,22 +1489,19 @@ export async function POST(req) {
   // Book buttons on every proposed plan (owner 2026-12-16): attached here from
   // Wayfind's own tracked partner routes, after the model picked the stops.
   // An allergy holds for the whole chat, whoever writes the words: every answer that offers food places says it.
-  const allergy = [message, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text).reverse()].map(statedAllergy).find(Boolean) || null;
-  const refused = [...new Map([...standingRefusals([...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text), message]), ...(allergy ? splitRefused(`${allergy} allergy`).refused : [])].map((k) => [k.key, k])).values()];
-  const withAllergyNote = (payload) => {
-    if (!allergy || typeof payload?.reply !== "string") return payload;
-    // Only an answer that sends them somewhere to eat; never a pick its own words tell them to skip.
-    const kept = (payload.picks || []).filter((p) => !/\b(?:I(?:[’']d| would)|you should|better to)\s+(?:skip|avoid|pass on|steer clear)\b|\bskip (?:this|it)\b/i.test(p.fitReason || ""));
-    if (kept.length && kept.length < payload.picks.length) payload = { ...payload, picks: kept };
-    const newPlan = payload.proposedPlan && !["no_change", "clarify"].includes(payload.mode);
-    if (!(payload.picks?.some((p) => p.isFood) || newPlan || payload.mode === "reserve")) return payload;
-    const note = allergyNote(allergy);
-    return payload.reply.includes(note) ? payload : { ...payload, reply: `${payload.reply} ${note}`.trim() };
-  };
+  // The chat sends only its last 12 messages (Skynet bug hunt 2026-12-25: a shellfish allergy was gone seven messages
+  // later), so the allergies and ruled out kinds are kept on the outing and replayed with the visitor's newer words.
+  const { held, allergies, refused } = chatConstraints(priorHeld, conversationHistory, message);
+  const outingOut = santaHost ? withHeldConstraints(outing, held) : outing;
+  const withAllergyNote = (rawPayload) => withAllergyCheck(rawPayload, allergies, refused);
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
-  const okJsonNow = (payload) => jsonNoStore({ ok: true, entitlement, ...withAllergyNote(payload),
-    ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
-      ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
+  const okJsonNow = (rawPayload) => {
+    // The noted payload's picks go out: the allergy pass may have dropped a pick or a safety claim.
+    const payload = withAllergyNote(rawPayload);
+    return jsonNoStore({ ok: true, entitlement, ...payload,
+      ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
+        ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing: outingOut } : {}) });
+  };
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
 
   if (voice === "santa" && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {

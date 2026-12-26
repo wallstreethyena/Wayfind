@@ -105,6 +105,8 @@ const STANDARD = {
   "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/reports/florida-free-things-to-do-index-2027/page.js": "app/reports/florida-free-things-to-do-index-2027/page.js",
   "app/spring-break-in-florida/[region]/page.js": "app/spring-break-in-florida/[region]/page.js",
+  // 2026-12-26: Best of <area> vacation pages, own ShareButton.
+  "app/best-of/[area]/page.js": "app/best-of/[area]/page.js",
   // 2026-11-27: Valentine's Day 2027 hub and area pages, own ShareButton.
   "app/valentines-day-in-florida/page.js": "app/valentines-day-in-florida/page.js",
   "app/valentines-day-in-florida/[region]/page.js": "app/valentines-day-in-florida/[region]/page.js",

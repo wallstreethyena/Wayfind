@@ -11,6 +11,7 @@ import {
   springBreakRegionQuickSummary, springBreakRegionFaq, springBreakRegionCrossLinks,
 } from "../../../lib/springBreak";
 import { nyeItemListSchema as seasonItemListSchema } from "../../../lib/newYearsEve";
+import { bestOfLinksForSpringRegion } from "../../../lib/bestOfAreas.js";
 
 // /spring-break-in-florida/<region>: one area's spring break 2027 events, for
 // searches like "spring break tampa 2027". Fewer than
@@ -76,6 +77,7 @@ export default async function Page({ params }) {
         caption={`Spring break 2027 events in ${region.place}`} head={["Event", "Dates", "City / Venue", "Admission"]}
         rows={view.cards.slice(0, 8).map((c) => ({ id: c.key, label: c.name, href: c.detailHref, cells: [c.when, c.venue ? `${c.venue}, ${c.city}` : c.city, c.price || "Check event listing"] }))} />
       <HolidayFaq id="sb-faq" title={`Spring break in ${region.label}: common questions`} faq={faq} />
+      <HolidayLinks id="sb-best-of" title={`Plan the rest of your ${region.label} trip`} links={bestOfLinksForSpringRegion(region.id)} />
       <HolidayLinks id="sb-more" title="More spring break ideas" links={[...springBreakRegionCrossLinks(region.id), { href: "/florida-events", label: "Every upcoming Florida event" }]} />
     </HolidayPage>
   </>;

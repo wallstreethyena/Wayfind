@@ -14,7 +14,10 @@ import { safeUrl } from "../../../lib/links.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import EventRelatedPicks from "../../components/EventRelatedPicks.js";
+import StayNearbyStrip from "../../components/StayNearbyStrip.js";
 import { EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, endedStillOnIntro } from "../../../lib/eventNearbyPicks.js";
+import { ENDED_STAY_SURFACE } from "../../../lib/endedEventStay.js";
+import { homesSurfaceFor } from "../../../lib/stayNearby.js";
 
 const S = {
   page: { maxWidth: 720, margin: "0 auto", padding: "28px 18px 60px", background: "#0D1117", color: "#E6EDF3", fontFamily: "var(--wf-sans)", lineHeight: 1.65, minHeight: "70vh" },
@@ -128,7 +131,10 @@ function paradePlace(item) {
 // button row, the reader's next plan in the same area.
 // januaryNext (SEO engine 2026-12-24): from Jan 1 to Jan 31 the same slot
 // carries the January page pointer (lib/floridaMonthEvents.januaryNextLinkFor).
-export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null, nyeNext = null, januaryNext = null }) {
+// stay (2026-12-25): page.js hands in lib/endedEventStay.endedEventStay(e),
+// hotels and Vrbo homes around the event's town (or null), shown right after
+// the live options so a reader still in the area can book the next night.
+export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: liveNearby = [], related = null, nyeNext = null, januaryNext = null, stay = null }) {
   const outing = nextLocalOuting(e, upcoming);
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
@@ -165,6 +171,10 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
       surface={EVENT_ENDED_SURFACE}
     /> : null}
     {stillOnRows.length && word === "Ended" && summary ? <p style={S.p} data-ended-summary="">{summary}</p> : null}
+    {stay && stay.hotels && stay.hotels.href ? <div data-ended-stay="">
+      <StayNearbyStrip hotelsHref={stay.hotels.href} homesHref={stay.homes?.href || null} surface={ENDED_STAY_SURFACE} homesSurface={homesSurfaceFor(ENDED_STAY_SURFACE)} contentId={e.event_id || e.slug || null} place={e.city || ""}
+        lead="Still in the area?" text={<>Book a room{e.city ? <> near {e.city}</> : " nearby"} for your next night out.</>} />
+    </div> : null}
     <p style={S.p}>{word === "Cancelled" && e.cancellation_note ? e.cancellation_note : word === "Ended" ? "When the organizer announces the next dates, Wayfind lists them here." : "If the organizer sets new dates, Wayfind lists them here."}</p>
     {e.distinct_note ? <p style={S.p} data-distinct-event="">{e.distinct_note}</p> : null}
     {stillHeading ? <section aria-label={stillHeading} data-parade-alternatives="">
