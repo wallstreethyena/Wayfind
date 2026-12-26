@@ -1,0 +1,51 @@
+# .github/workflows/hiw-film-import.yml — ONE-OFF FILM IMPORT, branch only.
+#
+# The six "Only in Florida" films on /how-it-works were rendered in Runway
+# (owner approved the spend and this import route, Dec 26, 2026). The agent
+# sandbox cannot reach Runway's CDN, so this workflow, on the feature branch
+# only, downloads each clip listed in .github/hiw-films.json, encodes web
+# versions (1080p and 720p H.264, no audio, fast start) plus a poster frame
+# into public/how-it-works/films/, commits them back to the branch and
+# removes the list (its links are short lived signed URLs). This file is
+# deleted before the branch merges; it never runs on main.
+name: hiw-film-import
+on:
+  push:
+    branches: [claude/how-it-works-florida-show]
+    paths: [.github/hiw-films.json]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and encode
+        run: |
+          set -euo pipefail
+          command -v ffmpeg || (sudo apt-get update -y && sudo apt-get install -y ffmpeg)
+          mkdir -p public/how-it-works/films /tmp/src
+          n=$(jq length .github/hiw-films.json)
+          for i in $(seq 0 $((n-1))); do
+            key=$(jq -r ".[$i].key" .github/hiw-films.json)
+            url=$(jq -r ".[$i].url" .github/hiw-films.json)
+            poster=$(jq -r ".[$i].poster // 2.5" .github/hiw-films.json)
+            case "$key" in *[!a-z0-9-]*|"") echo "bad key"; exit 1;; esac
+            case "$url" in https://dnznrvs05pmza.cloudfront.net/*) ;; *) echo "bad host"; exit 1;; esac
+            curl -fsSL --retry 3 -A "WayfindBot/1.0 (https://gowayfind.com)" -o "/tmp/src/$key.mp4" "$url"
+            ffprobe -v error -show_entries stream=width,height,codec_name -of csv=p=0 "/tmp/src/$key.mp4"
+            ffmpeg -y -v error -i "/tmp/src/$key.mp4" -an -vf "scale=1920:-2,format=yuv420p" -c:v libx264 -preset slow -crf 24 -profile:v high -movflags +faststart "public/how-it-works/films/$key-1080.mp4"
+            ffmpeg -y -v error -i "/tmp/src/$key.mp4" -an -vf "scale=1280:-2,format=yuv420p" -c:v libx264 -preset slow -crf 26 -profile:v high -movflags +faststart "public/how-it-works/films/$key-720.mp4"
+            ffmpeg -y -v error -ss "$poster" -i "/tmp/src/$key.mp4" -frames:v 1 -vf "scale=1280:-2" -q:v 4 "public/how-it-works/films/$key-poster.jpg"
+          done
+          ls -la public/how-it-works/films
+      - name: Commit films
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/hiw-films.json
+          git add public/how-it-works/films
+          git commit -m "How it works: add the six Florida films (web encodes + posters)"
+          git push
