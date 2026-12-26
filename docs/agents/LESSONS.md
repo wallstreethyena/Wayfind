@@ -1732,6 +1732,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
   call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
 - A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
   answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.
+### 2026-12-19 · claude.exe (Wayfind lane) · Event pages downloaded the whole event catalog on every render (Vercel function duration 66x)
+- What happened: Vercel alerted that function time rose 66 times at 23:15 UTC. For about two minutes single event reads timed out after 10 seconds each (CuratedEventsUnavailableError on /florida-events/[slug]), the database API answered 503 on 83 requests and killed its own threads, and uncached event pages showed an error. The same burst happened at 23:22 UTC on Dec 18.
+- Real cause: each event page render read every curated event (about 850 rows, 1.6 MB) straight from the database, for the ended list, sold out alternatives, Things to book nearby and, since #3701 on Dec 18, More to do near here on every live page with an empty partner shelf. Next 15 shares no plain fetch between renders. Something walks every event page once a day around 23:12 UTC, so database API traffic quadrupled with about 94 whole-catalog downloads in five minutes and it ran out of room. The database itself stayed healthy (no slow query, no restart).
+- Rule or check that prevents it: event templates read the catalog only from the shared packed hourly entry (lib/eventPageCatalog.js, same key as the events hub) and pass EVENT_PAGE_NEARBY_DEPS to every nearby loader. A page that needs the whole list uses cachedCuratedEventList, never a bare fetchCuratedEvents() in a render.
+- Status: PROMOTED → scripts/test-event-page-catalog.mjs
+
+### 2026-12-26 · claude.exe (Wayfind lane) · #3707 brought up to date and merged
+- What happened: the event page catalog fix (#3707) sat unmerged for a week. In that week two more per-render whole-catalog reads were added to the same event pages (the related events rows and the "More near here tonight" row), and its test no longer matched the page.
+- Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
+- Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
 
 ### 2026-12-26 · Claude (Wayfind listings lane) · Sailor Circus, Wonderland, Grahame Lesh, Oyster Drop, Grand Openings
 - What happened: the 8 AM work board found the Sailor Circus holiday show (opening that day at 2 PM) missing, Wonderland Circus's stored note stopping at Dec 24, Grahame Lesh's page selling only Dec 30, the Oyster Drop missing and Grand Openings still "Checked December 10". Every agent had findings; nobody claimed the builds.
