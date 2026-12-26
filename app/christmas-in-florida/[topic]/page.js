@@ -5,7 +5,7 @@ import NewYearsNextStrip from "../../components/NewYearsNextStrip";
 import { loadNyeTicketPicks } from "../../../lib/nyeNextPicks.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
-import { ChristmasBrowseCard } from "../../components/ChristmasBrowse";
+import { ChristmasBrowseCardGroup } from "../../components/ChristmasBrowse";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
 import StayCityPicks from "../../components/StayCityPicks.js";
 import { cityStayPicks, christmasTopicStayBases } from "../../../lib/stayCities.js";
@@ -170,7 +170,7 @@ export default async function ChristmasTopicPage({ params }) {
       {groups.map((g) => <section key={g.id} id={g.id} className="xt-region" aria-label={topic.label + " in " + g.region}>
         <h2>{topic.label} in {g.region}</h2>
         <div className="xm-grid">
-          {g.cards.map((card) => <div key={card.id} data-topic-card="" style={{ display: "contents" }}><ChristmasBrowseCard card={card} today={today} /></div>)}
+          <ChristmasBrowseCardGroup cards={g.cards} today={today} />
         </div>
       </section>)}
       {hasPartner ? <div className="xm-foot"><GuideCommissionLine /></div> : null}

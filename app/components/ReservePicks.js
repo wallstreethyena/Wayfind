@@ -8,6 +8,7 @@ import { C } from "./kit";
 import { reserveFind } from "../../lib/reserveClientApi.js";
 import { RecDeck } from "./PlannerRecs.js";
 import { pinsWithDistance } from "../../lib/plannerPicksMap.js";
+import { allergyNote, sanitizeHeldConstraints } from "../../lib/plannerAsk.js";
 
 const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
 
@@ -34,13 +35,15 @@ export function tableDeckPicks(picks) {
   }));
 }
 
-export default function ReservePicks({ placeId, intent, point, area, title, exclude, onOpen, picks: given, onPick, santa = false, disabled = false, onReady }) {
+export default function ReservePicks({ placeId, intent, point, area, title, exclude, onOpen, picks: given, onPick, santa = false, disabled = false, onReady, avoid = null }) {
   // `picks` (from the concierge's alternatives card) skips the lookup; `onPick` keeps the tap inside the chat.
   const fixed = Array.isArray(given) ? given.filter((p) => p && p.placeId && p.name && p.placeId !== exclude).slice(0, 3) : null;
   const [state, setState] = useState(fixed ? { s: "ready", picks: fixed } : { s: "loading", picks: [] });
   const [wide, setWide] = useState(false); // the visitor's explicit "look wider" choice, never automatic
   const where = area && Number.isFinite(area.lat) && Number.isFinite(area.lng) ? area : point;
-  const key = JSON.stringify([placeId || "", intent || null, where ? [where.lat, where.lng] : null, wide, santa]);
+  // The chat's allergies and ruled out kinds: the finder leaves those places out, and the allergy line stays on the card.
+  const held = sanitizeHeldConstraints(avoid);
+  const key = JSON.stringify([placeId || "", intent || null, where ? [where.lat, where.lng] : null, wide, santa, held]);
   useEffect(() => {
     if (fixed) return undefined;
     let stop = false;
@@ -50,6 +53,8 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
     if (where && Number.isFinite(where.lat) && Number.isFinite(where.lng)) { body.lat = where.lat; body.lng = where.lng; }
     if (wide) body.wide = true;
     if (santa) body.recommend = true;
+    if (held.refused.length) body.avoid = held.refused;
+    if (held.allergies.length) body.avoidAllergies = held.allergies;
     for (const k of Object.keys(body)) if (body[k] == null || body[k] === "") delete body[k];
     setState({ s: "loading", picks: [] });
     reserveFind(body).then((r) => {
@@ -67,6 +72,7 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
   return (
     <div data-reserve-picks="1" style={{ margin: "10px 0 4px" }}>
       <div style={{ fontSize: 14, fontWeight: 800, color: C.text, marginBottom: 8 }}>{title || "Try one of these"}</div>
+      {held.allergies.length ? <div data-reserve-picks-allergy="1" style={{ fontSize: 13, lineHeight: 1.4, color: C.light, marginBottom: 8 }}>{allergyNote(held.allergies)}</div> : null}
       {state.s === "loading" ? <div style={{ fontSize: 13, color: C.muted }}>Looking for good spots</div> : null}
       {state.s === "ready" && !state.picks.length && state.needsArea ? <div data-reserve-picks-empty="area" style={{ fontSize: 13, color: C.muted }}>Tell me which city and I'll look there.</div> : null}
       {state.s === "ready" && !state.picks.length && !state.needsArea ? (

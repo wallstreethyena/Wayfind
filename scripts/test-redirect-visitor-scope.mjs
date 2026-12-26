@@ -117,7 +117,8 @@ try {
   for (const [name, fn] of [["overviewCounts", () => ph.overviewCounts(from, to, opts)], ["liveByMinute", () => ph.liveByMinute(opts)], ["liveNow", () => ph.liveNow(opts)], ["dailyTraffic", () => ph.dailyTraffic(from, to, opts)]]) {
     queries.length = 0;
     try { await fn(); } catch (e) {}
-    const q = queries.find((x) => /uniq\(person_id\)/.test(x)) || "";
+    // overviewCounts counts people through a subquery since 2026-12-25 (person_id AS pid, uniqIf(pid, is_person)).
+    const q = queries.find((x) => /uniq\(person_id\)|person_id AS pid/.test(x)) || "";
     ok(q.length > 0, `${name}: the visitor query was issued (probe positive control)`);
     ok(/coalesce\(toString\(properties\.\$lib\), ''\) != 'wayfind-server'/.test(q), `${name}: visitor query excludes server ($lib wayfind-server) events`);
   }

@@ -21,6 +21,7 @@ import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
+import { upcomingListedDays } from "../../../../lib/eventStaySchedule.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { easternEndMs } from "../../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../../components/FeedbackSlot.js";
@@ -59,6 +60,7 @@ import { loadEventNearbyPicks, loadEndedEventStillOn, eventMoreIntro, EVENT_MORE
 import EventTonightNearby from "../../../components/EventTonightNearby.js";
 import { loadEventTonightNearby } from "../../../../lib/eventTonightNearby.js";
 import { loadPartnerRates } from "../../../../lib/partnerRatesServer.js";
+import { EVENT_PAGE_NEARBY_DEPS } from "../../../../lib/eventPageCatalog.js";
 import PlanWithFriends from "../../../components/PlanWithFriends.js";
 import EventNextSteps from "../../../components/EventNextSteps.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
@@ -485,12 +487,12 @@ export default async function EventPage({ params }) {
   // a failed read, a cancelled event or no point, and then no section.
   const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
   const nearbyPicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng)
-    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
+    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
     : null) || [];
   // A thin partner shelf shows the wider list instead (official ticket pages
   // and database events too), the same rule as /florida-events/[slug].
   const morePicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng) && nearbyPicks.length < EVENT_SHELF_MIN
-    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, ...EVENT_PAGE_NEARBY_DEPS })
     : null) || [];
   const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;
@@ -505,7 +507,7 @@ export default async function EventPage({ params }) {
     at: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
     today: siteTodayStr(), pairings: picks, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
-  });
+  }, EVENT_PAGE_NEARBY_DEPS);
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
@@ -572,7 +574,7 @@ export default async function EventPage({ params }) {
                 label={show ? "Check tickets on Ticketmaster ↗" : e.ticketed ? "Get tickets ↗" : "Official site ↗"}
                 eventId={e.id}
                 provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
-                lead={ticketDecisionLine(e, siteTodayStr())}
+                lead={ticketDecisionLine(e, siteTodayStr(), { days: upcomingListedDays({ ...e, start_date: e.start_date || e.date, end_date: e.end_date || e.endDate }, siteTodayStr()) })}
               />
             </>
           ) : null}

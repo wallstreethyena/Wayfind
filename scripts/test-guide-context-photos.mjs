@@ -40,10 +40,39 @@ for (const asset of EDITORIAL_CONTEXT_PHOTOS) {
 const smoothieGuide = GUIDES["birthday-freebies-bradenton-sarasota"];
 const smoothiePick = smoothieGuide.picks.find((pick) => pick.name.startsWith("Smoothie King:"));
 assert.ok(smoothiePick, "the photographed birthday offer remains in the guide");
+// Photo audit 2026-12-24 (owner: a card shows a rights-cleared photo of that
+// exact place or event, or the clean no-photo design). The Smoothie King card
+// names one brand, so a stock smoothie reads as that brand whatever its label:
+// the row is now held empty. The fruit-smoothie asset itself stays reviewed and
+// still resolves for an explicit topic, so this proves the HOLD, not a lost file.
 const smoothiePhoto = guideContextPhoto("birthday-freebies-bradenton-sarasota", smoothiePick, smoothieGuide);
-assert.ok(smoothiePhoto?.src, "the smoothie recommendation has an intent-matching photograph");
-assert.equal(smoothiePhoto.placeId, null, "a smoothie illustration cannot become a venue photograph");
-assert.match(smoothiePhoto.caption, /not Smoothie King:/, "the visible credit distinguishes the illustrative drink from the brand");
+assert.equal(smoothiePhoto, null, "the named Smoothie King offer shows no stock smoothie stand-in");
+const smoothieTopic = guideContextPhoto("birthday-freebies-bradenton-sarasota", { name: "Fruit smoothies" }, smoothieGuide, { topic: "smoothie" });
+assert.ok(smoothieTopic?.src && smoothieTopic.placeId === null, "positive control: the reviewed smoothie illustration still resolves for an explicit topic and never gains a venue identity");
+// Every audit hold names a real pick and resolves to no context photo, and the
+// wrong-place photos it replaced are recorded as gaps, never left as picks.
+{
+  const { PHOTO_AUDIT_EMPTY_ROWS } = await import("../lib/guideContextPhotos.js");
+  assert.ok(PHOTO_AUDIT_EMPTY_ROWS.size >= 40, "the 2026-12-24 photo audit holds are present");
+  for (const key of PHOTO_AUDIT_EMPTY_ROWS) {
+    const [slug, name] = key.split("::");
+    const guide = GUIDES[slug];
+    const pick = guide && (guide.picks || []).find((p) => p.name === name);
+    assert.ok(pick, key + " names a real pick (a typo would hold nothing)");
+    assert.equal(guideContextPhoto(slug, pick, guide), null, key + " shows no stock stand-in");
+  }
+  const { GUIDE_PICK_PHOTOS } = await import("../lib/guidePickPhotoManifest.js");
+  const removed = [
+    ["gatorland-vs-wild-florida", "Wild Florida: the airboat experience"], ["miami-restaurants", "Barra Callao"],
+    ["things-to-do-naples-summer-2026", "Keewaydin Island by boat"], ["things-to-do-in-parrish-florida", "Good Liquid Brewing Company"],
+    ["orlando-in-the-rain", "Museum of Illusions Orlando"], ["tonights-move-tampa-september-12-2026", "MORFLOW FEST"],
+  ];
+  for (const [slug, name] of removed) {
+    assert.equal(GUIDE_PICK_PHOTOS[slug]?.picks?.[name], undefined, `${slug} / ${name}: the other place's photo is not back in the pick manifest`);
+    const data = JSON.parse(readFileSync(path.join(REPO, "data/guide-pick-photos", slug + ".json"), "utf8"));
+    assert.equal(data.gaps?.[name]?.reason, "no-verified-source", `${slug} / ${name}: recorded as a gap until a licensed photo of the exact place exists`);
+  }
+}
 
 let picks = 0, held = 0;
 for (const [slug, guide] of Object.entries(GUIDES)) {

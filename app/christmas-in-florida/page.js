@@ -166,7 +166,7 @@ function ChristmasTopicNav({ today }) {
 // (tallahassee-oven-park-lights-2026 permanently redirects to it).
 const LIGHTS_LINKS = [
   { href: "/florida-events/plantation-baptist-christmas-lights-acres-2026", label: "Christmas Lights in the Acres (Plantation)", note: "Dec. 16 to 23 and Dec. 26 to 27, 6 to 10 p.m.", last: "2026-12-27" },
-  { href: "/florida-events/wec-winter-wonderland-2026", label: "WEC Winter Wonderland (Ocala)", note: "Lights at the World Equestrian Center", last: "2026-12-23" },
+  { href: "/florida-events/wec-winter-wonderland-2026", label: "WEC Winter Wonderland (Ocala)", note: "Bonus light nights Dec. 26 and 27, 3 to 9 p.m. (lights 5 to 9 p.m.)", last: "2026-12-27" },
   { href: "/florida-events/holiday-light-display-dorothy-b-oven-park-2026", label: "Dorothy B. Oven Park Holiday Lights (Tallahassee)", note: "Nightly through Jan. 1, weather permitting", last: "2027-01-01" },
 ];
 function ChristmasLightsLinks({ today }) {

@@ -279,7 +279,7 @@
     },
     {
       "path": "/api/cron/claude-slack-review",
-      "schedule": "40 0,1,12-23 * * *"
+      "schedule": "40 * * * *"
     }
   ]
 }

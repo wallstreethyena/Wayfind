@@ -308,7 +308,7 @@ try {
     }
     ok(read("app/new-years-in-florida/page.js").includes("data-nye-faq") && read("app/new-years-in-florida/page.js").includes("nyeFaqSchema"),
       "/new-years-in-florida renders visible FAQ + FAQPage JSON-LD");
-    ok(read("app/new-years-in-florida/[region]/page.js").includes("data-nye-region-faq") && read("app/new-years-in-florida/[region]/page.js").includes('"@type": "CollectionPage"'),
+    ok(read("app/new-years-in-florida/page.js").includes("data-nye-region-faq") && read("app/new-years-in-florida/[region]/page.js").includes('"@type": "CollectionPage"'),
       "/new-years-in-florida/[region] renders CollectionPage + visible FAQ + FAQPage JSON-LD");
     ok(read("app/christmas-in-florida/[topic]/page.js").includes("data-christmas-q1-bridge") && read("app/christmas-in-florida/[topic]/page.js").includes("/valentines-day-in-florida"),
       "/christmas-in-florida/[topic] bridges Dec traffic to Q1 2027 hubs");

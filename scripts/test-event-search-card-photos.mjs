@@ -10,6 +10,7 @@ import { searchResultCards } from "../lib/searchCards.js";
 import { CHRISTMAS_STATIC_GALLERY_ADDITIONS } from "../lib/christmasStaticGalleryAdditions.js";
 import { christmasStaticPhotos, eventRailPhotoCredit, eventStaticCover } from "../lib/christmasPlacePhotos.js";
 import { eventVenueImageSrc } from "../lib/eventPageImage.js";
+import { isSavedGoogleMapsPhoto } from "../lib/savedGooglePhoto.js";
 import { CHRISTMAS_INTENT_IMAGE_HOLDS, fallEventCardImageSrc } from "../lib/fallEventImage.js";
 import { COVERED_CITIES } from "../lib/landingCities.js";
 
@@ -65,8 +66,10 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
   assert.notEqual(card.photo, yearRound);
 }
 
-// A Night Before Christmas is not held. Its only photos are the stored
-// G.T. Bray files. Search was blank because hero and the venue rung were empty.
+// A Night Before Christmas is not held. Its only stored photos were G.T. Bray
+// files saved from Google Maps, which are never shown (lib/savedGooglePhoto.js,
+// photo audit 2026-12-24). With no hero and no place id it has no cover, and
+// search paints the designed tile instead of the saved Google file.
 {
   const row = {
     event_id: "a-night-before-christmas-bradenton-2026",
@@ -75,13 +78,13 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
     hero_image: "",
     place_id: "",
   };
+  assert.ok((CHRISTMAS_STATIC_GALLERY_ADDITIONS[row.event_id] || []).some((p) => /via Google Maps/.test(p.credit || "")), "fixture: the data still lists the saved Google files");
   const cover = eventStaticCover(row);
-  assert.match(cover, /\/place-photos\/batch-2026-12-05-xmas-maps5\/a-night-before-christmas-bradenton-2026\/ev_59b1a5dc4b8d001b\.jpg$/);
-  publicFile(cover);
+  assert.equal(cover, "", "a saved Google Maps file is never the cover");
   assert.equal(CHRISTMAS_INTENT_IMAGE_HOLDS.has(row.event_id), false);
   assert.equal(fallEventCardImageSrc(row), "", "no hero and no place, so the old rung is empty");
   const card = await searchCard(row);
-  assert.equal(card.photo, cover);
+  assert.equal(/xmas-maps5/.test(String(card.photo || "")), false, "search never shows the saved Google file");
 }
 
 // Enchant St. Pete now has the maze photos, so the hold is lifted. Search
@@ -184,8 +187,10 @@ for (const id of DROPPED_VENUE_COVERS) {
 // and the search card uses that cover. Credits are the manifest lines.
 const batch2 = Object.entries(CHRISTMAS_STATIC_GALLERY_ADDITIONS).filter(([, list]) =>
   list.some((photo) => String(photo.src).includes("/batch-2026-12-07-events2/")));
-assert.equal(batch2.length, 38, "pass 2 event count");
-assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 46, "pass 2 photo count");
+// Dec 24 photo audit: Wellen Park Festival of the Arts (another business's
+// storefront) and Islamorada Island Fest (a promo composite) left this batch.
+assert.equal(batch2.length, 36, "pass 2 event count");
+assert.equal(batch2.reduce((n, [, list]) => n + list.length, 0), 44, "pass 2 photo count");
 const turtle = CHRISTMAS_STATIC_GALLERY_ADDITIONS["turtlefest-2027"];
 assert.equal(turtle.length, 2);
 assert.match(turtle[0].src, /ev_a5525280d11b0696\.jpg$/);
@@ -199,7 +204,12 @@ for (const [id, list] of batch2) {
   }
   const row = { event_id: id, slug: id, event_name: "Stored cover probe " + id.replace(/[^a-z]/g, ""), hero_image: "" };
   const card = await searchCard(row);
-  assert.equal(card.photo, list[0].src, id + " search card did not use the cover");
+  // A Google Maps visitor photo saved as a file is never shown (lib/savedGooglePhoto.js):
+  // the card takes the first photo that is not one, or has no stored cover.
+  const shown = list.filter((photo) => !isSavedGoogleMapsPhoto(photo));
+  assert.equal(String(card.photo || "").includes("/batch-2026-12-07-events2/") && list.some((p) => p.src === card.photo && isSavedGoogleMapsPhoto(p)), false, id + " search card shows a saved Google file");
+  if (!shown.length) { assert.equal(eventStaticCover(row), "", id + " has no stored cover"); continue; }
+  assert.equal(card.photo, shown[0].src, id + " search card did not use the cover");
   const pageCredit = eventRailPhotoCredit(christmasStaticPhotos(id)[0]);
   assert.equal(card.photoAttr, pageCredit.text, id);
 }

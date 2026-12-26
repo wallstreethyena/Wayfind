@@ -1930,6 +1930,8 @@ function ok(cond, msg) {
     `);
 
     const historyGets = [];
+    const bookingAmountPatches = [];
+    let beforeBookingAmountPatch = null;
     const historyBaseFetch = pgliteRestFetch;
     const historyFetch = async (url, init = {}) => {
       const u = String(url);
@@ -2021,13 +2023,26 @@ function ok(cond, msg) {
       }
       if (u.includes("/rest/v1/wf_viator_bookings") && method === "PATCH") {
         const b = JSON.parse(init.body);
-        const ref = (new URL(u).searchParams.get("booking_ref") || "").replace(/^eq\./, "");
-        await db.query(
+        const params = new URL(u).searchParams;
+        const ref = (params.get("booking_ref") || "").replace(/^eq\./, "");
+        bookingAmountPatches.push({ ref, query: new URL(u).search, body: b });
+        if (typeof beforeBookingAmountPatch === "function") await beforeBookingAmountPatch(ref);
+        // Honour the same row filters PostgREST would: the test must prove the
+        // conditional write, not assume it.
+        const where = ["booking_ref = $1"];
+        for (const col of ["gross_booking_value", "estimated_commission", "confirmed_commission"]) {
+          if (params.get(col) === "is.null") where.push(`${col} IS NULL`);
+        }
+        if (params.get("or") === "(currency.is.null,currency.eq.USD)") {
+          where.push("(currency IS NULL OR currency = 'USD')");
+        }
+        const r = await db.query(
           `UPDATE public.wf_viator_bookings
               SET gross_booking_value = COALESCE($2::numeric, gross_booking_value),
                   estimated_commission = COALESCE($3::numeric, estimated_commission),
                   currency = COALESCE($4::text, currency)
-            WHERE booking_ref = $1`,
+            WHERE ${where.join(" AND ")}
+        RETURNING booking_ref`,
           [
             ref,
             b.gross_booking_value ?? null,
@@ -2035,7 +2050,7 @@ function ok(cond, msg) {
             b.currency ?? null,
           ],
         );
-        return new Response("", { status: 204 });
+        return new Response(JSON.stringify(r.rows), { status: 200 });
       }
       return historyBaseFetch(url, init);
     };
@@ -2165,13 +2180,127 @@ function ok(cond, msg) {
       "affiliate feed start matches Viator's documented September 2025 history window",
     );
 
+    // Double run: a second pass over stored amounts writes nothing.
+    const amountsBeforeSecondRun = JSON.stringify(
+      (
+        await db.query(
+          `SELECT booking_ref, gross_booking_value, estimated_commission, currency
+             FROM public.wf_viator_bookings ORDER BY booking_ref`,
+        )
+      ).rows,
+    );
+    bookingAmountPatches.length = 0;
     const persistOnly = await persistViatorPartnerReportAmounts(
       { url: "https://viator-attr-test.supabase.co", key: "test_key" },
       { fetch: historyFetch },
     );
+    const amountsAfterSecondRun = JSON.stringify(
+      (
+        await db.query(
+          `SELECT booking_ref, gross_booking_value, estimated_commission, currency
+             FROM public.wf_viator_bookings ORDER BY booking_ref`,
+        )
+      ).rows,
+    );
     ok(
-      persistOnly.ok === true,
-      `persistViatorPartnerReportAmounts is idempotent once amounts are stored (${JSON.stringify(persistOnly)})`,
+      persistOnly.ok === true &&
+        persistOnly.updated === 0 &&
+        bookingAmountPatches.length === 0 &&
+        amountsBeforeSecondRun === amountsAfterSecondRun,
+      `a second amount pass writes nothing and changes nothing (${JSON.stringify({ persistOnly, patches: bookingAmountPatches.length })})`,
+    );
+
+    // Currency: a US dollar report figure never lands on a booking Viator
+    // reported in another currency, and a non-USD report row fills nothing.
+    const seedBooking = (ref, status, currency, commission) =>
+      db.query(
+        `INSERT INTO public.wf_viator_bookings
+           (booking_ref, status, last_event_type, attribution_status, currency, estimated_commission)
+         VALUES ($1, $2, $3, 'unmatched_no_token', $4, $5)`,
+        [ref, status, status === "cancelled" ? "CANCELLED" : "CONFIRMED", currency, commission],
+      );
+    await seedBooking("BR-9000000001", "confirmed", "EUR", null); // booking is EUR, report says USD
+    await seedBooking("BR-9000000002", "confirmed", null, null); // report row is EUR
+    await seedBooking("BR-9000000003", "cancelled", null, 0); // cancelled keeps commission 0
+    await seedBooking("BR-9000000004", "confirmed", null, null); // feed writes first (race)
+    await seedBooking("BR-9000000005", "confirmed", "USD", null); // plain USD control
+    await db.query(
+      `INSERT INTO public.wf_affiliate_commissions (network, action_id, sale_amount_usd, commission_usd, currency, state)
+       VALUES
+         ('viator', 'BR-9000000001', 120.00, 9.60, 'USD', 'approved'),
+         ('viator', 'BR-9000000002', 80.00, 6.40, 'EUR', 'approved'),
+         ('viator', 'BR-9000000003', 170.00, 13.60, 'USD', 'approved'),
+         ('viator', 'BR-9000000004', 55.00, 4.40, 'USD', 'approved'),
+         ('viator', 'BR-9000000005', 42.00, 3.36, 'USD', 'approved')`,
+    );
+    bookingAmountPatches.length = 0;
+    beforeBookingAmountPatch = async (ref) => {
+      if (ref !== "BR-9000000004") return;
+      await db.query(
+        `UPDATE public.wf_viator_bookings
+            SET gross_booking_value = 61.00, estimated_commission = 4.88, currency = 'USD'
+          WHERE booking_ref = 'BR-9000000004'`,
+      );
+    };
+    const currencyPass = await persistViatorPartnerReportAmounts(
+      { url: "https://viator-attr-test.supabase.co", key: "test_key" },
+      { fetch: historyFetch },
+    );
+    beforeBookingAmountPatch = null;
+    const cur = Object.fromEntries(
+      (
+        await db.query(
+          `SELECT booking_ref, status, gross_booking_value, estimated_commission, currency
+             FROM public.wf_viator_bookings WHERE booking_ref LIKE 'BR-90000000%'`,
+        )
+      ).rows.map((r) => [r.booking_ref, r]),
+    );
+    const patchedRefs = bookingAmountPatches.map((x) => x.ref).sort();
+    ok(
+      cur["BR-9000000005"] &&
+        Number(cur["BR-9000000005"].gross_booking_value) === 42 &&
+        Number(cur["BR-9000000005"].estimated_commission) === 3.36 &&
+        cur["BR-9000000005"].currency === "USD",
+      `control: a USD booking still receives its USD report amounts (${JSON.stringify(cur["BR-9000000005"])})`,
+    );
+    ok(
+      cur["BR-9000000001"].gross_booking_value == null &&
+        cur["BR-9000000001"].estimated_commission == null &&
+        cur["BR-9000000001"].currency === "EUR" &&
+        !patchedRefs.includes("BR-9000000001"),
+      `a EUR booking never inherits USD report amounts and is not written at all (${JSON.stringify(cur["BR-9000000001"])})`,
+    );
+    ok(
+      cur["BR-9000000002"].gross_booking_value == null &&
+        cur["BR-9000000002"].estimated_commission == null &&
+        cur["BR-9000000002"].currency == null &&
+        !patchedRefs.includes("BR-9000000002"),
+      `a report row that is not USD fills no amount and stamps no currency (${JSON.stringify(cur["BR-9000000002"])})`,
+    );
+    ok(
+      currencyPass.ok === true && currencyPass.skipped_currency_mismatch === 2,
+      `both currency mismatches are counted, never silent (${JSON.stringify(currencyPass)})`,
+    );
+    ok(
+      Number(cur["BR-9000000003"].gross_booking_value) === 170 &&
+        Number(cur["BR-9000000003"].estimated_commission) === 0 &&
+        cur["BR-9000000003"].currency === "USD",
+      `a cancelled booking gets its sale amount but keeps commission at 0 (${JSON.stringify(cur["BR-9000000003"])})`,
+    );
+    const racePatch = bookingAmountPatches.find((x) => x.ref === "BR-9000000004");
+    ok(
+      racePatch &&
+        racePatch.query.includes("gross_booking_value=is.null") &&
+        racePatch.query.includes("estimated_commission=is.null") &&
+        racePatch.query.includes("confirmed_commission=is.null") &&
+        decodeURIComponent(racePatch.query).includes("or=(currency.is.null,currency.eq.USD)") &&
+        Number(cur["BR-9000000004"].gross_booking_value) === 61 &&
+        Number(cur["BR-9000000004"].estimated_commission) === 4.88,
+      `an amount the feed stores between the read and the write is not overwritten (${JSON.stringify({ row: cur["BR-9000000004"], query: racePatch?.query })})`,
+    );
+    ok(
+      currencyPass.updated === 2,
+      `only rows actually changed are counted: the USD control and the cancelled booking (${JSON.stringify(currencyPass)})`,
     );
   }
 

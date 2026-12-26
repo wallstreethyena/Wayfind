@@ -30,6 +30,7 @@ import { resolveOwnedDetailBeforeSpend, persistLiveDetailEnrichment, resolveGrac
 import { floridaTimezoneForCoords, utcOffsetMinutesForTimezone } from "../../../../lib/ownedHours.js";
 import { recordDetailMetric } from "../../../../lib/detailTelemetry.js";
 import { isSyntheticRequest } from "../../../../lib/productionWriteFirewall.js";
+import { isSavedGoogleMapsPhotoUrl } from "../../../../lib/savedGooglePhoto.js";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,8 @@ async function inventoryPlace(placeId) {
   const photos = gallery.length
     ? gallery.map((photo) => ({ _directUri: photo.src }))
     : [
-      ...(Array.isArray(signals.photos) ? signals.photos.filter((u) => typeof u === "string" && u).map((u) => ({ _directUri: u })) : []),
+      // A Google Maps visitor photo saved as a file is never served (lib/savedGooglePhoto.js).
+      ...(Array.isArray(signals.photos) ? signals.photos.filter((u) => typeof u === "string" && u && !isSavedGoogleMapsPhotoUrl(u)).map((u) => ({ _directUri: u })) : []),
       { _directUri: `/api/photo?place=${encodeURIComponent(row.place_id)}&g=2&w=1200` },
     ];
   return {
