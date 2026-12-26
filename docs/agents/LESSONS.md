@@ -1676,6 +1676,17 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the "Where to stay" card for Miami (Valentine's, Christmas and spring break pages) drew the Miami Beach aerial photo, and the Tampa (CC BY-SA 3.0) and St. Pete (CC BY 4.0) credits were plain text with no source link, licence link or change note (hourly check, Dec 25).
 - Real cause: `lib/stayCityPhotos.js` checked only that a photo's `locationRestriction` said "Miami", and the Miami Beach photo is tagged "Miami". The card printed one text credit for every licence.
 - Rule or check that prevents it: a city base shows a photo of that city itself; Miami and Miami Beach never share a photo (`scripts/test-stay-nearby-box.mjs` checks the Miami alt names downtown Miami or Bayfront Park, never Miami Beach). Every CC credit on the card links author to source and licence to its deed and says "Adapted" with the change note. Open note for the guides lane: `miami-beach-context` is still tagged "Miami", so guide context matching by substring could show it for a city of Miami guide.
+
+### 2026-12-25 · claude.exe · New Year's photos
+- What happened: 30 New Year's cards showed the designed tile; five of them were second copies of events whose reviewed photo was already in the repo.
+- Real cause: a curated row and an organizer pick with different names stay two cards unless the pair is listed in ORGANIZER_PICK_BY_CURATED_SLUG, and the photo follows only the organizer id.
+- Rule or check that prevents it: before looking for a photo, check for a twin that already has one; the pairs are locked in `scripts/test-new-years-eve.mjs`. Look at a stored "venue" photo before reusing it: the CityWalk row in wf_place_photo shows Islands of Adventure.
+- Status: NEW
+
+### 2026-12-25 · claude.exe · Valentine's and Spring Break photos
+- What happened: gathering venue photos by web address offered a chapel in another state, a church in England, a Pomona race track for Gainesville, and club photos from Los Angeles and Dallas on the Tampa club's own page.
+- Real cause: a venue's own site mixes other locations, renderings and stock into the page, and a guessed web address can be a namesake.
+- Rule or check that prevents it: read the page title, open every photo and read its file name before using it. `lib/seasonOfficialPhotos.js` matches exact ids only; `scripts/check-no-stand-in-photos.mjs` locks it.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Santa forgot a food allergy after six more messages

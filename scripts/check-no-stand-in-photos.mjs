@@ -113,6 +113,24 @@ const dead = { resolve: async () => ({ type: "missing" }), findFree: async () =>
 const settled = await withHolidayPhotos([withVenue, bare], { deps: dead, budgetMs: 2000 });
 ok(settled.length === 2 && settled.every((r) => r.photos.length === 0), "a venue photo the store cannot serve leaves the designed tile, never a stand in");
 
+// Organizer and venue website photos (Dec 25): exact ids only, a hosted file,
+// a credit and its https source page. A look alike id gets nothing.
+const official = JSON.parse(fs.readFileSync(path.join(ROOT, "data/season-official-photos.json"), "utf8"));
+const { officialEventPhoto, officialPlacePhoto } = await import(path.join(ROOT, "lib/seasonOfficialPhotos.js"));
+const officialRows = [...Object.entries(official.events), ...Object.entries(official.places)];
+ok(officialRows.length >= 50, `control: the official photo list loads (${officialRows.length})`);
+for (const [id, p] of officialRows) {
+  ok(/^\/events\/season-2027\/[\w-]+\.jpg$/.test(p.src) && fs.existsSync(path.join(ROOT, "public", p.src)), `${id}: the photo file is hosted by us`);
+  ok(/^Photo: \S/.test(p.credit) && /^https?:\/\//.test(p.creditHref) && p.alt && p.license && p.width >= 640, `${id}: credit, source page, description and a usable size`);
+}
+ok(new Set(officialRows.map(([, p]) => p.src)).size === officialRows.length, "no official photo is used for two listings");
+const [eventId] = Object.keys(official.events);
+const [placeId] = Object.keys(official.places);
+ok(officialEventPhoto(eventId)?.context === "event" && officialPlacePhoto(placeId)?.context === "venue", "control: an exact id gets its photo");
+ok(!officialEventPhoto(eventId + "-x") && !officialPlacePhoto(placeId.slice(0, -1)) && !officialEventPhoto("constructor") && !officialPlacePhoto(""), "a near id gets no photo");
+const venueCard = holidayEventRow({ id: "x-candle", name: "Concert", city: "Sarasota" }, { event_id: "x-candle", venue: "Hall", place_id: placeId }, { hubPath: "/x", chip: "Live music", today: "2026-12-24" });
+ok(venueCard.photos[0]?.src === official.places[placeId].src, "a card at that exact venue shows the venue's own photo");
+
 if (failures) {
   console.error(`check-no-stand-in-photos: ${failures} of ${assertions} assertions failed`);
   process.exit(1);
