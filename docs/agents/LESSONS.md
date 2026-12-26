@@ -1514,6 +1514,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
+- What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
+- Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
+- Rule or check that prevents it: First ingest and any history replay must omit both `cursor` and `modified-since`; `scripts/test-viator-booking-attribution.mjs` now locks cursor progression and amount persistence. Do not restore pruned place URLs without reversing that quality rule.
+- Status: NEW
+
 ### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
 - What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
 - Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
@@ -1773,3 +1779,25 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
+- What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
+- Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
+- Rule or check that prevents it: a public MCP allowlist names every assistant origin it claims to serve, answers OPTIONS, and the follow-up is rebuilt on current main. `scripts/test-claude-connector.mjs` locks ChatGPT and Grok origins plus find_things_to_do.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · every assistant's visits were tagged as Claude's (#3764)
+- What happened: the connector was about to open to ChatGPT and Grok while every link it returned still carried `utm_source=claude` and the booking surface `claude_connector`. A visit or sale from ChatGPT would have been counted as Claude's, so nobody could tell which assistant brings people. Caught in review before merge.
+- Real cause: the tag was a constant written when Claude was the only caller. Opening the door to a second caller did not come with the question "what did we hardcode for the first one?".
+- Rule or check that prevents it: a link tag names the caller from a fixed list (`CONNECTOR_ASSISTANTS`), decided per request (address `?src=`, then Origin, then User-Agent), and a caller we cannot name is `assistant`, never a guess. `/connect` hands each assistant its own address. `scripts/test-claude-connector.mjs` locks it, including hostile `src` values and two callers at the same moment.
+### 2026-12-26 · claude.exe · US dollar report amounts could land on a booking in another currency (#3783)
+- What happened: the Viator history replay filled a booking's missing sale amount from the partner report. The report stores US dollar figures, but the fill did not look at the booking's own currency, so a booking Viator reported in euros could have been stamped with a dollar amount under a euro label. Caught in review before merge; no production row was touched.
+- Real cause: the fill treated "amount is missing" as the only condition. Currency was copied as a separate, optional field instead of being part of the decision, and the write was not conditional, so a feed event arriving between the read and the write could be overwritten.
+- Rule or check that prevents it: an amount is never copied between records unless both sides state the same currency, and a fill-in write is conditional on the column still being empty. `scripts/test-viator-booking-attribution.mjs` section 10 locks it (EUR booking, non-USD report row, cancelled booking keeps commission 0, double run writes nothing, feed write wins a race); red-proved by removing the currency check and the conditional filter.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl follow-up: event detail pages still fail under crawl load
+- What happened: after #3877 shipped, the live recrawl (20 requests at a time) found 6 Ticketmaster event pages answering 500 (18 links), all 200 one at a time. #3877 made the failure honest (500, not 404) but did not make list and detail agree, so the earlier entry's "prevents it" line is not yet true.
+- Real cause (measured): the detail fallback query on `wf_places_cache` (`k like 'ev%|%'` plus `v @> [{"id": …}]`) is a parallel sequential scan of 2,503 feed rows (332 MB of JSON): 2.1 s on an idle database (EXPLAIN ANALYZE), and it returns up to five ~584 kB feed arrays. Under concurrent renders it passes the 4 s deadline, so a row the list is serving cannot be read back. The rows were present and passed the validator (`tm_Z7r9jZ1AA7ara` checked).
+- Rule or check that prevents it: a lookup by id must be O(1), never a containment scan over a shared JSON cache. The fix needs an owner decision: an index or a per-event cache table (a migration), or a cache-first detail page (changes the provider-authority contract `test-events-contract` locks). Until then, `resolveCachedTicketmaster` should log why it returned null.
+- Status: WATCH

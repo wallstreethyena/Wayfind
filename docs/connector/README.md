@@ -6,6 +6,7 @@ assistants answer Florida questions from Wayfind's own data.
 | what | where |
 |---|---|
 | Connector address | `https://www.gowayfind.com/api/mcp` (Streamable HTTP, no sign in) |
+| Per assistant address | `…/api/mcp?src=claude`, `?src=chatgpt`, `?src=grok`, `?src=gemini`. Every link in an answer is tagged with the assistant that asked (`utm_source=<name>`, booking surface `<name>_connector`). Order: the `src` in the address, then the calling web app's Origin, then the User-Agent; anything else is `assistant`. Fixed list in `lib/connectorTools.js` (`CONNECTOR_ASSISTANTS`); never stored. |
 | Public guide | `/connect` (app/connect/page.js) |
 | Public card | `/.well-known/mcp.json` and `/.well-known/mcp/server-card.json` (lib/connectorCard.js) |
 | Protocol | lib/connectorProtocol.js (2025-03-26 to 2025-11-25 handshake era, and 2026-07-28) |
