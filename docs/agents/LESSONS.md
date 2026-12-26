@@ -1723,3 +1723,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the take-back patterns matched anywhere in a line, with no check for who was talking, a question or an exception, and a pattern with no allergen meant "all". My tests only had the happy take-backs. The safety filter also required an allergy word in the same sentence.
 - Rule or check that prevents it: for a safety rule, test the lines that must NOT trigger it as hard as the ones that must, and make the unclear case fall to the safe side (keep the allergy). Take-backs now need the visitor's own clear statement, sentence by sentence; allergy kinds are `hard`; the filter cuts any safety promise while an allergy is held. Locked by sections 10 and 11 of `scripts/test-santa-holds-allergies.mjs`, red-proved against #3855.
 - Status: NEW
+
+## 2026-12-26: Santa allergy take-backs read only the visitor's own words (follow-up to #3860)
+- A comma split ("My husband said, no allergies.") cut the reporting words away and cleared every allergy. Any line that
+  names someone else or reports speech never takes an allergy back (OTHER_PERSON_RX in lib/plannerAsk.js).
+- "No allergies except shellfish" in a fresh chat now holds shellfish (KEPT_ALLERGY_RX).
+- The last allergy filter (withAllergyCheck) drops skip-marked and allergy-excluded picks even when none are left, and the
+  call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
+- A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
+  answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.
