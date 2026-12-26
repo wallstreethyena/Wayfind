@@ -46,7 +46,9 @@ test("shipped settings are off everywhere", () => {
 test("nothing schedules it and it holds no key", () => {
   assert.ok(!/social-?autopost/i.test(readFileSync(path.join(ROOT, "vercel.json"), "utf8")), "a cron mentions the posting agent");
   const lib = readFileSync(path.join(ROOT, "lib/socialAutopost.js"), "utf8").replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, "");
-  assert.ok(!/fetch\s*\(|process\.env|import\s/.test(lib), "the rules file must stay pure");
+  const code = lib.replace('import { siteHourFloat } from "./nowContext.js";', ""); // the repo's one clock, the only import allowed
+  assert.notEqual(code, lib, "the hour must come from lib/nowContext.js");
+  assert.ok(!/fetch\s*\(|process\.env|import[\s(]/.test(code), "the rules file must stay pure");
 });
 
 // A clean item passes, with the right request for each account
