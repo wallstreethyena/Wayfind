@@ -27,7 +27,9 @@ ok(live?.start_date === "2026-12-26" && live?.end_date === "2026-12-29", "Sailor
 ok(!/Dec(ember)? 30|\b30\b/.test(String(live?.schedule_note || "")), "no Dec 30 show is printed");
 ok(/2 PM and 7 PM/.test(live?.schedule_note || "") && /1 PM and 5 PM/.test(live?.schedule_note || ""), "the note gives both show patterns");
 ok(live?.official_ticket_url === "https://tickets.circusarts.org/events/cmu2swjql09pfgjqyubaaon6h", "the button is the organizer's own ticket page");
-ok(live?.place_id === "ChIJ_7HQ31xAw4gRW_78_LlAKD8" && live?.city === "Sarasota", "the arena is the Sailor Circus place in Sarasota");
+// No place ID: the "Sailor Circus" place's only photo is a 1950s Sarasota High School dog act,
+// which the page would label as a venue photo of the arena. The clean no-photo design shows instead.
+ok(live && !live.place_id && live.city === "Sarasota" && live.lat === 27.3232769, "the arena keeps its map point but borrows no place photo");
 ok(live?.price_kind === "unannounced", "no price is printed that the organizer page does not show");
 ok(christmasLiveEventPageRow(null, SAILOR, "2026-12-29"), "still live on the last day");
 ok(!christmasLiveEventPageRow(null, SAILOR, "2026-12-30") && christmasEndedResearchPageRow(SAILOR, "2026-12-30")?.event_status === "completed",
