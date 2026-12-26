@@ -1693,3 +1693,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - `scripts/check-no-saved-google-photos.mjs` now fails if any `gm_` file comes back under `public/place-photos/` or any static entry points at one.
 - Not covered by that yes and left in place: about 288 `ev_*` static gallery photos credited "via Google Maps" (already hidden by `lib/savedGooglePhoto.js`). Deleting them needs the owner's own yes.
 - The repo is public, so deleted files stay in git history; only a history rewrite removes them.
+
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Santa forgot a food allergy after six more messages
+- What happened: in Santa's chat a stated shellfish allergy, and refusals like "not the beach" and "not a bar", were forgotten about six exchanges later, so seafood houses could come back (Skynet reproduced it in #ai-agent-handoffs, "Santa chat bug hunt", Dec 25).
+- Real cause: the browser sends only the last 12 messages (`sanitizeConversationHistory`), and the route read the allergy and the standing refusals only from that window, although its comment said they hold for the whole chat. The table list (`/api/reserve/find`) and the concierge's other places never knew about the allergy at all, and the client showed no allergy line on a table request.
+- Rule or check that prevents it: anything that must hold for a whole chat lives on the outing (`outing.held`, set and cleared only by the visitor's words through `heldConstraints`), never in the bounded transcript. The table finder takes `avoid`/`avoidAllergies`. Replies and pick or stop text never call a place safe for an allergy (`withoutSafetyClaims`). Locked by `scripts/test-santa-holds-allergies.mjs`, which replays a 14 message chat on the real route with a red proof. Also fixed: `okJsonNow` sent the raw picks, not the allergy-checked ones.
+- Status: NEW
