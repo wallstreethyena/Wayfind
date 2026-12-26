@@ -56,12 +56,15 @@ const parseOr = (expr) => expr.replace(/^\(|\)$/g, "").split(",").map((p) => { c
 let cacheReqs = [];
 // When true the broad k=like scan never answers (a timeout), as under the crawl.
 let hangBroad = false;
+// When set, the list feed (k=in.) read answers with this HTTP status (a statement timeout, 503).
+let narrowStatus = 0;
 const pgInList = (expr) => { const out = []; const re = /"((?:[^"\\]|\\.)*)"/g; let m; while ((m = re.exec(expr))) out.push(m[1].replace(/\\(.)/g, "$1")); return out; };
 function postgrest(url) {
   const q = new URL(url).searchParams;
   const kf = String(q.get("k") || "");
   cacheReqs.push({ url: String(url), k: kf });
   if (hangBroad && kf.startsWith("like.")) return Promise.reject(Object.assign(new Error("deadline"), { name: "TimeoutError" }));
+  if (narrowStatus && kf.startsWith("in.(")) return Promise.resolve(new Response('{"message":"canceling statement due to statement timeout"}', { status: narrowStatus, headers: { "content-type": "application/json" } }));
   const inKeys = kf.startsWith("in.(") ? new Set(pgInList(kf.slice(3))) : null;
   const want = JSON.parse(String(q.get("v") || "cs.[]").slice(3));
   const matches = (r) => {
@@ -178,6 +181,19 @@ for (const [label, over] of [["past", { date: "2026-12-20", endDate: "2026-12-22
   r = await run(TAMPA_ID);
   if (r.value !== undefined || !r.error || r.error.name !== "EventSourceUnavailableError") fail(`7d: ${label} event in the list feed must stay unavailable: ` + JSON.stringify(r));
   if (cacheReqs.some((x) => x.k.startsWith("like."))) fail(`7d: ${label} row must not trigger the broad scan`);
+}
+
+// 7g. The list feed read itself fails (PostgREST 500 statement timeout, 503): answer unavailable,
+// log the status, and never fall through to the broad scan (it is the slow path that failed the crawl).
+for (const status of [500, 503]) {
+  rows = [tampaRow()];
+  cacheReqs = []; infoLines.length = 0; narrowStatus = status;
+  globalThis.fetch = tm(429);
+  r = await run(TAMPA_ID);
+  narrowStatus = 0;
+  if (r.value !== undefined || !r.error || r.error.name !== "EventSourceUnavailableError") fail(`7g: list feed read ${status} must answer unavailable: ` + JSON.stringify(r));
+  if (cacheReqs.some((x) => x.k.startsWith("like."))) fail(`7g: list feed read ${status} must not fall through to the broad scan`);
+  if (!infoLines.some((l) => /"via":"error"/.test(l) && l.includes('"status":' + status))) fail(`7g: the fallback log must say via=error with status ${status}: ` + JSON.stringify(infoLines));
 }
 
 // 7e. A definitive Ticketmaster 404/410 stays null and never reads the cache.
