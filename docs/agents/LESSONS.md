@@ -261,6 +261,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `pickerCardFacts` is the one place a result's score, facts line and photo are decided; test-group-vote-keep-place calls it (slug hidden, no score means no badge, a tour borrows no place photo) and asserts every result is drawn as a `PickerCard`. Red proved by printing the raw city.
 - Status: NEW
 
+### 2026-12-26 · claude.exe · #3873 OpenTable links batch 4 (49 restaurants)
+- "Accepts reservations" on an OpenTable page is not proof a table can be booked. Sparrow Italia passed that check and had no open time on three days; its own site books through SevenRooms. Before adding a link, open the public restaurant page and look for open times for 2 people, and check which booking service the restaurant's own site uses.
+- Two sessions held the same release at once. Read the review thread and the branch head before running agent-merge, not after.
+- /api/reserve/partners is cached for a few minutes, so a new link is missing from the live list right after the load. Wait for the refresh before calling it a failure.
+
 ### 2026-12-12 · claude.exe · #3487 and #3492 OpenTable links batches 2 and 3 (69 and 48 restaurants)
 - What happened: two more rounds of the same work. A merge loop that called `agent-merge` every ten seconds kept cancelling its own checks, because every call that found a newer main updated the branch and restarted them.
 - Real cause: `agent-merge` updates the branch when main has moved, so calling it while checks are still running throws the running checks away.
