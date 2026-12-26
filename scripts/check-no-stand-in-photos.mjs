@@ -132,7 +132,7 @@ const venueCard = holidayEventRow({ id: "x-candle", name: "Concert", city: "Sara
 ok(venueCard.photos[0]?.src === official.places[placeId].src, "a card at that exact venue shows the venue's own photo");
 
 // Dec 26: the Christmas shows and lights that were blank keep their own hosted photo, one picture per event.
-const DEC26 = ["nutcracker-magical-christmas-ballet-sarasota-2026", "nutcracker-magical-christmas-ballet-fort-myers-2026", "cirque-musica-holiday-wonderland-fort-lauderdale-2026", "cirque-musica-holiday-wonderland-palm-beach-2026", "jen-kramer-magical-holiday-show-fort-lauderdale-2026", "a-drag-queen-christmas-fort-myers-2026", "a-drag-queen-christmas-west-palm-beach-2026", "a-drag-queen-christmas-jacksonville-2026", "christmas-at-tara-vero-beach-2026", "sandis-music-and-light-shows-west-palm-beach-2026", "fishermens-village-holiday-festival-of-lights-2026", "luminary-green-park-holiday-projection-orlando-2026", "nights-of-lights-miami-2026"];
+const DEC26 = ["nutcracker-magical-christmas-ballet-sarasota-2026", "nutcracker-magical-christmas-ballet-fort-myers-2026", "cirque-musica-holiday-wonderland-fort-lauderdale-2026", "cirque-musica-holiday-wonderland-palm-beach-2026", "jen-kramer-magical-holiday-show-fort-lauderdale-2026", "a-drag-queen-christmas-fort-myers-2026", "a-drag-queen-christmas-west-palm-beach-2026", "a-drag-queen-christmas-jacksonville-2026", "christmas-at-tara-vero-beach-2026", "sandis-music-and-light-shows-west-palm-beach-2026", "fishermens-village-holiday-festival-of-lights-2026", "luminary-green-park-holiday-projection-orlando-2026", "nights-of-lights-miami-2026", "bonita-springs-holiday-stroll-2026"];
 const dec26Srcs = [];
 for (const id of DEC26) {
   const list = xmas.christmasStaticPhotos(id);
