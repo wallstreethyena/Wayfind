@@ -1514,6 +1514,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
 ### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
 - What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
 - Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
@@ -1783,6 +1787,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: job watch said the daily event check was dead for two days while the sweeps had re-checked 259 listings. The CJ feed stored 0 products every day since Dec 18.
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
+- What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
+- Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
+- Rule or check that prevents it: an endorsement is handed out only on a server answer read from our own listings (`checkPickedBadgeTarget`, same no spend reader and public page gate as the Top Rated badge); a failed read is never a yes and is never cached. `scripts/test-picked-by-wayfind.mjs` locks it; red-proved by ignoring the gate.
 - Status: NEW
 
 ### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
