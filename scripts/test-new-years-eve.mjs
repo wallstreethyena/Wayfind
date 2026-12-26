@@ -309,7 +309,7 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   ok(/nyeNextLinkFor\(ended, await nyePageModel\(\), nyeToday\)/.test(endedFn) && /nyeToday\.slice\(5, 7\) === "12"/.test(endedFn)
     && /<EndedEvent [^>]*nyeNext=\{nyeNextLink\}/.test(endedFn), "the ended page computes the December NYE pointer from the shared model and hands it to EndedEvent");
   const ee = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
-  ok(/nyeNext = null(?:, januaryNext = null)? \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
+  ok(/nyeNext = null(?:, januaryNext = null)?(?:, stay = null)? \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
     "EndedEvent renders the pointer only when page.js hands one in");
 }
 

@@ -94,7 +94,7 @@ function fakeSlack({ history = [], replies = {}, me = { user_id: "UBOT", bot_id:
   return { fetchImpl, posts, calls };
 }
 const posthog = {
-  overviewCounts: async (from) => ({ data: [{ visitors: from.getTime() > Date.now() - 8 * 864e5 ? 1100 : 1000 }] }),
+  overviewCounts: async (from) => ({ data: [from.getTime() > Date.now() - 8 * 864e5 ? { visitors: 1100, raw_visitors: 1400 } : { visitors: 1000, raw_visitors: 4000 }] }),
   channels: async () => ({ data: [{ sessions: 10, avg_duration_s: 90 }, { sessions: 30, avg_duration_s: 30 }] }),
   qualifiedClickCounts: async () => ({ data: [{ qualified_clicks: 40 }] }),
 };
@@ -110,7 +110,8 @@ const ask = async (p) => { asked++; ok(p.user.includes("<slack_messages>") || p.
   ok(p.channel === core.AGENT_CHANNEL_ID, "daily post must go to #ai-agent-handoffs only");
   ok(!p.thread_ts, "daily post is a top-level message");
   ok(p.link_names === false && p.unfurl_links === false, "daily post must not link names or unfurl");
-  ok(typeof p.text === "string" && p.text.includes("Visitors: 1,100 (+10% vs 1,000), up"), "visitor numbers must be written by code: " + String(p.text).slice(0, 200));
+  ok(typeof p.text === "string" && p.text.includes("Visitors (real people): 1,100 (+10% vs 1,000), up"), "visitor numbers must be written by code: " + String(p.text).slice(0, 200));
+  ok(p.text.includes("Automated visits left out: 300 (week before 3,000), not counted as visitors"), "the bot gap is shown, never judged up or down: " + String(p.text).slice(0, 400));
   ok(p.text.includes("Avg time per visit: 45s"), "time per visit must be the session-weighted average");
   ok(!/<!channel>/.test(p.text), "model output must be escaped before posting");
 }
