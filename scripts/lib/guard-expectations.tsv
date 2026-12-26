@@ -810,7 +810,7 @@ scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	2b6
 scripts/test-event-nearby-isr-safe.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	b0dab6cbce64a87f0f83af7211a4a288d705aa41272049f7e4a295df73a9a042
 scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	77	0	0	79510cb3047ccd3cfd27a2d97ac795c82d885a1003478ce901891b1e7ba55ecd
 scripts/test-event-next-date.mjs	0	CALL	blocks-ci-and-deploy	1	-	70	0	0	85621855cbef0844a5ccfdc27fac7767c0b17d2acfb59acab48f5a58a7da1548
-scripts/test-event-page-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	5ed950136b9b92196a8acb652226b379e917882ac7dbfc32a5d013d70ec5f93b
+scripts/test-event-page-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	19601da89e533cf6587c905d71c03940733febc471a8f70af53a26838f07f499
 scripts/test-event-page-flow.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	7409c9d2934998f44e98b2867c3c7323cf3643ace031d350ae7c592f523c0c6c
 scripts/test-event-page-standards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	04bdb359a1702ca1a44236a1ced42aa764ab4aecb33915256bd8b43a906d139c
 scripts/test-event-page-static-reads.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	7e6304f197580b046b1f6a2dfd12190ad0cb9de44b586828bc39701e68035aa9
@@ -1440,6 +1440,7 @@ scripts/test-spring-break.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	b8
 scripts/test-staged-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	dccde4348eab604c2ae56e12ee2bc9036cce58f4ca741ec38afa77c7e0bf7ac7
 scripts/test-stale-tab.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	4e023919ebef1c7dd7c381ffd5a90f727cb1d140b689851b280ca4da768ad44f
 scripts/test-start-area-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	a82340d88e37cb4ced8666b8a588dc4c7ce9e788cb1898fe7fa531bdae229e35
+scripts/test-static-page-refresh.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	1	1	1645bcd6ec4408f38db3a74db6f9ff82d563c11f7d21ebca4b897fddaa02402e
 scripts/test-stay-nearby-box.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	135	0	0	31f3c25b85881f70129cec5b33cbf82a04155159708a5731f70fd6a8bd8d8922
 scripts/test-stored-photo-cdn.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	3837d2f600753e9394ad0809c02771799c00a5c8c41e9623e6e4e0c71cf4d545
 scripts/test-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0bd51a90d78dfccb5c782bc89065890d9d38cdbab8bdc8ce5d71f595b7adfcd2

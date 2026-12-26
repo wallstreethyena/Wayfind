@@ -57,10 +57,10 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
 import { loadEventNearbyPicks, loadEndedEventStillOn, eventMoreIntro, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX, EVENT_SHELF_MIN } from "../../../../lib/eventNearbyPicks.js";
-import { EVENT_PAGE_NEARBY_DEPS } from "../../../../lib/eventPageCatalog.js";
 import EventTonightNearby from "../../../components/EventTonightNearby.js";
 import { loadEventTonightNearby } from "../../../../lib/eventTonightNearby.js";
 import { loadPartnerRates } from "../../../../lib/partnerRatesServer.js";
+import { EVENT_PAGE_NEARBY_DEPS } from "../../../../lib/eventPageCatalog.js";
 import PlanWithFriends from "../../../components/PlanWithFriends.js";
 import EventNextSteps from "../../../components/EventNextSteps.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
@@ -507,7 +507,7 @@ export default async function EventPage({ params }) {
     at: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
     today: siteTodayStr(), pairings: picks, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
-  });
+  }, EVENT_PAGE_NEARBY_DEPS);
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",

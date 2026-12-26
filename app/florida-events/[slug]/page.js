@@ -63,7 +63,7 @@ import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { loadPartnerRates } from "../../../lib/partnerRatesServer.js";
-import { readEventPageCatalog, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
+import { readEventPageCatalog, eventPageCatalogRows, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
@@ -610,7 +610,7 @@ export default async function CuratedEventPage({ params }) {
   const nearbyPicks = mapPoint && soldOut
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
+    }, mapPoint, siteTodayStr(), { rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : mapPoint
     ? await loadEventNearbyPicks({
       city: e.city,
@@ -627,7 +627,7 @@ export default async function CuratedEventPage({ params }) {
   const morePicks = mapPoint && !soldOut && nearbyPicks.length < EVENT_SHELF_MIN
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, ...EVENT_PAGE_NEARBY_DEPS })
+    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : [];
   const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;
@@ -639,7 +639,8 @@ export default async function CuratedEventPage({ params }) {
   // Not on a sold out page (it leads with Still happening near you instead).
   // Nothing already in the ticket shelf repeats here. A failed read shows nothing.
   let relatedRows = [];
-  try { relatedRows = await readEventPageCatalog(); } catch { relatedRows = []; }
+  // Same shared hourly catalog as the lists above, never a database read per render.
+  relatedRows = (await eventPageCatalogRows()) || [];
   const tonightRow = soldOut ? null : await loadEventTonightNearby({
     event: {
       city: e.city, name: e.event_name,
@@ -649,7 +650,7 @@ export default async function CuratedEventPage({ params }) {
     },
     at: mapPoint, today: siteTodayStr(), pairings, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
-  });
+  }, EVENT_PAGE_NEARBY_DEPS);
   // Coming up near <city> (owner 2026-12-24): event cards in the shared rail,
   // never a name the ticket shelf or the tonight row already shows. Places are
   // not repeated there: they sit in Where and in the tonight row.
