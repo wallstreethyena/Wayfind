@@ -39938,5 +39938,52 @@
   "setting": "indoor",
   "why": "Join the parish for its 10:30 a.m. Christmas Day Mass. This is a Catholic worship service.",
   "evidence_quote": "Christmas Day Mass | Friday, December 25 | 10:30 AM"
+ },
+ {
+  "id_hint": "sailor-circus-holiday-show-sarasota-2026",
+  "event_name": "Sailor Circus Holiday Show: Stars, Stripes & Snowflakes",
+  "organizer": "The Circus Arts Conservatory",
+  "venue_name": "Circus Arts Conservatory Arena",
+  "city": "Sarasota",
+  "county": "Sarasota",
+  "region": "Suncoast",
+  "categories": [
+   "theater",
+   "family"
+  ],
+  "primary_rail": "shows-outings",
+  "state": "confirmed_dated",
+  "exclusion_reason": null,
+  "official_url": "https://circusarts.org/performances/sailor-circus-holiday-show/",
+  "official_url_is_2026": true,
+  "other_sources": [
+   "https://tickets.circusarts.org/events/cmu2swjql09pfgjqyubaaon6h"
+  ],
+  "last_checked": "2026-12-26",
+  "start_date": "2026-12-26",
+  "end_date": "2026-12-29",
+  "schedule": "Eight shows, Saturday Dec 26 to Tuesday Dec 29",
+  "times": "Sat, Mon and Tue at 2 PM and 7 PM ET; Sun at 1 PM and 5 PM ET",
+  "overnight": false,
+  "timed_entry": false,
+  "lat": 27.3232769,
+  "lng": -82.5280768,
+  "coord_kind": "venue",
+  "coord_source": "wf_inventory:ChIJ_7HQ31xAw4gRW_78_LlAKD8",
+  "ticket_url": "https://tickets.circusarts.org/events/cmu2swjql09pfgjqyubaaon6h",
+  "price": "unannounced",
+  "booking_required": "yes",
+  "age": "all ages",
+  "audience": "family",
+  "parking_access": "unannounced",
+  "accessibility": "unannounced",
+  "setting": "indoor",
+  "why": "America's longest running youth circus puts on its holiday show, with performers ages 6 to 18 flying, flipping and clowning in the Sarasota arena.",
+  "missing": "Ticket prices and running time",
+  "evidence_quote": "Performers ages 6–18 fly, flip and clown at the Circus Arts Conservatory Arena, December 26–29, 2026.",
+  "notes": "Eight performances listed on the organizer page Dec 26, 2026; no Dec 30 show. Buy from the Circus Arts Conservatory box office or site; the organizer says resold tickets may not be honored.",
+  "id": "sailor-circus-holiday-show-sarasota-2026",
+  "place_id": "ChIJ_7HQ31xAw4gRW_78_LlAKD8",
+  "coord_approx": false
  }
 ]
