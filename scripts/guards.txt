@@ -3286,3 +3286,5 @@ node scripts/test-best-of-areas.mjs
 node scripts/test-static-page-refresh.mjs
 # No internal link points at an address that 308-redirects: place pages, event pages, /beaches nearby lists, field articles, guide Next cards, all by calling the producers (2026-12-26).
 node scripts/check-no-redirected-internal-links.mjs
+# Event detail vs city list agreement: stale-window cache fallback, transient failure is never a 404, airport links are served pages (2026-12-26).
+node scripts/test-event-detail-list-agreement.mjs
