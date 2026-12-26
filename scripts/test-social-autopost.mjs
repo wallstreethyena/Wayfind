@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_SETTINGS, ACCOUNTS, evaluate, buildMetricoolPost, confirmLive, nextStep, captionFingerprint } from "../lib/socialAutopost.js";
+import { DEFAULT_SETTINGS, LIVE_UNLOCKED, ACCOUNTS, quota, evaluate, buildMetricoolPost, confirmLive, nextStep, captionFingerprint } from "../lib/socialAutopost.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 globalThis.fetch = () => { throw new Error("network call attempted"); };
@@ -21,7 +21,7 @@ const make = () => ({
   facts: [{ claim: "Forty years", source_url: "https://example.org/history", verdict: "confirmed", checked_at: "2027-01-05T08:00:00-05:00" }],
   media_rights: [{ asset: "clip 1", ...rights }], voice_rights: rights, music: { track: "Original", source: "made in house", ...rights }, collaborators: [],
 });
-const ON = { ...DEFAULT_SETTINGS, mode: "live", accounts: { instagram: "live", facebook: "live", tiktok: "live" } };
+const ON = { ...DEFAULT_SETTINGS, mode: "draft", accounts: { instagram: "draft", facebook: "draft", tiktok: "draft" } };
 const brand = { instagramData: "gowayfind.app", facebookData: "478918782165084", tiktokData: "wayfind.app" };
 const ctx = (over = {}) => ({ now, settings: ON, brand, history: [], ...over });
 let n = 0;
@@ -56,16 +56,20 @@ test("a clean item passes on all three accounts", () => {
   for (const net of NETS) {
     assert.deepEqual(evaluate(make(), net, ctx()), { ok: true, reasons: [] });
     const p = buildMetricoolPost(make(), net, ctx());
-    assert.deepEqual(p.info.providers, [{ network: net }]); assert.equal(p.info.draft, false); assert.equal(p.blogId, "6668336");
+    assert.deepEqual(p.info.providers, [{ network: net }]); assert.equal(p.info.draft, true); assert.equal(p.info.autoPublish, false); assert.equal(p.blogId, "6668336");
     assert.ok(p.info.media[0].includes(net));
   }
   assert.equal(buildMetricoolPost(make(), "instagram", ctx()).info.instagramData.isAiGenerated, true);
   assert.equal(buildMetricoolPost(make(), "tiktok", ctx()).info.tiktokData.isAigc, true);
   assert.ok(buildMetricoolPost(make(), "tiktok", ctx()).info.tiktokData.title);
 });
-test("draft mode only ever makes drafts", () => {
-  const settings = { ...ON, mode: "draft" };
-  for (const net of NETS) assert.equal(buildMetricoolPost(make(), net, ctx({ settings })).info.draft, true);
+test("live posting is locked in code, whatever the settings say", () => {
+  assert.equal(LIVE_UNLOCKED, false);
+  const live = { instagram: "live", facebook: "live", tiktok: "live" };
+  for (const net of NETS) for (const settings of [{ ...ON, mode: "live", accounts: live }, { ...ON, mode: "live" }, { ...ON, accounts: live }]) {
+    assert.ok(evaluate(make(), net, ctx({ settings })).reasons.includes("live_posting_locked"));
+    assert.throws(() => buildMetricoolPost(make(), net, ctx({ settings })), /live_posting_locked/);
+  }
 });
 
 // Switches and accounts
@@ -117,6 +121,16 @@ test("posting on Instagram does not block Facebook", () => assert.equal(evaluate
 // Limits
 refuses("second agent item in a week", "weekly_cap", undefined, { history: [old({ key: "other:instagram", agent: true, at: "2027-01-03T12:00:00-05:00" })] });
 refuses("monthly limit protects the blog posts", "monthly_limit_reached", undefined, { history: Array.from({ length: 4 }, (_, k) => old({ network: "facebook", at: `2027-01-0${k + 1}T09:00:00-05:00` })) });
+test("an item fits on all three accounts or is held on all three", () => {
+  // Real December 2026 numbers on the 26th: 14 blog posts and 3 Reel posts published, 1 failed.
+  const at = (d) => `2027-01-${String(d).padStart(2, "0")}T09:00:00-05:00`;
+  const month = [...Array.from({ length: 14 }, (_, k) => old({ network: "facebook", blogJob: true, at: at(k + 10) })), ...NETS.map((network) => old({ network, at: at(26) })), old({ network: "facebook", status: "failed", at: at(1) })];
+  assert.deepEqual(quota(make(), month, Date.parse(at(27))), { used: 17, needed: 3, reserved: 2, cap: 20, fits: false });
+  for (const net of NETS) assert.ok(evaluate(make(), net, ctx({ history: month })).reasons.includes("monthly_limit_reached"));
+  assert.equal(quota(make(), [], Date.parse(at(5))).fits, true);
+  // Its own first post must not push the other two out.
+  assert.equal(evaluate(make(), "tiktok", ctx({ history: [old({ key: "story-test-1:instagram", agent: true, at: "2027-01-05T19:00:00-05:00", status: "queued" })] })).ok, true);
+});
 refuses("two failures in a row pause the account", "paused_after_repeated_failures", undefined, { history: [1, 2].map((k) => old({ agent: true, status: "failed", at: `2027-01-0${k}T12:00:00-05:00` })) });
 // Live means a platform link on our own account
 test("only a platform link counts as live", () => {
@@ -136,6 +150,31 @@ test("errors never cause a blind second post", () => {
   assert.equal(nextStep({ outcome: "timeout", attempts: 2, foundInScheduler: false }).action, "hold");
   assert.equal(nextStep({ outcome: "rejected", foundInScheduler: false, errorText: "You have reached your Metricool account limit." }).action, "pause_network");
   assert.equal(nextStep({ outcome: "rejected", foundInScheduler: false, errorText: "Reconnect your account" }).action, "pause_network");
+});
+test("a full draft run with a scheduler that times out never doubles a post", () => {
+  // Fake scheduler: Instagram answers, Facebook saves the draft but never answers, TikTok loses the first call.
+  const saved = [], history = []; let calls = 0;
+  const send = (p) => {
+    const net = p.info.providers[0].network; calls++;
+    assert.equal(p.info.draft, true); assert.equal(p.info.autoPublish, false);
+    if (net === "tiktok" && !p.retry) return "timeout";
+    saved.push(p.key); return net === "facebook" ? "timeout" : "ok";
+  };
+  const run = () => {
+    for (const net of NETS) {
+      if (!evaluate(make(), net, ctx({ history })).ok) continue;
+      const p = buildMetricoolPost(make(), net, ctx({ history }));
+      let outcome = send(p), attempts = 1;
+      while (outcome !== "ok") {
+        const step = nextStep({ outcome, attempts, foundInScheduler: saved.includes(p.key) });
+        if (step.action !== "retry") { assert.equal(step.action, "adopt"); break; }
+        attempts++; outcome = send({ ...p, retry: true });
+      }
+      history.push({ network: net, key: p.key, at: p.date, status: "queued", agent: true });
+    }
+  };
+  run(); run(); run();
+  assert.deepEqual(saved.sort(), NETS.map((x) => `story-test-1:${x}`).sort()); assert.equal(calls, 4);
 });
 test("caption fingerprint ignores emoji and tags", () => assert.equal(captionFingerprint("Hi  there! \u{1F460} #A"), captionFingerprint("hi there #b")));
 console.log(`test-social-autopost: OK, ${n} checks passed, agent is OFF`);

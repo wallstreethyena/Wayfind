@@ -4,6 +4,8 @@ Posts finished Wayfind Reels to Wayfind's own accounts through the Metricool con
 already exists. It never makes content, replies, messages, boosts or spends.
 
 **State today:** rules and tests only. No table, no scheduled task, no cron, no key. Default mode is `off`.
+**Draft only:** `LIVE_UNLOCKED` is `false` in the code, so no database setting can make it post publicly.
+A draft also has automatic publishing off, so taking it out of draft in Metricool still does not post it.
 
 ## Accounts (exact)
 
@@ -29,6 +31,8 @@ Metricool's audience hours, week of Dec 28 2026). Allowed hours 9 AM to 9 PM.
 **Limit found:** November 2026 published 20 posts, then five failed with "You have reached your
 Metricool account limit". The daily blog job uses most of those, so 16 are reserved for it. One item
 uses three, so the rules allow one item a month until the limit is raised or the blog job posts another way.
+An item needs room for all three accounts or it is held on all three. December 2026 on the 26th: 17 of
+20 used, so nothing more fits this month. The 20 is what we saw happen, not a number Metricool confirmed.
 
 ## Each run (three times a day once enabled)
 
@@ -77,7 +81,8 @@ ignored), same subject within 30 days, any post on that account within 3 hours.
 1. Confirm the accounts, content and schedule above.
 2. Apply `schema.sql` as a migration.
 3. Create the scheduled task with `task-prompt.md`, mode `draft`: it makes Metricool drafts only.
-4. After two clean draft weeks, switch accounts to `live` one at a time.
+4. After two clean draft weeks and the owner's separate yes: a reviewed pull request sets
+   `LIVE_UNLOCKED` to `true`, then accounts go `live` one at a time.
 
 ## Test
 
