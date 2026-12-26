@@ -1,3 +1,11 @@
+## v8.66.18: a brief Ticketmaster failure no longer turns a listed event into a 404, and the JAX airport page loses a dead link
+
+The live crawl of 2026-12-26 (20 requests at a time) recorded 404 on 7 Ticketmaster event pages linked from the Miami, Orlando and Tampa tonight, this weekend and this month lists. Requested one at a time about 2.5 hours later, all 7 answered 200. So the pages existed, and the 404 was made at request time.
+
+- **Root cause.** The detail page asks Ticketmaster for the event on every request. When that call fails briefly (429, timeout, 5xx), it falls back to the event feed cache. Before this change, a miss or failed read there came back as "no such event", so the page answered 404 for a row the list had just shown. The fallback also only accepted cache rows before `exp`, while the list reader serves feed rows for up to 30 days after it. And it dropped a multi day run after its first day, while the list keeps it until the last day.
+- **Fix** (`lib/eventResolve.js`). The cache fallback accepts the same rows the list can serve: the same 30 day window, kept until the last day. A brief failure with no cached copy now throws `EventSourceUnavailableError`, which the page answers with a retryable 5xx, never a 404. A definite removal at Ticketmaster (404 or 410) still answers 404.
+- **JAX airport page.** "Things to do in St. Augustine" pointed at `/things-to-do/st-augustine`, which is not published. It now links "Restaurants in St. Augustine" (`/restaurants/st-augustine`, a published page) in `lib/airports.js`.
+- Locked by `test-event-detail-list-agreement`: stubbed fetch, pinned clock, no ambient env. It failed on the old code (7 failures) and checks every airport town link against the pages the routes serve.
 ## v8.66.17: internal links point at the final address, never at a redirect
 
 The live crawl of 2026-12-26 found 23 internal targets that answer with a 308 redirect, linked 186 times. Each link now goes straight to the page that answers. No redirect was added or removed.
