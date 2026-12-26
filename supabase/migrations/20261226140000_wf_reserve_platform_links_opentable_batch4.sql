@@ -1,10 +1,12 @@
--- OpenTable links, batch 4: 53 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
+-- OpenTable links, batch 4: 50 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
 -- Same three checks as batches 1 to 3, made on 2026-12-26 in the owner's browser with his approval:
 -- the restaurant's OpenTable page says it accepts reservations, its coordinates are within 250 metres of the
 -- Wayfind place, and the OpenTable id read from the page leads back to the same page.
 -- 80 pages were opened for this batch. 55 passed. The other 25 are not here. Every row here was then checked by an
 -- independent reviewer against a second, non OpenTable source for name and street address: 53 confirmed. The 2 it
--- could not check (MesaMar Coral Gables, Blind Tiger Aventura) were taken out and are not here.
+-- could not check (MesaMar Coral Gables, Blind Tiger Aventura) were taken out and are not here. Then each page was
+-- opened to look for bookable times (nothing was booked): 50 showed open times. The 3 that did not (Sparrow Italia
+-- Miami, Deep Oceanfront Pompano Beach, Rock n Crab West Palm Beach) were taken out and are not here.
 -- Five flagged matches (Serafina Downtown, La Fuga, Sushi Bichi, Osteria, Ocean Bistro) were also confirmed
 -- against a second, non OpenTable listing of the same name and street address before they were kept.
 -- Additive and idempotent. A row is written only for a place that is still OPERATIONAL in wf_inventory.
@@ -19,7 +21,6 @@ from (values
   ('ChIJKVpFolW32YgRsT9pjMSSwmM', '1155055', 'paperfish-sushi-brickell-miami', 'https://www.opentable.com/restaurant/profile/1155055'),
   ('ChIJBcqujqtx54gR7xJhdVGiV_4', '1257310', 'cafe-boutique-piano-winter-park', 'https://www.opentable.com/restaurant/profile/1257310'),
   ('ChIJA0eGsZ-12YgR0Z4Dm5b1J6I', '1176952', 'abbale-telavivian-kitchen-south-beach-miami-beach', 'https://www.opentable.com/restaurant/profile/1176952'),
-  ('ChIJeTeAInn92IgRSeqHyTWs7cU', '166480', 'deep-oceanfront-dining-and-bar-pompano-beach', 'https://www.opentable.com/restaurant/profile/166480'),
   ('ChIJNZedPR212YgREpV5QAGyvXs', '1399582', 'donatella-miami-beach', 'https://www.opentable.com/restaurant/profile/1399582'),
   ('ChIJB8TebuES3YgRZO7YPSoRUf8', '42322', 'arabellas-italian-ristorante', 'https://www.opentable.com/restaurant/profile/42322'),
   ('ChIJbUMPtC-z2YgRgX6iht_IizA', '1230940', 'osteria-miami', 'https://www.opentable.com/restaurant/profile/1230940'),
@@ -37,14 +38,12 @@ from (values
   ('ChIJL4Z9lRC32YgRGIEdKlM-BsE', '1026115', 'doma-miami', 'https://www.opentable.com/restaurant/profile/1026115'),
   ('ChIJexn8tJij6IgRofgsJc6I-ds', '1180615', 'blue-gill-quality-foods-gainesville', 'https://www.opentable.com/restaurant/profile/1180615'),
   ('ChIJTXU5L0mt2YgRtFgaT8vHWUs', '1342630', 'cafe-landwer-hallandale-beach', 'https://www.opentable.com/restaurant/profile/1342630'),
-  ('ChIJO-Olwd632YgRoBWRIcD9kVs', '1356988', 'sparrow-italia-miami', 'https://www.opentable.com/restaurant/profile/1356988'),
   ('ChIJNbyD3wZJ5IgRZFq6OgrjF40', '1219891', 'o-ku-jacksonville-beach', 'https://www.opentable.com/restaurant/profile/1219891'),
   ('ChIJ1bbrsui32YgRiY5tu3f32K4', '1465990', 'da-angelino-cucina-italiana-miami', 'https://www.opentable.com/restaurant/profile/1465990'),
   ('ChIJp5uzXggWw4gR7YH1tx5s5E8', '1123393', 'tiramisu-bradenton', 'https://www.opentable.com/restaurant/profile/1123393'),
   ('ChIJE_VnYuEB2YgRjGySIE9zfCU', '1265407', 'la-fuga-fort-lauderdale', 'https://www.opentable.com/restaurant/profile/1265407'),
   ('ChIJURhpS5XFwogRBgZp6FRcuTs', '1071517', 'flor-fina-tampa', 'https://www.opentable.com/restaurant/profile/1071517'),
   ('ChIJgwSq-4QE2YgRDA_LKG9dfoQ', '257944', 'pasta-and-margate', 'https://www.opentable.com/restaurant/profile/257944'),
-  ('ChIJtQ8H7Xcp2YgRGolBsJ6vmzY', '1206112', 'rock-n-crab-west-palm-beach', 'https://www.opentable.com/restaurant/profile/1206112'),
   ('ChIJq5WRTUzBkIgRwGO12dHft4g', '1286020', 'brother-fox-pensacola', 'https://www.opentable.com/restaurant/profile/1286020'),
   ('ChIJzQgJTwAF2YgRSdOQkQUT5VI', '1385182', 'eddie-and-vinnys-coastal-italian-coral-springs', 'https://www.opentable.com/restaurant/profile/1385182'),
   ('ChIJN3Aki4rhwogRc_FafbuJW_c', '1211641', 'taverna-costale-st-petersburg', 'https://www.opentable.com/restaurant/profile/1211641'),
