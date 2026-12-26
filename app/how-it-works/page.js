@@ -1,10 +1,8 @@
 // /how-it-works: the premium explainer (owner ask 2026-12-23: "a premium front
 // end page with professional 3d animation explaining how gowayfind works").
 //
-// Owner ask 2026-12-25: "more engaging and more like in your face animation
-// ... reference the most unique things about florida ... things jump out of
-// the map and at you". So the page opens with "Only in Florida": six Florida
-// icons burst out of a sunset map, one per scroll beat (hiwShow.js), then
+// The page opens with "Only in Florida": six short films, each lifted out of
+// its real spot on a crafted golden hour model of the state (hiwShow.js). Then
 // night falls and the real Wayfind map lights up for the six chapters.
 //
 // The words are server-rendered and complete on their own: a phone with no
@@ -14,6 +12,8 @@
 //
 // Every claim here must stay true of the product:
 //   - merit-only ranking, money kept out of the Score: /how-wayfind-ranks;
+//   - a light on the map is an AREA about 2.5 km across, never one listing
+//     (lib/howItWorksMap.js), so no line here may call a light a place;
 //   - "more than 20,000 Florida places": wf_inventory held 21,942 live Florida
 //     rows on 2026-12-23 (the live count also shows once the map loads);
 //   - closed and unverifiable places removed before ranking: inventory status
@@ -102,9 +102,9 @@ const SHOW = [
   },
 ];
 
-// The films that burst out of the map, one per moment, in SHOW order. Each is
+// The films that rise out of the map, one per moment, in SHOW order. Each is
 // a short generated scene (Runway, made for Wayfind, so Wayfind holds the
-// rights) and says so in its corner credit; none is passed off as footage of
+// rights) and says so in a label on the film and in the words beside it; none is passed off as footage of
 // a real show, venue or animal. `srcPortrait` is the phone cut of the same clip.
 const FILM_CREDIT = "AI generated scene";
 // Rendered in Runway for this page (owner approved, Dec 26, 2026) and
@@ -121,22 +121,22 @@ const SHOW_STEPS = SHOW.length + 1;
 const CHAPTERS = [
   {
     n: "01",
-    kicker: "Every dot is a real place",
+    kicker: "Every glow is an area",
     title: "Now meet the rest of Florida",
-    body: "When the sun goes down, every point of light is a real spot on Wayfind: places to eat, things to do, beaches, nightlife, shops and hotels. More than 20,000 of them, from Pensacola to Key West. We did the work of sorting them, so you just go.",
+    body: "Each light is an area about a mile and a half across with real Wayfind places in it: food, things to do, beaches, nightlife, shops and hotels. Bigger lights hold more places. That is more than 20,000 in all, from Pensacola to Key West, already sorted for you.",
     legend: true,
   },
   {
     n: "02",
     kicker: "Closed places come off first",
     title: "We clear out what you can't go to",
-    body: "Places that have closed for good, or that we can't verify, are taken off before anything gets ranked. The red lights are real places we removed. You never waste a drive on them.",
+    body: "Places that have closed for good, or that we can't verify, are taken off before anything gets ranked. Each red ring marks an area where we took at least one off, so you don't waste a drive.",
   },
   {
     n: "03",
     kicker: "Ranked on merit",
     title: "Every place earns its Wayfind Score",
-    body: "A track record built by many real visitors counts for more than a handful of perfect ratings. The taller the light, the higher the score. Nobody can pay for a score or a spot, and commission never changes the order.",
+    body: "A track record built by many real visitors counts for more than a handful of perfect ratings. The lights that stay bright are areas with at least one high scoring place. Nobody can pay for a score or a spot, and commission never changes the order.",
     link: { href: "/how-wayfind-ranks", text: "Read how we rank" },
   },
   {
@@ -161,21 +161,26 @@ const CHAPTERS = [
   },
 ];
 
+// The still model: what everyone sees first, and what phones without WebGL,
+// Data Saver and very weak devices keep. It is the same solid Florida, drawn
+// as stacked layers, so nobody is handed a flat outline.
+const POSTER_LAYERS = [16, 14, 12, 10, 8, 6, 4, 2];
 function Poster() {
   return (
-    <svg className={styles.posterSvg} viewBox={`0 0 ${FLORIDA_MAP_W} ${FLORIDA_MAP_H}`} role="presentation" aria-hidden="true" focusable="false">
+    <svg className={styles.posterSvg} viewBox={`-24 -18 ${FLORIDA_MAP_W + 48} ${FLORIDA_MAP_H + 60}`} role="presentation" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="hiw-coast" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFD28A" />
-          <stop offset="0.55" stopColor="#FF8A3D" />
-          <stop offset="1" stopColor="#FF4FA3" />
+        <path id="hiw-fl" d={FLORIDA_MAP_PATH} strokeLinejoin="round" />
+        <linearGradient id="hiw-land" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8fae78" />
+          <stop offset="0.6" stopColor="#5f8f6c" />
+          <stop offset="1" stopColor="#3f7560" />
         </linearGradient>
-        <radialGradient id="hiw-land" cx="0.7" cy="0.55" r="0.75">
-          <stop offset="0" stopColor="#2f6e55" />
-          <stop offset="1" stopColor="#173b33" />
-        </radialGradient>
       </defs>
-      <path d={FLORIDA_MAP_PATH} fill="url(#hiw-land)" stroke="url(#hiw-coast)" strokeWidth="1.6" strokeLinejoin="round" />
+      <use href="#hiw-fl" x="12" y="26" fill="#0c1a2a" opacity="0.4" />
+      <use href="#hiw-fl" y="18" fill="none" stroke="#3f9a9c" strokeWidth="16" opacity="0.28" />
+      <use href="#hiw-fl" y="18" fill="none" stroke="#5fb7b2" strokeWidth="7" opacity="0.4" />
+      {POSTER_LAYERS.map((y) => <use key={y} href="#hiw-fl" y={y} fill={y > 8 ? "#8a5f42" : "#b98a5c"} />)}
+      <use href="#hiw-fl" fill="url(#hiw-land)" stroke="#ecd0a0" strokeWidth="2.4" />
     </svg>
   );
 }
@@ -197,6 +202,7 @@ export default function HowItWorksPage() {
           <section key={b.key} className={`${styles.step} ${styles.showStep}`} data-hiw-step={i + 1} aria-labelledby={`hiw-show-${b.key}`}>
             <div className={styles.showCard}>
               <p className={styles.place}><span className={styles.pin} aria-hidden="true" />{b.place}</p>
+              <p className={styles.srOnly}>Background film: {FILM_CREDIT}.</p>
               <h2 id={`hiw-show-${b.key}`} className={styles.showTitle}>{b.title}</h2>
               <p className={styles.showBody}>{b.body}</p>
               {b.link ? <a className={styles.showLink} href={b.link.href}>{b.link.text}</a> : null}
@@ -210,7 +216,7 @@ export default function HowItWorksPage() {
               <h2 id={`hiw-${c.n}`} className={styles.h2}>{c.title}</h2>
               <p className={styles.body}>{c.body}</p>
               {c.legend ? (
-                <ul className={styles.legend} aria-label="What the colors mean">
+                <ul className={styles.legend} aria-label="Light color: the most common kind of place in each area">
                   {HIW_CATEGORIES.map((k) => (
                     <li key={k.key}><span className={styles.swatch} style={{ background: k.color, boxShadow: `0 0 10px ${k.color}` }} />{k.label}</li>
                   ))}

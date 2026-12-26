@@ -1,8 +1,8 @@
 // scripts/test-how-it-works.mjs: locks /how-it-works (owner ask 2026-12-23,
 // a premium 3D page explaining how Wayfind works).
 //
-// 1. The map tells the truth: only live Florida rows become dots, closed or
-//    excluded rows become the red "removed" dots and nothing else, nothing
+// 1. The map tells the truth: only live Florida rows become lights, each light
+//    is an area, closed or excluded rows become the red "removed" rings only, nothing
 //    outside Florida's box is drawn, and the wire format round-trips.
 // 2. The day-plan route only uses real cells of the right kinds, and draws
 //    nothing when the data cannot fill all three stops.
@@ -17,12 +17,15 @@ import {
   buildHiwPayload,
   decodeHiwPayload,
   pickPlanStops,
-  pillarHeight,
+  inKeys,
+  isTopArea,
   projectLngLat,
   HIW_CATEGORIES,
   HIW_FOCUS,
 } from "../lib/howItWorksMap.js";
 import { floridaRings, FLORIDA_RINGS } from "../lib/floridaOutline3d.js";
+import { MAX_SPEED, needsCut, settle, smoothDamp } from "../app/how-it-works/hiwMotion.js";
+import { bakeTerrain } from "../app/how-it-works/hiwTerrain.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let pass = 0;
@@ -56,7 +59,7 @@ ok(decodeHiwPayload({ ...json, cells: [1, 2, 3, 42, 90] }) === null, "an unknown
 ok(buildHiwPayload([]).total === 0 && buildHiwPayload(null).cells.length === 0, "no rows, no dots");
 ok(!JSON.stringify(payload).match(/place_id|name|address/), "no ids, names or addresses on the wire");
 
-// ── 2. Plan stops and pillars ────────────────────────────────────────────────
+// ── 2. Plan stops and top areas ────────────────────────────────────────────────
 const at = (dLng, dLat, catIdx, s) => {
   const lng = HIW_FOCUS.lng + dLng, lat = HIW_FOCUS.lat + dLat;
   return { lng, lat, cat: catIdx, score: s, n: 5, ...projectLngLat(lng, lat) };
@@ -68,14 +71,41 @@ ok(stops[1].cell.cat === 0 && stops[2].cell.cat === 5 && stops[2].label === "Sun
 ok(pickPlanStops([at(3, 3, 1, 99), at(3, 3, 0, 99), at(3, 3, 5, 99)]).length === 0, "cells far from the focus are never used");
 ok(pickPlanStops([at(0, 0, 1, 99), at(0.1, 0, 1, 98)]).length === 0, "missing kinds draw no route at all");
 ok(pickPlanStops([at(0, 0, 1, 99), at(0.1, 0, 0, 98), at(0.2, 0, 2, 90)])[2].label === "Night out", "no beach falls back to nightlife, honestly labelled");
-ok(pillarHeight(null) === 0 && pillarHeight(89) === 0 && pillarHeight(90) > 0, "only scores of 90 and up rise");
-ok(pillarHeight(98) > pillarHeight(94) && pillarHeight(100) === pillarHeight(98), "higher scores stand taller, capped");
+ok(!isTopArea(null) && !isTopArea({ score: 89 }) && isTopArea({ score: 90 }), "only areas with a high scoring place stay lit");
+
+// ── 2a. Calm motion ──────────────────────────────────────────────────────────
+ok([0, 3, 12].every((i) => settle(i) === i) && settle(2.2) === 2 && settle(2.8) === 3 && Math.abs(settle(2.5) - 2.5) < 1e-9, "each beat holds in the middle and travels only between beats");
+{
+  const cam = { x: 0, v: 0 };
+  let fastest = 0, over = false, before = 0;
+  for (let i = 0; i < 600; i += 1) {
+    smoothDamp(cam, 1, 1 / 60);
+    fastest = Math.max(fastest, (cam.x - before) * 60);
+    if (cam.x > 1) over = true;
+    before = cam.x;
+  }
+  ok(Math.abs(cam.x - 1) < 1e-3 && !over, "the camera arrives and never overshoots");
+  ok(fastest <= MAX_SPEED + 0.01, `the camera keeps its speed limit (peak ${fastest.toFixed(2)})`);
+}
+ok(needsCut(0, 4) && !needsCut(2, 3), "a far jump cuts; the next scene glides");
 
 // ── 2b. The coastline ────────────────────────────────────────────────────────
 const rings = floridaRings();
 ok(rings.length === FLORIDA_RINGS.length && rings.length >= 10 && rings[0].length > 400, "mainland plus islands, detailed enough to zoom");
 ok(rings.every((r) => r.every(([lng, lat]) => lat >= 24.4 && lat <= 31.1 && lng >= -87.7 && lng <= -79.8)), "every coastline point is inside Florida's box");
+ok(inKeys(24.555, -81.795) && inKeys(25.2, -80.4) && !inKeys(25.76, -80.19) && !inKeys(25.8, -80.85), "the Keys sit low; Miami and the Everglades do not");
 ok(HIW_CATEGORIES.length === 6 && new Set(HIW_CATEGORIES.map((c) => c.color)).size === 6, "six kinds, six distinct colors");
+
+{
+  const pts = rings.map((r) => r.map(([lng, lat]) => { const q = projectLngLat(lng, lat); return [q.x, q.z]; }));
+  const { data, size: edge } = bakeTerrain(pts, 128);
+  const alphaAt = (lng, lat) => {
+    const { x, z } = projectLngLat(lng, lat);
+    const col = Math.floor(((x + 42) / 84) * edge), row = Math.floor(((42 - z) / 84) * edge);
+    return data[(row * edge + col) * 4 + 3];
+  };
+  ok(data.length === edge * edge * 4 && alphaAt(-81.4, 28.3) > 200 && alphaAt(-85.5, 27) < 20, "the baked terrain is land at Orlando and open water in the Gulf, right way up");
+}
 
 // ── 3. three.js stays on this page ───────────────────────────────────────────
 function walk(dir, out = []) {
@@ -102,6 +132,8 @@ const stage = strip(read("app/how-it-works/HowItWorksStage.js"));
 ok(/import\(\s*["']\.\/hiwScene\.js["']\s*\)/.test(stage) && !/^\s*import[^(]*hiwScene/m.test(stage), "the stage loads the scene with a dynamic import(), never a static one");
 ok(/whenIdle\(/.test(stage) && /prefers-reduced-motion/.test(stage) && /saveData/.test(stage), "the 3D layer waits for idle and respects reduced motion and Save-Data");
 
+ok(!/<video[^>]*\bloop\b/.test(stage) && /Pause motion/.test(stage) && /setStill/.test(stage), "films play once and the reader can pause all motion");
+
 // ── 4. The page itself ───────────────────────────────────────────────────────
 const page = read("app/how-it-works/page.js");
 ok(/export const metadata/.test(page) && /canonical: `\$\{SITE_URL\}\$\{PATH\}`/.test(page) && /application\/ld\+json/.test(page), "metadata, canonical and JSON-LD ship with the page");
@@ -109,6 +141,8 @@ ok((page.match(/<h1[\s>]/g) || []).length === 1, "exactly one h1");
 ok((page.match(/kicker: "/g) || []).length === 6, "six chapters");
 ok(/href: "\/plan-my-day"/.test(page) && /href: "\/group-plans\/new"/.test(page) && /href="\/how-wayfind-ranks"/.test(page), "the chapters lead somewhere real");
 ok(!/<img[\s>]/.test(page), "no photo slots on the page (nothing can render blank)");
+ok(!/every dot|every point of light|red lights are real places|taller the light/i.test(page.replace(/^\s*\/\/.*$/gm, "")), "no line calls a light a single place");
+ok(/Background film: \{FILM_CREDIT\}/.test(page), "the AI label is in the words a screen reader hears, not only on the hidden stage");
 const words = page.replace(/[^\n]*\/\/[^\n]*/g, "");
 ok(!/—|–| - /.test(words.replace(/className=\{[^}]*\}/g, "")), "no dashes in the page copy");
 ok(read("app/layout.js").includes('<a href="/how-it-works">How Wayfind works</a>'), "footer links the page");

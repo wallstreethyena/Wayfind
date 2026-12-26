@@ -4,69 +4,65 @@
 // (HowItWorksStage.js imports it with import()), so three.js never touches the
 // homepage or any other route's first load.
 //
-// One scene, driven by one number: the reader's scroll position. 0..6 is the
-// "Only in Florida" opening at sunset (hiwShow.js: six Florida icons burst out
-// of the map at you, one per beat); between 6 and 7 night falls; 7..12 are the
-// six chapters of how Wayfind works (7 = "every dot is a real place", 12 =
-// "decide together"). The data story is a pure function of that number, so
-// scrolling back plays it in reverse and nothing gets out of step with the
-// words beside it. The icon pops are springs that play in real time when their
-// beat arrives, so they land with weight.
+// One crafted model of Florida, always north up, and one number: the reader's
+// scroll position. 0..6 is the "Only in Florida" opening at golden hour
+// (hiwShow.js); between 6 and 7 night falls; 7..12 are the six chapters of how
+// Wayfind works. The scroll only picks the scene. How fast the camera may get
+// there is set in hiwMotion.js.
 //
-// What is real: every dot is a ~2.5 km cell holding real live Florida places;
-// red dots are cells of real closed or removed places; each pillar is the best
-// canonical Wayfind Score in its cell; the three route stops are the
-// best-scored cells near Tampa Bay for their kind (lib/howItWorksMap.js).
-// What is illustration: the camera, the light, the rain and the friends.
+// What is real: every light is a ~2.5 km AREA holding one or more live Florida
+// places, sized by how many it holds and colored by its most common kind; every
+// red ring is an area where at least one closed or unverifiable place was
+// removed; the lights left on in the score chapter are areas whose top place
+// scores high; the three route stops are the best-scored areas near Tampa Bay
+// for their kind (lib/howItWorksMap.js). No light is ever a single listing.
+// What is illustration: the land's relief, the camera, the light, the rain and
+// the friends.
 import {
   AdditiveBlending,
-  HalfFloatType,
-  PMREMGenerator,
-  SRGBColorSpace,
-  WebGLRenderTarget,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CatmullRomCurve3,
   Color,
+  DataTexture,
   DirectionalLight,
   DoubleSide,
   ExtrudeGeometry,
   Group,
   HemisphereLight,
-  InstancedBufferAttribute,
-  InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   LineBasicMaterial,
   LineLoop,
   LineSegments,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
+  NormalBlending,
   PerspectiveCamera,
   PlaneGeometry,
+  PMREMGenerator,
   Points,
   QuadraticBezierCurve3,
   RingGeometry,
   Scene,
   ShaderMaterial,
   Shape,
+  SRGBColorSpace,
   TubeGeometry,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { floridaRings } from "../../lib/floridaOutline3d.js";
-import { SHOW_LAST_BEAT, SKY_GLSL, buildSky, createFloridaShow, showKeyframes, skyEnvScene } from "./hiwShow.js";
+import { KEYS_TOP, SHOW_LAST_BEAT, SKY_GLSL, buildSky, createFloridaShow, fitDistance, showKeyframes, skyEnvScene } from "./hiwShow.js";
+import { CUT_SECONDS, needsCut, settle, smoothDamp } from "./hiwMotion.js";
+import { TERRAIN_HALF, bakeTerrain } from "./hiwTerrain.js";
 import {
   HIW_CATEGORIES,
   HIW_FOCUS,
   HIW_OUTDOOR,
+  inKeys,
+  isTopArea,
   pickPlanStops,
-  pillarHeight,
   projectLngLat,
 } from "../../lib/howItWorksMap.js";
 
@@ -76,11 +72,13 @@ export const HIW_STEPS = 13; // 0..6 the Florida show, 7..12 the six chapters
 const DATA_OFFSET = SHOW_LAST_BEAT;
 
 const LAND_TOP = 0.5;
-const DOT_Y = LAND_TOP + 0.04;
+const SEA_Y = -1.4;
+const DOT_Y = LAND_TOP + 0.06;
+const KEYS_DROP = LAND_TOP - KEYS_TOP;
+const groundDrop = (lat, lng) => (inKeys(lat, lng) ? KEYS_DROP : 0);
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ramp = (p, a, b) => clamp01((p - a) / (b - a));
-const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 const lerp = (a, b, t) => a + (b - a) * t;
 const DEG = Math.PI / 180;
 
@@ -104,141 +102,58 @@ const FOCUS_CITIES = [
 const DOT_VERT = /* glsl */ `
   attribute vec3 aColor;
   attribute float aSize;
-  attribute float aSeed;
   attribute float aOutdoor;
-  uniform float uTime;
+  attribute float aTop;
   uniform float uPx;
   uniform float uSizeK;
-  uniform float uTwinkle;
   uniform float uWeather;
+  uniform float uTop;
   uniform vec3 uFocus;
   uniform float uFocusR;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float tw = 1.0 - uTwinkle * 0.28 * (0.5 + 0.5 * sin(uTime * 1.7 + aSeed * 40.0));
     float inFocus = 1.0 - smoothstep(uFocusR * 0.85, uFocusR * 1.25, distance(position.xz, uFocus.xz));
     float wet = aOutdoor * uWeather * inFocus;
-    vAlpha = tw * (1.0 - 0.6 * wet);
+    vAlpha = (1.0 - 0.7 * wet) * (1.0 - 0.85 * uTop * (1.0 - aTop));
     vColor = aColor;
-    gl_PointSize = aSize * uPx * uSizeK / max(1.0, -mv.z);
+    gl_PointSize = max(2.6 * uPx, aSize * uPx * uSizeK / max(1.0, -mv.z));
     gl_Position = projectionMatrix * mv;
   }
 `;
+// Painted over the land, not added to it, so a dense coast stays a field of
+// warm lights and can never add up to a white glare over the city names.
 const DOT_FRAG = /* glsl */ `
   uniform float uOpacity;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float d = length(c);
+    float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
-    float halo = smoothstep(0.5, 0.0, d);
-    float core = smoothstep(0.2, 0.0, d);
-    vec3 col = vColor * (halo * 0.55) + mix(vColor, vec3(1.0), 0.55) * core;
-    gl_FragColor = vec4(col * vAlpha * uOpacity, 1.0);
+    float halo = smoothstep(0.5, 0.12, d);
+    float core = smoothstep(0.24, 0.1, d);
+    vec3 col = mix(vColor, vec3(1.0, 0.93, 0.8), core * 0.45);
+    gl_FragColor = vec4(col, (halo * 0.3 + core * 0.6) * vAlpha * uOpacity);
   }
 `;
 
+// Removed areas: a hollow ring, so shape as well as color tells them apart.
 const GONE_VERT = /* glsl */ `
-  attribute float aSeed;
-  uniform float uRemove;
   uniform float uPx;
   uniform float uSizeK;
-  uniform float uTime;
-  varying float vRed;
-  varying float vAlpha;
   void main() {
-    float local = clamp((uRemove - aSeed * 0.25) / 0.75, 0.0, 1.0);
-    float red = smoothstep(0.0, 0.25, local);
-    float fall = smoothstep(0.38, 1.0, local);
-    vec3 p = position;
-    p.y -= fall * fall * 7.0;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    float pulse = 1.0 + red * (1.0 - fall) * (1.2 + 0.35 * sin(uTime * 6.0 + aSeed * 30.0));
-    vRed = red;
-    vAlpha = 1.0 - fall;
-    gl_PointSize = 3.2 * pulse * uPx * uSizeK / max(1.0, -mv.z);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = max(7.0 * uPx, 7.0 * uPx * uSizeK / max(1.0, -mv.z));
     gl_Position = projectionMatrix * mv;
   }
 `;
 const GONE_FRAG = /* glsl */ `
   uniform float uOpacity;
-  varying float vRed;
-  varying float vAlpha;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard;
-    float halo = smoothstep(0.5, 0.0, d);
-    float core = smoothstep(0.16, 0.0, d);
-    float ring = smoothstep(0.045, 0.0, abs(d - 0.36)) * vRed;
-    vec3 base = vec3(0.85, 0.9, 1.0);
-    vec3 red = vec3(1.0, 0.16, 0.24);
-    vec3 col = mix(base, red, vRed);
-    vec3 outc = col * halo * (0.35 + 0.5 * vRed) + mix(col, vec3(1.0, 0.75, 0.75), 0.35) * core * 1.4 + red * ring * 0.9;
-    gl_FragColor = vec4(outc * vAlpha * uOpacity, 1.0);
-  }
-`;
-
-const PILLAR_VERT = /* glsl */ `
-  attribute float aH;
-  attribute vec3 aColor;
-  attribute float aDelay;
-  attribute float aOutdoor;
-  uniform float uRise;
-  uniform float uWeather;
-  uniform vec3 uFocus;
-  uniform float uFocusR;
-  varying vec3 vColor;
-  varying float vY;
-  varying float vShade;
-  varying float vWet;
-  void main() {
-    float r = clamp((uRise - aDelay) / 0.65, 0.0, 1.0);
-    r = 1.0 - pow(1.0 - r, 3.0);
-    vec4 base = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-    float inFocus = 1.0 - smoothstep(uFocusR * 0.85, uFocusR * 1.25, distance(base.xz, uFocus.xz));
-    float wet = aOutdoor * uWeather * inFocus;
-    float dry = (1.0 - aOutdoor) * uWeather * inFocus;
-    vWet = wet;
-    vec3 p = position;
-    p.y *= max(aH * r * (1.0 - 0.55 * wet + 0.18 * dry), 0.0005);
-    vY = position.y;
-    vShade = normal.y > 0.5 ? 1.25 : (0.62 + 0.38 * abs(normal.x));
-    vColor = aColor;
-    gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(p, 1.0);
-  }
-`;
-const PILLAR_FRAG = /* glsl */ `
-  uniform float uOpacity;
-  varying vec3 vColor;
-  varying float vY;
-  varying float vShade;
-  varying float vWet;
-  void main() {
-    float g = 0.18 + 0.82 * vY;
-    vec3 col = vColor * g * vShade + vec3(1.0) * pow(vY, 10.0) * 0.55;
-    float a = (0.42 + 0.48 * vY) * (1.0 - 0.55 * vWet);
-    gl_FragColor = vec4(col * a * uOpacity, 1.0);
-  }
-`;
-
-const SKIRT_VERT = /* glsl */ `
-  attribute float aV;
-  varying float vV;
-  void main() {
-    vV = aV;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const SKIRT_FRAG = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying float vV;
-  void main() {
-    float a = pow(vV, 2.4) * 0.5 * uOpacity;
-    gl_FragColor = vec4(uColor * a, 1.0);
+    float ring = smoothstep(0.1, 0.05, abs(d - 0.36));
+    gl_FragColor = vec4(1.0, 0.42, 0.4, ring * uOpacity);
   }
 `;
 
@@ -250,48 +165,55 @@ const OCEAN_VERT = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
-// At night: the dark sea with its faint grid. At sunset: moving water that
-// mirrors the sky, with the sun's path glittering on it.
+// Water that mirrors the evening sky, turns turquoise in the shallows and
+// carries the model's shadow. The shallows and the shadow both come from the
+// alpha of the baked terrain (hiwTerrain.js).
 const OCEAN_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uSun;
   uniform float uSunVis;
   uniform vec3 uSunDir;
+  uniform sampler2D uCoast;
   varying vec3 vW;
   ${SKY_GLSL}
-  float line(float v, float w) {
-    float f = abs(fract(v) - 0.5);
-    return smoothstep(w, 0.0, 0.5 - f);
+  float landNear(vec2 xz) {
+    const float H = ${TERRAIN_HALF.toFixed(1)};
+    return texture2D(uCoast, vec2(xz.x + H, H - xz.y) / (2.0 * H)).a;
   }
   void main() {
     vec2 xz = vW.xz;
-    float r = length(xz * vec2(0.9, 0.8));
-    float fade = 1.0 - smoothstep(25.0, 120.0, r);
-    vec2 g = xz / 8.0;
-    float grid = max(line(g.x, 0.018), line(g.y, 0.018)) * 0.09;
-    float glow = exp(-r * r / 2600.0) * 0.55;
-    float wave = 0.5 + 0.5 * sin(r * 0.35 - uTime * 0.6);
-    vec3 bg = vec3(0.012, 0.024, 0.047);
-    vec3 night = bg + (vec3(0.02, 0.06, 0.12) * glow * (0.8 + 0.2 * wave) + vec3(0.18, 0.55, 0.85) * grid * fade) * fade;
-
     vec3 sun = normalize(uSunDir);
     vec3 v = normalize(vW - cameraPosition);
-    // Gentle swell; ripples fade with distance so they never shimmer into a grid.
-    float dist0 = length(vW.xz - cameraPosition.xz);
-    float detail = 1.0 / (1.0 + dist0 * 0.03);
-    float w1 = sin(xz.x * 0.31 + xz.y * 0.12 + uTime * 0.9) * 0.6 + sin(xz.y * 0.43 - xz.x * 0.2 - uTime * 0.7) * 0.4;
-    float w2 = sin(xz.x * 1.7 + xz.y * 1.1 + uTime * 1.8) * sin(xz.y * 1.3 - uTime * 1.3);
-    vec3 n = normalize(vec3((w1 * 0.035 + w2 * 0.02) * detail, 1.0, (w2 * 0.025 - w1 * 0.02) * detail));
+    float dist = length(xz - cameraPosition.xz);
+    // Gentle swell; ripples fade with distance so they never shimmer.
+    float detail = 1.0 / (1.0 + dist * 0.03);
+    float w1 = sin(xz.x * 0.31 + xz.y * 0.12 + uTime * 0.45) * 0.6 + sin(xz.y * 0.43 - xz.x * 0.2 - uTime * 0.35) * 0.4;
+    float w2 = sin(xz.x * 1.7 + xz.y * 1.1 + uTime * 0.8) * sin(xz.y * 1.3 - uTime * 0.6);
+    vec3 n = normalize(vec3((w1 * 0.03 + w2 * 0.015) * detail, 1.0, (w2 * 0.02 - w1 * 0.018) * detail));
     vec3 rr = reflect(v, n);
     rr.y = abs(rr.y);
-    vec3 sky = sunsetSky(rr, sun);
-    float fres = 0.12 + 0.6 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
-    vec3 col = mix(vec3(0.07, 0.035, 0.15), sky, fres);
-    float sd = max(dot(rr, sun), 0.0);
-    col += vec3(1.2, 0.75, 0.38) * (pow(sd, 900.0) * 1.4 + pow(sd, 60.0) * 0.12) * uSunVis;
-    float dist = length(vW.xz - cameraPosition.xz);
-    col = mix(col, sunsetSky(normalize(vec3(v.x, 0.002, v.z)), sun) * 0.9, smoothstep(220.0, 860.0, dist));
-    gl_FragColor = vec4(mix(night, col, uSun), 1.0);
+
+    float near = landNear(xz);
+    // Georgia and Alabama are not sea: no shallows along the northern border.
+    float shore = smoothstep(0.0, 0.42, near) * smoothstep(-31.0, -28.0, xz.y);
+    // The sun sits in the west, so the model's shadow falls to the east.
+    float shadow = smoothstep(0.3, 0.8, landNear(xz + vec2(-1.7, -0.3)));
+
+    float fres = 0.1 + 0.5 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
+    // Teal close by, warming to the evening sky toward the horizon.
+    vec3 deep = mix(vec3(0.12, 0.36, 0.45), vec3(0.09, 0.27, 0.36), smoothstep(0.0, 50.0, xz.y));
+    float glow = smoothstep(5.0, -75.0, xz.y);
+    deep = mix(deep, vec3(0.78, 0.5, 0.5), glow * 0.75);
+    vec3 day = mix(deep, sunsetSky(rr, sun), fres * 0.35);
+    day += (w1 * 0.018 + w2 * 0.014) * detail;
+    day = mix(day, vec3(0.42, 0.78, 0.74), shore * 0.72);
+    day += vec3(1.0, 0.66, 0.36) * pow(max(dot(rr, sun), 0.0), 60.0) * 0.14 * uSunVis;
+    day *= 1.0 - 0.5 * shadow;
+    vec3 night = vec3(0.05, 0.095, 0.17) + (w1 * 0.006 + w2 * 0.005) * detail + vec3(0.05, 0.2, 0.25) * shore;
+    night *= 1.0 - 0.35 * shadow;
+    vec3 col = mix(night, day, uSun);
+    vec3 horizon = mix(vec3(0.05, 0.095, 0.17), sunsetSky(normalize(vec3(v.x, 0.002, v.z)), sun) * 0.9, uSun);
+    gl_FragColor = vec4(mix(col, horizon, smoothstep(220.0, 860.0, dist)), 1.0);
   }
 `;
 
@@ -329,7 +251,7 @@ const RAIN_VERT = /* glsl */ `
   varying float vA;
   void main() {
     float h = 16.0;
-    float y = mod(position.y - uTime * 15.0 * (0.8 + 0.4 * aSeed), h);
+    float y = mod(position.y - uTime * 7.0 * (0.8 + 0.4 * aSeed), h);
     vec3 p = vec3(position.x + uFocus.x - aEnd * 0.12, y + aEnd * 0.75, position.z + uFocus.z);
     vA = smoothstep(0.0, 2.5, y) * (1.0 - smoothstep(h - 3.0, h, y));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -339,7 +261,7 @@ const RAIN_FRAG = /* glsl */ `
   uniform float uOpacity;
   varying float vA;
   void main() {
-    gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * vA * uOpacity * 0.55, 1.0);
+    gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * vA * uOpacity * 0.4, 1.0);
   }
 `;
 
@@ -367,74 +289,72 @@ function hashSeed(i) {
 }
 
 // ── Builders ─────────────────────────────────────────────────────────────────
-function buildLand(group) {
-  const rings = floridaRings();
-  const shapes = rings.map((ring) => {
+function buildTerrain(lowPower) {
+  const outline = floridaRings();
+  const rings = outline.map((ring) => ring.map(([lng, lat]) => {
+    const { x, z } = projectLngLat(lng, lat);
+    return [x, z];
+  }));
+  const low = outline.map(([[lng, lat]]) => inKeys(lat, lng));
+  const { data, size } = bakeTerrain(rings, lowPower ? 512 : 768);
+  const texture = new DataTexture(data, size, size);
+  texture.colorSpace = SRGBColorSpace;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return { rings, low, texture };
+}
+
+function buildLand(group, { rings, low, texture }) {
+  const toShape = (ring) => {
     const shape = new Shape();
-    ring.forEach(([lng, lat], i) => {
-      const { x, z } = projectLngLat(lng, lat);
+    ring.forEach(([x, z], i) => {
       if (i === 0) shape.moveTo(x, -z);
       else shape.lineTo(x, -z);
     });
     return shape;
-  });
-  const geo = new ExtrudeGeometry(shapes, { depth: LAND_TOP + 0.6, bevelEnabled: false, curveSegments: 1 });
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(0, -0.6, 0);
-  const landMat = new MeshStandardMaterial({ color: 0x0d1a2c, roughness: 0.92, metalness: 0.05, emissive: 0x050d18, envMapIntensity: 0.12 });
-  const land = new Mesh(geo, landMat);
-  group.add(land);
-
-  const edgeMat = new LineBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false });
-  const skirtMat = additive({
-    vertexShader: SKIRT_VERT,
-    fragmentShader: SKIRT_FRAG,
-    side: DoubleSide,
-    uniforms: { uColor: { value: new Color(0x2fb7ff) }, uOpacity: { value: 1 } },
-  });
-  for (const ring of rings) {
-    const pts = ring.map(([lng, lat]) => {
-      const { x, z } = projectLngLat(lng, lat);
-      return [x, z];
-    });
-    const lineGeo = new BufferGeometry();
-    lineGeo.setAttribute("position", new BufferAttribute(new Float32Array(pts.flatMap(([x, z]) => [x, LAND_TOP + 0.01, z])), 3));
-    group.add(new LineLoop(lineGeo, edgeMat));
-
-    // The glowing coastal skirt: a ribbon hanging from the coast into the sea.
-    const n = pts.length;
-    const pos = new Float32Array((n + 1) * 2 * 3);
-    const v = new Float32Array((n + 1) * 2);
-    for (let i = 0; i <= n; i += 1) {
-      const [x, z] = pts[i % n];
-      pos.set([x, LAND_TOP, z, x, -1.4, z], i * 6);
-      v.set([1, 0], i * 2);
-    }
-    const idx = [];
-    for (let i = 0; i < n; i += 1) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      idx.push(a, b, c, b, d, c);
-    }
-    const skirtGeo = new BufferGeometry();
-    skirtGeo.setAttribute("position", new BufferAttribute(pos, 3));
-    skirtGeo.setAttribute("aV", new BufferAttribute(v, 1));
-    skirtGeo.setIndex(idx);
-    group.add(new Mesh(skirtGeo, skirtMat));
+  };
+  // The lid's uv is its own x and north, in scene units: fit it to the picture.
+  const map = texture.clone();
+  map.repeat.set(1 / (2 * TERRAIN_HALF), 1 / (2 * TERRAIN_HALF));
+  map.offset.set(0.5, 0.5);
+  map.needsUpdate = true;
+  const landMat = new MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
+  const sideMat = new MeshStandardMaterial({ color: 0xc99a66, roughness: 0.9, metalness: 0, envMapIntensity: 0.2 });
+  // The mainland stands tall; the Keys sit low in the water.
+  for (const [top, isLow] of [[LAND_TOP, false], [KEYS_TOP, true]]) {
+    const shapes = rings.filter((_, i) => low[i] === isLow).map(toShape);
+    if (!shapes.length) continue;
+    const depth = top - SEA_Y + 0.1;
+    const geo = new ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments: 1 });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, top - depth, 0);
+    group.add(new Mesh(geo, [landMat, sideMat]));
   }
-  return { edgeMat, skirtMat, landMat };
+
+  const edgeMat = new LineBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.35, depthWrite: false });
+  rings.forEach((ring, i) => {
+    const y = (low[i] ? KEYS_TOP : LAND_TOP) + 0.01;
+    const lineGeo = new BufferGeometry();
+    lineGeo.setAttribute("position", new BufferAttribute(new Float32Array(ring.flatMap(([x, z]) => [x, y, z])), 3));
+    group.add(new LineLoop(lineGeo, edgeMat));
+  });
+  return { edgeMat, landMat, sideMat, map };
 }
 
-function buildOcean(group, sunU) {
+function buildOcean(group, sunU, texture) {
   const geo = new PlaneGeometry(1800, 1800, 1, 1);
   geo.rotateX(-Math.PI / 2);
   const mat = new ShaderMaterial({
     vertexShader: OCEAN_VERT,
     fragmentShader: OCEAN_FRAG,
     depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uSun: sunU.uSun, uSunVis: sunU.uSunVis, uSunDir: sunU.uSunDir },
+    uniforms: { uTime: { value: 0 }, uSun: sunU.uSun, uSunVis: sunU.uSunVis, uSunDir: sunU.uSunDir, uCoast: { value: texture } },
   });
   const mesh = new Mesh(geo, mat);
-  mesh.position.y = -1.4;
+  mesh.position.y = SEA_Y;
   mesh.renderOrder = -1;
   group.add(mesh);
   return mat;
@@ -445,28 +365,28 @@ function buildDots(group, cells, common) {
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 3);
   const size = new Float32Array(n);
-  const seed = new Float32Array(n);
   const outdoor = new Float32Array(n);
-  const white = new Color(0xffffff);
+  const top = new Float32Array(n);
   const palette = HIW_CATEGORIES.map((c) => new Color(c.color));
   cells.forEach((c, i) => {
-    pos.set([c.x, DOT_Y, c.z], i * 3);
-    const k = palette[c.cat].clone().lerp(white, 0.18);
+    pos.set([c.x, DOT_Y - groundDrop(c.lat, c.lng), c.z], i * 3);
+    const k = palette[c.cat].clone().convertLinearToSRGB();
     col.set([k.r, k.g, k.b], i * 3);
-    size[i] = 1.5 + Math.log2(1 + c.n) * 0.7;
-    seed[i] = hashSeed(i);
+    size[i] = 1.6 + Math.log2(1 + c.n) * 1.0;
     outdoor[i] = HIW_OUTDOOR.has(c.cat) ? 1 : 0;
+    top[i] = isTopArea(c) ? 1 : 0;
   });
   const geo = new BufferGeometry();
   geo.setAttribute("position", new BufferAttribute(pos, 3));
   geo.setAttribute("aColor", new BufferAttribute(col, 3));
   geo.setAttribute("aSize", new BufferAttribute(size, 1));
-  geo.setAttribute("aSeed", new BufferAttribute(seed, 1));
   geo.setAttribute("aOutdoor", new BufferAttribute(outdoor, 1));
+  geo.setAttribute("aTop", new BufferAttribute(top, 1));
   const mat = additive({
+    blending: NormalBlending,
     vertexShader: DOT_VERT,
     fragmentShader: DOT_FRAG,
-    uniforms: { ...common, uOpacity: { value: 1 } },
+    uniforms: { uPx: common.uPx, uSizeK: common.uSizeK, uWeather: common.uWeather, uFocus: common.uFocus, uFocusR: common.uFocusR, uOpacity: { value: 1 }, uTop: { value: 0 } },
   });
   const pts = new Points(geo, mat);
   pts.frustumCulled = false;
@@ -477,62 +397,19 @@ function buildDots(group, cells, common) {
 function buildGone(group, removed, common) {
   if (!removed.length) return null;
   const pos = new Float32Array(removed.length * 3);
-  const seed = new Float32Array(removed.length);
-  removed.forEach((r, i) => {
-    pos.set([r.x, DOT_Y + 0.02, r.z], i * 3);
-    seed[i] = hashSeed(i + 9000);
-  });
+  removed.forEach((r, i) => pos.set([r.x, DOT_Y + 0.05 - groundDrop(r.lat, r.lng), r.z], i * 3));
   const geo = new BufferGeometry();
   geo.setAttribute("position", new BufferAttribute(pos, 3));
-  geo.setAttribute("aSeed", new BufferAttribute(seed, 1));
   const mat = additive({
+    blending: NormalBlending,
     vertexShader: GONE_VERT,
     fragmentShader: GONE_FRAG,
-    uniforms: { uTime: common.uTime, uPx: common.uPx, uSizeK: common.uSizeK, uRemove: { value: 0 }, uOpacity: { value: 1 } },
+    uniforms: { uPx: common.uPx, uSizeK: common.uSizeK, uOpacity: { value: 0 } },
   });
   const pts = new Points(geo, mat);
   pts.frustumCulled = false;
+  pts.renderOrder = 2;
   group.add(pts);
-  return mat;
-}
-
-function buildPillars(group, cells, common) {
-  const tall = cells.filter((c) => pillarHeight(c.score) > 0);
-  if (!tall.length) return null;
-  const geo = new BoxGeometry(1, 1, 1);
-  geo.translate(0, 0.5, 0);
-  const n = tall.length;
-  const h = new Float32Array(n);
-  const col = new Float32Array(n * 3);
-  const delay = new Float32Array(n);
-  const outdoor = new Float32Array(n);
-  const palette = HIW_CATEGORIES.map((c) => new Color(c.color));
-  const mat = additive({
-    vertexShader: PILLAR_VERT,
-    fragmentShader: PILLAR_FRAG,
-    uniforms: { uRise: { value: 0 }, uOpacity: { value: 1 }, uWeather: common.uWeather, uFocus: common.uFocus, uFocusR: common.uFocusR },
-  });
-  const mesh = new InstancedMesh(geo, mat, n);
-  const m = new Matrix4();
-  const w = 0.15;
-  tall.forEach((c, i) => {
-    m.makeScale(w, 1, w);
-    m.setPosition(c.x, DOT_Y, c.z);
-    mesh.setMatrixAt(i, m);
-    h[i] = pillarHeight(c.score);
-    const k = palette[c.cat];
-    col.set([k.r, k.g, k.b], i * 3);
-    // Taller pillars rise first, so the best of Florida leads the eye.
-    delay[i] = 0.35 * (1 - h[i] / 8) * 0.7 + hashSeed(i + 4000) * 0.1;
-    outdoor[i] = HIW_OUTDOOR.has(c.cat) ? 1 : 0;
-  });
-  geo.setAttribute("aH", new InstancedBufferAttribute(h, 1));
-  geo.setAttribute("aColor", new InstancedBufferAttribute(col, 3));
-  geo.setAttribute("aDelay", new InstancedBufferAttribute(delay, 1));
-  geo.setAttribute("aOutdoor", new InstancedBufferAttribute(outdoor, 1));
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.frustumCulled = false;
-  group.add(mesh);
   return mat;
 }
 
@@ -634,76 +511,40 @@ function buildPlan(group, stops) {
   return { pts, markers, curve, routeMat, friends };
 }
 
-// The last pass: a touch of lens fringing, vignette and film grain, plus a
-// white flash for the big moments (a launch, a gator snap).
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.3 }, uCA: { value: 0.6 }, uGrain: { value: 0.035 }, uTime: { value: 0 }, uFlash: { value: 0 } },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-  `,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float uVig;
-    uniform float uCA;
-    uniform float uGrain;
-    uniform float uTime;
-    uniform float uFlash;
-    varying vec2 vUv;
-    void main() {
-      vec2 d = vUv - 0.5;
-      float r2 = dot(d, d);
-      vec2 off = d * r2 * uCA * 0.02;
-      vec3 c;
-      c.r = texture2D(tDiffuse, vUv + off).r;
-      c.g = texture2D(tDiffuse, vUv).g;
-      c.b = texture2D(tDiffuse, vUv - off).b;
-      c *= 1.0 - uVig * smoothstep(0.08, 0.5, r2);
-      float n = fract(sin(dot(vUv * vec2(1873.1, 937.7) + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
-      c += (n - 0.5) * uGrain;
-      c += vec3(1.0, 0.92, 0.85) * uFlash;
-      gl_FragColor = vec4(c, 1.0);
-    }
-  `,
-};
 
 // ── Camera keyframes ─────────────────────────────────────────────────────────
-// [target x, z, distance, pitch deg, yaw deg]; yaw 0 = camera south, looking north.
-function keyframes(focus, portrait) {
-  if (portrait) {
-    return [
-      [12, 2, 118, 56, -4],
-      [12, 0, 112, 64, 4],
-      [8, -4, 110, 54, 12],
-      [12, 4, 112, 34, -10],
-      [focus.x, focus.z, 36, 40, -28],
-      [focus.x, focus.z, Math.max(22, focus.spread * 5.2), 54, 4],
-      [focus.x, focus.z, Math.max(28, focus.spread * 6), 60, 24],
-    ];
-  }
+// [target x, z, distance, pitch deg, yaw deg]; yaw 0 = camera south, looking
+// north. Every shot stays north up and high enough to read as one model.
+function keyframes(focus, portrait, far) {
+  const plan = Math.max(portrait ? 44 : 34, focus.spread * (portrait ? 8 : 6));
+  const wide = portrait ? far : far * 0.96;
+  const town = portrait ? 62 : 46;
+  const center = portrait ? [1, 4] : [2, 4];
+  // On phones the button sits top right, so the plan shots leave room above.
+  const planZ = focus.z - (portrait ? 3 : 0);
   return [
-    [6, 4, 100, 44, -14],
-    [4, 0, 98, 58, 0],
-    [0, -4, 92, 50, 14],
-    [4, 4, 94, 30, -22],
-    [focus.x, focus.z, 30, 38, -36],
-    [focus.x, focus.z, Math.max(18, focus.spread * 4), 52, 6],
-    [focus.x, focus.z, Math.max(24, focus.spread * 4.8), 58, 30],
+    [...center, wide, 48, -5],
+    [...center, wide, 52, -3],
+    [...center, wide - 4, 52, 2],
+    [...center, wide - 4, 50, 5],
+    [focus.x, focus.z, town, 50, 2],
+    [focus.x, planZ, plan, 54, 0],
+    [focus.x, planZ, plan + 4, 54, -4],
   ];
 }
 
 // ── The scene ────────────────────────────────────────────────────────────────
-export function createHiwScene({ canvas, data, reducedMotion = false, lowPower = false, onFrame }) {
-  const renderer = new WebGLRenderer({ canvas, antialias: !lowPower, alpha: false, powerPreference: "high-performance" });
+export function createHiwScene({ canvas, data, still = false, lowPower = false, onFrame }) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: lowPower ? "default" : "high-performance" });
   renderer.setClearColor(0x03060c, 1);
   const scene = new Scene();
-  const camera = new PerspectiveCamera(38, 1, 0.3, 1200);
+  const camera = new PerspectiveCamera(38, 1, 1, 1200);
 
   // The sun: low in the west for the show, gone below the sea by nightfall.
-  const sunU = { uSunDir: { value: new Vector3(-0.99, 0.09, -0.12).normalize() }, uSun: { value: 1 }, uSunVis: { value: 1 } };
+  const sunU = { uSunDir: { value: new Vector3(-0.96, 0.24, -0.12).normalize() }, uSun: { value: 1 }, uSunVis: { value: 1 } };
   const sky = buildSky(sunU);
   scene.add(sky);
-  // The sunset, baked once into the reflections every glossy icon wears.
+  // The sunset, baked once into a soft reflection for the markers and sand.
   const pmrem = new PMREMGenerator(renderer);
   const envRT = pmrem.fromScene(skyEnvScene(sunU), 0.02, 0.5, 600);
   scene.environment = envRT.texture;
@@ -711,17 +552,10 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
 
   const root = new Group();
   scene.add(root);
-  const landGroup = new Group();
-  root.add(landGroup);
-  const hemi = new HemisphereLight(0x8fb8ff, 0x070b14, 1.1);
+  const hemi = new HemisphereLight(0xfff0e0, 0x6c6a70, 1.7);
   scene.add(hemi);
-  const sunLight = new DirectionalLight(0xffd2a1, 1.4);
-  sunLight.position.set(-40, 60, 30);
+  const sunLight = new DirectionalLight(0xffc890, 2);
   scene.add(sunLight);
-  // A cool fill from the east, so faces turned to the camera are never black.
-  const fill = new DirectionalLight(0x8aa6ff, 0);
-  fill.position.set(60, 30, 10);
-  scene.add(fill);
 
   const cells = data.cells;
   const stops = pickPlanStops(cells);
@@ -735,50 +569,35 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
     uTime: { value: 0 },
     uPx: { value: 1 },
     uSizeK: { value: 120 },
-    uTwinkle: { value: reducedMotion ? 0 : 1 },
     uWeather: { value: 0 },
     uFocus: { value: new Vector3(focusPt.x, 0, focusPt.z) },
     uFocusR: { value: HIW_FOCUS.radiusDeg * 10 * 1.4 },
   };
 
-  const oceanMat = buildOcean(root, sunU);
-  const { edgeMat, skirtMat, landMat } = buildLand(landGroup);
-  const show = createFloridaShow({ root, landGroup, sunUniforms: sunU, common, lowPower, reducedMotion });
-
-  // Glow (bloom) and the grade, drawn in display colours so the hand-tuned
-  // shader colours above look exactly as they did without it.
-  let composer = null, bloom = null, grade = null;
-  try {
-    const rt = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
-    rt.texture.colorSpace = SRGBColorSpace;
-    composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new Vector2(256, 256), 0.6, 0.55, 0.82);
-    composer.addPass(bloom);
-    grade = new ShaderPass(GradeShader);
-    composer.addPass(grade);
-  } catch {
-    composer = null;
-  }
-  let slowFrames = 0;
+  const terrain = buildTerrain(lowPower);
+  const oceanMat = buildOcean(root, sunU, terrain.texture);
+  const { edgeMat, landMat, sideMat, map: landMap } = buildLand(root, terrain);
+  const show = createFloridaShow({ root });
   const dotMat = buildDots(root, cells, common);
   const goneMat = buildGone(root, data.removed, common);
-  const pillarMat = buildPillars(root, cells, common);
-  const rain = buildRain(root, common, lowPower ? 450 : 900);
+  const rain = buildRain(root, common, lowPower ? 220 : 420);
   const plan = buildPlan(root, stops);
 
   const cityAnchors = [
-    ...STATE_CITIES.map(([name, lat, lng]) => ({ id: "s:" + name, name, group: "state", ...projectLngLat(lng, lat) })),
-    ...FOCUS_CITIES.map(([name, lat, lng]) => ({ id: "f:" + name, name, group: "focus", ...projectLngLat(lng, lat) })),
+    ...STATE_CITIES.map(([name, lat, lng]) => ({ id: "s:" + name, name, group: "state", y: DOT_Y + 0.3 - groundDrop(lat, lng), ...projectLngLat(lng, lat) })),
+    ...FOCUS_CITIES.map(([name, lat, lng]) => ({ id: "f:" + name, name, group: "focus", y: DOT_Y + 0.3, ...projectLngLat(lng, lat) })),
   ];
 
   let width = 1, height = 1, portrait = false, wide = false;
-  let target = 0, shown = 0;
-  let pointerX = 0, pointerY = 0, px = 0, py = 0;
+  let target = 0;
+  const cam = { x: 0, v: 0 };
+  let veil = 0; // 0 clear .. 1 dark, while cutting between far apart scenes
+  let cutting = false;
+  let covered = false;
   let raf = 0, running = false, last = 0, time = 0;
   let disposed = false;
   let frames = 0;
-  let lastShake = 0;
+  let slowFrames = 0;
   let degraded = false;
   const tmp = new Vector3();
   const camTarget = new Vector3();
@@ -788,77 +607,42 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
     height = Math.max(1, Math.round(h));
     portrait = width / height < 0.85;
     wide = width >= 960;
-    const dpr = Math.min(window.devicePixelRatio || 1, degraded ? 1 : lowPower ? 1.5 : portrait ? 1.75 : 1.6);
+    const dpr = Math.min(window.devicePixelRatio || 1, degraded ? 1 : lowPower ? 1.25 : 1.6);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     common.uPx.value = dpr;
-    common.uSizeK.value = portrait ? 150 : 120;
+    common.uSizeK.value = portrait ? 190 : 120;
     camera.fov = portrait ? 46 : 38;
     camera.aspect = width / height;
     // Desktop: the words sit on the left, so the map moves right. Phone: the
     // words sit low, so the map moves up.
-    if (wide) camera.setViewOffset(width, height, -width * 0.13, 0, width, height);
-    else if (portrait) camera.setViewOffset(width, height, 0, height * 0.13, width, height);
+    if (wide) camera.setViewOffset(width, height, -width * 0.14, 0, width, height);
+    else if (portrait) camera.setViewOffset(width, height, 0, height * 0.2, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    if (composer) {
-      composer.setPixelRatio(dpr);
-      composer.setSize(width, height);
-    }
     if (!running) renderFrame(0);
   }
 
+  // One continuous path: the opening's shots, then the data story's.
   function keyAt(p) {
-    const sk = showKeyframes(portrait);
-    const data = keyframes(focusPt, portrait);
-    let a, b, f, lift = 0;
-    if (p < SHOW_LAST_BEAT) {
-      // The Florida show: swoop low from icon to icon.
-      const i = Math.min(SHOW_LAST_BEAT - 1, Math.floor(p));
-      f = smooth(clamp01(p - i));
-      a = sk[i];
-      b = sk[i + 1];
-      const travel = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      lift = Math.sin(f * Math.PI) * Math.min(42, travel * 0.6);
-    } else if (p < SHOW_LAST_BEAT + 1) {
-      // Nightfall: pull up and away to the whole state.
-      f = smooth(clamp01(p - SHOW_LAST_BEAT));
-      a = sk[SHOW_LAST_BEAT];
-      b = data[1];
-    } else {
-      const q = p - DATA_OFFSET;
-      const i = Math.min(data.length - 2, Math.floor(q));
-      f = smooth(clamp01(q - i));
-      a = data[i];
-      b = data[i + 1];
-      // A gentle lift mid-flight on the long state-to-city move reads as a flight.
-      if (i === 3) lift = Math.sin(f * Math.PI) * 18;
-    }
-    const k = a.map((v, j) => lerp(v, b[j], f));
-    return { k, lift };
+    const far = fitDistance(portrait, width / height);
+    const path = [...showKeyframes(portrait, far), ...keyframes(focusPt, portrait, far).slice(1)];
+    const i = Math.min(path.length - 2, Math.floor(p));
+    const f = clamp01(p - i);
+    return path[i].map((v, j) => lerp(v, path[i + 1][j], f));
   }
 
-  const camRight = new Vector3();
-  const camUp = new Vector3();
-  function cameraAt(p, t, shake = 0) {
-    const { k, lift } = keyAt(p);
-    const drift = reducedMotion ? 0 : Math.sin(t * 0.09) * 4;
-    const yaw = (k[4] + drift + px * 4) * DEG;
-    const pitch = Math.max(6, Math.min(80, k[3] + py * 3 + lift * 0.3)) * DEG;
-    const dist = k[2] + lift;
+  function cameraAt(p) {
+    const k = keyAt(p);
+    const yaw = (k[4] + Math.sin(time * 0.12) * 1.2) * DEG;
+    const pitch = k[3] * DEG;
     camTarget.set(k[0], 0, k[1]);
     camera.position.set(
-      camTarget.x + dist * Math.cos(pitch) * Math.sin(yaw),
-      dist * Math.sin(pitch),
-      camTarget.z + dist * Math.cos(pitch) * Math.cos(yaw),
+      camTarget.x + k[2] * Math.cos(pitch) * Math.sin(yaw),
+      k[2] * Math.sin(pitch),
+      camTarget.z + k[2] * Math.cos(pitch) * Math.cos(yaw),
     );
     camera.lookAt(camTarget);
-    if (shake > 0.002) {
-      camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-      camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-      const s = shake * Math.min(1.2, dist * 0.04);
-      camera.position.addScaledVector(camRight, Math.sin(t * 71) * s).addScaledVector(camUp, Math.sin(t * 89 + 1) * s * 0.8);
-    }
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
   }
@@ -868,40 +652,31 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
     return { x: (tmp.x * 0.5 + 0.5) * width, y: (-tmp.y * 0.5 + 0.5) * height, front: tmp.z < 1 };
   }
 
-  const cSunsetLand = new Color(0x3f8a62), cNightLand = new Color(0x0d1a2c);
-  const cSunsetEmis = new Color(0x1c0c14), cNightEmis = new Color(0x050d18);
-  const cSunsetEdge = new Color(0xffd28a), cNightEdge = new Color(0x7fd8ff);
-  const cSunsetSkirt = new Color(0xff6f9c), cNightSkirt = new Color(0x2fb7ff);
-  const cHemiSkyS = new Color(0xffa0c0), cHemiSkyN = new Color(0x8fb8ff);
-  const cHemiGrS = new Color(0x2a2a52), cHemiGrN = new Color(0x070b14);
-  const cSunS = new Color(0xffa060), cSunN = new Color(0xffd2a1);
-  const sunPosNight = new Vector3(-40, 60, 30);
+  const cDayLand = new Color(0xffffff), cNightLand = new Color(0x8fa3d6);
+  const cDaySide = new Color(0xc79a63), cNightSide = new Color(0x5d70a0);
+  const cDayEdge = new Color(0xffe2b0), cNightEdge = new Color(0x8fb4d8);
+  const cHemiDay = new Color(0xfff0e0), cHemiNight = new Color(0x9fb8e8);
+  const cSunDay = new Color(0xffdfb4), cSunNight = new Color(0xbcd0ff);
+  const moonPos = new Vector3(-50, 70, -30);
 
-  // Sunset to night, and the lights and paint that follow it.
+  // Golden hour to night, and the lights and paint that follow it.
   function lighting(p) {
-    const night = ramp(p, SHOW_LAST_BEAT + 0.15, SHOW_LAST_BEAT + 0.95);
+    const night = ramp(p, SHOW_LAST_BEAT + 0.1, SHOW_LAST_BEAT + 0.9);
     const day = 1 - night;
-    const elev = (lerp(5.5, 1.4, ramp(p, SHOW_LAST_BEAT - 0.6, SHOW_LAST_BEAT)) - 8 * ramp(p, SHOW_LAST_BEAT, SHOW_LAST_BEAT + 0.7)) * DEG;
+    const elev = (14 - 10 * ramp(p, 0, SHOW_LAST_BEAT) - 12 * night) * DEG;
     sunU.uSunDir.value.set(-0.99 * Math.cos(elev), Math.sin(elev), -0.12 * Math.cos(elev)).normalize();
     sunU.uSun.value = day;
-    sunU.uSunVis.value = 1 - ramp(p, SHOW_LAST_BEAT + 0.45, SHOW_LAST_BEAT + 0.8);
-    landMat.color.lerpColors(cNightLand, cSunsetLand, day);
-    landMat.emissive.lerpColors(cNightEmis, cSunsetEmis, day);
-    edgeMat.color.lerpColors(cNightEdge, cSunsetEdge, day);
-    skirtMat.uniforms.uColor.value.lerpColors(cNightSkirt, cSunsetSkirt, day);
-    hemi.color.lerpColors(cHemiSkyN, cHemiSkyS, day);
-    hemi.groundColor.lerpColors(cHemiGrN, cHemiGrS, day);
-    hemi.intensity = lerp(1.1, 1.25, day);
-    sunLight.color.lerpColors(cSunN, cSunS, day);
-    sunLight.intensity = lerp(1.4, 2.6, day);
-    sunLight.position.copy(sunU.uSunDir.value).multiplyScalar(100).lerp(sunPosNight, night);
-    fill.intensity = 1.3 * day;
-    if (bloom) {
-      bloom.strength = lerp(0.62, 0.42, day);
-      bloom.threshold = lerp(0.62, 0.93, day);
-      bloom.radius = 0.55;
-    }
-    if (grade) grade.uniforms.uVig.value = lerp(0.25, 0.42, day);
+    sunU.uSunVis.value = 1 - ramp(p, SHOW_LAST_BEAT + 0.3, SHOW_LAST_BEAT + 0.8);
+    landMat.color.lerpColors(cNightLand, cDayLand, day);
+    sideMat.color.lerpColors(cNightSide, cDaySide, day);
+    edgeMat.color.lerpColors(cNightEdge, cDayEdge, day);
+    hemi.color.lerpColors(cHemiNight, cHemiDay, day);
+    hemi.intensity = lerp(1.1, 1.7, day);
+    scene.environmentIntensity = lerp(0.1, 0.8, day);
+    sunLight.color.lerpColors(cSunNight, cSunDay, day);
+    sunLight.intensity = lerp(1.3, 2.4, day);
+    // The light itself never drops under the land, so the model stays readable.
+    sunLight.position.set(-80, 45, -10).lerp(moonPos, night);
     return night;
   }
 
@@ -909,42 +684,32 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
     common.uTime.value = t;
     oceanMat.uniforms.uTime.value = t;
     const night = lighting(pIn);
-    // The data story's own clock: 1 at the first chapter, as before.
+    // The data story's own clock: 1 at the first chapter. Each idea is fully
+    // on when its chapter holds, and gone before the next one does.
     const p = Math.max(0, pIn - DATA_OFFSET);
-
-    const remove = ramp(p, 1.35, 2.75);
-    const rise = ramp(p, 2.2, 3.05);
-    const weather = ramp(p, 3.35, 3.95) * (1 - ramp(p, 4.45, 4.95));
-    const route = ramp(p, 4.3, 5.0);
-    const vote = ramp(p, 5.25, 5.9);
+    const rings = ramp(p, 1.45, 1.85) * (1 - ramp(p, 2.2, 2.6));
+    const top = ramp(p, 2.4, 2.9) * (1 - ramp(p, 3.2, 3.6));
+    const weather = ramp(p, 3.45, 3.95) * (1 - ramp(p, 4.15, 4.6));
+    const route = ramp(p, 4.4, 4.95);
+    const vote = ramp(p, 5.4, 5.95);
+    const planFocus = ramp(p, 4.2, 4.7);
 
     common.uWeather.value = weather;
-    // While the day plan draws, everything else steps back so the route reads.
-    const planFocus = ramp(p, 4.2, 4.7);
-    // While closed places turn red, the live map steps back so they read.
-    const clearing = ramp(p, 1.3, 1.8) * (1 - ramp(p, 2.35, 2.8));
-    dotMat.uniforms.uOpacity.value = night * (1 - 0.45 * rise) * (1 - 0.5 * planFocus) * (1 - 0.55 * clearing);
-    if (goneMat) {
-      goneMat.uniforms.uRemove.value = remove;
-      goneMat.uniforms.uOpacity.value = night;
-    }
-    if (pillarMat) {
-      pillarMat.uniforms.uRise.value = rise;
-      pillarMat.uniforms.uOpacity.value = night * (1 - 0.8 * planFocus);
-    }
-    rain.mat.uniforms.uOpacity.value = weather;
-    rain.lines.visible = weather > 0.001;
-    edgeMat.opacity = lerp(0.85, 0.55, night) - 0.2 * weather;
-    skirtMat.uniforms.uOpacity.value = lerp(0.7, 1, night) - 0.4 * weather;
+    dotMat.uniforms.uOpacity.value = night * (1 - 0.6 * planFocus) * (1 - 0.6 * rings);
+    dotMat.uniforms.uTop.value = top;
+    if (goneMat) goneMat.uniforms.uOpacity.value = rings;
+    rain.mat.uniforms.uOpacity.value = still ? 0 : weather;
+    rain.lines.visible = !still && weather > 0.001;
 
     const labels = [];
-    const stateA = night * (1 - ramp(p, 3.3, 3.8));
-    const focusA = ramp(p, 3.6, 4.0) * (1 - ramp(p, 4.15, 4.4));
+    const stateA = night * (1 - ramp(p, 3.3, 3.7));
+    const focusA = ramp(p, 3.6, 3.95) * (1 - ramp(p, 4.15, 4.4));
     for (const c of cityAnchors) {
       const a = c.group === "state" ? stateA : focusA;
       if (a <= 0.01) continue;
-      const s = project(c.x, DOT_Y + 0.3, c.z);
-      const low = portrait ? 1 - ramp(s.y / height, 0.5, 0.58) : 1;
+      const s = project(c.x, c.y, c.z);
+      // Phones: names fade before the words below and the button above.
+      const low = portrait ? (1 - ramp(s.y / height, 0.5, 0.58)) * ramp(s.y, 92, 104) : 1;
       if (s.front && a * low > 0.01) labels.push({ id: c.id, kind: "city", text: c.name, x: s.x, y: s.y, a: a * low });
     }
 
@@ -952,16 +717,12 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
       plan.routeMat.uniforms.uDraw.value = route;
       plan.routeMat.uniforms.uOpacity.value = route > 0 ? 1 : 0;
       plan.markers.forEach((m, i) => {
-        const on = ramp(p, 4.25 + i * 0.22, 4.45 + i * 0.22);
-        const pulse = reducedMotion ? 1 : 1 + 0.12 * Math.sin(t * 3 + i);
+        const on = ramp(p, 4.35 + i * 0.2, 4.55 + i * 0.2);
         m.ring.material.uniforms.uOpacity.value = on;
-        m.ring.scale.setScalar(pulse);
-        const lunchWin = i === 1 ? vote : 0;
-        m.halo.material.uniforms.uOpacity.value = on * (0.35 + 0.65 * lunchWin);
-        m.halo.scale.setScalar(1 + (reducedMotion ? 0 : (t * 0.8 + i * 0.3) % 1) * (0.6 + lunchWin));
+        m.halo.material.uniforms.uOpacity.value = on * (0.35 + 0.65 * (i === 1 ? vote : 0));
         if (on > 0.02) {
-          const s = project(plan.pts[i].x, plan.pts[i].y + 0.4, plan.pts[i].z);
-          labels.push({ id: "stop" + i, kind: "stop", text: stops[i].label, sub: stops[i].kind, x: s.x, y: s.y, a: on * (1 - 0.75 * vote * (i === 1 ? 0 : 1)) });
+          const s = project(plan.pts[i].x, plan.pts[i].y, plan.pts[i].z);
+          labels.push({ id: "stop" + i, kind: "stop", text: stops[i].label, sub: stops[i].kind, side: i === 0 ? -1 : 1, x: s.x, y: s.y, a: on * (1 - 0.75 * vote * (i === 1 ? 0 : 1)) });
         }
       });
       plan.friends.forEach((f, i) => {
@@ -972,63 +733,75 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
       });
       if (vote > 0.85) {
         const s = project(plan.pts[1].x, plan.pts[1].y + 2.2, plan.pts[1].z);
-        labels.push({ id: "vote", kind: "vote", text: "3 of 3 friends picked lunch", x: s.x, y: s.y, a: ramp(vote, 0.85, 1) });
+        labels.push({ id: "vote", kind: "vote", text: "Example: all 3 friends pick lunch", x: s.x, y: s.y, a: ramp(vote, 0.85, 1) });
       }
     }
     return labels;
   }
 
+  // Where the camera should be now. Far jumps dip to dark and cut; everything
+  // else is an eased, speed-limited glide. Still mode cuts with no dip.
+  function advance(dt) {
+    if (still) {
+      cam.x = Math.round(target);
+      cam.v = 0;
+      veil = 0;
+      cutting = false;
+      return;
+    }
+    const goal = settle(target);
+    if (!cutting && needsCut(cam.x, goal)) cutting = true;
+    if (cutting) {
+      veil = Math.min(1, veil + dt / CUT_SECONDS);
+      if (veil >= 1) {
+        cam.x = goal;
+        cam.v = 0;
+        cutting = false;
+      }
+      return;
+    }
+    veil = Math.max(0, veil - dt / CUT_SECONDS);
+    smoothDamp(cam, goal, dt);
+  }
+
   function renderFrame(dt) {
-    const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
-    shown += (target - shown) * k;
-    if (Math.abs(target - shown) < 0.0005) shown = target;
-    px += (pointerX - px) * (1 - Math.exp(-dt * 3));
-    py += (pointerY - py) * (1 - Math.exp(-dt * 3));
-    cameraAt(shown, time, lastShake);
-    const labels = update(shown, time);
-    const sh = show.update({ p: shown, t: time, dt, camera });
-    lastShake = sh.shake;
-    const toPx = (nx, ny) => [(nx * 0.5 + 0.5) * width, (-ny * 0.5 + 0.5) * height];
-    const pins = sh.pins.map((q) => {
-      const [x, y] = toPx(q.nx, q.ny);
-      const [lx, ly] = toPx(q.lx, q.ly);
-      return { key: q.key, name: q.name, x, y, lx, ly, front: q.front, a: q.a };
-    });
-    // Pin names float over the map in the opening.
-    const nameA = 1 - ramp(shown, 0.3, 0.65);
+    advance(dt);
+    const p = cam.x;
+    cameraAt(p);
+    const labels = update(p, time);
+    const pins = show.update({ p, camera }).map((q) => ({
+      key: q.key,
+      name: q.name,
+      side: q.side,
+      x: (q.nx * 0.5 + 0.5) * width,
+      y: (-q.ny * 0.5 + 0.5) * height,
+      front: q.front,
+      a: q.a,
+    }));
+    // Marker names stand beside their markers in the opening. Phones are too
+    // narrow for six names; there each film brings its own.
+    const nameA = portrait ? 0 : 1 - ramp(p, 0.3, 0.65);
     if (nameA > 0.01) {
-      for (const q of pins) {
-        if (q.front && q.a > 0.6) labels.push({ id: "pin:" + q.key, kind: "icon", text: q.name, x: q.lx, y: q.ly, a: nameA * (q.a - 0.6) / 0.4 });
-      }
+      for (const q of pins) if (q.front) labels.push({ id: "pin:" + q.key, kind: "icon", text: q.name, side: q.side, x: q.x, y: q.y, a: nameA * q.a });
     }
-    if (composer) {
-      grade.uniforms.uTime.value = time;
-      grade.uniforms.uFlash.value = sh.flash;
-      grade.uniforms.uCA.value = 0.6 + sh.shake * 4;
-      composer.render(dt);
-    } else {
-      renderer.render(scene, camera);
-    }
+    // A film that fills the screen hides the map, so the map is not drawn.
+    if (!covered) renderer.render(scene, camera);
     frames += 1;
-    // A phone that can't keep up loses the glow and some sharpness, not frames.
-    if (running && dt > 0.045) slowFrames += 1;
+    // A phone that can't keep up loses sharpness, not frames.
+    if (running && !covered && dt > 0.045) slowFrames += 1;
     else slowFrames = Math.max(0, slowFrames - 2);
-    if (slowFrames > 75) {
-      slowFrames = 0;
-      if (composer) composer = null;
-      else if (!degraded) {
-        degraded = true;
-        resize(width, height);
-      }
+    if (slowFrames > 75 && !degraded) {
+      degraded = true;
+      resize(width, height);
     }
-    if (onFrame) onFrame({ labels, pins, progress: shown, frames });
+    if (onFrame) onFrame({ labels, pins, progress: p, frames, veil });
   }
 
   function loop(now) {
     if (!running) return;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
     last = now;
-    time += reducedMotion ? 0 : dt;
+    if (!still) time += dt;
     renderFrame(dt);
     raf = requestAnimationFrame(loop);
   }
@@ -1037,12 +810,14 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
     stops,
     setProgress(p) {
       target = Math.max(0, Math.min(HIW_STEPS - 1, p));
-      if (reducedMotion) target = Math.round(target);
-      if (!running) renderFrame(1);
+      if (!running) renderFrame(0);
     },
-    setPointer(x, y) {
-      pointerX = x;
-      pointerY = y;
+    setStill(v) {
+      still = !!v;
+      if (!running) renderFrame(0);
+    },
+    setCovered(v) {
+      covered = !!v;
     },
     resize,
     start() {
@@ -1055,20 +830,17 @@ export function createHiwScene({ canvas, data, reducedMotion = false, lowPower =
       running = false;
       cancelAnimationFrame(raf);
     },
-    renderOnce(p) {
-      if (typeof p === "number") target = shown = Math.max(0, Math.min(HIW_STEPS - 1, p));
-      renderFrame(0);
-    },
     dispose() {
       disposed = true;
       running = false;
       cancelAnimationFrame(raf);
       scene.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) o.material.dispose();
+        if (o.material) [].concat(o.material).forEach((m) => m.dispose());
       });
+      terrain.texture.dispose();
+      landMap.dispose();
       envRT.dispose();
-      if (composer) composer.dispose();
       renderer.dispose();
     },
   };

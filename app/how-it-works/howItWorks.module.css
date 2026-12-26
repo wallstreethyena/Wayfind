@@ -27,8 +27,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(14vmax 14vmax at 74% 38%, rgba(255, 236, 190, 0.95) 0%, rgba(255, 170, 90, 0.55) 30%, rgba(255, 120, 90, 0) 70%),
-    linear-gradient(180deg, #170a38 0%, #4a1460 26%, #c22b6e 46%, #ff7a52 58%, #ffb15c 63%, #3a1440 64%, #1a0a26 100%);
+    radial-gradient(70vmax 40vmax at 12% 0%, rgba(255, 190, 120, 0.7) 0%, rgba(255, 150, 110, 0.25) 45%, rgba(255, 140, 110, 0) 75%),
+    linear-gradient(180deg, #a8606a 0%, #6d5273 22%, #2f5a70 52%, #173a50 78%, #0c1f30 100%);
 }
 
 .poster {
@@ -41,11 +41,9 @@
 }
 
 .posterSvg {
-  width: min(62vw, 760px);
+  width: min(52vw, 82vh, 760px);
   height: auto;
-  transform: translate(12vw, -2vh) rotateX(46deg) rotateZ(-8deg);
-  filter: drop-shadow(0 0 18px rgba(62, 160, 255, 0.35));
-  opacity: 0.92;
+  transform: translate(15vw, 0) rotateX(34deg);
 }
 
 .canvas {
@@ -78,12 +76,12 @@
   background: rgba(24, 8, 36, 0.62);
   border: 1px solid rgba(255, 200, 140, 0.55);
   color: #fff3e3;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-shadow: none;
-  box-shadow: 0 4px 18px rgba(255, 79, 163, 0.28);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 
 .label {
@@ -96,8 +94,8 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: rgba(230, 237, 243, 0.82);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  color: #fff;
+  text-shadow: 0 0 3px #060a12, 0 0 6px #060a12, 0 1px 10px #060a12;
   padding-bottom: 4px;
 }
 
@@ -107,7 +105,6 @@
   align-items: center;
   gap: 1px;
   padding: 6px 10px 7px;
-  margin-top: -10px;
   border-radius: 12px;
   background: rgba(8, 14, 26, 0.72);
   border: 1px solid rgba(255, 201, 60, 0.45);
@@ -137,12 +134,74 @@
   box-shadow: 0 6px 24px rgba(255, 79, 163, 0.35);
 }
 
+/* Dips to dark when the reader jumps more than one scene (hiwMotion.js). */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: #060a12;
+  opacity: 0;
+}
+
+/* Skip and pause: always within reach, above the films and the words. */
+.controls {
+  position: sticky;
+  top: calc(var(--wf-fixed-top, 0px) + 14px);
+  z-index: 3;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.skipFilms,
+.motionButton {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: #101826;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.stage[data-phase="map"] .skipFilms {
+  display: none;
+}
+
+.skipFilms:focus-visible,
+.motionButton:focus-visible {
+  outline: 3px solid #ffc93c;
+  outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .vignette {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(90deg, rgba(14, 4, 26, 0.55) 0%, rgba(14, 4, 26, 0.25) 32%, rgba(14, 4, 26, 0) 55%),
-    radial-gradient(120% 95% at 60% 45%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.7) 100%);
+    radial-gradient(120% 95% at 60% 45%, rgba(0, 0, 0, 0) 60%, rgba(3, 6, 12, 0.3) 100%);
 }
 
 .stage[data-phase="show"] .liveCount {
@@ -166,7 +225,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: rgba(203, 213, 225, 0.72);
+  color: #dbe4ee;
   letter-spacing: 0.02em;
 }
 
@@ -318,15 +377,37 @@
   50% { transform: translateY(4px) rotate(45deg); opacity: 1; }
 }
 
-/* The Florida show: huge words that slam in as their icon jumps out. */
+/* Chapters after the hero run a little past a screen, so each one can hold. */
+.step:not(.hero):not(.showStep) {
+  min-height: 120vh;
+  min-height: 120svh;
+}
+
+/* The Florida show: the words stay put while their film has the screen. */
 .showStep {
-  align-items: flex-end;
-  padding-bottom: 11vh;
-  padding-bottom: 11svh;
+  display: block;
+  min-height: 165vh;
+  min-height: 165svh;
 }
 
 .showCard {
+  position: sticky;
+  top: calc(var(--wf-fixed-top, 0px) + 30vh);
+  top: calc(var(--wf-fixed-top, 0px) + 30svh);
   width: min(720px, 100%);
+}
+
+/* A soft shade behind the small words only, so they read over the brightest
+   frame while the film around them keeps its light. */
+.showCard::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 48% auto -56px -150px;
+  width: 860px;
+  max-width: 100vw;
+  background: radial-gradient(closest-side, rgba(6, 8, 16, 0.68) 0%, rgba(6, 8, 16, 0.6) 55%, rgba(6, 8, 16, 0) 100%);
+  pointer-events: none;
 }
 
 .place {
@@ -336,7 +417,7 @@
   margin: 0;
   padding: 6px 13px 6px 10px;
   border-radius: 999px;
-  background: rgba(24, 8, 36, 0.6);
+  background: rgba(20, 10, 32, 0.92);
   border: 1px solid rgba(255, 196, 130, 0.5);
   color: #ffe1bf;
   font-size: 12px;
@@ -391,8 +472,8 @@
   margin-top: 16px;
   padding: 0 18px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: #101826;
+  border: 1px solid rgba(255, 255, 255, 0.6);
   color: #fff;
   font-weight: 800;
   font-size: 15px;
@@ -411,42 +492,23 @@
   outline-offset: 3px;
 }
 
-/* Slam in. Only once the script runs, so the words never hide without it. */
+/* Fade in. Only once the script runs, so the words never hide without it. */
 @media (prefers-reduced-motion: no-preference) {
-  .stage[data-js="1"] .showStep .place,
-  .stage[data-js="1"] .showStep .showBody,
-  .stage[data-js="1"] .showStep .showLink {
+  .stage[data-js="1"][data-still="0"] .showCard {
     opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 420ms ease 160ms, transform 520ms cubic-bezier(0.2, 1.2, 0.3, 1) 160ms;
+    transform: translateY(12px);
+    transition: opacity 600ms ease, transform 700ms ease;
   }
 
-  .stage[data-js="1"] .showStep .showTitle {
-    opacity: 0;
-    transform: scale(1.35) translateY(30px) skewX(-8deg);
-    transition: opacity 260ms ease, transform 620ms cubic-bezier(0.2, 1.55, 0.35, 1);
-  }
-
-  .stage[data-js="1"] .showStep[data-active="1"] .place,
-  .stage[data-js="1"] .showStep[data-active="1"] .showBody,
-  .stage[data-js="1"] .showStep[data-active="1"] .showLink,
-  .stage[data-js="1"] .showStep[data-active="1"] .showTitle {
+  .stage[data-js="1"][data-still="0"] .showStep[data-active="1"] .showCard,
+  .stage[data-js="1"][data-still="0"] .showCard:focus-within {
     opacity: 1;
     transform: none;
   }
-
-  .stage[data-js="1"] .hero .h1Big {
-    animation: hiwSlam 900ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
-  }
-}
-
-@keyframes hiwSlam {
-  0% { opacity: 0; transform: scale(1.5) translateY(30px) skewX(-10deg); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: none; }
 }
 
 .h2 {
+  scroll-margin-top: 38vh;
   margin: 0 0 10px;
   font-size: clamp(25px, 3vw, 32px);
   line-height: 1.12;
@@ -626,6 +688,9 @@
     max-width: 520px;
     margin: 0 auto;
     padding: 18px 18px 17px;
+    /* Held on screen while its chapter passes, button included. */
+    position: sticky;
+    bottom: 5svh;
   }
 
   .heroCard {
@@ -640,11 +705,8 @@
     font-size: 21px;
   }
 
-  .showStep {
-    padding-bottom: 8svh;
-  }
-
   .showCard {
+    top: calc(var(--wf-fixed-top, 0px) + 50svh);
     margin: 0 auto;
     max-width: 520px;
   }
@@ -659,14 +721,14 @@
   }
 
   .posterSvg {
-    width: 118vw;
-    transform: translate(10vw, -18vh) rotateX(42deg) rotateZ(-6deg);
+    width: min(90vw, 52vh);
+    transform: translate(0, -18vh) rotateX(30deg);
   }
 
   .liveCount {
     left: 50%;
     right: auto;
-    top: 12px;
+    top: 82px;
     bottom: auto;
     transform: translateX(-50%);
     white-space: nowrap;
@@ -677,7 +739,7 @@
   .vignette {
     background:
       linear-gradient(180deg, rgba(10, 4, 20, 0) 44%, rgba(10, 4, 20, 0.55) 68%, rgba(6, 4, 14, 0.85) 100%),
-      radial-gradient(120% 95% at 60% 40%, rgba(0, 0, 0, 0) 55%, rgba(3, 6, 12, 0.6) 100%);
+      radial-gradient(120% 95% at 60% 40%, rgba(0, 0, 0, 0) 60%, rgba(3, 6, 12, 0.3) 100%);
   }
 
   .ctaPrimary,
@@ -685,6 +747,23 @@
     width: 100%;
     max-width: 360px;
   }
+}
+
+/* Short phones: start the words higher so the button stays on screen. */
+@media (max-width: 959px) and (max-height: 740px) {
+  .showCard {
+    top: calc(var(--wf-fixed-top, 0px) + 36svh);
+  }
+
+  /* No room beside the map; the first chapter says the number in words. */
+  .liveCount {
+    display: none;
+  }
+}
+
+.stage[data-still="1"] .chevron,
+.stage[data-still="1"] .liveDot {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -699,7 +778,7 @@
   }
 }
 
-/* The films that burst out of the map in the opening. */
+/* The films that rise out of the map in the opening. */
 .films {
   position: absolute;
   inset: 0;
@@ -726,15 +805,21 @@
   transform-origin: 50% 50%;
 }
 
+/* Travels with the film, so the two can never be seen apart. */
 .filmCredit {
   position: absolute;
-  right: 22px;
-  bottom: 18px;
-  font-size: 10.5px;
+  right: 20px;
+  bottom: 20px;
+  white-space: nowrap;
+  transform: scale(var(--label-scale, 1));
+  transform-origin: 100% 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #101826;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.3;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.75);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 /* Phones held upright: a widescreen film cropped to the full screen keeps
@@ -750,7 +835,8 @@
   }
   .filmCredit {
     bottom: auto;
-    top: 14px;
+    top: 84px;
     right: 14px;
+    transform-origin: 100% 0;
   }
 }
