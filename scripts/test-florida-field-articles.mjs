@@ -164,6 +164,48 @@ assert.equal(eventDom.querySelectorAll('h1,script[type="application/ld+json"]').
 assert.ok(eventDom.body.textContent.includes("$54 with one official parking space"));
 verifyArticle(eventDom, event);
 verifyPhoto(eventDom, FIELD_IMAGES[event.slug]);
+
+// 2026-12-26: the 2027 headline lineup from the organizer's page renders whole,
+// each show with its day, time, organizer price and the organizer's own Etix link,
+// plus one "Concert tickets" button to the organizer's seller. No past on-sale
+// wording, and nothing is ever labelled sold out from here.
+{
+  const c = event.concerts;
+  assert.equal(c.shows.length, 21);
+  assert.equal(c.action.label, "Concert tickets");
+  assert.equal(c.action.href, "https://www.etix.com/ticket/v/5701/florida-strawberry-festival");
+  const section = eventDom.querySelector("#visit-concerts");
+  assert.ok(section, "concert section renders");
+  assert.equal(section.querySelector("h3").textContent, "2027 headline concerts");
+  const button = section.querySelector('a[href="' + c.action.href + '"]');
+  assert.equal(button?.textContent, "Concert tickets ↗");
+  assert.equal(button?.getAttribute("data-wf-outbound-ticket"), "organizer");
+  const rows = [...section.querySelectorAll("ol > li")];
+  assert.equal(rows.length, c.shows.length);
+  let last = "";
+  c.shows.forEach((show, i) => {
+    assert.ok(show.date >= "2027-03-04" && show.date <= "2027-03-14", show.act + " inside festival dates");
+    assert.ok(show.date >= last, "shows in date order");
+    last = show.date;
+    assert.match(show.href, /^https:\/\/www\.etix\.com\/ticket\/p\/\d+\/[a-z0-9-]+-plant-city-florida-strawberry-festival$/);
+    const row = rows[i];
+    assert.equal(row.querySelector("strong").textContent, show.act);
+    assert.equal(row.querySelector("time").getAttribute("datetime"), show.date);
+    assert.equal(row.querySelector("time").textContent, show.day + " · " + show.time);
+    assert.equal(row.querySelector("span").textContent, components.concertPriceLabel(show.price));
+    const link = row.querySelector("a");
+    assert.equal(link.getAttribute("href"), show.href);
+    assert.equal(link.getAttribute("data-wf-outbound-ticket"), "organizer");
+    if (show.price) assert.ok(show.price[0] <= show.price[1]);
+    else assert.match(show.href, /gate-admission/);
+  });
+  assert.equal(components.concertPriceLabel([55, 80]), "$55 to $80");
+  assert.equal(components.concertPriceLabel(null), "Free with paid gate admission");
+  for (const act of ["Styx", "Shaboozey", "Train"]) assert.ok(c.shows.some((s) => s.act === act), act);
+  assert.ok(!/go on sale|sold out/i.test(eventDom.body.textContent), "no past on-sale line or sold out label");
+  assert.ok(eventDom.body.textContent.includes("does not include festival gate admission"));
+  assert.ok(eventDom.querySelector('time[datetime="2026-12-26"]'), "byline shows the update date");
+}
 const daytona = FIELD_IMAGES[places[0][0]];
 assert.equal(createHash("sha256").update(readFileSync(path.join(root, "public", daytona.src))).digest("hex"), "92b083c3a44fb681e762b2f59a2eee6c4d0a282d1b534c70313dbe7825f0656c");
 assert.equal(daytona.source, "https://www.flickr.com/photos/scubabix/5207589937/");
