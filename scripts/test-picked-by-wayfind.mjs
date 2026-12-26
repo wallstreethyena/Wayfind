@@ -174,6 +174,52 @@ ok((pageHtml.match(/<h1\b/g) || []).length === 1, "rendered hub has one h1");
 const visible = pageHtml.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
 ok(!pickedBadgeCopyHasDash(visible), "rendered visitor copy has no dashes");
 
+// ── the badge is only handed to a place Wayfind features (server check) ──────
+{
+  const { checkPickedBadgeTarget, PICKED_BADGE_CHECK_API } = await loadComponent(path.join(ROOT, "lib/pickedByWayfind.js"), ROOT);
+  const guideSet = new Set([PICKED_BADGE_DEFAULT_GUIDE]);
+  const loads = [];
+  const store = {
+    "ChIJpublicplace0001": { id: "ChIJpublicplace0001", name: "Harbor Fish House", durableEligible: true },
+    "ChIJhiddenplace0002": { id: "ChIJhiddenplace0002", name: "Chain Burger 114", durableEligible: false },
+    "ChIJnonameplace0003": { id: "ChIJnonameplace0003", name: "  " },
+  };
+  const deps = {
+    guideSlugs: guideSet,
+    loadPlace: async (id) => { loads.push(id); if (id === "ChIJbrokenread00004") throw new Error("db down"); return store[id] || null; },
+    isIndexable: (p) => p.durableEligible === true,
+  };
+  const yes = await checkPickedBadgeTarget("https://www.gowayfind.com/p/ChIJpublicplace0001", deps);
+  ok(yes.ok === true && yes.target.kind === "place" && yes.target.id === "ChIJpublicplace0001", `a place with a public Wayfind page gets a badge (${JSON.stringify(yes)})`);
+  const hidden = await checkPickedBadgeTarget("ChIJhiddenplace0002", deps);
+  ok(hidden.ok === false && hidden.reason === "not_public", `a place Wayfind lists but does not feature gets no badge (${JSON.stringify(hidden)})`);
+  const unknown = await checkPickedBadgeTarget("/p/ChIJnobodyknows00005", deps);
+  ok(unknown.ok === false && unknown.reason === "not_public", `a well formed id Wayfind has never seen gets no badge (${JSON.stringify(unknown)})`);
+  const noName = await checkPickedBadgeTarget("ChIJnonameplace0003", deps);
+  ok(noName.ok === false && noName.reason === "not_public", "a row with no name is not a public page");
+  const broken = await checkPickedBadgeTarget("ChIJbrokenread00004", deps);
+  ok(broken.ok === false && broken.reason === "unavailable", `a failed read is never a yes (${JSON.stringify(broken)})`);
+  const before = loads.length;
+  const junk = await checkPickedBadgeTarget("https://evil.example/p/ChIJpublicplace0001", deps);
+  const guide = await checkPickedBadgeTarget("/guides/" + PICKED_BADGE_DEFAULT_GUIDE, deps);
+  ok(junk.ok === false && junk.reason === "invalid" && guide.ok === true && guide.target.kind === "guide" && loads.length === before, "another site's link is refused and a published guide passes, both without reading the place table");
+  const noDeps = await checkPickedBadgeTarget("ChIJpublicplace0001", { guideSlugs: guideSet });
+  ok(noDeps.ok === false && noDeps.reason === "unavailable", "with no reader wired the answer is never yes");
+  const throwsGate = await checkPickedBadgeTarget("ChIJpublicplace0001", { ...deps, isIndexable: () => { throw new Error("x"); } });
+  ok(throwsGate.ok === false && throwsGate.reason === "unavailable", "a broken gate is never a yes");
+
+  // The builder shows the code only on the server's yes.
+  const client = strip(read("app/components/PickedBadgeClient.js"));
+  ok(/fetch\(PICKED_BADGE_CHECK_API \+ "\?place=" \+ encodeURIComponent\(checkKey\)/.test(client) && PICKED_BADGE_CHECK_API === "/api/picked-by-wayfind/check", "the builder asks the server about a place before showing its code");
+  ok(/\{verified \? \(/.test(client) && !/\{target \? \(/.test(client), "the code box renders on the verified flag, never on a parsed link alone");
+  ok(/const verified = !!target && \(target\.kind === "guide" \|\| placeStatus === "yes" \|\| \(isExample && placeStatus !== "no"\)\);/.test(client), "verified means a published guide, a server yes, or our own example until the server says no");
+  const checkRoute = strip(read("app/api/picked-by-wayfind/check/route.js"));
+  ok(/loadPlace: loadPlaceNoSpend, isIndexable/.test(checkRoute) && /routeRateLimitHit\("picked-badge-check"/.test(checkRoute) && !/getPlaceDetails|loadPlace\(/.test(checkRoute), "the check route wires the no spend reader and the public page gate, with its own limit");
+  ok(/result\.reason !== "unavailable" \? "public, max-age=300, s-maxage=3600" : "no-store"/.test(checkRoute), "a failed read is never cached");
+  ok(pickedBadgeEmbedHtml({ siteUrl: SITE_URL, target: yes.target, theme: "dark" }).includes('rel="nofollow noopener"'), "the pasted link stays nofollow");
+  for (const key of ["checking", "notPublic", "unavailable"]) ok(typeof PICKED_BADGE_COPY[key] === "string" && PICKED_BADGE_COPY[key].length > 20 && !pickedBadgeCopyHasDash(PICKED_BADGE_COPY[key]), `visitor message ${key} is written and has no dashes`);
+}
+
 if (fails) {
   console.error(`test-picked-by-wayfind: ${fails} failed, ${checks} checks`);
   process.exit(1);

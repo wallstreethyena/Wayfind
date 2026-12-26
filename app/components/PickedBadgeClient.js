@@ -3,6 +3,7 @@
 // /picked-by-wayfind. Parsing and snippet HTML stay in lib/pickedByWayfind.js.
 import { useEffect, useMemo, useState } from "react";
 import {
+  PICKED_BADGE_CHECK_API,
   PICKED_BADGE_COPY,
   PICKED_BADGE_DEFAULT_GUIDE,
   PICKED_BADGE_DEFAULT_PLACE,
@@ -136,19 +137,57 @@ function readPlaceQuery() {
 export default function PickedBadgeClient({ siteUrl, guideSlugs }) {
   const fallback = defaultPickedBadgeTarget(guideSlugs);
   const [query, setQuery] = useState(PICKED_BADGE_DEFAULT_PLACE);
+  // `applied` is the link the visitor asked a badge for (the example, the
+  // ?place= in the address, or a submitted form). Typing alone asks nothing.
+  const [applied, setApplied] = useState(PICKED_BADGE_DEFAULT_PLACE);
+  // The server's answer for one place: { key, status: "yes" | "no" | "error" }.
+  // The code box only renders on "yes" (lib/pickedByWayfind.js checkPickedBadgeTarget).
+  const [checked, setChecked] = useState(null);
   const [theme, setTheme] = useState("dark");
   const [feedback, setFeedback] = useState("");
   const [copyState, setCopyState] = useState("");
 
   useEffect(() => {
     const asked = readPlaceQuery();
-    if (asked) setQuery(asked);
+    if (asked) {
+      setQuery(asked);
+      setApplied(asked);
+    }
   }, []);
 
   const target = useMemo(() => {
-    const parsed = parsePickedBadgeInput(query, guideSlugs);
+    const parsed = parsePickedBadgeInput(applied, guideSlugs);
     return parsed || null;
-  }, [query, guideSlugs]);
+  }, [applied, guideSlugs]);
+
+  // A guide is checked against the published list the page was built with.
+  // A place is checked on the server: a well formed link is not proof that
+  // Wayfind features it.
+  const checkKey = target && target.kind === "place" ? target.slug : "";
+  useEffect(() => {
+    if (!checkKey) return undefined;
+    let cancelled = false;
+    setChecked(null);
+    fetch(PICKED_BADGE_CHECK_API + "?place=" + encodeURIComponent(checkKey), { headers: { accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (cancelled) return;
+        const status = body && body.ok === true ? "yes" : body && body.reason === "not_public" ? "no" : body && body.reason === "invalid" ? "no" : "error";
+        setChecked({ key: checkKey, status });
+      })
+      .catch(() => {
+        if (!cancelled) setChecked({ key: checkKey, status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [checkKey]);
+  const placeStatus = checkKey ? (checked && checked.key === checkKey ? checked.status : "pending") : "";
+  // Our own example place is shown before the answer arrives (so the page
+  // reads without scripts), and is hidden like any other the moment the
+  // server says it has no public page.
+  const isExample = !!fallback && !!target && target.kind === fallback.kind && target.id === fallback.id;
+  const verified = !!target && (target.kind === "guide" || placeStatus === "yes" || (isExample && placeStatus !== "no"));
 
   const active = target || fallback;
   const code = pickedBadgeEmbedHtml({ siteUrl, target: active, theme });
@@ -157,6 +196,7 @@ export default function PickedBadgeClient({ siteUrl, guideSlugs }) {
 
   function applyQuery(next) {
     setQuery(next);
+    setApplied(next);
     setFeedback("");
     setCopyState("");
     try {
@@ -239,7 +279,17 @@ export default function PickedBadgeClient({ siteUrl, guideSlugs }) {
           {feedback}
         </p>
       ) : null}
-      {target ? (
+      {target && placeStatus === "pending" && !isExample ? (
+        <p role="status" style={S.hint} data-picked-badge-state="checking">
+          {PICKED_BADGE_COPY.checking}
+        </p>
+      ) : null}
+      {target && (placeStatus === "no" || (placeStatus === "error" && !isExample)) ? (
+        <p role="alert" style={S.error} data-picked-badge-state={placeStatus === "no" ? "not-public" : "unavailable"}>
+          {placeStatus === "no" ? PICKED_BADGE_COPY.notPublic : PICKED_BADGE_COPY.unavailable}
+        </p>
+      ) : null}
+      {verified ? (
         <>
           <p style={S.dest}>
             {PICKED_BADGE_COPY.destination}{" "}
