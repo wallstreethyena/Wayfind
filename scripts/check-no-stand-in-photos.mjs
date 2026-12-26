@@ -131,6 +131,21 @@ ok(!officialEventPhoto(eventId + "-x") && !officialPlacePhoto(placeId.slice(0, -
 const venueCard = holidayEventRow({ id: "x-candle", name: "Concert", city: "Sarasota" }, { event_id: "x-candle", venue: "Hall", place_id: placeId }, { hubPath: "/x", chip: "Live music", today: "2026-12-24" });
 ok(venueCard.photos[0]?.src === official.places[placeId].src, "a card at that exact venue shows the venue's own photo");
 
+// Dec 26: the Christmas shows and lights that were blank keep their own hosted photo, one picture per event.
+const DEC26 = ["nutcracker-magical-christmas-ballet-sarasota-2026", "nutcracker-magical-christmas-ballet-fort-myers-2026", "cirque-musica-holiday-wonderland-fort-lauderdale-2026", "cirque-musica-holiday-wonderland-palm-beach-2026", "jen-kramer-magical-holiday-show-fort-lauderdale-2026", "a-drag-queen-christmas-fort-myers-2026", "a-drag-queen-christmas-west-palm-beach-2026", "a-drag-queen-christmas-jacksonville-2026", "christmas-at-tara-vero-beach-2026", "sandis-music-and-light-shows-west-palm-beach-2026", "fishermens-village-holiday-festival-of-lights-2026", "luminary-green-park-holiday-projection-orlando-2026", "nights-of-lights-miami-2026"];
+const dec26Srcs = [];
+for (const id of DEC26) {
+  const list = xmas.christmasStaticPhotos(id);
+  dec26Srcs.push(...list.map((p) => p.src));
+  ok(list.length > 0 && list.every((p) => fs.existsSync(path.join(ROOT, "public", p.src)) && /^Photo: \S/.test(p.credit) && p.creditHref && p.alt.length > 20), `${id}: shows its own credited photo`);
+}
+ok(new Set(dec26Srcs).size === dec26Srcs.length, "no Dec 26 Christmas photo is used for two events");
+ok(xmas.christmasStaticPhotos("jen-kramer-magical-holiday-show-2026").length === 0, "control: a near id gets no photo");
+const { christmasEventRail } = await import(path.join(ROOT, "lib/christmasIntentRails.js"));
+const railOf = (event_name) => christmasEventRail({ event_id: "x-" + event_name.length, event_name, start_date: "2026-12-28", end_date: "2026-12-28" });
+for (const name of ["Jen Kramer's Magical Holiday Show (Fort Lauderdale)", "Christmas Family Ball (Fort Lauderdale)", "Cirque Musica: Holiday Wonderland (Palm Beach)", "A Drag Queen Christmas (Jacksonville)", "The Grinch Musical"]) ok(railOf(name) === "shows-outings", `${name} is a show, not a market`);
+ok(railOf("RAM Holiday Market") === "towns-markets" && railOf("Holiday Lights Spectacular") === "lights", "control: a market stays a market and lights stay lights");
+
 if (failures) {
   console.error(`check-no-stand-in-photos: ${failures} of ${assertions} assertions failed`);
   process.exit(1);
