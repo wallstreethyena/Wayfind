@@ -5,8 +5,8 @@ import fs from "node:fs";
 
 const BASE = (process.env.AUDIT_BASE_URL || "https://www.gowayfind.com").replace(/\/$/, "");
 const OUT = process.env.AUDIT_OUT || "lcp-lab.json";
-const RUNS = Number(process.env.LAB_RUNS || 1);
-const PATHS = (process.env.LAB_PATHS || ["/florida-events/space-coast-holiday-village-melbourne-2026", "/"].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
+const RUNS = Number(process.env.LAB_RUNS || 3);
+const PATHS = (process.env.LAB_PATHS || ["/florida-events/space-coast-holiday-village-melbourne-2026", "/florida-events/light-up-the-bayou-tarpon-springs-2026"].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
 
 const PROFILES = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
@@ -23,10 +23,10 @@ const INIT = `(() => {
   try { document.fonts.addEventListener("loadingdone", (e) => window.__lab.probe.push(Math.round(performance.now()) + " fontsdone " + e.fontfaces.map((f) => f.family + ":" + f.weight).join(","))); } catch (e) {}
   const snap = (tag) => { const h = document.querySelector("#event-overview h1, main h1"); if (!h) return; const r = h.getBoundingClientRect(); const cs = getComputedStyle(h); const a = h.closest("aside") || h.parentElement; window.__lab.probe.push(Math.round(performance.now()) + " " + tag + " h1 " + Math.round(r.width) + "x" + Math.round(r.height) + " fs=" + cs.fontSize + " ff=" + cs.fontFamily.slice(0, 40) + " ls=" + cs.letterSpacing + " lh=" + cs.lineHeight + " parentW=" + Math.round(a.getBoundingClientRect().width) + " sheets=" + document.styleSheets.length + " styles=" + document.querySelectorAll("style").length + " vw=" + document.documentElement.clientWidth); };
   new MutationObserver((ms) => { for (const m of ms) {
-    if (m.type === "childList") for (const n of m.addedNodes) { if (n.nodeType === 1 && (n.tagName === "STYLE" || n.tagName === "LINK")) window.__lab.probe.push(Math.round(performance.now()) + " +" + n.tagName + " " + (n.getAttribute("href") || n.getAttribute("data-href") || n.getAttribute("data-precedence") || "") + " " + (n.textContent || "").slice(0, 160).replace(/\s+/g, " ")); }
+    if (m.type === "childList") for (const n of m.addedNodes) { if (n.nodeType === 1 && performance.now() > 1500 && (n.tagName === "STYLE" || n.tagName === "LINK" || n.tagName === "DIV" || n.tagName === "ASIDE" || n.tagName === "SECTION" || n.tagName === "DIALOG")) window.__lab.probe.push(Math.round(performance.now()) + " +" + n.tagName + "." + String(n.className || "").slice(0, 30) + " in " + (n.parentElement ? n.parentElement.tagName + "." + String(n.parentElement.className || n.parentElement.id || "").slice(0, 30) : "") + " " + (n.getAttribute("href") || n.getAttribute("data-href") || n.getAttribute("data-precedence") || "") + " " + (n.tagName === "STYLE" ? (n.textContent || "").slice(0, 200) : "").replace(/\s+/g, " ")); }
     if (m.type === "attributes") { const t = m.target; if (t === document.documentElement || t === document.body || (t.contains && t.contains(document.querySelector("#event-overview h1")))) window.__lab.probe.push(Math.round(performance.now()) + " attr " + t.tagName + (t.id ? "#" + t.id : "") + " " + m.attributeName + "=" + String(t.getAttribute(m.attributeName) || "").slice(0, 80)); }
   } }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "data-theme", "hidden"] });
-  let k = 0; const iv = setInterval(() => { snap("t"); if (++k > 30) clearInterval(iv); }, 2000);
+  let k = 0; const iv = setInterval(() => { if (++k > 3) clearInterval(iv); }, 2000);
   new MutationObserver((ms) => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest("h1")) window.__lab.probe.push(Math.round(performance.now()) + " h1-mut " + m.type); } }).observe(document, { childList: true, subtree: true, characterData: true });
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) { if (n.nodeType === 1 && (n.matches && (n.matches("h1,main,section,#event-overview") || (n.querySelector && n.querySelector("h1"))))) window.__lab.removed.push(Math.round(performance.now()) + " " + n.tagName + (n.id ? "#" + n.id : "") + "." + String(n.className || "").slice(0, 40)); } }).observe(document, { childList: true, subtree: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) {
