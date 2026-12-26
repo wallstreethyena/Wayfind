@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3873 OpenTable links batch 4 (49 restaurants)",
     "reason": "Pending only until this PR merges: the lane applies the merged file's exact bytes through the Supabase connector right after merge and replaces this entry with the receipt. Additive insert of 49 verified OpenTable ids, idempotent (on conflict do nothing), limited to OPERATIONAL places. Rollback: delete from public.wf_reserve_platform_links where verified_by = 'claude.exe OpenTable page check 2026-12-26 batch 4'."
+  },
+  {
+    "file": "supabase/migrations/20261226020000_wf_events_two_fever_shows_unproven.sql",
+    "sha256": "bab354f3eb1368d4e35a8b58b5a54284d4f53974534f286be3d6b84c2123cc42",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3824 follow up, owner request 2026-12-25",
+    "reason": "Applied right after merge through the canonical path; the receipt replaces this line. Takes two Fever shows with no dates and no tickets off sale."
   }
 ]
