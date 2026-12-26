@@ -48,6 +48,16 @@ export const NEWSLETTER_THEMES = Object.freeze({
       "Ticket links when an event sells tickets",
     ],
   },
+  // The other holiday pages (app/components/HolidayPage.js): their own palette.
+  holiday: {
+    className: "holiday",
+    lede: "One free email every Thursday morning with this weekend's picks near you, holidays included.",
+    points: [
+      "This weekend's events near you, with dates and times",
+      "Places to eat, drink and explore, ranked by the Wayfind Score",
+      "Ticket links when an event sells tickets",
+    ],
+  },
   nye: {
     className: "nye",
     lede: "One free email every Thursday morning with this weekend's picks near you, holidays included.",

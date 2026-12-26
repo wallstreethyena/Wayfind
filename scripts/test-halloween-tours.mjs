@@ -5,6 +5,7 @@
 // read, dash free copy, and the rendered markup.
 import assert from "node:assert/strict";
 import path from "node:path";
+import { halloweenHoliday } from "../lib/halloweenHoliday.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
@@ -147,64 +148,37 @@ ok(schema["@type"] === "ItemList" && schema.numberOfItems === live.tours.length,
 ok(schema.itemListElement.every((item) => item.item.touristType === "Ghost tour"), "year round tours are ghost tours, not a dated Halloween product");
 ok(!JSON.stringify(schema).includes("/api/commerce/go") && !JSON.stringify(schema).includes("viator.com"), "schema never embeds the redirect or a partner URL");
 
-// Render: default view is haunts and Halloween events; ghost tours sit behind the chip
+// Render: the shared holiday page (owner 2026-12-24). Haunts and Halloween
+// events lead, the ghost tours follow in the same list, each once, and the
+// Ghost tours tab narrows to them.
 const { default: BoHalloweenHaunt } = await loadComponent(path.join(root, "app/components/BoHalloweenHaunt.js"), root);
-const html = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live }));
-const chipLabel = "Ghost tours (" + live.tours.length + ")";
-ok(html.includes(">" + chipLabel + "<") && html.includes('data-filter-id="tours"'), "the ghost tours chip carries the real count: " + chipLabel);
-ok((html.match(/data-haunt-id="/g) || []).length === live.haunts.length, "default view keeps the haunt grid");
-ok(html.includes('id="boo-tours"') && html.includes("Florida Ghost Tours"), "default view renders the full ghost tour section under the haunts");
-ok(live.eventTours.every((t) => html.includes('data-tour-id="' + t.id + '"')), "default view renders the haunted attraction with the haunts");
-// 2026-10-30 owner: ONE ghost tour system. No separate "Top Florida ghost tours"
-// block and no "More ghost tours on Viator" city links; the approved featured
-// picks are part of the Florida Ghost Tours grid, most reviewed first (#2068), each once.
-for (const gone of ["Top Florida ghost tours", "More ghost tours on Viator", "data-featured-tour=", "data-ghost-dest=", 'class="boo-dests"', 'class="boo-featured"']) {
-  ok(!html.includes(gone), "default view no longer renders: " + gone);
+const { TicketCard } = await loadComponent(path.join(root, "app/components/ChristmasTicketCard.js"), root);
+const SHARE = createElement("button", { type: "button" }, "Share");
+const pageOf = (m) => renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: m, share: SHARE }));
+const cardOf = (row) => renderToStaticMarkup(createElement(TicketCard, { row, chrome: { eventPage: "Full event page" }, idPrefix: "hp-", headingLevel: 3, surface: "halloween_haunts" }));
+const html = pageOf(live);
+const holiday = halloweenHoliday(live);
+const tourRows = holiday.rows.filter((r) => r.tabs.includes("tours"));
+const soldEvents = live.eventTours.filter((t) => t.cta?.href);
+ok(tourRows.map((r) => r.id).join() === live.tours.map((t) => t.id).join(), "every ghost tour is listed once, most reviewed first");
+ok(holiday.rows.slice(0, live.haunts.length).every((r, i) => r.id === live.haunts[i].id), "the haunts lead the list");
+ok(new RegExp('data-holiday-tab="tours"[^>]*><span>Ghost tours</span> <span class="xm-temporal-cnt">\\(' + live.tours.length + "\\)").test(html), "the Ghost tours tab carries the real count");
+ok(live.featuredTours.length > 0 && live.featuredTours.every((t) => holiday.rows.filter((r) => r.id === t.id).length === 1), "featured picks live inside the one list");
+for (const gone of ["Top Florida ghost tours", "More ghost tours on Viator", "data-featured-tour=", "data-ghost-dest="]) ok(!html.includes(gone), "the page no longer renders: " + gone);
+ok(html.includes("Prices, dates and hours for " + (live.haunts.length + soldEvents.length) + " Florida haunts and Halloween events"), "lede counts current haunts and events only");
+const tourCards = tourRows.map((row) => [row, cardOf(row)]);
+for (const [row, card] of tourCards) {
+  const tour = live.tours.find((t) => t.id === row.id);
+  const buy = card.match(/<a [^>]*class="xm-buy[^>]*>/)?.[0] || "";
+  ok(buy.includes('href="' + tour.cta.href.replace(/&/g, "&amp;") + '"') && buy.includes('target="_blank"') && /sponsored/.test(buy), row.id + " books through the tracked link in a new tab, marked sponsored");
+  ok(card.includes(HALLOWEEN_TOUR_CTA) && (card.includes(tour.name.replace(/'/g, "&#x27;")) || card.includes(tour.name)) && card.includes(tour.priceUnit) && card.includes(tour.formatLabel), row.id + " shows its name, format, price basis and button");
+  ok(!/commission/i.test(card), row.id + " prints no commission line");
 }
-ok(/<a class="boo-buy xm-buy"/.test(html), "probe control: partner buttons are found by the same markup scan");
-for (const view of [html, renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live, initialFilter: "tours" }))]) {
-  ok(!view.includes("More ghost tours on Viator") && !/data-ghost-destinations=|data-ghost-dest=|class="boo-dest-link"/.test(view), "the Viator city ghost tour buttons are gone");
-}
-ok(html.includes("Show all") === false && html.includes("Prices, dates and hours for " + (live.haunts.length + live.eventTours.filter((tour) => tour.cta?.href).length) + " Florida haunts and Halloween events."), "lede counts current haunts and events only");
-const toursHtml = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live, initialFilter: "tours" }));
-ok(toursHtml.includes('id="boo-tours"') && toursHtml.includes("Florida Ghost Tours"), "tour section renders behind the chip");
-const idsOf = (markup, attr) => [...markup.matchAll(new RegExp(attr + '="([^"]+)"', "g"))].map((m) => m[1]);
-const assertOneSystem = (markup, label) => {
-  const eventIds = new Set(live.eventTours.map((t) => t.id));
-  const gridGhost = idsOf(markup, "data-tour-id").filter((id) => !eventIds.has(id));
-  const featuredIds = live.featuredTours.map((t) => t.id);
-  const order = live.tours.filter((t) => gridGhost.includes(t.id)).map((t) => t.id);
-  ok(featuredIds.length > 0 && featuredIds.every((id) => gridGhost.includes(id)) && gridGhost.join(",") === order.join(","), label + ": featured picks live inside the grid, which keeps the most reviewed first order");
-  ok(new Set(gridGhost).size === gridGhost.length, label + ": tour grid has no repeated product");
-  ok([...gridGhost].sort().join(",") === live.tours.map((t) => t.id).sort().join(","), label + ": every ghost tour shows once in the grid (" + gridGhost.length + ")");
-  ok(live.tours.every((t) => (markup.match(new RegExp('id="tour-' + t.id + '"', "g")) || []).length === 1), label + ": one tour anchor per ghost tour");
-};
-assertOneSystem(html, "default");
-assertOneSystem(toursHtml, "chip");
-ok(TOUR_REGIONS.every((r) => toursHtml.includes(r.label.replace(/&/g, "&amp;"))), "region filter labels are unchanged");
+ok(!/href="https:\/\/(?:www\.)?viator\.com/.test(html + tourCards.map(([, c]) => c).join("")), "no raw Viator link in the page");
+ok((html.match(/Wayfind may earn a commission when you book through partner links\./g) || []).length === 1, "page disclosure appears once");
 const full = await withHalloweenTours(model, { env: {} });
-const fullHtml = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: full }));
-const fullGrid = idsOf(fullHtml, "data-tour-id");
-const fullGhostIds = new Set(full.tours.map((t) => t.id));
-const fullGhostGrid = fullGrid.filter((id) => fullGhostIds.has(id));
-ok(FEATURED_GHOST_TOUR_CODES.every((code) => fullGhostGrid.includes(code)) && fullGhostGrid.every((id, i) => i === 0 || (Number(full.tours.find((t) => t.id === fullGhostGrid[i - 1]).reviews) || 0) >= (Number(full.tours.find((t) => t.id === id).reviews) || 0)), "snapshot grid holds the six featured picks and runs most reviewed first");
-ok(new Set(fullGhostGrid).size === fullGhostGrid.length && fullGhostGrid.length === fullGhostIds.size, "snapshot shows every ghost tour once");
-ok(!/data-haunt-id="/.test(toursHtml), "chip view swaps the haunt cards out");
-for (const t of live.tours) {
-  ok(toursHtml.includes('href="' + t.cta.href.replace(/&/g, "&amp;") + '"'), t.id + " buy href renders");
-  ok(toursHtml.includes(t.name.replace(/'/g, "&#x27;")) || toursHtml.includes(t.name), t.id + " name renders");
-}
-ok(!/href="https:\/\/(?:www\.)?viator\.com/.test(html + toursHtml), "no raw Viator link in the page");
-ok((toursHtml.match(new RegExp(HALLOWEEN_TOUR_CTA, "g")) || []).length === live.tours.length, "every ghost tour has one See availability button");
-const PICK_LINE = "Wayfind may earn a commission, which never changes our picks or their order.";
-ok((toursHtml.match(/Wayfind may earn a commission when you book through partner links\./g) || []).length === 1, "page disclosure still appears once");
-ok((toursHtml.match(/which never changes our picks or their order\./g) || []).length === live.tours.length, "tours view: pick disclosure on every partner card (" + live.tours.length + ")");
-ok(toursHtml.includes(PICK_LINE), "pick disclosure wording is the existing sentence");
-const partnerTags = [...toursHtml.matchAll(/<a class="boo-buy xm-buy"[^>]*>/g)].map((m) => m[0]);
-ok(partnerTags.length === live.tours.length && partnerTags.every((tag) => tag.includes('target="_blank"') && tag.includes('rel="sponsored nofollow noopener"')), "tours view partner links open in a new tab");
-ok(html.includes('class="boo-jump"') && !html.includes('href="#boo-tours"'), "ghost tour jump is a button that opens the chip, rather than an anchor to a hidden section");
-const bare = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model }));
-ok(!bare.includes('id="boo-tours"') && !bare.includes('class="boo-jump"') && !bare.includes('data-filter-id="tours"'), "no tours, no chip and no jump button");
+ok(FEATURED_GHOST_TOUR_CODES.every((code) => halloweenHoliday(full).rows.some((r) => r.id === code)), "the snapshot holds the six featured picks");
+ok(!pageOf({ ...model, tours: [], eventTours: [] }).includes('data-holiday-tab="tours"'), "no tours, no Ghost tours tab");
 
 
 // ── 2026-10-29 partner ghost tours (US Ghost Adventures via Awin) ─────────
@@ -236,12 +210,8 @@ ok(!bare.includes('id="boo-tours"') && !bare.includes('class="boo-jump"') && !ba
   const merged = await withHalloweenTours(model, { env: {}, readPhoto: async (id) => googleStored(id) });
   ok(merged.tours.filter((t) => t.id.startsWith("usga-")).length === 3, "partner tours join the ghost tour chip");
   ok(merged.eventTours.every((t) => !t.id.startsWith("usga-")), "partner tours never land in the haunt grid");
-  const partnerHtml = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: merged, initialFilter: "tours" }));
-  for (const t of merged.tours.filter((x) => x.id.startsWith("usga-"))) {
-    const at = partnerHtml.indexOf('data-tour-id="' + t.id + '"');
-    const end = partnerHtml.indexOf("</article>", at);
-    ok(at > -1 && partnerHtml.slice(at, end).includes(t.photo.credit), t.id + " renders with its photo credit");
-  }
+  const partnerRows = halloweenHoliday(merged).rows.filter((r) => r.id.startsWith("usga-"));
+  ok(partnerRows.length === 3 && partnerRows.every((r) => r.photos[0].credit === "Photo by Pat Lee on Google Maps" && cardOf(r).includes("Pat Lee")), "partner tour cards render with their photo credit");
 }
 
 
@@ -287,25 +257,20 @@ ok(!bare.includes('id="boo-tours"') && !bare.includes('class="boo-jump"') && !ba
   const pier = snap.find((t) => t.id === "180859P9");
   ok(pier && pier.group === "event" && pier.cta.label === "Season ended" && pier.cta.href == null && tourHref("180859P9") === null, "Fear at the Pier stays with the plain Season ended label and no booking link");
   ok(snap.filter((t) => t.group === "ghost").every((t) => t.cta.label === HALLOWEEN_TOUR_CTA && typeof t.cta.href === "string" && t.cta.href.includes("provider=")), "ghost tour buttons are unchanged");
-  const pierAt = fullHtml.indexOf('data-tour-id="180859P9"');
-  const pierEnd = fullHtml.indexOf("</article>", pierAt);
-  const pierHtml = pierAt > -1 ? fullHtml.slice(pierAt, pierEnd) : "";
-  ok(pierHtml.includes(">Season ended<") && !pierHtml.includes("boo-buy") && !pierHtml.includes("/api/"), "the ended event card renders Season ended and no affiliate button");
+  ok(!halloweenHoliday(full).rows.some((r) => r.id === "180859P9") && halloweenHoliday(full).ended.some((t) => t.id === "180859P9") && /Season ended\./.test(pageOf(full)), "the ended event is named as ended under the list and has no card or button");
   const groupCodes = ["186588P10", "209615P123", "333814P8", "5567095P1"];
   ok(snap.filter((t) => t.priceUnit === "per group").map((t) => t.id).sort().join(",") === groupCodes.join(","), "private vehicle/group tours carry per group price basis");
   ok(snap.filter((t) => !groupCodes.includes(t.id)).every((t) => t.priceUnit === "per person"), "individual tours carry per person price basis");
   ok(snap.find((t) => t.id === "5046OLDJAIL").formatLabel === "Daytime jail history tour" && snap.find((t) => t.id === "5046P21").formatLabel === "Night paranormal investigation", "Old Jail daytime tour and night paranormal experience are clearly distinguished");
   ok(snap.find((t) => t.id === "107194P211").formatLabel === "Self guided phone game" && snap.find((t) => t.id === "469510P10").formatLabel === "Self guided audio tour", "self guided phone game and audio tours are labeled");
-  ok(toursHtml.includes("per group") && toursHtml.includes("per person") && toursHtml.includes("Private group tour") && toursHtml.includes("Self guided audio tour") && toursHtml.includes("Daytime jail history tour"), "rendered tour cards show formatLabel and priceUnit");
   // Stale live row guard: dead link_ok, zero from_price, or removed code returns null instead of falling back to snapshot
   ok(tourCard(TOUR_SNAPSHOT[0], { from_price: 0, link_ok: true }) === null, "red-prove: a live row with from_price 0 fails closed instead of falling back to snapshot price");
   ok(tourCard(TOUR_SNAPSHOT[0], { from_price: 40, link_ok: false }) === null, "red-prove: a live row with link_ok false fails closed");
   ok(tourCard({ ...TOUR_SNAPSHOT[0], code: "28841P2" }) === null && tourHref("28841P2") === null, "red-prove: a TOUR_REMOVED code never produces a tourCard or tourHref");
   // Family filter hides adult-only pub crawls and 18+ tours across FeaturedGhostTours and TourSection
-  const familyHtml = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live, initialFilter: "family" }));
-  ok(!familyHtml.includes("272079P3") && !familyHtml.includes("Spirits and Spirits Haunted Pub Crawl") && !familyHtml.includes("430526P2"), "family filter removes adult pub crawls and 18+ tours from the ghost tour grid");
-  ok(familyHtml.includes("38620P1") && familyHtml.includes("122676P1"), "family filter keeps family-appropriate featured ghost tours (in the tour grid)");
-  ok((familyHtml.match(/data-tour-id="38620P1"/g) || []).length === 1 && !familyHtml.includes("data-featured-tour="), "family view shows a family featured tour once, inside the one ghost tour grid");
+  const family = holiday.rows.filter((r) => r.tabs.includes("family")).map((r) => r.id);
+  ok(!family.includes("272079P3") && !family.includes("430526P2"), "Good for kids leaves out adult pub crawls and 18+ tours");
+  ok(family.includes("38620P1") && family.includes("122676P1"), "Good for kids keeps the family ghost tours");
 }
 
 console.log("test-halloween-tours: " + checks + " assertions OK (" + live.tours.length + " ghost tours, " + live.eventTours.length + " event tours)");

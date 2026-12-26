@@ -36,6 +36,7 @@ import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
 import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchCalledOffEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
 import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
+import { endedEventStay } from "../../../lib/endedEventStay.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { NYE_HUB_PATH, isNyeCuratedRow, nyeNextLinkFor, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
@@ -45,7 +46,7 @@ import { januaryPageModel } from "../../../lib/floridaMonthEventsData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
-import { eventStaySchedule } from "../../../lib/eventStaySchedule.js";
+import { eventStaySchedule, upcomingListedDays } from "../../../lib/eventStaySchedule.js";
 import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
@@ -62,6 +63,7 @@ import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { loadPartnerRates } from "../../../lib/partnerRatesServer.js";
+import { readEventPageCatalog, eventPageCatalogRows, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
@@ -308,7 +310,7 @@ async function endedEventPage(slug) {
   let rows = null;
   const today = siteTodayStr();
   try {
-    rows = await fetchCuratedEvents();
+    rows = await readEventPageCatalog();
     const city = String(ended.city || "").toLowerCase();
     upcoming = city ? rows.filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
@@ -319,7 +321,7 @@ async function endedEventPage(slug) {
   const stillOn = await loadEndedEventStillOn({
     city: ended.city, state: ended.state,
     id: ended.event_id, event_id: ended.event_id, slug: ended.slug || slug, christmas_research_id: ended.christmas_research_id,
-  }, endedEventPoint(ended), today, { rows });
+  }, endedEventPoint(ended), today, { rows, ...EVENT_PAGE_NEARBY_DEPS });
   // 2026-12-11 (owner, free traffic plan): a finished event's page keeps
   // drawing searches for days after the night itself. Its reader missed it,
   // so the page offers next weekend's picks, preset to the event's area.
@@ -342,8 +344,12 @@ async function endedEventPage(slug) {
   if (nyeToday.slice(5, 7) === "01") {
     try { januaryNextLink = januaryNextLinkFor(ended, await januaryPageModel({ today: nyeToday }), nyeToday); } catch { januaryNextLink = null; }
   }
-  const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today });
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} />;
+  const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today, exclude: (Array.isArray(stillOn) ? stillOn : []).map((p) => p && p.name).filter(Boolean) });
+  // Hotels + Vrbo homes for the reader still in the area (2026-12-25,
+  // lib/endedEventStay.js). Pure, no network; null means no box.
+  let stay = null;
+  try { stay = endedEventStay(ended); } catch { stay = null; }
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} stay={stay} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
@@ -406,7 +412,15 @@ export default async function CuratedEventPage({ params }) {
   const tampaRnb = isTampaRnbTour(e);
   const tampaNights = tampaRnbTicketNights(e, siteTodayStr());
   const scheduleNote = visitorScheduleNote(e.schedule_note);
-  const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
+  const occDays = occurrenceDatesFor(e);
+  const singleOccYear = Array.isArray(occDays) && occDays.length && occDays.every((d) => d.slice(0, 4) === occDays[0].slice(0, 4))
+    ? occDays[0].slice(0, 4)
+    : null;
+  const datesYear = singleOccYear
+    || (/^\d{4}-\d{2}-\d{2}$/.test(String(e.start_date || "")) && (!e.end_date || String(e.end_date).slice(0, 4) === String(e.start_date).slice(0, 4))
+      ? e.start_date.slice(0, 4)
+      : e.year);
+  const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) || !datesYear ? "" : `, ${datesYear}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
   // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
   // page): "how are people gonna be able to find it?"
@@ -470,14 +484,20 @@ export default async function CuratedEventPage({ params }) {
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
   // prints nothing here, and a sold out page gets no line at all.
+  // ONE day list for "when can I go": the ticket line's "Today" / "Next Sat,
+  // Dec 26" and both hotel boxes' check-in night read the same answer, computed
+  // once in US Eastern (lib/eventStaySchedule.js, 2026-12-24 Busch Gardens).
+  const pageToday = siteTodayStr();
+  const listedDays = upcomingListedDays(e, pageToday);
+  const staySchedule = eventStaySchedule(e, pageToday);
   const decisionLine = (() => {
     if (sellerDate) return sellerDate.text;
     if (!ticket || ticketsUnavailable(e)) return null;
-    if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
+    if (!e.christmas_research_id) return ticketDecisionLine(e, pageToday, { days: listedDays });
     const xp = christmasTicketPrice(e);
     if (xp.soldOut) return null;
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
-    return ticketDecisionLine(e, siteTodayStr(), { price });
+    return ticketDecisionLine(e, pageToday, { price, days: listedDays });
   })();
   const resaleTicket = sellerDate || tampaRnb ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
@@ -490,7 +510,7 @@ export default async function CuratedEventPage({ params }) {
   // gates and inputs as the <EventWhere> stay box below.
   const stayTop = soldOut || e.venue_pending ? null : stayOptions({
     surface: "florida_event_stay_top", homesSurface: homesSurfaceFor("florida_event_stay_top"),
-    content: e.event_id || params.slug, ...eventStaySchedule(e, siteTodayStr()),
+    content: e.event_id || params.slug, ...staySchedule,
     lat: mapPoint ? mapPoint.lat : null, lng: mapPoint ? mapPoint.lng : null,
     address: [e.venue || e.event_name, where].filter(Boolean).join(", "),
     approximate: isApproximateLocation(e), city: e.city,
@@ -499,7 +519,7 @@ export default async function CuratedEventPage({ params }) {
   if (soldOut) {
     const today = siteTodayStr();
     let alts = [];
-    try { alts = availableAlternatives(e, await fetchCuratedEvents(), today); } catch { alts = []; }
+    try { alts = availableAlternatives(e, await readEventPageCatalog(), today); } catch { alts = []; }
     availability = {
       note: unavailableNote(e, alts.length > 0),
       alternatives: alts.map((a) => ({ href: "/florida-events/" + encodeURIComponent(a.slug), label: alternativeLabel(a, today) })),
@@ -590,14 +610,14 @@ export default async function CuratedEventPage({ params }) {
   const nearbyPicks = mapPoint && soldOut
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr())
+    }, mapPoint, siteTodayStr(), { rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : mapPoint
     ? await loadEventNearbyPicks({
       city: e.city,
       id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
       start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
       occurrence_dates: e.occurrence_dates,
-    }, mapPoint, siteTodayStr())
+    }, mapPoint, siteTodayStr(), EVENT_PAGE_NEARBY_DEPS)
     : [];
   // More to do near here (owner 2026-12-18, drop-off study): a live page whose
   // partner shelf holds fewer than EVENT_SHELF_MIN picks shows the ended page's options instead (Christmas
@@ -607,7 +627,7 @@ export default async function CuratedEventPage({ params }) {
   const morePicks = mapPoint && !soldOut && nearbyPicks.length < EVENT_SHELF_MIN
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
-    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : [];
   const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;
@@ -619,8 +639,8 @@ export default async function CuratedEventPage({ params }) {
   // Not on a sold out page (it leads with Still happening near you instead).
   // Nothing already in the ticket shelf repeats here. A failed read shows nothing.
   let relatedRows = [];
-  try { relatedRows = await fetchCuratedEvents(); } catch { relatedRows = []; }
-  const relatedPicks = eventRelatedPicks({ event: e, rows: relatedRows, pairings, today: siteTodayStr() });
+  // Same shared hourly catalog as the lists above, never a database read per render.
+  relatedRows = (await eventPageCatalogRows()) || [];
   const tonightRow = soldOut ? null : await loadEventTonightNearby({
     event: {
       city: e.city, name: e.event_name,
@@ -630,7 +650,25 @@ export default async function CuratedEventPage({ params }) {
     },
     at: mapPoint, today: siteTodayStr(), pairings, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
+  }, EVENT_PAGE_NEARBY_DEPS);
+  // Coming up near <city> (owner 2026-12-24): event cards in the shared rail,
+  // never a name the ticket shelf or the tonight row already shows. Places are
+  // not repeated there: they sit in Where and in the tonight row.
+  const relatedPicks = eventRelatedPicks({
+    event: e, rows: relatedRows, pairings, today: siteTodayStr(),
+    exclude: [
+      ...(Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name),
+      ...(tonightRow && Array.isArray(tonightRow.picks) ? tonightRow.picks : []).map((p) => p && p.name),
+    ].filter(Boolean),
   });
+  // Each place once per page (owner 2026-12-24): a place the tonight row shows
+  // as a card is not listed again in Where's outing picks, unless that would
+  // leave Where with none.
+  const tonightPlaceIds = new Set((tonightRow && Array.isArray(tonightRow.picks) ? tonightRow.picks : [])
+    .filter((p) => p && p.kind === "place").map((p) => String(p.id)));
+  const wherePicks = tonightPlaceIds.size && pairings.some((p) => !tonightPlaceIds.has(String(p.id)))
+    ? pairings.filter((p) => !tonightPlaceIds.has(String(p.id)))
+    : pairings;
   const nearbyPicksSection = (placement) => (
     <EventNearbyPicks picks={shelfPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
       {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})}
@@ -706,7 +744,7 @@ export default async function CuratedEventPage({ params }) {
           { label: "When", value: whenLine },
           { label: "Where", value: <>{placeHeading ? <div>{placeHeading}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: publicCost },
-          { label: "Source check", value: <span style={{ fontSize: 14 }}>
+          { label: "Last checked", value: <span style={{ fontSize: 14 }}>
             {verifiedCheckDate(e.last_verified_at, siteTodayStr()) || "Date unknown"}
             {safeUrl(e.source_url) ? <> · <a href={safeUrl(e.source_url)} style={S.link} target="_blank" rel="nofollow noopener">View source</a></> : null}
             <br /><a style={S.link} href={"mailto:hello@gowayfind.com?subject=" + encodeURIComponent("Event correction: " + params.slug) + "&body=" + encodeURIComponent(SITE_URL + "/florida-events/" + params.slug + "\n\nWhat needs correcting? ")}>Report a mistake</a>
@@ -953,13 +991,13 @@ export default async function CuratedEventPage({ params }) {
         lat={mapPoint ? mapPoint.lat : NaN}
         lng={mapPoint ? mapPoint.lng : NaN}
         approximate={isApproximateLocation(e)}
-        picks={pairings}
+        picks={wherePicks}
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
         stay={soldOut || e.venue_pending ? null : {
           surface: "florida_event_stay", content: e.event_id || params.slug, slug: params.slug,
-          ...eventStaySchedule(e, siteTodayStr()),
+          ...staySchedule,
         }}
       />
       )}

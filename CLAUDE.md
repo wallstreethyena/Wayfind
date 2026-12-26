@@ -373,8 +373,13 @@ one production chunk was swept.
   every future one). A holiday page changes its theme only (background, colors, its own art and
   animation) and reuses the Christmas page's shared pieces: header, opening with Tickets /
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
-  never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
-  `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+  never give phones a smaller card. Since 2026-12-24 (owner: "we will simply change the theme and
+  recommendation but appearance and function it should leverage" the Christmas page) every holiday
+  page and every area page under one also has the Christmas menu, Filters, Map, AI chat and Group
+  Vote. Build one with `app/components/HolidayPage.js`: pass a theme (`lib/holidayThemes.js`), the
+  words and the picks, nothing else. Rules and page list: `lib/holidayPageStandard.js`; locked by
+  `scripts/check-holiday-page-standard.mjs` and `scripts/test-holiday-page.mjs`. The home page is
+  not a holiday page.
 - **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
   (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
   `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
@@ -463,6 +468,12 @@ one production chunk was swept.
   dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
   never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
   out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **No stand in photo on any card (owner rule 2026-10-08, restated 2026-12-24 after #3803, global)**:
+  a place or event card shows a real, rights cleared photo of that exact place or event, or the
+  designed tile (`lib/eventPlaceholder.js`, the holiday card tile). Never a stock "Illustrative
+  photo", a picture chosen by kind of outing, a city "Area photo" standing in for an event, or a
+  photo of another place. "No blank photo box" is met by the tile, never by a stand in. Locked by
+  `scripts/check-no-stand-in-photos.mjs`. Guide pages keep their own disclosed policy.
 - **Nothing but a short credit on a photo (owner rule 2026-12-22, global)**: no rank or list number
   is drawn on a picture; a card listed beside a numbered map keeps its pin number in the heading
   (`mapNumbered`). A photo credit is one short line at the bottom of the picture, author and licence

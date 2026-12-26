@@ -195,6 +195,36 @@ const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["famil
 ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
 
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
+// Dec 24: one event listed twice (a curated card with no photo and the organizer
+// or Ticketmaster card with the reviewed photo). The known slugs fold into one card
+// that carries the reviewed photo; the Ticketmaster twin keeps its partner button.
+{
+  const twins = [
+    ["tampa-riverwalk-new-years-eve-fireworks-2026", "Tampa Riverwalk New Year's Eve Fireworks", "Tampa", "tampa-riverwalk-nye-2026"],
+    ["sloppy-joes-conch-shell-drop-key-west-2026", "Sloppy Joe's 33rd Annual New Year's Eve Conch Shell Drop", "Key West", "key-west-conch-drop-2026"],
+    ["orchestra-miami-new-years-eve-celebration-2026", "Orchestra Miami New Year's Eve Celebration", "Miami Beach", "orchestra-miami-nye-2026"],
+    // Dec 25: five more pairs, each checked for the same event, place and night.
+    ["seaside-new-years-eve-celebration-2026", "Seaside New Year's Eve Celebration", "Seaside", "seaside-countdown-2026"],
+    ["new-years-eve-fireworks-vilano-beach-2026", "New Year's Eve Fireworks at Vilano Beach", "St. Augustine", "vilano-beach-fireworks-2026"],
+    ["punta-gorda-new-years-eve-fireworks-fishermens-village-2026", "New Year's Eve Celebration & Fireworks at Fishermen's Village", "Punta Gorda", "punta-gorda-fishermens-village-fireworks-2026"],
+    ["new-years-eve-waterside-place-lakewood-ranch-2026", "New Year's Eve at Waterside Place (Lakewood Ranch)", "Lakewood Ranch", "waterside-place-nye-2026"],
+    ["downtown-countdown-gainesville-2026", "Downtown Countdown (Gainesville New Year's Eve)", "Gainesville", "gainesville-downtown-countdown-2026"],
+  ];
+  const folded = nyeModel(twins.map(([slug, name, city]) => row({ event_id: slug, slug, event_name: name, city, venue: name })), TODAY, { now: NOW });
+  for (const [slug, , , pickId] of twins) {
+    const card = folded.all.find((c) => c.id === slug);
+    ok(card?.editionPickId === pickId && !folded.all.some((c) => c.id === pickId), `${slug}: one card, matched to ${pickId}`);
+    ok(nyeHolidayTicketRows(folded).find((r) => r.id === slug).photos[0]?.src === eventPhotoBindings[pickId]?.src || eventPhotoBindings[pickId]?.guide, `${slug}: shows the reviewed photo of that event`);
+  }
+  const lettuceId = "lettuce-new-years-eve-miami-beach-bandshell-2026";
+  const withLettuce = nyeModel([row({ event_id: lettuceId, slug: lettuceId, event_name: "Lettuce New Year's Eve", city: "Miami Beach", venue: "Miami Beach Bandshell" })], TODAY, { now: NOW });
+  const lettuceCards = withLettuce.all.filter((c) => /lettuce/i.test(c.name));
+  ok(lettuceCards.length === 1 && lettuceCards[0].id === lettuceId, "Lettuce at the Bandshell shows once");
+  ok(String(lettuceCards[0].ticket?.rel || "").includes("sponsored") && /\/api\/ticketmaster\//.test(lettuceCards[0].ticket.href), "the folded Lettuce card keeps the Ticketmaster partner button");
+  ok(nyeHolidayTicketRows(withLettuce).find((r) => r.id === lettuceId).photos[0]?.src === eventPhotoBindings.tm_Z7r9jZ1AAZbk3.src, "the folded Lettuce card shows the band's reviewed photo");
+  ok(nyeModel([], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1AAZbk3"), "control: with no curated Lettuce row the Ticketmaster card stays");
+}
+
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
 ok(pages.includes("orlando") && pages.includes("miami"), "Orlando and Miami have pages without the curated read");
@@ -285,7 +315,7 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   ok(/nyeNextLinkFor\(ended, await nyePageModel\(\), nyeToday\)/.test(endedFn) && /nyeToday\.slice\(5, 7\) === "12"/.test(endedFn)
     && /<EndedEvent [^>]*nyeNext=\{nyeNextLink\}/.test(endedFn), "the ended page computes the December NYE pointer from the shared model and hands it to EndedEvent");
   const ee = readFileSync(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url), "utf8");
-  ok(/nyeNext = null(?:, januaryNext = null)? \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
+  ok(/nyeNext = null(?:, januaryNext = null)?(?:, stay = null)? \}\)/.test(ee) && /nyeNext && nyeNext\.href \? <a href=\{nyeNext\.href\}[^>]*data-wf-nye-next=\{nyeNext\.id\}/.test(ee),
     "EndedEvent renders the pointer only when page.js hands one in");
 }
 
@@ -356,6 +386,18 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
     "midnight badges sort last in the night and the noon countdown sorts at noon");
   const ce = readFileSync(new URL("../lib/curatedEvents.js", import.meta.url), "utf8");
   ok(/withVerifiedEventCorrections\(withVerifiedNyeSchedule\(/.test(ce), "curated rows pass through the verified corrections on every surface");
+}
+
+// Speed (2026-12-26): the themed rails sit below the ticket picks, so no rail
+// photo may load eagerly (13 raw 1280px preloads, ~2 MB, in the Dec 25 phone
+// lab), and photos go through /_next/image with the raw file as the retry.
+{
+  const railsSrc = readFileSync(new URL("../app/components/NewYearsEveRails.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  ok(/<RailCard[\s/>]/.test(railsSrc) && (railsSrc.match(/eagerMedia=\{/g) || []).length === 1, "control: the NYE rail card passes eagerMedia exactly once");
+  ok(/eagerMedia=\{false\}/.test(railsSrc) && /mediaPriority="low"/.test(railsSrc), "NYE rail photos are lazy and low priority");
+  ok(/optimizeCardPhotoSrc\(image,/.test(railsSrc) && /photo=\{optImage \|\| null\}/.test(railsSrc) && /photoFallback=\{rawImageFallback\}/.test(railsSrc),
+    "NYE rail photos are resized by /_next/image with the raw photo as the one retry");
 }
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

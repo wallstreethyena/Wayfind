@@ -98,9 +98,10 @@ for (const y of [2026, 2027, 2028]) {
       eq(s.slice().sort(), ["augtober", "christmas"], `${band} ${d}: Fall and Christmas only`);
       ok(track(band, d)[0] === "christmas", `${band} ${d}: Christmas first from Nov 1, Fall stays visible through Nov 10`);
     }
-    for (const d of [retired, `${y}-11-23`, T, `${y}-12-25`, `${y}-12-31`]) { eq(seasonal(band, d), ["christmas"], `${band} ${d}: Christmas alone`); ok(track(band, d)[0] === "christmas", `${band} ${d}: Christmas FIRST`); ok(christmasLeads(d), `${d}: christmasLeads`); }
-    eq(seasonal(band, `${y + 1}-01-01`), ["christmas"], `${band} ${y + 1}-01-01: Christmas only`);
-    ok(track(band, `${y + 1}-01-01`)[0] === "christmas", `${band}: Christmas first on Jan 1`);
+    for (const d of [retired, `${y}-11-23`, T, `${y}-12-25`]) { eq(seasonal(band, d), ["christmas"], `${band} ${d}: Christmas alone`); ok(track(band, d)[0] === "christmas", `${band} ${d}: Christmas FIRST`); ok(christmasLeads(d), `${d}: christmasLeads`); }
+    eq(seasonal(band, `${y + 1}-01-01`), [], `${band} ${y + 1}-01-01: Christmas gone`);
+    ok(!track(band, `${y + 1}-01-01`).includes("newyear"), `${band}: NYE retired Jan 1`);
+    for (const d of [`${y}-12-26`, `${y}-12-31`]) { eq(seasonal(band,d), [], `${band} ${d}: Christmas gone`); ok(track(band,d)[0] === "newyear", `${band} ${d}: NYE first`); }
     eq(seasonal(band, `${y + 1}-01-02`), [], `${band} ${y + 1}-01-02: none of the three`);
     ok(!christmasLeads(`${y + 1}-01-02`) && !christmasLeads(`${y}-10-31`) && !christmasLeads(`${y}-07-01`), "christmasLeads off Jan 2, Oct 31, and in July");
     eq(seasonal(band, `${y}-08-14`), [], `${band} ${y}-08-14: none`);
@@ -118,15 +119,15 @@ for (const y of [2026, 2027, 2028]) {
 
   // ── boundary days, exact ──
   const EXPECT = {
-    2026: ["2026-01-01", "2026-01-02", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11", "2026-11-30"],
-    2027: ["2027-01-01", "2027-01-02", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11", "2027-11-30"],
-    2028: ["2028-01-01", "2028-01-02", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11", "2028-11-30"],
+    2026: ["2026-01-01", "2026-01-02", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11", "2026-11-30", "2026-12-26"],
+    2027: ["2027-01-01", "2027-01-02", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11", "2027-11-30", "2027-12-26"],
+    2028: ["2028-01-01", "2028-01-02", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11", "2028-11-30", "2028-12-26"],
   }[y];
   eq(seasonBoundaryDays(y), EXPECT, `${y}: boundary days`);
   // independent derivation from the window table + skin windows, so the signature approach cannot agree with itself by accident
   const derived = new Set();
   for (const id of Object.keys(POSTER_SEASONS)) for (const sy of [y - 1, y]) { const w = posterSeasonWindow(id, sy); for (const dte of [w.start, addDays(w.end, 1)]) if (dte.startsWith(String(y))) derived.add(dte); }
-  derived.add(`${y}-${SPOOKY_SKIN_START_MD}`); derived.add(`${y}-${HALLOWEEN_LEADS_START_MD}`); derived.add(`${y}-11-02`); derived.add(retired);
+  derived.add(`${y}-${SPOOKY_SKIN_START_MD}`); derived.add(`${y}-${HALLOWEEN_LEADS_START_MD}`); derived.add(`${y}-11-02`); derived.add(retired); derived.add(`${y}-01-02`); // Christmas editorial hub retires independently.
   eq([...derived].sort(), EXPECT, `${y}: boundary days re-derived from the window table`);
   for (const d of [`${y}-08-14`, `${y}-08-16`, `${y}-10-24`, `${y}-10-31`, T, `${y}-12-25`, `${y}-12-31`, `${y}-06-15`]) ok(!isSeasonBoundaryDay(d), `${y}: ${d} is NOT a boundary day (negative control)`);
 }
@@ -151,21 +152,44 @@ const hit = async (iso, bearer) => {
   fakeNow(iso);
   try {
     const res = await route.GET(new Request("http://x/api/cron/seasonal-revalidate", { headers: bearer ? { authorization: "Bearer " + bearer } : {} }));
-    return { status: res.status, body: await res.json().catch(() => null), calls: globalThis.__wfRevalidated.slice() };
+    // Seasonal calls are bare paths; the nightly event-page rollover calls
+    // revalidatePath(route, "page") (lib/eventDayRevalidate.js) and is checked apart.
+    const all = globalThis.__wfRevalidated.slice();
+    return { status: res.status, body: await res.json().catch(() => null), calls: all.filter((c) => typeof c === "string"), eventCalls: all.filter((c) => Array.isArray(c)), all };
   } finally { globalThis.Date = RealDate; }
 };
 delete process.env.CRON_SECRET;
 let h = await hit("2027-08-15T04:01:00Z", "anything");
-ok(h.status === 401 && h.calls.length === 0, "route: CRON_SECRET unset is a 401 and revalidates nothing (fail closed)");
+ok(h.status === 401 && h.all.length === 0, "route: CRON_SECRET unset is a 401 and revalidates nothing (fail closed)");
 process.env.CRON_SECRET = "s3cret";
 h = await hit("2027-08-15T04:01:00Z", null);
-ok(h.status === 401 && h.calls.length === 0, "route: no bearer is a 401, nothing revalidated");
+ok(h.status === 401 && h.all.length === 0, "route: no bearer is a 401, nothing revalidated");
 h = await hit("2027-08-15T04:01:00Z", "wrong");
-ok(h.status === 401 && h.calls.length === 0, "route: wrong bearer is a 401, nothing revalidated");
+ok(h.status === 401 && h.all.length === 0, "route: wrong bearer is a 401, nothing revalidated");
 h = await hit("2027-09-14T04:01:00Z", "s3cret");
 ok(h.status === 200 && h.body.skipped === true && h.calls.length === 0, "route: a non-boundary day (Sep 14 2027) skips and never calls revalidatePath");
 h = await hit("2027-08-15T04:01:00Z", "s3cret");
 ok(h.status === 200 && h.body.skipped === false && JSON.stringify(h.calls) === JSON.stringify(["/", "/v8"]), `route: Aug 15 2027 00:01 EDT calls revalidatePath for / and /v8 (got ${JSON.stringify(h.calls)})`);
+// ── Nightly event-page rollover (2026-12-24, ZooTampa "Today" served from a Dec 23 ISR copy) ──
+{
+  const EVT = JSON.stringify([["/florida-events/[slug]", "page"]]);
+  // A non-boundary day still rolls the event pages over at 00:01 Eastern (EST and EDT).
+  h = await hit("2026-12-24T05:01:00Z", "s3cret");
+  ok(h.status === 200 && h.body.skipped === true && h.calls.length === 0 && JSON.stringify(h.eventCalls) === EVT && h.body.eventPages && h.body.eventPages.today === "2026-12-24",
+    `route: 00:01 EST Dec 24 2026 revalidates the ISR event detail route (got ${JSON.stringify(h.all)})`);
+  h = await hit("2027-07-04T04:01:00Z", "s3cret");
+  ok(JSON.stringify(h.eventCalls) === EVT && h.body.eventPages.today === "2027-07-04", "route: 00:01 EDT Jul 4 2027 revalidates the ISR event detail route");
+  // The other daily run (23:01 EST the day before / 01:01 EDT) is not the first Eastern hour: nothing.
+  h = await hit("2026-12-24T04:01:00Z", "s3cret");
+  ok(h.eventCalls.length === 0 && h.body.eventPages.skipped === true && h.body.eventPages.today === "2026-12-23", "route: 23:01 EST Dec 23 does not touch event pages");
+  h = await hit("2027-07-04T05:01:00Z", "s3cret");
+  ok(h.eventCalls.length === 0 && h.body.eventPages.skipped === true, "route: 01:01 EDT does not touch event pages");
+  // Boundary: 23:59:59 Eastern is still the old day; 00:00:00 is the first hour.
+  h = await hit("2026-12-24T04:59:59Z", "s3cret");
+  ok(h.eventCalls.length === 0, "route: 23:59:59 EST Dec 23 is not the first Eastern hour");
+  h = await hit("2026-12-24T05:00:00Z", "s3cret");
+  ok(JSON.stringify(h.eventCalls) === EVT, "route: 00:00:00 EST Dec 24 is the first Eastern hour and rolls event pages over");
+}
 h = await hit("2027-11-11T04:59:59Z", "s3cret");
 ok(h.body.skipped === true && h.calls.length === 0, "route: 04:59:59 UTC Nov 11 is still Nov 10 EST, before retirement - skips");
 h = await hit("2027-11-11T05:00:00Z", "s3cret");
@@ -176,8 +200,14 @@ for (const y of [2026, 2027, 2028]) {
   ok(fallSkinLive(before) && !fallSkinLive(after), `${y}: Fall skin retires at midnight Eastern Nov 11`);
   for (const band of DAYPART_IDS) ok(track(band, before).includes("augtober") && !track(band, after).includes("augtober"), `${y} ${band}: Fall poster retires at midnight Eastern Nov 11`);
 }
+h = await hit("2026-12-26T04:59:59Z", "s3cret");
+ok(h.body.skipped === true && h.calls.length === 0, "route: Christmas Day still leading just before midnight ET");
+h = await hit("2026-12-26T05:00:00Z", "s3cret");
+ok(h.body.skipped === false && JSON.stringify(h.calls) === JSON.stringify(["/", "/v8"]), "route: exact Dec26 midnight Eastern revalidates homepage and /v8");
+h = await hit("2027-01-01T05:00:00Z", "s3cret");
+ok(h.body.skipped === false && JSON.stringify(h.calls) === JSON.stringify(["/", "/v8"]), "route: Jan1 midnight restores ordinary shelf");
 h = await hit("2027-01-02T05:01:00Z", "s3cret");
-ok(h.body.skipped === false, "route: Jan 2 (Christmas poster ends) revalidates");
+ok(h.body.skipped === false, "route: Jan 2 (Christmas editorial hub ends) revalidates");
 h = await hit("2026-10-10T04:01:00Z", "s3cret");
 ok(h.body.skipped === false && h.body.today === "2026-10-10", "route: Oct 10 2026 (Halloween starts) revalidates");
 for (const y of [2026, 2027, 2028]) {

@@ -192,7 +192,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 901, `the research file holds the 901 researched rows (got ${RAW.length})`);
+ok(RAW.length === 902, `the research file holds the 902 researched rows (got ${RAW.length})`); // +1 Dec 26, 2026: Sailor Circus Holiday Show
 ok(byId.get("redingtons-holiday-boat-parade-2026")?.state === "excluded", "the canceled Redingtons boat parade is not promoted");
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
@@ -214,7 +214,13 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   const current = christmasBrowseListings([], today);
   const regionalNav = christmasRegionLinks(today);
   const sitemap = new Set(christmasResearchSitemapRows("https://www.gowayfind.com", today).map((row) => row.url));
-  for (const id of ids) {
+  // December 25, 2026 duplicate sweep: four of these listings were folded into
+  // a wf_events page with the same event (CHRISTMAS_DB_RESEARCH_IDS); their
+  // research URL redirects there (scripts/test-christmas-twins.mjs), so they are
+  // no longer research-only poster cards.
+  const folded = ids.filter((id) => isDbClaimedResearchId(id));
+  ok(folded.length === 4, "four December 13 additions were folded on December 25: " + folded.join(", "));
+  for (const id of ids.filter((x) => !folded.includes(x))) {
     const found = current.filter((card) => card.id === id);
     const card = found[0];
     const row = christmasResearchEventBySlug(id);
@@ -265,11 +271,18 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     event_status: "scheduled", source_tier: 1, verification_confidence: "high",
     official_event_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/",
     source_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/" };
-  const listings = christmasBrowseListings([oven], today);
+  // December 25, 2026: the Oaks by the Bay research listing folded into its
+  // wf_events page (same park, same Nov 27 to Jan 2 run). The row as stored.
+  const oaksId = "oaks-by-the-bay-holiday-lights-panama-city-2026";
+  const oaks = { event_id: oaksId, slug: oaksId, event_name: "Oaks by the Bay Holiday Lights Display",
+    city: "Panama City", state: "FL", venue: "Oaks by the Bay Park", address: "2715 W 10th St, Panama City, FL",
+    start_date: "2026-11-27", end_date: "2027-01-02", event_status: "scheduled", source_tier: 3, verification_confidence: "medium",
+    official_event_url: "https://panamacity.gov/m/newsflash/Home/Detail/831", source_url: "https://www.panamacity.gov/Calendar.aspx?EID=7733" };
+  const listings = christmasBrowseListings([oven, oaks], today);
   const onDate = (date) => filterChristmasBrowse(listings, parseChristmasBrowseQuery({ date }), today);
   const nightly = [
     ["pensacola-downtown-first-city-lights-2026", "Pensacola", "https://www.visitpensacola.com/events/signature-events/"],
-    ["st-andrews-oaks-by-the-bay-lighting-2026", "Panama City", "https://www.panamacity.gov/Calendar.aspx?EID=7733"],
+    [oaksId, "Panama City", "https://panamacity.gov/m/newsflash/Home/Detail/831"],
     [ovenId, "Tallahassee", "https://www.talgov.com/parks/winter_festival"],
   ];
   const dayOnly = [
@@ -281,7 +294,7 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   const christmasDay = onDate(day);
   for (const [id, city, source] of [...nightly, ...dayOnly]) {
     const matches = christmasDay.filter((card) => card.id === id && card.city === city);
-    const detail = christmasEventPageRow(id === ovenId ? oven : null, id);
+    const detail = christmasEventPageRow(id === ovenId ? oven : id === oaksId ? oaks : null, id);
     ok(matches.length === 1 && matches[0].detailHref === `/florida-events/${id}`
       && detail?.official_event_url === source && detail.address,
     `${city}: one Christmas Day card with the right town, event page, address and official source`);
@@ -912,7 +925,7 @@ function CITIES() {
   ok(reads === 1 && a2.cached === true && a1.page.total === a2.page.total && b1.page.total !== a1.page.total, "two requests with the same filters inside 10 minutes read wf_events once; a different filter is its own page");
   await christmasBrowseCached(parseChristmasBrowseQuery({ region: "Tampa Bay" }), TODAY, fetchRows, { fetchPlaces: async () => [], now: t0 + CHRISTMAS_BROWSE_TTL_MS + 5_000 });
   ok(reads === 2 && CHRISTMAS_BROWSE_TTL_MS === 600_000, "after 10 minutes the listings are read again");
-  ok(/browse = christmasBrowseCached,/.test(read("lib/christmasPageData.js")) && /browse\(query, today, \(\) => fetchCuratedEvents/.test(read("lib/christmasPageData.js")) && /await christmasPageData\(\)/.test(read("app/christmas-in-florida/page.js")) && /christmasBrowseCached\(query, today, \(\) => fetchCuratedEvents/.test(read("app/api/christmas/browse/route.js")), "the page and the API both read through christmasBrowseCached (static)");
+  ok(/browse = christmasBrowseCached,/.test(read("lib/christmasPageData.js")) && /browse\(query, today, readChristmasEventRows\)/.test(read("lib/christmasPageData.js")) && /cachedCuratedEventList\("christmasEvents"/.test(read("lib/christmasEventRows.js")) && /await christmasPageData\(\)/.test(read("app/christmas-in-florida/page.js")) && /christmasBrowseCached\(query, today, \(\) => fetchCuratedEvents/.test(read("app/api/christmas/browse/route.js")), "the page and the API both read through christmasBrowseCached (static)");
   // 5. Every published detailHref resolves through the page lookup, collisions included.
   const bySlug = new Map(DB.map((r) => [r.slug, r]));
   const unresolved = cards.filter((c) => c.detailHref).filter((c) => {
@@ -927,7 +940,8 @@ function CITIES() {
   // resolve one way or the other, and there must be at least 600 of them.
   const researchLinked = cards.filter((c) => c.detailHref).length;
   const dbLinked = cards.filter((c) => !c.detailHref && bySlug.has(c.id) && christmasEventPageRow(bySlug.get(c.id), c.id)).length;
-  ok(researchLinked >= 350 && researchLinked + dbLinked === cards.length && cards.length >= 600 && unresolved.length === 0, `every card resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")}; ${researchLinked} research + ${dbLinked} wf_events of ${cards.length})`);
+  // December 25, 2026: 57 research cards moved onto their wf_events page (duplicate sweep), so the research floor is 300.
+  ok(researchLinked >= 300 && researchLinked + dbLinked === cards.length && cards.length >= 600 && unresolved.length === 0, `every card resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")}; ${researchLinked} research + ${dbLinked} wf_events of ${cards.length})`);
   const victim = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && !r.season_undated);
   const squatter = { event_id: "other-event-2026", slug: victim.slug, event_name: "A different event", city: "Elsewhere", start_date: "2026-11-01", end_date: "2026-11-01", event_status: "scheduled", source_tier: 1, verification_confidence: "high", card_hook: "x", tags: [] };
   const collided = mergeChristmasResearch([squatter]).find((r) => r.event_id === victim.event_id);

@@ -122,14 +122,14 @@ function preparePoster(id) {
   if (load) load().catch(() => {});
 }
 
-import { DAYPARTS, partForHour, orderFor, christmasLeads, railHref, dateNightIntentHref, LEGACY_HERO_EVENT } from "../../lib/dayparts.js";
+import { DAYPARTS, partForHour, orderFor, christmasLeads, newYearLeads, railHref, dateNightIntentHref, LEGACY_HERO_EVENT } from "../../lib/dayparts.js";
 import { landingSkipsDefaultPoster } from "../../lib/searchDeepLink.js";
 import { HOME_SHELF_ATTR } from "../../lib/homeLanding.js";
 import { siteHourFloat, tzForPoint } from "../../lib/nowContext.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { useNewYearsPosterYear, useSiteToday } from "../../lib/siteDayClock.js";
 import { railOnPosterTrack } from "../../lib/posterSeasons.js";
-import { firstDropPosterId, posterSeasonLive } from "../../lib/posterSeasons.js";
+import { firstDropPosterId, posterDropLive } from "../../lib/posterSeasons.js";
 import { railArt, railArtSrcSet, railArtFallback, railTint, RAIL_ART_SIZES, railArtSize } from "../../lib/rails.js";
 // Chef and Augtober open the same pop-down shell as every other rail. Their
 // answers stay lazy: Chef's testimony is static; FallIntentRails fetches the
@@ -569,7 +569,7 @@ export default function DaypartRail({
   const order = useMemo(() => {
     const base = orderFor(daypart, rails.map((r) => r.id), siteDay);
     const withSponsor = [...(raysPoster ? [raysPoster.id] : []), ...(sponsor ? [sponsor.id, ...base] : base)];
-    // Keep the Christmas lead and its Dec 12–31 New Year's neighbor
+    // Keep the Christmas lead and its Dec 12–25 New Year's neighbor
     // together when sponsored or campaign posters are present.
     if (christmasLeads(siteDay)) {
       const c = withSponsor.indexOf('christmas');
@@ -577,6 +577,9 @@ export default function DaypartRail({
         const count = withSponsor[c + 1] === 'newyear' ? 2 : 1;
         withSponsor.unshift(...withSponsor.splice(c, count));
       }
+    } else if (newYearLeads(siteDay)) {
+      const nye = withSponsor.indexOf("newyear");
+      if (nye > 0) withSponsor.unshift(...withSponsor.splice(nye, 1));
     }
     // Live sports follows Trending Now. Keep the fourth-slot fallback
     // for poster lineups that omit Trending.
@@ -591,8 +594,7 @@ export default function DaypartRail({
     return railOnPosterTrack(r, siteDay) && (id !== "newyear" || newYear != null) && !(raysPoster && isRaysLivePoster(r));
   }), [order, railById, siteDay, raysPoster, newYear]);
   const featuredPosterId = firstDropPosterId(visiblePosterIds, (id) => railById.get(id));
-  const fallPosterLive = posterSeasonLive("augtober", siteDay);
-  const initialPosterId = initialRail && railById.has(initialRail) && (initialRail !== "augtober" || fallPosterLive) ? initialRail : null;
+  const initialPosterId = initialRail && railById.has(initialRail) && posterDropLive(initialRail, siteDay) ? initialRail : null;
   const openingPosterId = localMarket ? (christmasLeads(siteDay) ? "christmas" : "today") : initialPosterId || featuredPosterId;
   const [selected, setSelected] = useState(openingPosterId);
   const selectionPinned = useRef(Boolean(localMarket || initialPosterId));
@@ -605,10 +607,10 @@ export default function DaypartRail({
   // poster is never saved, so a quick return to / lands on the shelf.
   const posterEngaged = useRef(false);
   const cancelPosterRestore = useRef(null);
-  // Retiring the Fall poster also closes its collection in an already-open tab.
+  // Retiring a seasonal collection also closes its collection in an already-open tab.
   // Shared links and Back restore follow the same annual window below.
   useLayoutEffect(() => {
-    if (selected !== "augtober" || fallPosterLive) return;
+    if (posterDropLive(selected, siteDay)) return;
     selectionPinned.current = true;
     defaultLanding.current = false;
     posterEngaged.current = false;
@@ -616,10 +618,10 @@ export default function DaypartRail({
     setSelected(null);
     try { sessionStorage.removeItem("wf_poster_position"); } catch {}
     cancelPosterRestore.current?.();
-  }, [selected, fallPosterLive]);
+  }, [selected, siteDay]);
   useLayoutEffect(() => {
     // A /?q= or /?intent= landing owns the page. The seasonal poster (Christmas
-    // from Nov through Jan) must not open over an empty search box.
+    // from Nov through Christmas Day) must not open over an empty search box.
     try {
       if (localMarket || !landingSkipsDefaultPoster(window.location.search)) return;
     } catch { return; }
@@ -644,7 +646,7 @@ export default function DaypartRail({
     if (localMarket || initialRail || !["/", "/v8"].includes(window.location.pathname)) return;
     try {
       const saved = JSON.parse(sessionStorage.getItem("wf_poster_position") || "null");
-      if (saved && Date.now() - saved.ts < 30 * 60000 && railById.has(saved.id) && (saved.id !== "augtober" || fallPosterLive)) {
+      if (saved && Date.now() - saved.ts < 30 * 60000 && railById.has(saved.id) && posterDropLive(saved.id, siteDay)) {
         selectionPinned.current = true;
         defaultLanding.current = false;
         resumePoster.current = true;
@@ -725,7 +727,7 @@ export default function DaypartRail({
       resumePoster.current = true;
       posterEngaged.current = !!saved;
       posterReturn.current = saved?.returnPosition || null;
-      setSelected(saved && railById.has(saved.id) && (saved.id !== "augtober" || fallPosterLive) ? saved.id : null);
+      setSelected(saved && railById.has(saved.id) && posterDropLive(saved.id, siteDay) ? saved.id : null);
     };
     const frame = requestAnimationFrame(save);
     window.addEventListener("pagehide", save);
@@ -737,7 +739,7 @@ export default function DaypartRail({
       document.removeEventListener("click", save, true);
       window.removeEventListener("wf:restore-browse", restore);
     };
-  }, [selected, railById, fallPosterLive]);
+  }, [selected, railById, siteDay]);
   // NOTE on `artStale`: a rail can be renamed in code while the reader keeps
   // seeing the old claim, because the headline on these tiles is PIXELS.
   // `trending` still reads "EXPLODING TRENDS NEAR YOU" in the artwork, and the
@@ -1103,7 +1105,7 @@ export default function DaypartRail({
     if (!requested) return;
     const targetId = requested.retiredInto || id;
     const rail = railById.get(targetId);
-    if (!rail || (targetId === "augtober" && !fallPosterLive)) return;
+    if (!rail || !posterDropLive(targetId, siteDay)) return;
     selectionPinned.current = true;
     defaultLanding.current = false;
     posterEngaged.current = true;
@@ -1129,7 +1131,7 @@ export default function DaypartRail({
     // cutover; delete LEGACY_HERO_EVENT once the new series has history.
     const legacy = LEGACY_HERO_EVENT[targetId];
     if (legacy) logEvent(legacy, { src: "rail", rail_id: targetId });
-  }, [railById, daypart, shown, order, locName, selected, fallPosterLive]);
+  }, [railById, daypart, shown, order, locName, selected, siteDay]);
 
   const close = useCallback(() => {
     selectionPinned.current = true;
@@ -1395,7 +1397,7 @@ export default function DaypartRail({
   // navigates, and <DateNightRails> renders the qualified intent above the
   // pool. What kept the wrong list off this drop was never this condition — it
   // was #1033's pool fix, and that is still here.
-  const selRail = selected && (selected !== "augtober" || fallPosterLive) ? railById.get(selected) : null;
+  const selRail = selected && posterDropLive(selected, siteDay) ? railById.get(selected) : null;
   // …and when a rail brings its OWN answer, the shared pool below must not
   // speak for it AT ALL — neither its empty copy nor its cards.
   //
@@ -1837,7 +1839,7 @@ export default function DaypartRail({
 
   return (
     <GuideDiscoveryContext.Provider value={guides}>
-    <div className={`wf8 is-${daypart}${selected && (selected !== "augtober" || fallPosterLive) ? " is-open" : ""}`} data-daypart={daypart}>
+    <div className={`wf8 is-${daypart}${selected && posterDropLive(selected, siteDay) ? " is-open" : ""}`} data-daypart={daypart}>
       <section className="wf8-railsec" aria-label="What to do right now">
         <div className="wf8-in">
           <KeyWestOpeningPick locName={locName} resolved={center?.hasLocalOrigin} live={live} />

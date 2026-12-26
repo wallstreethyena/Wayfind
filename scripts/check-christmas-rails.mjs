@@ -26,7 +26,7 @@ import { christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { eventPlaceholder } from "../lib/eventPlaceholder.js";
 import { christmasRailGuide, withChristmasGuides } from "../lib/christmasGuides.js";
 import { GUIDES } from "../lib/guides.js";
-import { DAYPART_IDS, orderFor, christmasLeads } from "../lib/dayparts.js";
+import { DAYPART_IDS, orderFor, christmasLeads, newYearLeads } from "../lib/dayparts.js";
 import { RAILS, railById } from "../lib/rails.js";
 import { deckProblems } from "../lib/railDeckCopy.js";
 
@@ -302,22 +302,23 @@ ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.l
 // ── 6. Poster position ──────────────────────────────────────────────────────
 const ids = RAILS.map((r) => r.id);
 // October keeps its owner-approved slots behind Fall and Halloween.
-// Owner, 2026-11-01: Christmas leads all day Nov 1 through Jan 1 annually.
+// Owner, 2026-11-01: Christmas leads all day Nov 1 through Dec 25 annually.
 const LIVE_SLOT = { morning: 2, lunch: 2, afternoon: 3, night: 2 };
 for (const band of DAYPART_IDS) {
   const live = orderFor(band, ids, "2026-10-08");
   ok(live[0] === "augtober" && live.indexOf("christmas") === LIVE_SLOT[band], `${band}: while fall is live, christmas is poster ${LIVE_SLOT[band] + 1} (got ${live.slice(0, 4).join(", ")})`);
   const noDate = orderFor(band, ids);
   ok(noDate.indexOf("christmas") === LIVE_SLOT[band], `${band}: with no date the static order keeps the same slot`);
-  for (const d of ["2026-11-01", "2026-11-27", "2026-12-25", "2027-01-01"]) {
+  for (const d of ["2026-11-01", "2026-11-27", "2026-12-12", "2026-12-25"]) {
     const after = orderFor(band, ids, d);
     ok(after[0] === "christmas", `${band} ${d}: christmas is the first poster (got ${after.slice(0, 3).join(", ")})`);
     ok(new Set(after).size === ids.length && after.length === ids.length, `${band} ${d}: nothing is dropped or duplicated`);
   }
+  for (const d of ["2026-12-26", "2026-12-31"]) { const after = orderFor(band, ids, d); ok(after[0] === "newyear" && new Set(after).size === ids.length && after.length === ids.length, `${band} ${d}: NYE leads without dropping any rail`); }
   const thanksgiving = orderFor(band, ids, "2026-11-26");
   ok(thanksgiving[0] === "christmas", `${band}: Christmas stays first on Thanksgiving Day`);
 }
-ok(christmasLeads("2026-11-01") && christmasLeads("2026-11-26") && !christmasLeads("2026-10-31") && !christmasLeads("2026-07-15") && christmasLeads("2026-12-31") && christmasLeads("2027-01-01") && !christmasLeads("2027-01-02") && !christmasLeads("2027-01-06") && christmasLeads("2025-11-01") && !christmasLeads("2025-10-31"), "christmasLeads runs Nov 1 through Jan 1 every year");
+ok(christmasLeads("2026-11-01") && christmasLeads("2026-11-26") && !christmasLeads("2026-10-31") && !christmasLeads("2026-07-15") && christmasLeads("2026-12-25") && !christmasLeads("2026-12-26") && !christmasLeads("2026-12-31") && !christmasLeads("2027-01-01") && newYearLeads("2026-12-26") && newYearLeads("2026-12-31") && !newYearLeads("2027-01-01") && !christmasLeads("2027-01-02") && !christmasLeads("2027-01-06") && christmasLeads("2025-11-01") && !christmasLeads("2025-10-31"), "Christmas leads Nov 1–Dec25, NYE Dec26–31 every year");
 
 // ── 6b. Revenue: ticketed events carry the affiliate CTA (EXECUTED) ────────
 // Healthy wf_deals rows for every UT entry, as the route would read them (a missing row means "not servable", exactly as in Fall).

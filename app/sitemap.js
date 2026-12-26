@@ -34,6 +34,7 @@ import { siteTodayStr } from "../lib/siteTime";
 import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
 import { nyeLiveTopics } from "../lib/newYearsEveTopics.js";
 import { SPRING_BREAK_CONTENT_UPDATED, SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
+import { BEST_OF_AREAS, BEST_OF_CONTENT_UPDATED, bestOfPath } from "../lib/bestOfAreas.js";
 import { JANUARY_PATH, januaryContentUpdated, januaryModel } from "../lib/floridaMonthEvents.js";
 import { VALENTINES_CONTENT_UPDATED, valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
 import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
@@ -247,9 +248,11 @@ export default async function sitemap() {
       ...(Array.isArray(lb) && lb.length ? [{ url: `${SITE_URL}/leaderboard` }] : []),
     ];
   } catch {}
+  // Best of <area> vacation pages (lib/bestOfAreas.js, owner 2026-12-26), dated by the editors' last check.
+  const bestOfAreas = BEST_OF_AREAS.map((area) => ({ url: SITE_URL + bestOfPath(area.id), lastModified: new Date(`${BEST_OF_CONTENT_UPDATED}T12:00:00Z`) }));
   // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
   // Never offer 301-redirected consolidation sources in the sitemap.
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...bestOfAreas, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }

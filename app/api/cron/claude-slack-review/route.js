@@ -12,7 +12,7 @@
 // new is an EXPECTED state: a pulse with attempted 0, no alert.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 import { runReviewLoop } from "../../../../lib/claudeSlack/server.js";
 import { recordPulse } from "../../../../lib/jobPulse.js";
@@ -27,7 +27,7 @@ export async function GET(req) {
   try {
     const out = await runReviewLoop();
     // Outcome only: channel text never goes to logs.
-    try { console.log(JSON.stringify({ tag: "claude_slack_review", ok: out.ok, replied: out.replied, reason: out.reason || null })); } catch {}
+    try { console.log(JSON.stringify({ tag: "claude_slack_review", ok: out.ok, replied: out.replied, reason: out.reason || null, counts: out.counts || null })); } catch {}
     const idle = !out.replied && out.ok;
     await recordPulse(JOB, {
       attempted: idle ? 0 : 1,

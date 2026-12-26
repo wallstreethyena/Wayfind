@@ -103,7 +103,8 @@ const code = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8")
   .replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
 const count = (s, rx) => (s.match(rx) || []).length;
 const evPage = code("app/events/[city]/[slug]/page.js");
-eq(count(evPage, /lead=\{ticketDecisionLine\(e, siteTodayStr\(\)\)\}/g), 1, "event detail passes the decision line to TicketButton once");
+// 2026-12-24: the line reads the shared remaining-day list (lib/eventStaySchedule.upcomingListedDays).
+eq(count(evPage, /lead=\{ticketDecisionLine\(e, siteTodayStr\(\), \{ days: upcomingListedDays\(/g), 1, "event detail passes the decision line (with the shared day list) to TicketButton once");
 const tb = code("app/events/[city]/[slug]/TicketButton.js");
 ok(/data-ticket-decision=""/.test(tb) && /if \(!lead\) return button;/.test(tb), "TicketButton renders the line only when there is one");
 const fe = code("app/florida-events/[slug]/page.js");
