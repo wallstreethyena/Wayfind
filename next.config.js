@@ -165,6 +165,9 @@ const nextConfig = {
     "/api/cron/atlas-build": ["./data/atlas/priority-place-ids.json"],
     // Wayfind Planner reads seasonal research & first-party Atlas cards on the server via fs.
     "/api/planner": ["./data/christmas-2026-research.json", "./data/atlas/editorial-cards.json"],
+    // The table finder skips a place whose menu notes name the guest's allergen (lib/placeMenuNotes.js, read with fs).
+    "/api/reserve/find": ["./data/atlas/editorial-cards.json"],
+    "/api/reserve/concierge": ["./data/atlas/editorial-cards.json"],
     // Which places get the few free hours lookups each month (lib/hoursFreshnessQueue.js).
     "/api/cron/inventory-refresh": ["./data/atlas/priority-place-ids.json", "./data/first-party-actions.json", "./data/anchors.json", "./data/christmas-2026-research.json"],
   },

@@ -1773,3 +1773,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Santa skips a place whose menu notes name the allergen
+- What happened: Santa offered Boca to a visitor with a shellfish allergy and warned that it serves oysters. Knowing and still offering is not a safety rule.
+- Real cause: the allergy filter judged a place by its name, type and tags. The dish was in our own menu notes, which only the words writer read.
+- Rule or check that prevents it: every path that offers food (picks, plans, plan edits, the table finder, the last check) uses `listedAllergenKind` in `lib/placeMenuNotes.js`. No note means unknown, never safe. `scripts/test-santa-holds-allergies.mjs` section 13.
+- Status: NEW
