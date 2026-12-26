@@ -1834,3 +1834,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the lookup asked "which cached feed holds this id" across every feed, when the page that linked the event had read one specific, computable key. In the second case, a plan was written from the allowlist reasons without reading the data.
 - Rule or check that prevents it: build cache keys in one shared function that writer and readers both call (`lib/eventsFeedKey.js`, locked by `test-event-detail-list-agreement`). Count only exact `/places/<slug>` hrefs, and keep a no-regression baseline (`check-guide-place-mentions`). When main lands a commit every 12 to 18 minutes, merge on whichever comes first: the run going green or main moving (the synced loop). Treat a 20-minute checkout hang as infrastructure, not a red guard.
 - Status: NEW (supersedes the WATCH entry "event detail pages still fail under crawl load")
+
+### 2026-12-26 · claude.exe (Wayfind lane) · "Coming up near" cards showed the blank tile over real photos
+- What happened: on the Dover Festival of Lights page, Winter Village Tampa, the Victorian Christmas Stroll and Christmas at Dinosaur World showed the no-photo tile in the "Coming up near" rail, though each one's own page shows credited hosted photos.
+- Real cause: `relatedEventCards` (lib/eventRelatedPicks.js) read only the row's `hero_image` and `eventPhotos()`; it never read the hosted gallery (`christmasStaticPhotos`) that the event pages and other rails use.
+- Rule or check that prevents it: one photo picker for the rail, `relatedCardPhoto`: row photo, owned set, then the event's own hosted gallery by slug or event_id through `christmasCardRail` (drops saved Google Maps and wrong-place photos), each with its own credit, else the tile. `scripts/test-event-related-picks.mjs` locks the three events, Snowcat Ridge staying on the tile, and the row photo still leading.
+- Status: NEW
