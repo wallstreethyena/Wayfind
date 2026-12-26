@@ -115,6 +115,18 @@ for (const [key, list] of Object.entries(CHRISTMAS_STATIC_GALLERY_ADDITIONS)) {
   ok(!cover || !list.some((p) => p.src === cover && isSavedGoogleMapsPhoto(p)), `event cover ${key}: not a saved Google photo`);
 }
 ok(staticSaved > 0, "the static data still carries saved Google entries to test against (else this section proves nothing)");
+const staticGm = Object.values(CHRISTMAS_STATIC_GALLERY_ADDITIONS).flat().filter((p) => /\/gm_[0-9a-f]+\./.test(p.src));
+ok(staticGm.length === 0, "no static gallery entry points at a deleted gm_ copy (deleted Dec 26, 2026)");
+const gmOnDisk = [];
+(function walk(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = dir + "/" + e.name;
+    if (e.isDirectory()) walk(full);
+    else if (/^gm_[0-9a-f]+\./.test(e.name)) gmOnDisk.push(full);
+  }
+})(new URL("../public/place-photos", import.meta.url).pathname);
+ok(gmOnDisk.length === 0, `no saved Google Maps photo file is back under public/place-photos (${gmOnDisk.slice(0, 3).join(", ")})`);
 const control = Object.entries(CHRISTMAS_STATIC_GALLERY_ADDITIONS).find(([, l]) => l.length && !l.some(isSavedGoogleMapsPhoto));
 ok(control && christmasStaticPhotos(control[0]).length > 0, "CONTROL static: an event with licensed photos still shows them");
 ok(christmasTaggedPhotos("x-2026", [{ ...gmEntry, christmas_keys: ["x-2026"] }]).length === 0, "tagged Christmas gallery drops a saved Google entry");
@@ -140,4 +152,4 @@ const wired = {
 };
 for (const [file, rx] of Object.entries(wired)) ok(rx.test(read(file)), `${file} still applies lib/savedGooglePhoto.js`);
 
-console.log(`check-no-saved-google-photos: OK (${n} assertions, ${staticSaved} static galleries with saved Google entries checked)`);
+console.log(`check-no-saved-google-photos: OK (${n} assertions, ${staticSaved} static galleries with saved Google entries checked, no gm_ copies left)`);

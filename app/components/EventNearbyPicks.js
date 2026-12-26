@@ -8,7 +8,7 @@
 // Phones get a swipe row (one card and the edge of the next, so it is clear
 // there are more); wider screens show the three side by side. The section's
 // own line says a free event is free and the picks are separate things to book.
-import { TicketCard, TicketCardStyles } from "./ChristmasTicketCard.js";
+import { TicketCard, TicketCardStyles, XM_CARD_BG_SRCSET } from "./ChristmasTicketCard.js";
 import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -39,7 +39,7 @@ const CSS = `
 // the first card's photo eagerly. Pages where this row sits lower down keep the
 // default, so it never competes with their own hero photo.
 export const ENDED_TOP_PLACEMENT = "ended_top";
-export const XM_CARD_BG_SRCSET = "/christmas/card-bg-640.webp?v=3 1x, /christmas/card-bg-1100.webp?v=3 1.5x";
+export { XM_CARD_BG_SRCSET };
 
 export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top", heading = EVENT_NEARBY_HEADING, intro = null, surface = EVENT_NEARBY_SURFACE }) {
   const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];

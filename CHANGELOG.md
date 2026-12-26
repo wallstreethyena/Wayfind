@@ -1,3 +1,21 @@
+## v8.66.17: internal links point at the final address, never at a redirect
+
+The live crawl of 2026-12-26 found 23 internal targets that answer with a 308 redirect, linked 186 times. Each link now goes straight to the page that answers. No redirect was added or removed.
+
+- **One resolver.** `lib/internalHref.js` `resolveInternalHref` follows the SEO consolidation map (`lib/seoRedirects.js`, with a cycle guard) and turns `/places/<Google place id>` into the place's slug path. It never builds a URL of its own: every output is the input, a destination from the redirect map, or `placePath(id)`.
+- **Event pages** link `/things-to-do/<town>` instead of the retired `things-to-do-in-<town>-florida` guides (`lib/eventRelatedPicks.js`).
+- **Place pages** link the Christmas and New Year's hubs instead of the retired 2026 holiday guides, and drop an "Also featured in" link that would repeat another (`placeGuideLinks` in `lib/placeUsefulness.js`).
+- **Guide "Next" cards** skip retired guides. Alphabetical order picked the boat parade guide for every Florida region guide (`lib/guideCta.js`, `lib/guideNow.js`).
+- **/beaches nearby lists** only name published city pages, so Parrish, Ellenton, Lakewood Ranch and Orlando are gone from them (`landingNearbyCityLinks` in `lib/landing.js`).
+- **Field articles** render the two raw place id links at the place's slug path (`lib/fieldArticleLinks.js`). The article data is unchanged.
+- Locked by `check-no-redirected-internal-links`. It calls every one of these producers, for all 1122 places, 14 towns, 101 landing pages, every field article and every live guide, and fails on any href the redirect map, the place id redirects or `next.config.js` would 308.
+## v8.66.16: four trip links the owner asked for, and compare pages list each comparison once
+
+From the live link crawl of 2026-12-26 (`scripts/audit-site-structure.mjs`).
+
+- **Trip links.** "Plan the rest of the trip" now links the Tampa Riverwalk guide to The Tampa Riverwalk place card, Disney World vs Universal Orlando to Universal Epic Universe, The Dalí Museum to The Ringling in Sarasota, and the Sarasota rainy day guide to Mote SEA (`lib/tripCrossLinks.js`). Every target is an existing place card. Locked by `check-trip-cross-links`, which now calls `tripCrossLinksFor` for each of the four and checks the Dalí place page carries its link.
+- **Compare lists.** "More Florida comparisons" listed a link twice on 5 compare pages when a page's related links repeated another comparison. `moreComparisonLinks(page)` in `lib/comparePages.js` keeps the first entry per href, and the page renders it. Locked in `test-compare-pages`: unique hrefs, nothing dropped, and the page renders the helper.
+
 ## v8.66.0: FareHarbor (FHDN) commerce provider and booking webhook, shipping dark
 
 Adds the plumbing for FareHarbor's affiliate network. It is switched off until two Vercel variables exist, and nothing on the site shows a FareHarbor card or button yet.
