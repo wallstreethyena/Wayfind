@@ -2,6 +2,7 @@ import GuideFigure from "./GuideFigure";
 import ArticleLinkBoundary from "./ArticleLinkBoundary";
 import { articleLinkMeasurement } from "../../lib/articleLinkMeasurement.js";
 import { FIELD_IMAGES } from "../../lib/fieldGuideImages.js";
+import { fieldArticlePlanLinks } from "../../lib/fieldArticleLinks.js";
 import styles from "./FloridaFieldArticle.module.css";
 
 function articleLink(label, href) {
@@ -10,11 +11,7 @@ function articleLink(label, href) {
 }
 
 export function fieldArticleSections(article, officialAction, includeOfficial = false) {
-  const plans = [
-    ...(includeOfficial ? [[officialAction.label, officialAction.href]] : []),
-    ["Find the starting point on a map", article.directions],
-    ...article.related,
-  ];
+  const plans = fieldArticlePlanLinks(article, officialAction, includeOfficial);
   return [
     { id: "visit-facts", title: "Visit decisions", body: <dl className={styles.facts}>{article.facts.map(([term, value]) =>
       <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl> },

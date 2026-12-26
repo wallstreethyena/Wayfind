@@ -160,6 +160,18 @@ function checkFreshness(L) {
   ok(c.degraded && !c.idleCovered, "a never-verified imminent row voids idle cover");
   c = L.classifyFreshness([...fresh(3), ...fresh(1, 25)], [zeroWorkIdle, oldUseful], now);
   ok(c.degraded && c.reasons.some((r) => r.includes("40.0h old")), "one row past SLA (25h) voids idle cover even below the 10-row page threshold");
+  // Everything due was already handled that day (real pulse 195831, 2026-12-25).
+  const deferred = { id: 5, job: "event-truth-daily", ran_at: at(1), attempted: 2, succeeded: 0, failed: 0, note: "run=x mode=FULL | due 2 verified 0 fixed 0 held 0 failed 0 skipped 2 (Fever 742752/395110 handled 11:38Z) | added 14 | ended 0" };
+  c = L.classifyFreshness(fresh(3, 18), [deferred, oldUseful], now);
+  ok(!c.degraded && c.idleCovered, "a run whose only due rows were already handled does not page while the data is fresh: " + c.reasons);
+  const row = { job: "event-truth-daily", attempted: 4, succeeded: 0, consecutive_zero: 2, last_note: deferred.note };
+  ok(classifyHealth([row]).incidents.length === 0 && classifyHealth([row]).idle.length === 1, "the daily check with nothing left to do is idle, not an incident");
+  ok(classifyHealth([{ ...row, last_note: "due 441 verified 0" }]).incidents.length === 1 && classifyHealth([{ ...row, job: "place-photos" }]).incidents.length === 1, "a run that did nothing, or another job, still pages");
+  c = L.classifyFreshness([...fresh(3), ...fresh(1, 25)], [deferred, oldUseful], now);
+  ok(c.degraded, "one row past SLA still pages after a deferred run");
+  ok(!L.isDeferredOnlyPulse({ ...deferred, note: "" }) && !L.isDeferredOnlyPulse({ ...deferred, failed: 1 })
+    && !L.isDeferredOnlyPulse({ ...deferred, note: deferred.note.replace("skipped 2", "skipped 1") }), "no note, a failure or an unaccounted row is not a deferred run");
+  ok(/select=id,job,ran_at,attempted,succeeded,failed,note&job/.test(readFileSync(new URL("../app/api/cron/event-safety/route.js", import.meta.url), "utf8")), "the cron reads the note these rules need");
   c = L.classifyFreshness(fresh(3), [zeroWorkAttempted], now);
   ok(c.degraded && c.lastUseful === null && c.reasons.some((r) => r.startsWith("no useful")), "only zero-work pulses: degraded");
   c = L.classifyFreshness(fresh(3), [], now);

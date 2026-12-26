@@ -1755,8 +1755,26 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a holiday-season show goes in the research file (its page ends itself the day after its last show); a stale wf_events note is corrected in lib/verifiedEventCorrections2026.js keyed on slug and start date; any event with two or more exact Ticketmaster nights now gets one button per night (eventTicketmasterExactNights). Grand Openings may say "by <day>" when a dated report says a place is open but gives no opening day, never a guessed day. Locked by test-listings-fix-2026-12-26 and its part 2.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · Christmas cards blank after the photo clean up
+- What happened: 41 Christmas events still ahead showed the no photo tile, several with a Get Tickets button. Finished photos for some of them had waited in draft pull requests (#3782, #3787, #3798) since Dec 23. A magic show and a ball were labelled "Market".
+- Real cause: the clean up removed wrong photos and nobody owned finding the right ones; the coverage report counted blanks but did not name them. An event name with no show word fell through to the market rail.
+- Rule or check that prevents it: taking a photo down also starts its replacement. `scripts/report-christmas-photo-coverage.mjs` now lists every blank card, ticketed and soonest first. `scripts/check-no-stand-in-photos.mjs` locks 13 events' photos and the show label.
+- Status: NEW
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas refresh timeouts, frozen best-of pages and slow first loads
 - What happened: Sentry WAYFIND-29 and 2A came back after every busy deploy, and field LCP stayed over 2.5 s on event pages while field TTFB looked healthy.
 - Real cause: (1) a cold instance refreshed the Christmas hub and every topic page at once, each with its own heavy reads and a 4 second deadline, so they starved each other; (2) /best-of/[area] made a no-store photo read on an hourly cached page, so every refresh failed and the page stayed on its first copy; (3) the browser counts the early 103 reply as TTFB (0.3 s) while an uncached event page really waited about 2 s (`finalResponseHeadersStart`).
 - Rule or check that prevents it: pages that refresh together pass the same reader so they share one read (lib/shareReads.js, christmasBrowseCached). A cached page that runs the live photo check is force-static. Judge uncached speed by `finalResponseHeadersStart`, not TTFB. The Christmas list refreshes every 15 minutes so a cancelled event leaves soon (Gemini review). Check for a merge of the same fix right before pushing: #3707 merged while #3869 was testing.
 - Status: PROMOTED → scripts/test-static-page-refresh.mjs
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Bonita Springs Holiday Stroll photo · nothing new to learn (see the Christmas photo entry above)
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl fixes: #3872, #3875, #3877, #3879
+- What happened: four checks answered a different question than asked. The 7 crawl "404s" on Ticketmaster event pages all answered 200 one at a time; render-time "first mention" linking passed every synchronous test while React Flight could defer a subtree; a forward-versus-reverse render test went green with both sides equally wrong; and four builder spawns of the worktree-isolated agent type filled the disk (5.7 GB per checkout) before doing any work.
+- Real cause: a transient Ticketmaster failure plus a cache miss or slow cache read collapsed into "not found" (AGENTS §5); a mutable Set filled during render ties link placement to render scheduling; a comparison of two builds shares the same bug on both sides; and `NODE_ENV=production` in the shell makes `npm ci` skip devDependencies (no tsc, no jsdom), so guards crash on import.
+- Rule or check that prevents it: a provider failure throws a retryable error, never `notFound()` (`test-event-detail-list-agreement`). Decide render-affecting state at tree-build time, and check against an independent reference: here, a plain reading order split (`check-guide-place-mentions`). Generated internal links resolve through `lib/internalHref.js` (`check-no-redirected-internal-links`). Run builders as general-purpose agents inside pre-created worktrees, and install with `npm ci --include=dev`.
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Two false alarms and an empty ticket feed
+- What happened: job watch said the daily event check was dead for two days while the sweeps had re-checked 259 listings. The CJ feed stored 0 products every day since Dec 18.
+- Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
+- Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
+- Status: NEW
