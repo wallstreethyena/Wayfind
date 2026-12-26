@@ -159,5 +159,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
+  },
+  {
+    "file": "supabase/migrations/20261226230000_wf_events_twelve_nights_of_wonder_orlando.sql",
+    "sha256": "082049da6f92937b24fea7e7ab2c19ac460fae2f8c1757a6ed0b82f6f7d5b27e",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3896",
+    "reason": "Adds one wf_events row (Twelve Nights of Wonder, Orlando World Center Marriott, Dec 20-31 2026) from the hotel's own page; owner asked for it Dec 26. Conflict check, insert ON CONFLICT DO NOTHING, identity check. Dry run inside a rolled back transaction on production passed every constraint. Applied with the exact committed bytes right after this PR merges; the receipt PR replaces this entry."
   }
 ]
