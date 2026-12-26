@@ -9,8 +9,11 @@
 // with the reviewed photo of its city (lib/stayCityPhotos.js, short credit at the
 // bottom of the photo) or the designed tile, never a stand in. Phones swipe one
 // row of cards; wider screens show a grid. The page's holiday theme colors it.
+// 2026-12-25: a Creative Commons credit links the author to the source page and
+// the licence to its deed, and says "Adapted" (CC BY / BY-SA attribution).
 import { useEffect, useRef } from "react";
 import GuidePhoto from "./GuidePhoto.js";
+import PhotoCreditLink from "./PhotoCreditLink.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
@@ -71,7 +74,7 @@ export default function StayCityPicks({ picks = [], surface, homesSurface = null
                 fallbackClassName="wf-staycities-tile"
                 fallbackText=""
               /> : <div className="wf-staycities-tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" /></svg></div>}
-              {p.photo && p.photo.credit ? <p className="wf-staycities-cr">{p.photo.credit}</p> : null}
+              {p.photo && p.photo.credit ? <StayPhotoCredit photo={p.photo} /> : null}
             </div>
             <div className="wf-staycities-body">
               <div>
@@ -88,5 +91,18 @@ export default function StayCityPicks({ picks = [], surface, homesSurface = null
       </ul>
       <p className="wf-staycities-note">{nights ? `${nights}, 2 adults, dates filled in. ` : ""}Hotels book on Booking.com and homes on Vrbo. We may earn a commission; it never changes our rankings.</p>
     </section>
+  );
+}
+
+// One short line at the bottom of the photo: author (linked to the source
+// page) · licence (linked to its deed) · Adapted (the change note is its title).
+function StayPhotoCredit({ photo }) {
+  const author = photo.author || photo.credit;
+  return (
+    <p className="wf-staycities-cr" title={photo.adapted || undefined} data-wf-stay-credit={photo.license ? "cc" : "plain"}>
+      {photo.authorHref ? <PhotoCreditLink href={photo.authorHref} rel="nofollow">{author}</PhotoCreditLink> : author}
+      {photo.license ? <> · {photo.licenseHref ? <PhotoCreditLink href={photo.licenseHref} rel="nofollow license">{photo.license}</PhotoCreditLink> : photo.license}</> : null}
+      {photo.adapted ? " · Adapted" : null}
+    </p>
   );
 }
