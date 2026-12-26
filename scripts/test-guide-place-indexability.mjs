@@ -181,7 +181,7 @@ ok(!fixtureSitemapIds.includes("ChIJfixtureSHORTblurb002") && !fixtureSitemapIds
   "stub/no-blurb picks are NOT in the sitemap union (their page can render noindex; a noindex URL must never be submitted)");
 for (const id of listGuidePlaceIds()) ok(guidePlaceHasSubstantiveDetail(guidePlaceFor(id)), `real sitemap union id ${id} is indexable on its guide blurb alone`);
 const placePageSrc = readFileSync(new URL("../lib/placePage.js", import.meta.url), "utf8");
-ok(/p\.guide\.alsoIn\.map\(/.test(placePageSrc) && /Also featured in/.test(placePageSrc), "the place page renders a link to every other guide in alsoIn");
+ok(/placeGuideLinks\(p\.guide\)\.also\.map\(/.test(placePageSrc) && /Also featured in/.test(placePageSrc), "the place page renders a link to every other guide in alsoIn (via placeGuideLinks, which resolves each to its final address)");
 const allowSrc = readFileSync(new URL("../lib/atlasPlaceAllowlist.js", import.meta.url), "utf8");
 ok(/alsoIn: Array\.isArray\(guide\.alsoIn\)/.test(allowSrc), "mergePlacePage carries alsoIn through to the page");
 
