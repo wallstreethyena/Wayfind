@@ -26,7 +26,7 @@ import { SantaFace } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useDialogFocus } from "./kit.js";
 import { plannerPersona, plannerVoiceForCharacter, pickLine, stopEmoji, sortStopsByTime } from "../../lib/plannerPersona.js";
-import { outingReservationPrefill, sanitizePlannerOuting, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
+import { outingReservationPrefill, sanitizePlannerOuting, withHeldConstraints, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
 import {
   collectPlannerArrival,
   loadPlannerThread,
@@ -54,7 +54,7 @@ import { classifySantaMessage, isSantaHolidayTicketRequest, TRIP_WORDS } from ".
 import { isReserveDelegation, parseReserveIntent, readReserveNumberReply } from "../../lib/guestReserveIntent.js";
 import { weekdayIsAmbiguous } from "../../lib/reserveDates.js";
 import { formatReserveTime } from "../../lib/reserveFormat.js";
-import { readAsk } from "../../lib/plannerAsk.js";
+import { allergyNote, heldConstraints, readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
 import PlannerVibeChips from "./PlannerVibeChips.js";
 import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
@@ -253,7 +253,7 @@ const PLANNER_CSS = `
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
 .wfp-close:focus-visible,.wfp-send:focus-visible,.wfp-save-btn:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
-.wfp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
+.wfp-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
 .wfp-stamp{align-self:center;text-align:center;font-size:11px;color:#8E8E93;margin:4px 0 10px;line-height:1.35}
 .wfp-stamp b{font-weight:600}
 .wfp-row{display:flex;align-items:flex-end;gap:7px;animation:wfp-pop .22s cubic-bezier(.2,.9,.3,1.15) both}
@@ -317,6 +317,12 @@ const PLANNER_CSS = `
 .wfp-modal.is-santa .wfp-msg{font-size:17px;line-height:22px;letter-spacing:-.2px}
 .wfp-modal.is-santa .wfp-msg.user{background:#0A84FF}
 .wfp-santa-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;flex:none;padding:6px 12px 8px;background:#000}
+/* With the phone keyboard open the shortcuts and the big face step aside, so the conversation keeps the room
+   (Gemini phone check 2026-12-25). The height query covers phones that shrink the page instead of the visual viewport. */
+.wfp-modal.kb .wfp-santa-actions,.wfp-modal.kb .wfp-grab{display:none}
+.wfp-modal.is-santa.kb .wfp-head{padding-top:4px;padding-bottom:4px}
+.wfp-modal.is-santa.kb .wfp-head .wfp-av{width:30px;height:30px}
+@media (max-height:560px) and (max-width:719px){.wfp-modal{height:100dvh;max-height:100dvh;border-radius:0}.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:4px;padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
 .wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
 .wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
@@ -553,6 +559,16 @@ export default function WayfindPlannerSheet() {
     return resolveSearchArea({ text, selectedPlace: seedPlaceRef.current, storedPoint: currentSpot(), pageCity: cityStatedRef.current || extractCityFromPath(path) ? pageCity : null, nowMs: Date.now() });
   }, [currentSpot]);
 
+  // The allergies and ruled out kinds this whole chat holds (the server only ever sees its last 12 messages), read
+  // from every visitor message on screen plus the one being sent. Kept on the outing so the next turn starts from it.
+  const heldNow = useCallback((sending = "") => {
+    const turns = messagesRef.current.filter((m) => m && m.role === "user" && typeof m.text === "string").map((m) => m.text);
+    if (sending && turns.at(-1) !== sending) turns.push(sending);
+    const held = heldConstraints(outingRef.current?.held, turns);
+    outingRef.current = withHeldConstraints(outingRef.current, held);
+    return held;
+  }, []);
+
   const showSantaTables = useCallback((text, details, { delegated = false, showUser = true } = {}) => {
     const prior = santaDiscoveryRef.current;
     const candidate = areaFor(text);
@@ -568,11 +584,11 @@ export default function WayfindPlannerSheet() {
     if (area.source === "unknown") entries.push({ role: "assistant", text: persona.askCity, santaIntake: entryKey });
     else {
       entries.push({ role: "assistant", text: delegated ? persona.chooseFood : persona.findFood, santaIntake: entryKey });
-      entries.push({ role: "picks", k: entryKey, intent, area, santa: true, santaIntake: entryKey });
+      entries.push({ role: "picks", k: entryKey, intent, area, santa: true, santaIntake: entryKey, avoid: heldNow(text) });
       trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve_find", voice: "santa", has_active_trip: false });
     }
     setMessages((prev) => [...prev.filter((message) => !prior || message.santaIntake !== prior.entryKey), ...entries]);
-  }, [areaFor]);
+  }, [areaFor, heldNow]);
 
   const recordFirstAnswer = useCallback((clock, mode, host) => {
     if (!clock || clock !== firstAnswerClock.current || clock.answered) return;
@@ -613,7 +629,7 @@ export default function WayfindPlannerSheet() {
         entries.push({ role: "assistant", text: p.askCity });
       } else {
         entries.push({ role: "assistant", text: p.findFood });
-        entries.push({ role: "picks", k: Date.now(), intent, area });
+        entries.push({ role: "picks", k: Date.now(), intent, area, avoid: heldNow(text) });
       }
       setMessages((prev) => [...prev, ...entries]);
       trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve_find", voice: v, has_active_trip: false });
@@ -626,6 +642,9 @@ export default function WayfindPlannerSheet() {
     santaDiscoveryRef.current = null;
     selectedReserveRef.current = true;
     lastReserveTextRef.current = initialMessage;
+    // A named restaurant: Santa still says he can't check its kitchen for the allergy the chat holds.
+    const held = heldNow(text);
+    if (held.allergies.length) entries.push({ role: "assistant", text: allergyNote(held.allergies) });
     if (!conciergeRef.current) {
       if (v !== "santa") entries.push({ role: "assistant", text: p.reserveIntro });
       if (entries.length) setMessages((prev) => [...prev, ...entries]);
@@ -641,10 +660,10 @@ export default function WayfindPlannerSheet() {
     if (named || seedPl) restaurantChosenRef.current = true;
     const area = !restaurantChosenRef.current && !(reserveSnapRef.current && reserveSnapRef.current.placeKnown) ? areaFor(clean) : null;
     if (area && area.source !== "unknown") {
-      pendingPicksRef.current = { role: "picks", k: Date.now() + 1, intent: { date: details.date || undefined, time: details.time || undefined, partySize: details.partySize || undefined }, area };
+      pendingPicksRef.current = { role: "picks", k: Date.now() + 1, intent: { date: details.date || undefined, time: details.time || undefined, partySize: details.partySize || undefined }, area, avoid: held };
     }
     trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve", voice: v, has_active_trip: false });
-  }, [areaFor, showSantaTables]);
+  }, [areaFor, heldNow, showSantaTables]);
 
   /** A restaurant tapped in the thread: start or continue the one booking with it. Not a booking yet. */
   const pickRestaurant = useCallback((pick, pickedIntent = null, entryKey = null) => {
@@ -1362,6 +1381,12 @@ export default function WayfindPlannerSheet() {
     }
   }, [open, messages, proposedPlan, loading, lastEditSummary]);
 
+  // The keyboard opening shortens the chat: keep the newest message in view, not the top of the thread.
+  const keyboardOpen = Boolean(vv);
+  useEffect(() => {
+    if (open && keyboardOpen && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+  }, [open, keyboardOpen]);
+
   const handleSaveProposedPlan = () => {
     if (!proposedPlan || savingRef.current || savedRef.current) return;
     savingRef.current = true;
@@ -1501,6 +1526,7 @@ export default function WayfindPlannerSheet() {
             area={m.area || null}
             title={picksTitle(m.area, m.santa)}
             santa={m.santa === true}
+            avoid={m.avoid || null}
             disabled={m.santa && santaDiscoveryRef.current?.entryKey !== m.k}
             onPick={(pick) => pickRestaurant(pick, m.santa ? m.intent : null, m.santa ? m.k : null)}
             onReady={() => showLoadedDeck(m)}
@@ -1598,7 +1624,7 @@ export default function WayfindPlannerSheet() {
                           <span>
                             {stop.slotLabel ? `${stop.slotLabel} ` : ""}
                             {stop.detailHref ? <a href={stop.detailHref}>{stop.name}</a> : stop.name}
-                            {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}</small> : null}
+                            {stop.confidence && stop.confidence.level !== "confirmed" ? <small>{stop.confidence.label || "Check hours"}{stop.call ? <>{" "}<a href={stop.call.href} data-wf-stop-call={stop.id} aria-label={`Call ${stop.name}, ${stop.call.label}`}>Call {stop.call.label}</a></> : null}</small> : null}
                           </span>
                           {stop.book && isTrackedGoHref(stop.book.href) ? (
                             <a
@@ -1658,6 +1684,7 @@ export default function WayfindPlannerSheet() {
             thread
             controlRef={conciergeRef}
             onSnapshot={onReserveSnapshot}
+            getAvoid={heldNow}
             initialMessage={reserveSeed.initialMessage}
             initialPlace={reserveSeed.initialPlace}
           />
@@ -1672,7 +1699,7 @@ export default function WayfindPlannerSheet() {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
-          <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
+          <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "") + (vv ? " kb" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
             <div className="wfp-head">
               <span className="wfp-grab" aria-hidden="true" />
               <button type="button" className="wfp-close" aria-label="Close chat" onClick={handleClose}>

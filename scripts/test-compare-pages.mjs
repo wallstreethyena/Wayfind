@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import {
   COMPARE_PAGES, COMPARE_SLUGS, COMPARE_GUIDE_LINKS, COMPARE_SURFACE, comparePage, comparePath, compareTicketHref, compareStayHref,
-  compareLinksForEventSeries, currentSeriesEvent, isSoldOutEvent, eventDateRange, eventPagePath, comparePageSchema, compareHubSchema, compareSitemapRows,
+  compareLinksForEventSeries, moreComparisonLinks, currentSeriesEvent, isSoldOutEvent, eventDateRange, eventPagePath, comparePageSchema, compareHubSchema, compareSitemapRows,
 } from "../lib/comparePages.js";
 import { PROVIDERS } from "../lib/commerceProviders.js";
 import { partnerOfferById } from "../lib/partnerOfferRegistry.js";
@@ -40,6 +40,32 @@ for (const slug of COMPARE_SLUGS) {
   ok(!YEAR.test(slug), slug + ": URL carries no year, so it keeps its rankings every season");
   ok(!GUIDES[slug] && !GUIDES[slug + "-2026"], slug + ": no guide already owns this matchup");
 }
+// 1b. "More Florida comparisons": CALLED for every page. One entry per href, nothing lost.
+let moreDupesSeen = 0;
+for (const p of COMPARE_PAGES) {
+  const more = moreComparisonLinks(p);
+  const hrefs = more.map((m) => m.href);
+  ok(more.length > 0 && hrefs.every((h) => typeof h === "string" && h), p.slug + ": more-comparisons list is non-empty");
+  ok(new Set(hrefs).size === hrefs.length, p.slug + ": more-comparisons hrefs are unique (" + hrefs.length + " entries)");
+  ok(COMPARE_PAGES.filter((o) => o.slug !== p.slug).every((o) => hrefs.includes(comparePath(o.slug))), p.slug + ": every other compare page is still linked");
+  ok(!hrefs.includes(comparePath(p.slug)), p.slug + ": no self link in more-comparisons");
+  ok((p.related || []).every((r) => hrefs.includes(r.href)), p.slug + ": every related href is still linked");
+  moreDupesSeen += (COMPARE_PAGES.filter((o) => o.slug !== p.slug).length + (p.related || []).length) - hrefs.length;
+}
+// Positive control on a synthetic page (not on today's data, which may lose its repeats): a related
+// link that repeats another compare page, and a related link listed twice, each render once, first label wins.
+{
+  const [p0, p1] = COMPARE_PAGES;
+  const fx = moreComparisonLinks({ slug: p0.slug, related: [{ href: comparePath(p1.slug), label: "repeat" }, { href: "/guides/fixture", label: "a" }, { href: "/guides/fixture", label: "b" }] });
+  const hits = (h) => fx.filter((m) => m.href === h);
+  ok(hits(comparePath(p1.slug)).length === 1 && hits(comparePath(p1.slug))[0].label === p1.navTitle && hits("/guides/fixture").length === 1 && hits("/guides/fixture")[0].label === "a",
+    "positive control: a repeated href renders once and the first label wins (synthetic page; today's data repeats " + moreDupesSeen + " hrefs)");
+}
+const stripC = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+const pageSrc = stripC(readFileSync(root + "app/compare/[slug]/page.js", "utf8"));
+ok(/\bmoreLinks\s*=\s*moreComparisonLinks\(\s*page\s*\)/.test(pageSrc) && /moreLinks\.map\(\(\w+\)\s*=>\s*<li[^>]*><a href=\{\w+\.href\}>/.test(pageSrc), "compare page renders moreComparisonLinks(page) into <a href> items (static source check)");
+ok(/shownHrefs\s*=\s*new Set\(\s*moreLinks\.map/.test(pageSrc), "trip link dedupe set is built from the same moreLinks list (static source check)");
+ok(!/\bothers\.map\(/.test(pageSrc) && !/page\.related\.map\(/.test(pageSrc), "the old inline others.map + page.related.map double list is gone (static source check)");
 for (const g of COMPARE_GUIDE_LINKS) ok(!!GUIDES[g.href.replace("/guides/", "")], "hub links a real guide matchup: " + g.href);
 
 // 2. Every page: two sides, each with a resolvable ticket through our redirect.
@@ -122,6 +148,9 @@ ok(/compareLinksForEventSeries\(e\.event_series_id\)/.test(evSrc), "static: even
     ok(statics.length === COMPARE_PAGES.filter((p) => !p.seasonal).length && COMPARE_PAGES.filter((p) => p.seasonal).every((p) => !statics.includes(p.slug)), "evergreen pages prebuilt; holiday pages render on first request with live dates");
     for (const p of COMPARE_PAGES) {
       const html = renderToStaticMarkup(await mod.default({ params: { slug: p.slug } }));
+      const moreHtml = (/<ul class="cmp-more">([\s\S]*?)<\/ul>/.exec(html) || [])[1] || "";
+      const moreHrefs = [...moreHtml.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+      ok(moreHrefs.length > 0 && JSON.stringify(moreHrefs) === JSON.stringify(moreComparisonLinks(p).map((m) => m.href)), p.slug + ": rendered More comparisons list equals moreComparisonLinks(page), no duplicate hrefs (" + moreHrefs.length + ")");
       ok((html.match(/<h1(?:\s[^>]*)?>/g) || []).length === 1 && html.includes(">" + p.h1 + "</h1>"), p.slug + ": exactly one h1");
       const buys = html.match(/class="cmp-buy-main" href="\/api\/commerce\/go\?/g) || [];
       ok(buys.length === 4, p.slug + ": a ticket button on both sides, twice (" + buys.length + ")");

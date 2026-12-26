@@ -145,7 +145,7 @@ ok(nameMatches("Zoo Lights", "ZooTampa Christmas: Zoo Lights") && nameMatches("t
   const partial = prefs("Tampa, no theme parks but we love bars.", null);
   ok(partial.avoid.includes("theme_parks") && partial.interests.includes("bars") && !partial.avoid.includes("bars"), "a new positive preference ends the exclusion");
   ok(prefs("Tampa, skip Bar Louie and enjoy other bars. Skip Disney but visit other theme parks.", null).avoid.length === 0, "a single excluded venue does not ban its whole category");
-  ok(notesCacheKey("Tampa, no bars", today).startsWith("plannotes4|"), "older note plans cannot serve stops that conflict with these exclusions");
+  ok(notesCacheKey("Tampa, no bars", today).startsWith("plannotes6|"), "older note plans cannot serve stops that conflict with these exclusions or requested windows");
 }
 
 // ── 3. Real links only ──────────────────────────────────────────────────────
@@ -368,6 +368,24 @@ mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-30T17:00:00Z") });
     const result = await run([restaurant, multi], noCatalog, timed);
     ok(expected ? result.itinerary?.days[0].stops[1].fixedTime === expected : result.reason === "no_timed_show", "only the requested curtain qualifies: " + request);
   }
+  // Actual public builder path: a plan window must not silently change a
+  // dinner-and-show request into unrelated stops. The date-specific booking
+  // proof is kept separate from a series-level partner URL.
+  const verifiedDinner = { ...restaurant, hoursVerifiedAt: "2026-11-29T12:00:00Z" };
+  const boundedShow = { ...live, end_time: "21:00", ticketed: false, is_free: true };
+  const requestWindow = (window) => parsedFromNotes("Orlando Saturday December 5. " + window + ". Dinner then a live show.", validateNotesIntent(null,today),today).parsed;
+  const cutoff = await run([verifiedDinner, boundedShow], noCatalog, requestWindow("From 4pm to 7pm"));
+  ok(!cutoff.ok && cutoff.reason === "time_window_unverified", "actual dinner/show builder excludes a 7:45pm show after a 7pm cutoff rather than changing plans");
+  const looseWindow = await run([verifiedDinner, boundedShow], noCatalog, requestWindow("Start at 4pm"));
+  const [boundMeal,boundShow] = looseWindow.itinerary?.days?.[0]?.stops || [];
+  ok(looseWindow.ok && boundMeal?.id === verifiedDinner.id && boundShow?.fixedTime === "7:45 PM" && boundShow.slot === "7:45 PM", "actual dinner/show builder preserves start-only and verified performance timing");
+  const finishCutoff = await run([verifiedDinner, boundedShow], noCatalog, requestWindow("From 4pm to 8pm"));
+  ok(!finishCutoff.ok && finishCutoff.reason === "time_window_unverified", "a performance starting before cutoff still needs to finish within the requested window");
+  const mixedShow = { ...multi, ticketed:true, is_free:false, ticketUrl:"/api/commerce/go?offer=series-only", ticketAvailabilityByDate:{[date]:{"19:30":"available","20:00":"available"}} };
+  const exactWindow = parsedFromNotes("Orlando Saturday December 5. From 4pm to 10pm. Dinner then a live show at 8pm.",validateNotesIntent(null,today),today).parsed;
+  const mixedPlan = await run([verifiedDinner,mixedShow],noCatalog,exactWindow);
+  const timedPerformance = mixedPlan.itinerary?.days?.[0]?.stops?.[1];
+  ok(mixedPlan.ok && timedPerformance?.fixedTime === "8:00 PM" && timedPerformance?.ticket===null && !!timedPerformance?.href, "selected time remains exact, unproven series ticket is withheld and detail remains usable");
   for (const changes of [{ start_date: "2026-12-01", end_date: "2026-12-24" }, { start_time: "" }, { city: "Winter Park" }, { venue: "Cabaret Cocktail Bar" }, { venue: "Magic Kingdom" }, { event_status: "canceled" }, { closed_dates: [date] }, { ticket_status: "sold_out" }, { start_time: "14:00" }]) {
     const miss = await run([restaurant, { ...live, ...changes }], noCatalog);
     ok(!miss.ok && miss.reason === "no_timed_show", "an unsupported curtain, city, venue or availability never fabricates a show: " + JSON.stringify(changes));

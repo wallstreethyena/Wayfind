@@ -56,17 +56,14 @@ for (const name of dedicated) {
 }
 ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides are the blog articles in this repo");
 
-for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
-  // The New Year's and spring break hubs wear the Christmas page frame (holiday page standard,
-  // owner 2026-12-04 and 2026-12-16); their area pages keep the editorial frame.
-  const variants = route === "new-years-in-florida" || route === "spring-break-in-florida" ? ["[region]/page.js"] : ["page.js", "[region]/page.js"];
-  for (const variant of variants) {
-    const rel = `app/${route}/${variant}`;
-    ok(/<SeasonalEditorialPage[\s>]/.test(strip(read(rel))), `${rel} uses the shared editorial frame`);
-  }
+// Owner 2026-12-24: every holiday page and its area pages wear the Christmas page
+// frame (scripts/check-holiday-page-standard.mjs), not the editorial frame.
+for (const rel of ["spring-break-in-florida/page.js", "spring-break-in-florida/[region]/page.js", "valentines-day-in-florida/page.js", "valentines-day-in-florida/[region]/page.js", "fall-in-florida/page.js"]) {
+  const src = strip(read("app/" + rel));
+  ok(/<HolidayPage[\s>]/.test(src) && !/<SeasonalEditorialPage[\s>]/.test(src), `app/${rel} is the shared holiday page`);
 }
-const sbHub = strip(read("app/spring-break-in-florida/page.js"));
-ok(/<main[^>]*data-sb-hub=""[^>]*data-wf-own-theme=""/.test(sbHub) && /<StatewideHolidayHeader\s*\/>/.test(sbHub) && /<ShareButton[\s>]/.test(sbHub), "the spring break hub wears the holiday frame: own theme, shared header, Share");
+const nyeArea = strip(read("app/new-years-in-florida/[region]/page.js"));
+ok(/<NewYearsHub area=/.test(nyeArea) && !/<SeasonalEditorialPage[\s>]/.test(nyeArea), "New Year's area pages render the New Year's page itself, narrowed to the area");
 const nyeHub = strip(read("app/new-years-in-florida/page.js"));
 const holidayHeader = strip(read("app/components/StatewideHolidayHeader.js"));
 const nyeBrowse = nyeHub.indexOf("<NewYearsHolidayBrowse ");
@@ -80,10 +77,11 @@ ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
   && !/<SeasonalEditorialPage[\s>]/.test(nyeHub), "the statewide New Year's Eve ticket page uses its holiday frame, with plans before the guide content");
 // Owner 2026-12-04: the Christmas topic and region pages carry the hub's own
 // standard, so they render in the hub's holiday frame (ChristmasTickets).
+// ChristmasBrowseCardGroup draws the same ChristmasBrowseCard with one shared
+// set of footer slots so buttons line up (owner 2026-12-24).
 const xmasTopic = strip(read("app/christmas-in-florida/[topic]/page.js"));
-ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
-ok(/<SeasonalSearchHub[\s>]/.test(strip(read("app/fall-in-florida/page.js")))
-  && /<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "the fall guide uses the shared editorial frame through SeasonalSearchHub");
+ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard(?:Group)?[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
+ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "SeasonalSearchHub keeps the shared editorial frame for the guides that use it");
 
 for (const rel of ["app/components/EditorialStandard.js", "app/guides/[slug]/page.js", "app/components/GuideStandardShell.js"]) {
   const src = strip(read(rel));

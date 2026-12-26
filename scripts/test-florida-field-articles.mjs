@@ -12,6 +12,7 @@ import { JSDOM } from "jsdom";
 import { GUIDES } from "../lib/guides.js";
 import { FIELD_ARTICLES, STRAWBERRY_FESTIVAL_ARTICLE } from "../lib/floridaFieldArticles.js";
 import { FIELD_IMAGES } from "../lib/fieldGuideImages.js";
+import { resolveInternalHref } from "../lib/internalHref.js";
 import { guideHero, GUIDE_IMAGE_BRIEFS } from "../lib/guideHero.js";
 import { guideImageProblems } from "../lib/guideImagePolicy.js";
 import { guideRegions } from "../lib/guideIndex.js";
@@ -73,8 +74,14 @@ function verifyArticle(document, article) {
     const fact = [...document.querySelectorAll("dt")].find((dt) => dt.textContent === name);
     assert.equal(fact?.nextElementSibling?.textContent, value);
   }
+  const seenFinal = new Set();
   for (const [label, href] of [...article.sources, ...article.related, ["Find the starting point on a map", article.directions]]) {
-    assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === href && a.textContent === label), label);
+    // Internal data hrefs render at their FINAL address (a raw /places/<id> is a 308 hop), and two
+    // entries that resolve to the same address render once (the first label wins).
+    const final = resolveInternalHref(href);
+    const repeat = seenFinal.has(final);
+    seenFinal.add(final);
+    assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === final && (repeat || a.textContent === label)), label);
   }
   if (article.byline) {
     assert.ok([...document.querySelectorAll('a[href="/editorial-policy"]')].some((a) => a.textContent === article.byline));

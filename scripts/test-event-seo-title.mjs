@@ -130,7 +130,7 @@ ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for
 
 // Searchers should see the same edition in the Google result and the page.
 const entries = Object.entries(EVENT_VISIT_ANSWERS);
-ok(entries.length === 24, "all reviewed event editions have visitor answers");
+ok(entries.length === 25, "all reviewed event editions have visitor answers");
 const visitRows = new Map();
 for (const [slug, answer] of entries) {
   const row = { slug, event_name: slug, city: answer.city, start_date: answer.start,
@@ -185,16 +185,27 @@ ok(/Thursday, December 17/.test(oven.visitAnswer.reason) && /5:30 to 8 p\.m\./.t
 ok(!Object.hasOwn(EVENT_VISIT_ANSWERS, "tallahassee-oven-park-lights-2026"), "the answer sits on the live Dorothy slug, not on the slug that 308s to it");
 ok(!/drive.?through|walk.?through/i.test(JSON.stringify(oven.visitAnswer)), "Oven Park never says drive-through or walk-through, which the city page does not");
 const wecRow = rsi("wec-winter-wonderland-2026");
-ok(rsiDoc("wec-winter-wonderland-2026") === "Ocala WEC Christmas Lights 2026 | Tickets from $8 | Wayfind", "WEC title keeps the searched words and adds Tickets from $8");
-ok(/through Dec\. 23/.test(wecRow.visitAnswer.description) && /3 p\.m\./.test(wecRow.visitAnswer.description) && /\$8/.test(wecRow.visitAnswer.description), "WEC snippet: end date, admission time, $8 start price");
-ok(/\$11 day of/.test(wecRow.visitAnswer.reason) && /\$14 in advance/.test(wecRow.visitAnswer.reason) && /\$16 day of/.test(wecRow.visitAnswer.reason) && /under 5 are free/.test(wecRow.visitAnswer.reason) && !wecRow.price_kind && wecRow.is_free !== true && !eventIsFree(wecRow), "WEC prices match the research record and the entry never marks it free");
-ok(!/VIP|\$28|1750 NW|Breakfast with Santa|final sale|Wed(?:nesday)? to Sun/i.test(JSON.stringify(wecRow.visitAnswer)), "WEC copy leaves out the facts only a blocked page or a search snippet carried");
+ok(rsiDoc("wec-winter-wonderland-2026") === "Ocala WEC Christmas Lights 2026 | Tickets from $14 | Wayfind", "WEC title keeps the searched words and updates to Dec 26-27 Tickets from $14");
+ok(/Dec\. 26–27/.test(wecRow.visitAnswer.description) && /closed Dec\. 25/.test(wecRow.visitAnswer.description) && /3–9 p\.m\./.test(wecRow.visitAnswer.description) && /\$14 advance \/ \$16 day-of/.test(wecRow.visitAnswer.description) && !/\$8\b/.test(wecRow.visitAnswer.description), "WEC snippet: Dec 26-27 bonus dates, closed Dec 25, hours, $14/$16 pricing, no $8 floor");
+ok(/\$14 in advance/.test(wecRow.visitAnswer.reason) && /\$16 day-of/.test(wecRow.visitAnswer.reason) && /ages 4 and under are free/.test(wecRow.visitAnswer.reason) && /Santa visits ended Dec\. 23/.test(wecRow.visitAnswer.reason) && /Dec\. 28 to 30 virtual reality/.test(wecRow.visitAnswer.reason) && !wecRow.price_kind && wecRow.is_free !== true && !eventIsFree(wecRow), "WEC prices and schedule match the Dec 26-27 bonus weekend and never mark it free");
+ok(!/VIP|\$28|1750 NW|Breakfast with Santa|final sale|Wed(?:nesday)? to Sun|\$8\b|\$11\b/i.test(JSON.stringify(wecRow.visitAnswer)), "WEC copy leaves out expired $8/$11 rates, Breakfast with Santa and unverified facts");
 const clew = rsi("clewiston-sugar-festival-2027");
 ok(rsiDoc("clewiston-sugar-festival-2027") === "Clewiston Sugar Festival 2027: Free Mar 12–13, Diamond Rio", "Clewiston title: searched words, Free, dates, headliner");
 ok(/Mar\. 12–13/.test(clew.visitAnswer.description) && /Diamond Rio and Ashley Cooke/.test(clew.visitAnswer.description) && /No tickets are required/.test(clew.visitAnswer.description) && /162 Royal Palm Ave/.test(clew.visitAnswer.description), "Clewiston snippet: dates, headliners, no tickets, address");
 ok(clew.address === "162 Royal Palm Avenue, Clewiston, FL 33440" && clew.venue === "Civic Park" && clew.price_kind === "free" && clew.is_free === true && clew.price_min === 0, "Clewiston address, venue and free admission");
 ok(/5:30 to 9:30 p\.m\./.test(clew.visitAnswer.reason) && /10 a\.m\. to 5:30 p\.m\./.test(clew.visitAnswer.reason) && /Sugar Express/.test(clew.visitAnswer.reason) && /waiver/.test(clew.visitAnswer.reason), "Clewiston Kids Carnival hours, waiver and Sugar Express");
 ok(!/parking/i.test(JSON.stringify(clew.visitAnswer)) && !/parking/i.test(clew.price_note) && !/8 a\.m\.|sundown/i.test(JSON.stringify(clew.visitAnswer)), "Clewiston claims no parking or 2026 carried over FAQ hours");
+// SEO engine 2026-12-26: Florida State Fair 2027. Hours, admission and parking from
+// floridastatefairgrounds.com/visit/fair/ (read 2026-12-26). Kids under 6, an advance price and
+// the 2027 ride lineup are not published, so none of them may appear.
+const fair = rsi("florida-state-fair-tampa-2027");
+ok(rsiDoc("florida-state-fair-tampa-2027") === "Florida State Fair 2027: Feb 4–15, Hours & Tickets | Wayfind", "State Fair title leads with the searched words, dates, hours and tickets (got " + rsiDoc("florida-state-fair-tampa-2027") + ")");
+ok(/Feb\. 4–15/.test(fair.visitAnswer.description) && /\$12 Mon to Thu, \$16 Fri to Sun and Presidents’ Day/.test(fair.visitAnswer.description) && /9 p\.m\./.test(fair.visitAnswer.description) && /Parking \$10 online/.test(fair.visitAnswer.description), "State Fair snippet: dates, close time, weekday and weekend adult prices, parking");
+ok(/11 a\.m\. Monday to Thursday/.test(fair.visitAnswer.hook) && /10 a\.m\. Friday to Sunday and on Presidents’ Day, February 15/.test(fair.visitAnswer.hook), "State Fair hook keeps the two gate schedules distinct");
+ok(fair.address === "4800 U.S. Highway 301 North, Tampa, FL 33610" && fair.price_kind === "paid" && fair.is_free === false && fair.price_min === 7 && fair.price_max === 16 && !eventIsFree(fair), "State Fair address and paid admission, never free");
+ok(/\$35/.test(fair.price_note) && /\$45/.test(fair.price_note) && /\$10 online, \$15 at the gate/.test(fair.price_note), "State Fair price note carries armbands and parking");
+ok(fair.visitAnswer.faq.length === 3 && fair.visitAnswer.faq.every((f) => f.source_url === "https://floridastatefairgrounds.com/visit/fair/"), "State Fair FAQ answers cite the organizer page");
+ok(!/under 6|advance price|wade shows|concert|weekend|weekday/i.test(JSON.stringify(fair.visitAnswer)), "State Fair claims nothing the organizer does not publish for 2027, and never calls Friday a weekend day");
 // Untouched controls: the experiment is only readable if these stay byte for byte as they were at cfd938905.
 const digest = (slug) => createHash("sha256").update(JSON.stringify(EVENT_VISIT_ANSWERS[slug])).digest("hex");
 ok(digest("suwannee-lights-2026") === "49c42b2c9f70ef70ce8f7d995c45efc9454c533c9f2d099bd2a3526f10b67125", "control suwannee-lights-2026 is unchanged");

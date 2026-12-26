@@ -206,6 +206,7 @@ const OWN_CHUNK = "https://www.gowayfind.com/_next/static/chunks/4968-2dcc614085
   const bar = appended[0];
   ok(w.reloads === 1 && appended.length === 1 && bar && bar.id === "wf-chunk-bar" && bar.attrs.role === "alert",
     "2: a repeat failure inside the window shows ONE #wf-chunk-bar (role=alert) instead of reloading again");
+  ok(bar && bar.attrs["data-nosnippet"] === "", "2: the bar is marked data-nosnippet, so its \"didn't finish loading\" words never show in a Google snippet");
   const btn = bar && bar.children.find((c) => c.tagName === "BUTTON");
   ok(btn && /min-height:44px/.test(btn.style.cssText) && btn.textContent === "Reload", "2: the bar carries a 44px Reload button");
   // The tap must be handled at WINDOW capture: live 2026-10-01, React 18's
@@ -254,6 +255,7 @@ const screenMod = await loadComponent(fileURLToPath(new URL("../app/components/R
 const html = renderToStaticMarkup(createElement(screenMod.default, { error: POSITIVES[0], reset() {}, boundary: "route" }));
 ok(/role="alert"/.test(html), "3: the screen is announced (role=alert)");
 ok(/data-wf-recovery="1"/.test(html), "3: the screen carries data-wf-recovery, which the pre-React bar defers to");
+ok(/<main[^>]*data-nosnippet=""/.test(html), "3: the recovery screen is marked data-nosnippet, so its words never show in a Google snippet");
 ok(/That took a wrong turn/.test(html) && /Reload Wayfind/.test(html), "3: the home screen's own words and its Reload Wayfind button");
 ok(/Try again/.test(html), "3: first paint offers Try again (reset) — the chunk-only copy swaps in after the effect asks the inline script");
 ok(/href="\/"/.test(html), "3: there is always a way home");

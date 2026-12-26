@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T11:33:12.494Z",
+  "updatedAt": "2026-12-23T11:29:16.449Z",
   "candidates": [
     {
       "id": "rails-b0d6bc5a668a",
@@ -440,10 +440,11 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "open",
-      "pr": null,
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3769",
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-14"
+      "lastSeen": "2026-12-14",
+      "shippedOn": "2026-12-23"
     },
     {
       "id": "slow-3749565d6b39",
@@ -461,10 +462,11 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "open",
-      "pr": null,
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3773",
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-14"
+      "lastSeen": "2026-12-14",
+      "shippedOn": "2026-12-23"
     },
     {
       "id": "slow-2098db3280f5",
@@ -482,7 +484,7 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-14"
@@ -503,7 +505,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -524,7 +526,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -545,7 +547,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -566,7 +568,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -587,7 +589,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -630,7 +632,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -651,7 +653,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -672,7 +674,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -693,7 +695,7 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22"
@@ -714,7 +716,7 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "open",
+      "status": "dropped",
       "pr": null,
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21"
@@ -746,7 +748,7 @@
       "source": "scan",
       "page": "https://www.gowayfind.com/beaches/anna-maria-island",
       "place": "",
-      "problem": "94 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 79 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
+      "problem": "93 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 78 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
       "proposedFix": "Do not change this in the loop. A title, a meta description, or a URL that contains the word can change search traffic. Gabe decides.",
       "expectedMetric": "pages with the word in a title or meta description, and URLs that contain it",
       "expectedEffect": "Unchanged until Gabe decides.",
@@ -760,7 +762,7 @@
       "status": "needs_gabe",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-22"
+      "lastSeen": "2026-12-23"
     },
     {
       "id": "copy-best-5b0e19ecc63a",
@@ -826,6 +828,70 @@
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3722",
       "foundAt": "2026-12-22",
       "lastSeen": "2026-12-22",
+      "shippedOn": "2026-12-23"
+    },
+    {
+      "id": "past-listed-a63bd4a7d400",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/spring-break-in-florida/miami",
+      "place": "",
+      "problem": "1 listed event ended before 2026-12-23: Details /florida-events/fever-superblue-miami-immersive-art-experiences-miami-268290 (ended 2026-12-17).",
+      "proposedFix": "Stop listing events after their end date. Keep the event URL if something still links to it, but take it off current lists.",
+      "expectedMetric": "count of events on this page whose end date is before today (US Eastern)",
+      "expectedEffect": "The count on this page is 0.",
+      "scoreInputs": {
+        "impact": 5,
+        "confidence": 0.85,
+        "effort": 2
+      },
+      "category": "expired_or_past_event",
+      "ruleKey": "past-listed",
+      "status": "dropped",
+      "pr": null,
+      "foundAt": "2026-12-23",
+      "lastSeen": "2026-12-23"
+    },
+    {
+      "id": "slow-f3ce2c7d9ba0",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/restaurants/parrish",
+      "place": "",
+      "problem": "This URL took 4495 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-23",
+      "lastSeen": "2026-12-23"
+    },
+    {
+      "id": "slow-9206c6d8f4b1",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/restaurants/anna-maria-island",
+      "place": "",
+      "problem": "This URL took 4183 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "shipped",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3777",
+      "foundAt": "2026-12-23",
+      "lastSeen": "2026-12-23",
       "shippedOn": "2026-12-23"
     }
   ]

@@ -141,26 +141,6 @@
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
     },
-    "The crab-boil giants: Outback Crab Shack and Crabby's": {
-      "src": "/guides/picks/things-to-do-st-augustine-summer-2026/the-crab-boil-giants-outback-crab-shack-and-crabby-s.webp",
-      "width": 1200,
-      "height": 1199,
-      "alt": "St. Johns County Ocean and Fishing Pier reaching into the Atlantic from St. Augustine Beach",
-      "caption": "The St. Johns County Ocean and Fishing Pier at St. Augustine Beach, near Crabby's Beachside. Photo shows the pier, not the restaurant.",
-      "credit": "Cstickel(byu)",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:St._Johns_County_Ocean_%26_Fishing_Pier.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:St._Johns_County_Ocean_%26_Fishing_Pier.jpg",
-      "author": "Cstickel(byu)",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons description names the St. Johns County Ocean & Fishing Pier, St. Augustine Beach; viewed. Fallback: pier named in the pick text Live Commons licence checked: CC BY-SA 4.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
     "A food and wine tour through the old city": {
       "src": "/guides/picks/things-to-do-st-augustine-summer-2026/a-food-and-wine-tour-through-the-old-city.webp",
       "width": 1400,
@@ -188,6 +168,12 @@
       "placeId": "ChIJD8rK2Y0n5IgRnagsN_AKOXQ",
       "needsPermissionFrom": "The Drunken Horse (St. Augustine)",
       "note": "No Wikimedia Commons photo of this wine bar exists; Wayfind's inventory shows only a Google Places photo for this venue, which is not licensed for reuse. Pass 2 (2026-09-23): Searched Openverse for 'Drunken Horse St Augustine' — zero results. No CC-licensed source found."
+    },
+    "The crab-boil giants: Outback Crab Shack and Crabby's": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Outback Crab Shack and Crabby's Beachside",
+      "note": "Photo audit 2026-12-24: the committed photo showed the St. Johns County fishing pier, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Outback Crab Shack or Crabby's Beachside to fill this gap. Removed file: /guides/picks/things-to-do-st-augustine-summer-2026/the-crab-boil-giants-outback-crab-shack-and-crabby-s.webp."
     }
   }
 }

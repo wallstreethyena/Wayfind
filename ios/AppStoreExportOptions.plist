@@ -12,6 +12,8 @@
 	<dict>
 		<key>com.gowayfind.app</key>
 		<string>Wayfind App Store</string>
+		<key>com.gowayfind.app.widget</key>
+		<string>Wayfind Widget App Store</string>
 	</dict>
 	<key>signingStyle</key>
 	<string>manual</string>

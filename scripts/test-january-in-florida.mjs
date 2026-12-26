@@ -15,7 +15,7 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   JANUARY_MIN_EVENTS, JANUARY_MIN_REGION_EVENTS, JANUARY_PATH, JANUARY_REGIONS, JANUARY_SURFACE,
   inJanuary, januaryContentUpdated, januaryDescription, januaryFaq, januaryKeyDates, januaryModel,
-  januaryQuickSummary, januaryRegionFor, januarySearchTitle, januaryTableRows, januaryTitle, januaryYear, mlkDay,
+  januaryNextLinkFor, januaryQuickSummary, januaryRegionFor, januarySearchTitle, januaryTableRows, januaryTitle, januaryYear, mlkDay,
 } from "../lib/floridaMonthEvents.js";
 
 let n = 0;
@@ -164,5 +164,36 @@ const tixCards = withTicket.events.filter((c) => c.ticket);
 const markup2 = renderToStaticMarkup(createElement(Listings, { model: withTicket, regionLinks: false, surface: JANUARY_SURFACE, id: "jan-listings", note: false }));
 const buys = [...new JSDOM(markup2).window.document.querySelectorAll("a[data-nye-ticket]")];
 ok(buys.length === tixCards.length && buys.every((a) => a.dataset.commerceSurface === JANUARY_SURFACE), "ticket buttons render only for rows with a ticket action and carry the January surface");
+
+// New Year bridge (SEO engine 2026-12-24): finished event pages point to this
+// page from Jan 1 to Jan 31, at the reader's own area, once the NYE pointer
+// turns off. Positive and negative controls, the wiring, and the real render.
+{
+  const many = Array.from({ length: JANUARY_MIN_EVENTS }, (_, i) => row({ start_date: `2027-01-${String((i % 28) + 2).padStart(2, "0")}`, end_date: null, city: "Orlando", county: "Orange" }));
+  const big = januaryModel([...many, ...tampa], "2027-01-02", { now: new Date("2027-01-02T15:00:00Z") });
+  ok(big.indexable, "fixture: a January with enough listings is indexable");
+  const done = row({ event_id: "done-parade", event_status: "completed", start_date: "2026-12-05", end_date: "2026-12-05", city: "Clearwater", county: "Pinellas" });
+  const tb = januaryNextLinkFor(done, big, "2027-01-02");
+  ok(tb && tb.id === "tampa-bay" && tb.href === JANUARY_PATH + "#nye-tampa-bay" && /^January 2027 events in Tampa Bay/.test(tb.label), "a finished Clearwater page points to the Tampa Bay section on Jan 2");
+  ok(!/\d/.test(tb.label.replace(String(big.year), "")), "the pointer label claims no count");
+  const ocala = januaryNextLinkFor({ ...done, city: "Ocala", county: "Marion" }, big, "2027-01-02");
+  ok(ocala && ocala.id === "florida" && ocala.href === JANUARY_PATH, "an area without its own section points to the whole page, never a missing anchor");
+  ok(januaryNextLinkFor(done, big, "2026-12-28") === null, "control: no January pointer in December (the NYE pointer owns that slot)");
+  ok(januaryNextLinkFor(done, big, "2027-02-01") === null, "control: no January pointer after Jan 31");
+  ok(januaryNextLinkFor(done, big, "2028-01-02") === null, "control: no pointer when the model is for another January");
+  ok(januaryNextLinkFor(done, { ...big, indexable: false }, "2027-01-02") === null, "control: no pointer to a thin (noindex) January page");
+  ok(januaryNextLinkFor(done, null, "2027-01-02") === null && januaryNextLinkFor(null, big, "2027-01-02") === null && januaryNextLinkFor(done, big, "bad") === null, "control: missing model, row or date drops the link");
+  const ep = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
+  const endedFn = (ep.match(/async function endedEventPage[\s\S]*?\n}\n/) || [""])[0];
+  ok(/nyeToday\.slice\(5, 7\) === "01"/.test(endedFn) && /januaryNextLinkFor\(ended, await januaryPageModel\(\{ today: nyeToday \}\), nyeToday\)/.test(endedFn)
+    && /<EndedEvent [^>]*januaryNext=\{januaryNextLink\}/.test(endedFn), "the finished page computes the January pointer from the shared model in January and hands it to EndedEvent");
+  const { default: EndedEvent } = await loadComponent(fileURLToPath(new URL("../app/florida-events/[slug]/EndedEvent.js", import.meta.url)), root);
+  const ended = { ...done, slug: "done-parade", event_name: "Clearwater Holiday Parade", year: 2026 };
+  const on = new JSDOM(renderToStaticMarkup(createElement(EndedEvent, { e: ended, upcoming: [], januaryNext: tb }))).window.document;
+  const a = on.querySelector("a[data-wf-january-next]");
+  ok(a && a.getAttribute("href") === tb.href && a.dataset.wfJanuaryNext === "tampa-bay" && a.textContent.startsWith("January 2027 events in Tampa Bay"), "EndedEvent renders the January pointer as a button to the area section");
+  const off = new JSDOM(renderToStaticMarkup(createElement(EndedEvent, { e: ended, upcoming: [] }))).window.document;
+  ok(off.querySelector("a[data-wf-january-next]") === null, "control: no pointer handed in, no button");
+}
 
 console.log(`test-january-in-florida: ${n} assertions OK`);
