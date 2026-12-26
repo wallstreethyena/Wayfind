@@ -101,7 +101,7 @@ const lib = code("lib/eventPageCatalog.js");
 const key = (lib.match(/export\s+const\s+EVENT_PAGE_CATALOG_KEY\s*=\s*"([^"]+)"/) || [])[1];
 const hubKey = (code("app/florida-events/page.js").match(/cachedCuratedEventList\(\s*"[^"]*"\s*,\s*\[\s*"([^"]+)"\s*\]\s*\)/) || [])[1];
 ok(!!key && key === hubKey, "the event page catalog key equals the events hub key (" + key + " vs " + hubKey + ")");
-ok(/readEventPageCatalog\s*=\s*cachedCuratedEventList\(\s*"[^"]*"\s*,\s*\[\s*EVENT_PAGE_CATALOG_KEY\s*\]\s*\)/.test(lib), "readEventPageCatalog is the packed hourly cached list under that key");
+ok(/readEventPageCatalog\s*=\s*shareReads\(\s*cachedCuratedEventList\(\s*"[^"]*"\s*,\s*\[\s*EVENT_PAGE_CATALOG_KEY\s*\]\s*\)/.test(lib), "readEventPageCatalog is the packed hourly cached list under that key");
 
 if (fail.length) {
   console.error("test-event-page-catalog: FAIL\n  - " + fail.join("\n  - "));
