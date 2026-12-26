@@ -1762,3 +1762,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: PROMOTED → scripts/test-static-page-refresh.mjs
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Bonita Springs Holiday Stroll photo · nothing new to learn (see the Christmas photo entry above)
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl fixes: #3872, #3875, #3877, #3879
+- What happened: four checks answered a different question than asked. The 7 crawl "404s" on Ticketmaster event pages all answered 200 one at a time; render-time "first mention" linking passed every synchronous test while React Flight could defer a subtree; a forward-versus-reverse render test went green with both sides equally wrong; and four builder spawns of the worktree-isolated agent type filled the disk (5.7 GB per checkout) before doing any work.
+- Real cause: a transient Ticketmaster failure plus a cache miss or slow cache read collapsed into "not found" (AGENTS §5); a mutable Set filled during render ties link placement to render scheduling; a comparison of two builds shares the same bug on both sides; and `NODE_ENV=production` in the shell makes `npm ci` skip devDependencies (no tsc, no jsdom), so guards crash on import.
+- Rule or check that prevents it: a provider failure throws a retryable error, never `notFound()` (`test-event-detail-list-agreement`). Decide render-affecting state at tree-build time, and check against an independent reference: here, a plain reading order split (`check-guide-place-mentions`). Generated internal links resolve through `lib/internalHref.js` (`check-no-redirected-internal-links`). Run builders as general-purpose agents inside pre-created worktrees, and install with `npm ci --include=dev`.
+- Status: NEW
