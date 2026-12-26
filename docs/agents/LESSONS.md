@@ -1779,3 +1779,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
 - Rule or check that prevents it: a public MCP allowlist names every assistant origin it claims to serve, answers OPTIONS, and the follow-up is rebuilt on current main. `scripts/test-claude-connector.mjs` locks ChatGPT and Grok origins plus find_things_to_do.
 - Status: NEW
+
+### 2026-12-26 · claude.exe · every assistant's visits were tagged as Claude's (#3764)
+- What happened: the connector was about to open to ChatGPT and Grok while every link it returned still carried `utm_source=claude` and the booking surface `claude_connector`. A visit or sale from ChatGPT would have been counted as Claude's, so nobody could tell which assistant brings people. Caught in review before merge.
+- Real cause: the tag was a constant written when Claude was the only caller. Opening the door to a second caller did not come with the question "what did we hardcode for the first one?".
+- Rule or check that prevents it: a link tag names the caller from a fixed list (`CONNECTOR_ASSISTANTS`), decided per request (address `?src=`, then Origin, then User-Agent), and a caller we cannot name is `assistant`, never a guess. `/connect` hands each assistant its own address. `scripts/test-claude-connector.mjs` locks it, including hostile `src` values and two callers at the same moment.
+- Status: NEW
+

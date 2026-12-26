@@ -22,8 +22,8 @@ const fail = [];
 const ok = (condition, message) => { if (condition) pass++; else fail.push(message); };
 
 delete process.env.WAYFIND_CONNECTOR_PLANNER; // the default is OFF; the planner checks below switch it on themselves
-const { handleConnectorRequest, SUPPORTED_VERSIONS, MODERN_VERSION, SERVER_INSTRUCTIONS } = await loadComponent(path.join(ROOT, "lib/connectorProtocol.js"), ROOT);
-const { TOOL_LIST, CITY_NAMES, eventWindow, firstDayInWindow, resolveCity, listTools, bookingUrl, COMMISSION_NOTE } = await loadComponent(path.join(ROOT, "lib/connectorTools.js"), ROOT);
+const { handleConnectorRequest, SUPPORTED_VERSIONS, MODERN_VERSION, SERVER_INSTRUCTIONS, connectorAssistant } = await loadComponent(path.join(ROOT, "lib/connectorProtocol.js"), ROOT);
+const { TOOL_LIST, CITY_NAMES, eventWindow, firstDayInWindow, resolveCity, listTools, bookingUrl, COMMISSION_NOTE, CONNECTOR_ASSISTANTS, UNKNOWN_ASSISTANT } = await loadComponent(path.join(ROOT, "lib/connectorTools.js"), ROOT);
 const { connectorCard } = await loadComponent(path.join(ROOT, "lib/connectorCard.js"), ROOT);
 const { guideList } = await loadComponent(path.join(ROOT, "lib/connectorData.js"), ROOT);
 
@@ -71,10 +71,10 @@ const deps = {
   readGuides: async () => GUIDE_ROWS,
 };
 const URL_ = "https://www.gowayfind.com/api/mcp";
-async function post(body, { headers = {}, method = "POST", with: use = deps, onCall } = {}) {
+async function post(body, { headers = {}, method = "POST", with: use = deps, onCall, url = URL_ } = {}) {
   const init = { method, headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers } };
   if (method === "POST") init.body = typeof body === "string" ? body : JSON.stringify(body);
-  const res = await handleConnectorRequest(new Request(URL_, init), { deps: use, onCall, now: () => NOW });
+  const res = await handleConnectorRequest(new Request(url, init), { deps: use, onCall, now: () => NOW });
   const raw = await res.text();
   return { status: res.status, body: raw ? JSON.parse(raw) : null, headers: res.headers };
 }
@@ -224,7 +224,47 @@ const pageUrls = [], bookUrls = [];
 })(answers.map((a) => a.structuredContent));
 ok(pageUrls.length > 5 && pageUrls.every((u) => u.startsWith("https://www.gowayfind.com/") && !/\/api\//.test(u)), "every page link is a gowayfind.com page");
 ok(bookUrls.length >= 3 && bookUrls.every((u) => /^https:\/\/www\.gowayfind\.com\/(?:api\/[a-z0-9_/-]+\/go|hotels-nearby)\?/.test(u) || u === "https://partner.example/buy?aff=secret"), `every booking link is our own tracked route or the event's own ticket page (got ${bookUrls.join(" ")})`);
-ok(bookUrls.filter((u) => u.includes("/api/viator/go")).every((u) => /surface=claude_connector/.test(u)), "tour links carry the connector's own surface, so a sale from Claude is counted as one");
+ok(bookUrls.filter((u) => u.includes("/api/viator/go")).length >= 1 && bookUrls.filter((u) => u.includes("/api/viator/go")).every((u) => /surface=assistant_connector(?:&|$)/.test(u)), "a caller we cannot name is tagged assistant, never guessed to be Claude");
+
+// ── each assistant is tagged as itself (owner direction 2026-12-24) ─────────
+// Every Wayfind link in an answer names the assistant that asked, from a fixed
+// list, so a visit or sale from ChatGPT is never counted as Claude's.
+const taggedLinks = async (opts) => {
+  const out = [await call("find_places", { city: "Sarasota", category: "things_to_do" }, opts), await call("get_event_details", { event_id: "lights-one" }, opts), await call("find_events", { when: "next_30_days", limit: 20 }, opts)];
+  const urls = [];
+  (function walk(v) { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") Object.values(v).forEach(walk); else if (typeof v === "string" && v.startsWith("https://www.gowayfind.com/")) urls.push(v); })(out.map((a) => a.structuredContent));
+  return urls;
+};
+const tagsOf = (urls) => ({
+  sources: [...new Set(urls.map((u) => (u.match(/[?&]utm_source=([^&]*)/) || [])[1]).filter((x) => x !== undefined))],
+  surfaces: [...new Set(urls.map((u) => (u.match(/[?&](?:surface|campaign)=([a-z]+)_connector/) || [])[1]).filter(Boolean))],
+  count: urls.length,
+});
+const tagOpts = (over) => ({ headers: { "mcp-protocol-version": "2025-11-25", ...(over.headers || {}) }, ...(over.url ? { url: over.url } : {}) });
+const expectTag = async (label, over, want) => {
+  const t = tagsOf(await taggedLinks(tagOpts(over)));
+  ok(t.count > 5 && t.sources.length === 1 && t.sources[0] === want && t.surfaces.length >= 1 && t.surfaces.every((x) => x === want), `${label}: every link is tagged ${want} (got ${JSON.stringify(t)})`);
+};
+ok(CONNECTOR_ASSISTANTS.join(",") === "claude,chatgpt,grok,gemini" && UNKNOWN_ASSISTANT === "assistant", "the assistant names a link may carry are a fixed list");
+for (const name of CONNECTOR_ASSISTANTS) await expectTag(`address ?src=${name}`, { url: `${URL_}?src=${name}` }, name);
+await expectTag("Origin chatgpt.com", { headers: { origin: "https://chatgpt.com" } }, "chatgpt");
+await expectTag("Origin grok.com", { headers: { origin: "https://grok.com" } }, "grok");
+await expectTag("Origin claude.ai", { headers: { origin: "https://claude.ai" } }, "claude");
+await expectTag("User-Agent Claude-User", { headers: { "user-agent": "Claude-User (+https://support.anthropic.com/)" } }, "claude");
+await expectTag("User-Agent openai-mcp", { headers: { "user-agent": "openai-mcp/1.0.0" } }, "chatgpt");
+await expectTag("no signal (curl)", { headers: { "user-agent": "curl/8.5.0" } }, "assistant");
+await expectTag("the address beats the Origin", { url: `${URL_}?src=grok`, headers: { origin: "https://chatgpt.com" } }, "grok");
+// A made-up or hostile name is never written into a link.
+for (const bad of ["facebook", "claude&utm_campaign=x", "CHATGPT ", "<script>", "claude_connector", "a".repeat(400)]) {
+  const urls = await taggedLinks(tagOpts({ url: `${URL_}?src=${encodeURIComponent(bad)}` }));
+  const t = tagsOf(urls);
+  const want = bad.trim().toLowerCase() === "chatgpt" ? "chatgpt" : "assistant";
+  ok(t.sources.length === 1 && t.sources[0] === want && !urls.some((u) => /utm_campaign|script|facebook|aaaa/.test(u)), `src=${bad.slice(0, 24)} is tagged ${want} and nothing else is written (got ${JSON.stringify(t)})`);
+}
+// Two callers at the same moment never swap tags.
+const [mixA, mixB, mixC] = await Promise.all([taggedLinks(tagOpts({ url: `${URL_}?src=chatgpt` })), taggedLinks(tagOpts({ url: `${URL_}?src=claude` })), taggedLinks(tagOpts({}))]);
+ok(tagsOf(mixA).sources.join() === "chatgpt" && tagsOf(mixB).sources.join() === "claude" && tagsOf(mixC).sources.join() === "assistant", `answers built at the same time keep their own tag (got ${JSON.stringify([tagsOf(mixA), tagsOf(mixB), tagsOf(mixC)])})`);
+ok(connectorAssistant(new Request(`${URL_}?src=gemini`)) === "gemini" && connectorAssistant(new Request(URL_)) === "assistant" && connectorAssistant(new Request(URL_, { headers: { "user-agent": "Mozilla/5.0 Chrome/131" } })) === "assistant", "an ordinary browser or an empty caller is assistant");
 ok(answers.slice(2).every((a) => a.structuredContent.booking_note === COMMISSION_NOTE), "every answer that carries a booking link says Wayfind may earn a commission");
 ok(bookingUrl("/api/viator/go?product=x") && !bookingUrl("javascript:alert(1)") && !bookingUrl("//evil.example/x") && !bookingUrl("/p/123") && !bookingUrl("http://evil.example/x"), "only our own routes or https links can become booking links");
 
@@ -302,6 +342,7 @@ ok(!/loadPlace\b|getPlaceDetails|peekPlaceDetails|googleapis|serpapi|api\.anthro
 ok(/await import\("\.\.\/plan-my-day\/route\.js"\)/.test(route) && !/^\s*import[^;]*plan-my-day/m.test(route), "the planner is loaded only when called, never with the connector");
 ok(/routeRateLimitHit\("connector"/.test(route) && !/"\/api\/mcp"/.test(code("middleware.js")), "the route keeps its own limit and stays out of the same-origin guard, which would block every assistant");
 const docs = read("app/connect/page.js");
+ok(["claude", "chatgpt", "grok"].every((name) => docs.includes(`{CONNECTOR_URL}?src=${name}</code>`)), "the public page gives Claude, ChatGPT and Grok each their own address");
 ok(TOOL_LIST.every((t) => docs.includes(`"${t.name}"`)) && docs.includes(URL_), "the public page describes every tool and gives the exact address");
 ok(/"\/connect"/.test(code("app/sitemap.js")) && /"\/support"/.test(code("app/sitemap.js")) && read("app/llms.txt/route.js").includes("/connect") && read("app/privacy/page.js").includes('href="/connect"'), "the page is in the sitemap and llms.txt, and the privacy page covers the connector");
 ok(read("app/support/page.js").includes("hello@gowayfind.com") && read("app/support/page.js").includes("privacy@gowayfind.com") && read("app/privacy/page.js").includes("ChatGPT") && read("app/connect/page.js").includes("Grok"), "support contacts are public, and privacy and connect name ChatGPT and Grok");

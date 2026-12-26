@@ -55,12 +55,11 @@ export default function ConnectPage() {
       <div className={styles.share}><ShareButton url={pageShareUrl("/connect")} title="Use Wayfind in Claude, ChatGPT or Grok" text={DESCRIPTION} tone="dark" event="page_share" meta={{ surface: "connect" }} /></div>
 
       <h2 className={styles.h2}>Add it in a minute</h2>
-      <p className={styles.p}>Paste this address into the assistant’s connector or MCP settings:</p>
-      <code className={styles.code}>{CONNECTOR_URL}</code>
+      <p className={styles.p}>Each assistant has its own address, so we can tell which one is sending people our way. Paste the one for your assistant into its connector or MCP settings:</p>
       <ol className={styles.steps}>
-        <li><b>Claude:</b> open Claude on the web or the desktop app and go to <b>Customize</b>, then <b>Connectors</b>. Choose <b>Add custom connector</b>, name it <b>Wayfind</b>, paste the address above, then choose <b>Add</b>.</li>
-        <li><b>ChatGPT:</b> in developer mode, add a custom connector or app with the same address. No Wayfind login is required.</li>
-        <li><b>Grok:</b> add a remote MCP connector with the same address. No Wayfind login is required.</li>
+        <li><b>Claude:</b> open Claude on the web or the desktop app and go to <b>Customize</b>, then <b>Connectors</b>. Choose <b>Add custom connector</b>, name it <b>Wayfind</b>, paste this address, then choose <b>Add</b>.<code className={styles.code}>{CONNECTOR_URL}?src=claude</code></li>
+        <li><b>ChatGPT:</b> in developer mode, add a custom connector or app with this address. No Wayfind login is required.<code className={styles.code}>{CONNECTOR_URL}?src=chatgpt</code></li>
+        <li><b>Grok:</b> add a remote MCP connector with this address. No Wayfind login is required.<code className={styles.code}>{CONNECTOR_URL}?src=grok</code></li>
         <li>Save it, then ask a question about Florida.</li>
       </ol>
       <p className={styles.p}>On a Claude Team or Enterprise plan, an owner adds it once in <b>Organization settings</b>, then <b>Connectors</b>, and everyone else connects it from <b>Customize</b>. The free plan allows one custom connector.</p>
