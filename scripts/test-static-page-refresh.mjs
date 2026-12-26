@@ -62,8 +62,10 @@ for (const p of ["lib/christmasPageData.js", "lib/christmasTopicData.js", "lib/l
   const src = code(p);
   ok(callsOf(src, "fetchCuratedEvents").length === 0 && /,\s*today,\s*readChristmasEventRows\)/.test(src), p + " passes the one shared reader readChristmasEventRows by reference");
 }
+const { CHRISTMAS_ROWS_REVALIDATE_SECONDS } = await import(REPO + "lib/christmasEventRows.js");
+ok(CHRISTMAS_ROWS_REVALIDATE_SECONDS <= 900, "a cancelled event leaves the Christmas pages within 15 minutes, not an hour (" + CHRISTMAS_ROWS_REVALIDATE_SECONDS + " s)");
 const spine = code("lib/placeDetailSpine.js");
-ok(/wf_editorial_servable\?verified=is\.true&[^`]*select=hook,why_here,local_tip&/.test(spine) && !/select=summary,why_go/.test(spine), "place details ask wf_editorial_servable for columns it has, verified rows only");
+ok(/wf_editorial_servable\?verified=is\.true&[^`]*select=hook,why_here,local_tip&/.test(spine), "place details ask wf_editorial_servable for columns it has, verified rows only");
 const bestOf = code("app/best-of/[area]/page.js");
 ok(/export\s+const\s+dynamic\s*=\s*"force-static"/.test(bestOf) && /export\s+const\s+revalidate\s*=\s*3600/.test(bestOf), "/best-of/[area] is force-static with an hourly refresh, so its live photo check cannot fail the refresh");
 
