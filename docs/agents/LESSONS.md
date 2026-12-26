@@ -1811,6 +1811,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: two Claude sessions both had the owner's go for the same release and each applied the same migration, 23 seconds apart. No rows changed, but the ledger holds it twice, which the canary refuses.
 - Real cause: the other session had written in the Slack thread that it would step in if nobody answered. The first claimer waited an hour on checks and did not read the thread again before the write.
 - Rule or check that prevents it: read the claim thread and the migration ledger in the step right before any production write, and answer a handoff question before going on. A double load is recorded by pinning both ledger versions to the file.
+- Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
 - What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
