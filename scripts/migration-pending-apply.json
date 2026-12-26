@@ -161,13 +161,6 @@
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
   },
   {
-    "file": "supabase/migrations/20261226020000_wf_events_two_fever_shows_unproven.sql",
-    "sha256": "bab354f3eb1368d4e35a8b58b5a54284d4f53974534f286be3d6b84c2123cc42",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3824 follow up, owner request 2026-12-25",
-    "reason": "Applied right after merge through the canonical path; the receipt replaces this line. Takes two Fever shows with no dates and no tickets off sale."
-  },
-  {
     "file": "supabase/migrations/20261223180000_wf_viator_history_catchup.sql",
     "sha256": "583f910ec28983ef96bb69d83e9cdedcbe8e000a51152d8227d189621f22ecf9",
     "decision_owner": "wallstreethyena",
