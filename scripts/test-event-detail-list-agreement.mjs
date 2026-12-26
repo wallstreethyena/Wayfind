@@ -18,6 +18,10 @@
  * Also locks that every /<category>/<city> link in the airport data is a page
  * its route actually serves (/things-to-do/st-augustine is withheld, 404 live).
  */
+import { register } from "node:module";
+// Extensionless relative imports in lib/landing.js (same hook check-trip-cross-links uses).
+register("./lib/placeDataNodeHook.mjs", import.meta.url);
+
 // Hermetic: clear every variable the resolver and lib/serverCache.js sbEnv() read, by name, then set fakes.
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -103,11 +107,9 @@ if (!r.error || r.error.name !== "EventSourceUnavailableError") fail("past event
 
 // 7. Airport links: every /<category>/<city> href must be a page the route serves.
 const { AIRPORTS } = await import("../lib/airports.js");
-const { LANDING_CITIES } = await import("../lib/landingCities.js");
 const { TOWN_HUBS } = await import("../lib/cultureHubs.js");
-const { evergreenSlugsFor } = await import("../lib/evergreenCities.js");
-// Same set as lib/landing.js landingCityParams(cat), which app/<cat>/[city] serves with dynamicParams=false.
-const landingCityParams = (cat) => [...Object.keys(LANDING_CITIES), ...evergreenSlugsFor(cat)].map((city) => ({ city }));
+// The real param set app/<cat>/[city] serves (dynamicParams=false), landlocked beach towns excluded.
+const { landingCityParams } = await import("../lib/landing.js");
 let checked = 0;
 for (const a of AIRPORTS) for (const l of a.towns) {
   const town = /^\/florida\/([a-z0-9-]+)$/.exec(l.href);
