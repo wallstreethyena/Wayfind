@@ -40,6 +40,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { WARM_START_DELAY_MS, warmChunksInSequence } from "../lib/chunkWarmup.js";
+import { CHRISTMAS_BG_ENDS_AT_MS } from "../lib/christmasBackdrop.js";
 import { chatbotMounted, pickCharacter, santaDockOnPath } from "../app/components/companionCharacter.js";
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
@@ -374,6 +375,11 @@ function withDom(url, fn) {
     sourceOverrides: new Map([[bdAbs, patchedBd]]),
   });
 
+  // The backdrop's own clock turns the red field off at CHRISTMAS_BG_ENDS_AT (Dec 26, 12 AM ET), and then snow never
+  // mounts. Run these checks an hour inside the season, so they test the snow defer and not today's date (the positive
+  // control below went red at midnight Dec 26 and stopped every production build).
+  const realNow = Date.now;
+  Date.now = () => CHRISTMAS_BG_ENDS_AT_MS - 3_600_000;
   await withDom("https://www.gowayfind.com/", async (dom) => {
     globalThis.__wfSnowMounts = 0;
     dom.window.document.documentElement.setAttribute("data-wf-xmas", "on");
@@ -408,6 +414,7 @@ function withDom(url, fn) {
     flushSync(() => root.unmount());
     delete globalThis.__wfSnowMounts;
   });
+  Date.now = realNow;
 
   // 5b. ChristmasSnow mobile 1x DPR cap & rAF throttle (EXECUTED)
   await withDom("https://www.gowayfind.com/?app=1", async (dom) => {

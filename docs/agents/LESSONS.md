@@ -1730,3 +1730,5 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - "No allergies except shellfish" in a fresh chat now holds shellfish (KEPT_ALLERGY_RX).
 - The last allergy filter (withAllergyCheck) drops skip-marked and allergy-excluded picks even when none are left, and the
   call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
+- A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
+  answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.
