@@ -1773,3 +1773,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
+
+### 2026-12-23 · cursor (Wayfind lane) · Photo wave 2026-12-23-wave3
+- What happened: a Commons file page named Gatorfan252525 as the Hard Rock Stadium photographer, while an earlier note had a different credit.
+- Real cause: the credit was copied from a prior summary instead of the file page metadata.
+- Rule or check that prevents it: read Artist and LicenseShortName from the Commons file page before writing a licensed cover credit. Leave `photo_url` empty and do not apply the batch SQL.
+- Status: NEW
+
