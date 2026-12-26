@@ -1688,3 +1688,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a venue's own site mixes other locations, renderings and stock into the page, and a guessed web address can be a namesake.
 - Rule or check that prevents it: read the page title, open every photo and read its file name before using it. `lib/seasonOfficialPhotos.js` matches exact ids only; `scripts/check-no-stand-in-photos.mjs` locks it.
 - Status: NEW
+## 2026-12-26 · claude (Wayfind lane) · deleted the stored Google Maps photo copies
+- Gabe said yes (Dec 26) to permanently deleting the hidden Google Maps photo copies saved by the old setup. Removed all 6,929 `gm_*` files under `public/place-photos/` (1,737 places in wf_inventory plus 14 static New Year's gallery entries) and the 14 static entries in `lib/christmasStaticGalleryAdditions.js`. Rights-cleared photos are untouched.
+- `scripts/check-no-saved-google-photos.mjs` now fails if any `gm_` file comes back under `public/place-photos/` or any static entry points at one.
+- Not covered by that yes and left in place: about 288 `ev_*` static gallery photos credited "via Google Maps" (already hidden by `lib/savedGooglePhoto.js`). Deleting them needs the owner's own yes.
+- The repo is public, so deleted files stay in git history; only a history rewrite removes them.
