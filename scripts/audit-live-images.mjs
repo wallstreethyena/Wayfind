@@ -5,19 +5,8 @@ import fs from "node:fs";
 
 const BASE = (process.env.AUDIT_BASE_URL || "https://www.gowayfind.com").replace(/\/$/, "");
 const OUT = process.env.AUDIT_OUT || "lcp-lab.json";
-const RUNS = Number(process.env.LAB_RUNS || 5);
-const PATHS = (process.env.LAB_PATHS || [
-  "/",
-  "/new-years-in-florida",
-  "/florida-events/fantasy-lights-festival-palm-coast-2026",
-  "/florida-events/light-up-the-bayou-tarpon-springs-2026",
-  "/florida-events/hidden-cypress-farm-christmas-2026",
-  "/florida-events/san-marco-luminaria-2026",
-  "/florida-events/nye-fireworks-on-treasure-island-2026",
-  "/florida-events/putt-the-pier-holiday-edition-st-petersburg-2026",
-  "/florida-events/christmas-at-tara-vero-beach-2026",
-  "/florida-events/space-coast-holiday-village-melbourne-2026",
-].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
+const RUNS = Number(process.env.LAB_RUNS || 2);
+const PATHS = (process.env.LAB_PATHS || ["/florida-events/light-up-the-bayou-tarpon-springs-2026", "/florida-events/space-coast-holiday-village-melbourne-2026"].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
 
 const PROFILES = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
@@ -30,7 +19,11 @@ const PROFILES = {
 const DEVICES = (process.env.LAB_DEVICES || "mobile").split(",");
 
 const INIT = `(() => {
-  window.__lab = { lcp: null, cls: 0, fcp: null, lcps: [], removed: [] };
+  window.__lab = { lcp: null, cls: 0, fcp: null, lcps: [], removed: [], probe: [] };
+  try { document.fonts.addEventListener("loadingdone", (e) => window.__lab.probe.push(Math.round(performance.now()) + " fontsdone " + e.fontfaces.map((f) => f.family + ":" + f.weight).join(","))); } catch (e) {}
+  const snap = (tag) => { const h = document.querySelector("#event-overview h1, main h1"); if (!h) return; const r = h.getBoundingClientRect(); const cs = getComputedStyle(h); const a = h.closest("aside") || h.parentElement; window.__lab.probe.push(Math.round(performance.now()) + " " + tag + " h1 " + Math.round(r.width) + "x" + Math.round(r.height) + " fs=" + cs.fontSize + " ff=" + cs.fontFamily.slice(0, 40) + " ls=" + cs.letterSpacing + " lh=" + cs.lineHeight + " parentW=" + Math.round(a.getBoundingClientRect().width) + " sheets=" + document.styleSheets.length + " styles=" + document.querySelectorAll("style").length + " vw=" + document.documentElement.clientWidth); };
+  let k = 0; const iv = setInterval(() => { snap("t"); if (++k > 30) clearInterval(iv); }, 500);
+  new MutationObserver((ms) => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest("h1")) window.__lab.probe.push(Math.round(performance.now()) + " h1-mut " + m.type); } }).observe(document, { childList: true, subtree: true, characterData: true });
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) { if (n.nodeType === 1 && (n.matches && (n.matches("h1,main,section,#event-overview") || (n.querySelector && n.querySelector("h1"))))) window.__lab.removed.push(Math.round(performance.now()) + " " + n.tagName + (n.id ? "#" + n.id : "") + "." + String(n.className || "").slice(0, 40)); } }).observe(document, { childList: true, subtree: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) {
     const el = e.element; let sel = "";
@@ -79,7 +72,7 @@ async function one(browser, path, dev) {
   const short = (u) => u.replace(BASE, "").replace(/^https?:\/\//, "").slice(0, 120);
   const before = lcpRes ? data.res.filter((r) => r.start <= lcpRes.start && r.name !== lcpRes.name).sort((a, b) => a.start - b.start).map((r) => `${r.start} ${r.type} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`) : [];
   return {
-    path, dev, status, hdr, errs: errs.slice(0, 8), lcps: data.lab.lcps.slice(-6), removed: data.lab.removed.slice(0, 6), finalTtfb: data.finalTtfb, interim: data.interim,
+    path, dev, status, hdr, errs: errs.slice(0, 8), lcps: data.lab.lcps.slice(-6), probe: (data.lab.probe || []).slice(0, 40), removed: data.lab.removed.slice(0, 6), finalTtfb: data.finalTtfb, interim: data.interim,
     lcp: data.lab.lcp ? data.lab.lcp.t : null, lcpSel: data.lab.lcp ? data.lab.lcp.sel : "", lcpUrl: data.lab.lcp ? short(data.lab.lcp.url) : "",
     lcpReqStart: lcpRes ? lcpRes.start : null, lcpReqEnd: lcpRes ? lcpRes.end : null, lcpPrio: lcpRes ? prio.get(lcpRes.name) || "" : "",
     fcp: data.lab.fcp, cls: Math.round(data.lab.cls * 10000) / 10000, ttfb: data.ttfb, docEnd: data.docEnd, docKB: Math.round(data.docBytes / 1024), docRawKB: Math.round(data.docDecoded / 1024), dcl: data.dcl, load: data.load,
@@ -99,7 +92,7 @@ for (const dev of DEVICES) {
       const r = await one(browser, path, dev);
       r.run = i + 1;
       all.push(r);
-      console.log(`${dev} run${i + 1} ${path} cache=${(r.hdr || {}).cache} age=${(r.hdr || {}).age} pop=${(r.hdr || {}).id} ttfbFinal=${r.finalTtfb} interim=${r.interim} lcps=[${(r.lcps || []).join(" | ")}] removed=[${(r.removed || []).join(" | ")}] errs=[${(r.errs || []).join(" | ")}]`);
+      console.log(`${dev} run${i + 1} ${path} cache=${(r.hdr || {}).cache} age=${(r.hdr || {}).age} pop=${(r.hdr || {}).id} ttfbFinal=${r.finalTtfb} interim=${r.interim} lcps=[${(r.lcps || []).join(" | ")}] probe=[${(r.probe || []).join(" | ")}] removed=[${(r.removed || []).join(" | ")}] errs=[${(r.errs || []).join(" | ")}]`);
       console.log(`${dev} run${i + 1} ${path} lcp=${r.lcp} fcp=${r.fcp} ttfb=${r.ttfb} cls=${r.cls} img=${r.imgKB}KB lcpEl=${r.lcpSel} ${r.lcpUrl} req@${r.lcpReqStart}`);
     }
   }
