@@ -3,26 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { HOLIDAY_SHEET_CSS } from "../../lib/holidayBrowseCss.js";
 
 // One Christmas control, using the page's burgundy, cream and gold palette.
 // The default order is the best rated, trending choices near the visitor
 // (owner 2026-11-11); Tickets first is the opt in alternative.
 const SORTS = [["best", "Best near you"], ["tickets", "Tickets first"]];
-const CSS = `
-.xm-filter-trigger{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:11px 19px;border:1px solid #E8B48A;border-radius:999px;background:linear-gradient(180deg,#FFE9C8,#E8C395);color:#3D0914;font:inherit;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px #18020826;white-space:nowrap}
-.xm-filter-trigger svg{flex:none}.xm-filter-caret{font-size:12px;opacity:.65}.xm-filter-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:#630F22;color:#FFF7ED;font-size:11px}
-.xm-filter-trigger:focus-visible,.xm-menu button:focus-visible,.xm-menu select:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
-.xm-menu-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:24px;background:#120207b8;backdrop-filter:blur(7px)}
-.xm-menu{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,520px);max-height:min(85dvh,760px);border:1px solid #E8B48A66;border-radius:24px;background:linear-gradient(160deg,#3E0C19,#230710 75%);color:#FFF7ED;box-shadow:0 24px 90px #0008;font-family:inherit;overflow:hidden}
-.xm-menu-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 24px 19px;border-bottom:1px solid #E8B48A26}.xm-menu-kicker{display:block;margin:0 0 6px;color:#E8B48A;font-size:10px;font-weight:750;letter-spacing:2px;text-transform:uppercase}.xm-menu h2{margin:0;color:#FFF7ED;font-family:Georgia,serif;font-size:25px;font-weight:500;line-height:1.2;letter-spacing:-.5px}
-.xm-menu-close{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #E8B48A40;border-radius:50%;background:transparent;color:#FFE9C8;font-size:24px;cursor:pointer}
-.xm-menu-body{overflow-y:auto;overscroll-behavior:contain;padding:22px 24px;min-height:0}.xm-menu-group{margin:0 0 24px}.xm-menu-group:last-child{margin-bottom:0}.xm-menu-label{display:block;margin:0 0 10px;color:#E8B48A;font-size:11px;font-weight:750;letter-spacing:1.3px;text-transform:uppercase}.xm-menu-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.xm-menu-choice{min-width:0;min-height:46px;padding:11px 12px;border:1px solid #E8B48A35;border-radius:12px;background:#1802083b;color:#E5D0C6;font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}.xm-menu-choice[aria-pressed="true"]{border-color:#E8B48A;background:#E8B48A20;color:#FFF7ED;font-weight:750}.xm-menu-choice:hover{border-color:#E8B48A99}.xm-menu-hint{margin:9px 0 0;color:#C9B8B0;font-size:12px;line-height:1.5}
-.xm-menu-dates{display:flex;flex-wrap:wrap;gap:8px}.xm-menu-dates .xm-menu-choice{text-align:center;flex:1 0 auto;padding:10px 13px}
-.xm-menu-select{box-sizing:border-box;min-width:0;width:100%;min-height:48px;padding:10px 12px;border:1px solid #E8B48A55;border-radius:12px;background:#2A0A12;color:#FFF7ED;font:inherit;font-size:14px}.xm-menu-foot{display:flex;align-items:center;gap:16px;padding:16px 24px max(16px,env(safe-area-inset-bottom));border-top:1px solid #E8B48A26;background:#230710}.xm-menu-reset{min-height:44px;padding:8px 4px;border:0;background:transparent;color:#E8B48A;font:inherit;font-size:14px;cursor:pointer}.xm-menu-done{flex:1;min-height:48px;border:1px solid #E8B48A;border-radius:12px;background:linear-gradient(180deg,#FFE9C8,#E8C395);color:#3D0914;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-@media(max-width:600px){.xm-menu-overlay{align-items:flex-end;padding:0}.xm-menu{width:100%;max-height:88dvh;border-radius:24px 24px 0 0;border-bottom:0}.xm-menu-head{padding:20px 20px 17px}.xm-menu-body{padding:20px}.xm-menu-foot{padding-left:20px;padding-right:20px}}
-@media(prefers-reduced-motion:reduce){.xm-menu-choice{transition:none}}
-`;
 
 // Calm sheet (owner 2026-11-26, "strip the gimmicky animations"): no lights
 // border, no wreaths, no spotlight on an unselected chip. Only a chosen
@@ -72,7 +58,7 @@ export default function ChristmasFilter({ query, facets, onSet, onNear, onReset 
   }, [open]);
 
   return <div data-christmas-filter="" data-collection-filter="">
-    <style dangerouslySetInnerHTML={styleHtml(CSS)} />
+    <style dangerouslySetInnerHTML={styleHtml(HOLIDAY_SHEET_CSS)} />
     <button ref={trigger} id="xm-filters-trigger" data-holiday-jump-target="" type="button" className="xm-filter-trigger" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined} onClick={() => setOpen(true)}>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       Filters{active ? <span className="xm-filter-badge" aria-label={active + " filters on"}>{active}</span> : null}

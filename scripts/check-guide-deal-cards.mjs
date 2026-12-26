@@ -74,37 +74,56 @@ for (const [slug, g] of optedIn) {
 }
 
 // Images: resolve what the component would actually choose, against real files.
-const { cardImage } = await import("../lib/dealCardImage.js").catch(() => ({}));
-if (typeof cardImage === "function") {
+// Owner rule (2026-12-24 photo audit): a deal card shows the merchant's own
+// rights-cleared photo or the clean no-photo layout. Never a stock, category or
+// "illustrative" picture: on a card that names one merchant, any picture reads
+// as that merchant (a white-tablecloth dinner on a donut shop, an Unsplash axe
+// on an axe-throwing venue, a food-market stall on a theme-park pass).
+const imageMod = await import("../lib/dealCardImage.js").catch(() => ({}));
+const { cardImage, GENERIC_DEAL_ART, isGenericDealArt } = imageMod;
+if (typeof cardImage === "function" && GENERIC_DEAL_ART instanceof Set) {
   ok(/from "\.\.\/\.\.\/\.\.\/lib\/dealCardImage"/.test(cardCode), "GuideDealCards does not use the shared image resolver — the tested branch would not be the rendered one");
-  const seen = new Set();
-  for (const [, g] of optedIn) {
-    for (const id of g.dealCards) {
-      const c = COUPONS.find((x) => x && x.id === id);
-      if (!c) continue;
-      for (const cat of ["dining", "drinks", "games", "certificates", undefined]) {
-        const p = cardImage({ image: c.image || null, category: cat });
-        if (seen.has(p)) continue;
-        seen.add(p);
-        ok(p.startsWith("/"), `card image "${p}" is not a local path — a remote image can break or leak a referrer`);
-        ok(existsSync(new URL("../public" + p, import.meta.url)), `card image "${p}" does not exist in /public — the card would render a broken box`);
-      }
-    }
+  ok(!("CATEGORY_IMAGE" in imageMod) && !("FALLBACK_IMAGE" in imageMod) && !("dealIllustration" in imageMod),
+    "lib/dealCardImage still exports a category, fallback or illustration picture — a generic photo could reach a named merchant's card again");
+  // Every generic asset that used to paint these cards is on the refusal list.
+  for (const src of ["/cards/date-night-dining-hero.jpg", "/cards/tonight-alfonso-scarpa-unsplash.jpg", "/cards/family-fun.jpg",
+    "/cards/food-choices-adobestock-301125732.jpeg", "/cards/best-things-market-hero.jpg", "/florida-photos/axe-annie-v.jpg",
+    "/cards/coupon-dining-cafe-solo.jpeg", "/cards/coupon-dining-dessert-couple.jpeg", "/cards/coupon-dining-group-restaurant.jpeg"]) {
+    ok(isGenericDealArt(src), `${src} is not refused as generic deal art`);
+    ok(cardImage({ image: src, category: "dining" }) === null, `a deal carrying ${src} still renders it`);
   }
-  ok(seen.size >= 2, `image resolution exercised more than one path (saw ${seen.size})`);
+  // No category, however declared, invents a picture.
+  for (const cat of ["dining", "drinks", "games", "certificates", undefined]) {
+    ok(cardImage({ category: cat }) === null, `a deal with no image and category ${cat} renders a picture — it must render the no-photo layout`);
+  }
+  ok(cardImage({ image: "https://merchant.example/x.jpg" }) === null, "a remote image is refused — a remote image can break or leak a referrer");
+  ok(cardImage({ image: "//cdn.example/x.jpg" }) === null, "a protocol-relative image is refused");
+  // Positive control: a merchant's own committed photo still renders.
+  const own = "/guides/picks/gatorland-vs-wild-florida/gatorland-mouth-entrance.webp";
+  ok(existsSync(new URL("../public" + own, import.meta.url)) && cardImage({ image: own }) === own, "positive control: a deal's own committed photo is rendered");
+  // Every registry row a guide can show: its picture is the merchant's own and on disk, or none.
+  const guideRows = new Set();
+  for (const [, g] of Object.entries(GUIDES)) for (const id of guideDealIds(g, today)) guideRows.add(id);
+  for (const id of optedIn.flatMap(([, g]) => g.dealCards)) guideRows.add(id);
+  let rendered = 0;
+  for (const id of guideRows) {
+    const c = COUPONS.find((x) => x && x.id === id);
+    if (!c) continue;
+    const p = cardImage({ image: c.image || null, category: "dining" });
+    if (p === null) continue;
+    rendered++;
+    ok(!isGenericDealArt(p), `${id}: renders generic art ${p}`);
+    ok(existsSync(new URL("../public" + p, import.meta.url)), `${id}: card image "${p}" does not exist in /public — the card would render a broken box`);
+  }
+  ok(guideRows.size >= 2, `guide deal rows exercised (saw ${guideRows.size})`);
+  // The component renders the no-photo layout when the resolver says null.
+  ok(/wf-gd-card--nophoto/.test(cardCode) && /photo\s*\?\s*\(/.test(cardCode), "GuideDealCards has no no-photo layout — a null image would render a broken box");
+  ok(!/Illustrative photo/.test(cardCode), "GuideDealCards still renders an 'Illustrative photo' stand-in on a named merchant's card");
 } else {
-  ok(false, "lib/dealCardImage does not export cardImage — image resolution is untestable");
+  ok(false, "lib/dealCardImage does not export cardImage and GENERIC_DEAL_ART — image resolution is untestable");
 }
-
-// The three reported misleading offer thumbnails need distinct, honest illustrations.
-const { dealIllustration } = await import("../lib/dealCardImage.js");
-const reportedMerchants = ["Bananas' Axe Cabana", "Pokemoto - Dr. Phillips", "QDOBA - Apopka Vineland"];
-const illustrations = reportedMerchants.map((business) => dealIllustration({ business }));
-ok(illustrations.every((art) => art && existsSync(new URL("../public" + art.src, import.meta.url))), "reported merchant illustrations exist");
-ok(new Set(illustrations.map((art) => art?.src)).size === 3, "reported merchant illustrations are distinct");
-ok(illustrations.every((art) => /not the|not the restaurant/i.test(art.alt)), "stock imagery never claims to depict the actual venue or menu");
-ok(dealIllustration({ business: "Different restaurant" }) === null, "merchant-specific images do not spill into unrelated offers");
-ok(cardCode.includes("Illustrative photo"), "illustrative status is visibly rendered, not only in alt text");
+const css = readFileSync(new URL("../lib/guideStandardCss.js", import.meta.url), "utf8");
+ok(/\.wf-gd-card--nophoto\{grid-template-columns:minmax\(0,1fr\)\}/.test(css), "the no-photo deal card has no single-column layout — the text would sit in the 96px photo column");
 
 // Tracking. Four events, each fired at most once, and the click/outbound pair kept separate.
 for (const ev of ["guide_impression", "deal_card_impression", "deal_card_clicked", "deal_card_outbound"]) {

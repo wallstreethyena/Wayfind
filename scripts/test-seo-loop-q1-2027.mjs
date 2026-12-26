@@ -217,15 +217,21 @@ ok(vHubDesc.length >= 115 && vHubDesc.length <= 155 && !DASH_RX.test(vHubDesc), 
 const vHubWords = wordCount(valentinesQuickSummary(vModel));
 ok(vHubWords >= 40 && vHubWords <= 60 && valentinesQuickSummary(vModel).includes("Sunday, February 14"), `Valentine's hub Quick Summary 40 to 60 words (got ${vHubWords})`);
 ok(valentinesQuickTableRows(vModel).length >= 5, "Valentine's hub quick-facts table covers active Florida regions");
-ok(/"@type":\s*"BreadcrumbList"/.test(vHubSrc) && /valentinesFaqSchema\(/.test(vHubSrc) && /data-q1-answer-box=""/.test(vHubSrc) && /data-q1-table=""/.test(vHubSrc), "Valentine's hub wires BreadcrumbList, FAQPage, answer box, and table");
-ok(/<RegionFaqBlock\s/.test(vRegSrc) && /data-q1-answer-box=""/.test(vRegSrc) && /data-q1-table=""/.test(vRegSrc), "Valentine's region route wires RegionFaqBlock, answer box, and table");
+ok(/"@type":\s*"BreadcrumbList"/.test(vHubSrc) && /valentinesFaqSchema\(/.test(vHubSrc) && /<HolidayTable [\s\S]*?summary=\{/.test(vHubSrc), "Valentine's hub wires BreadcrumbList, FAQPage, answer box, and table");
+ok(/<HolidayFaq\s/.test(vRegSrc) && /<HolidaySchema data=[^\n]*valentinesFaqSchema\(faq\)/.test(vRegSrc) && /<HolidayTable [\s\S]*?summary=\{/.test(vRegSrc), "Valentine's region route wires its FAQ and FAQPage schema, answer box, and table");
 ok(jsonLdProblems(valentinesFaqSchema(valentinesFaq(vModel)), "vday-hub-faq").length === 0, "Valentine's hub FAQPage JSON-LD valid");
+// The shared holiday page draws the answer box, the table, the visible questions and the schema.
+const { HolidayFaq, HolidaySchema, HolidayTable } = await loadComponent(path.join(ROOT, "app/components/HolidayPage.js"), ROOT);
+const faqHtml = (faq, schema) => renderToStaticMarkup(createElement("div", null, createElement(HolidayFaq, { id: "f", title: "Questions", faq }), createElement(HolidaySchema, { data: [schema] })));
 {
-  const { default: VRegionFaq } = await loadComponent(path.join(ROOT, "app/valentines-day-in-florida/RegionFaqBlock.js"), ROOT);
+  const table = renderToStaticMarkup(createElement(HolidayTable, { id: "t", title: "Facts", summary: "Answer", caption: "Cap", head: ["A", "B"], rows: [{ id: "1", label: "Row", cells: ["x"] }] }));
+  ok(/data-q1-answer-box=""/.test(table) && /data-q1-table=""/.test(table) && /<caption>Cap/.test(table) && /<th scope="row">Row/.test(table), "the shared table prints its answer box and a captioned table");
+}
+{
   const sampleRegion = vModel.regions.find((r) => r.id === "tampa-bay");
   const sampleFaq = valentinesRegionFaq(sampleRegion, sampleRegion);
-  const vFaqHtml = renderToStaticMarkup(createElement(VRegionFaq, { regionLabel: sampleRegion.label, faq: sampleFaq }));
-  ok(htmlJsonLdProblems(vFaqHtml, "vday-region-faq").problems.length === 0 && vFaqHtml.includes('"@type":"FAQPage"'), "Valentine's RegionFaqBlock renders visible Q&A + valid scalar-context FAQPage JSON-LD");
+  const vFaqHtml = faqHtml(sampleFaq, valentinesFaqSchema(sampleFaq));
+  ok(htmlJsonLdProblems(vFaqHtml, "vday-region-faq").problems.length === 0 && vFaqHtml.includes('"@type":"FAQPage"') && sampleFaq.every((f) => vFaqHtml.split("<script")[0].includes("<h3>")), "Valentine's region FAQ renders visible Q&A + valid scalar-context FAQPage JSON-LD");
 }
 
 for (const r of vModel.regions) {
@@ -268,14 +274,13 @@ ok(springBreakQuickTableRows(sbModel).length === SPRING_BREAK_REGIONS.length, "S
 const sbHubFaq = springBreakFaq(sbModel);
 ok(sbHubFaq.length >= 4 && sbHubFaq.every((f) => !DASH_RX.test(f.q + " " + f.a)), "Spring Break hub FAQ has 4+ verified dash-free entries");
 ok(jsonLdProblems(springBreakFaqSchema(sbHubFaq), "sb-hub-faq").length === 0, "Spring Break hub FAQPage JSON-LD valid");
-ok(/"@type":\s*"BreadcrumbList"/.test(sbHubSrc) && /springBreakFaqSchema\(/.test(sbHubSrc) && /data-q1-answer-box=""/.test(sbHubSrc) && /data-q1-table=""/.test(sbHubSrc), "Spring Break hub wires BreadcrumbList, FAQPage, answer box, and table");
-ok(/<RegionFaqBlock\s/.test(sbRegSrc) && /data-q1-answer-box=""/.test(sbRegSrc) && /data-q1-table=""/.test(sbRegSrc), "Spring Break region route wires RegionFaqBlock, answer box, and table");
+ok(/"@type":\s*"BreadcrumbList"/.test(sbHubSrc) && /springBreakFaqSchema\(/.test(sbHubSrc) && /<HolidayTable [\s\S]*?summary=\{/.test(sbHubSrc), "Spring Break hub wires BreadcrumbList, FAQPage, answer box, and table");
+ok(/<HolidayFaq\s/.test(sbRegSrc) && /<HolidaySchema data=[^\n]*springBreakFaqSchema\(faq\)/.test(sbRegSrc) && /<HolidayTable [\s\S]*?summary=\{/.test(sbRegSrc), "Spring Break region route wires its FAQ and FAQPage schema, answer box, and table");
 {
-  const { default: SbRegionFaq } = await loadComponent(path.join(ROOT, "app/spring-break-in-florida/RegionFaqBlock.js"), ROOT);
   const sampleRegion = sbModel.regions.find((r) => r.id === "sarasota-bradenton");
   const sampleFaq = springBreakRegionFaq(sampleRegion, sampleRegion);
-  const sbFaqHtml = renderToStaticMarkup(createElement(SbRegionFaq, { regionLabel: sampleRegion.label, faq: sampleFaq }));
-  ok(htmlJsonLdProblems(sbFaqHtml, "sb-region-faq").problems.length === 0 && sbFaqHtml.includes('"@type":"FAQPage"'), "Spring Break RegionFaqBlock renders visible Q&A + valid scalar-context FAQPage JSON-LD");
+  const sbFaqHtml = faqHtml(sampleFaq, springBreakFaqSchema(sampleFaq));
+  ok(htmlJsonLdProblems(sbFaqHtml, "sb-region-faq").problems.length === 0 && sbFaqHtml.includes('"@type":"FAQPage"'), "Spring Break region FAQ renders visible Q&A + valid scalar-context FAQPage JSON-LD");
 }
 
 for (const r of sbModel.regions) {

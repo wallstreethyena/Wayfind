@@ -1,53 +1,24 @@
 {
   "slug": "things-to-do-in-cortez-florida",
-  "picks": {
-    "FISH Preserve": {
-      "src": "/guides/picks/things-to-do-in-cortez-florida/fish-preserve.webp",
-      "width": 1400,
-      "height": 1050,
-      "alt": "White wooden Bratton Store building with a covered porch in Cortez village",
-      "caption": "The Bratton Store, a historic building in Cortez village. Photo does not show the FISH Preserve.",
-      "credit": "Ebyabe",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Cortez_FL_HD_Bratton_Store01.jpg",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cortez_FL_HD_Bratton_Store01.jpg",
-      "author": "Ebyabe",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons file in Category:Cortez Historic District, named Bratton Store; viewed. Fallback: no licensed photo of the preserve exists Live Commons licence checked: CC BY-SA 3.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
-    "Swordfish Grill & Tiki Bar": {
-      "src": "/guides/picks/things-to-do-in-cortez-florida/swordfish-grill-tiki-bar.webp",
-      "width": 1400,
-      "height": 897,
-      "alt": "A white wooden house with a gabled roof in the Cortez Historic District",
-      "caption": "A historic wooden house in the Cortez Historic District. Photo does not show the restaurant.",
-      "credit": "Ebyabe",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Cortez_FL_HD06a.jpg",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cortez_FL_HD06a.jpg",
-      "author": "Ebyabe",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons file in Category:Cortez Historic District, Cortez FL; viewed. Fallback: no licensed photo of the restaurant exists Live Commons licence checked: CC BY-SA 3.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    }
-  },
+  "picks": {},
   "gaps": {
     "Star Fish Company": {
       "reason": "people-privacy",
       "placeId": null,
       "needsPermissionFrom": null,
       "note": "Only licensed candidate (Flickr 32449700360, Carol VanHook, CC BY-SA 2.0, Feb 2017) shows the STARFISH CO. building and dock, but about six diners sit mid-frame directly beneath the sign with two faces recognizable at full size. Crops were tested 2026-09-30: every crop that keeps the sign also keeps the diners, and the only diner-free crop is mostly sky and trees with the sign cut off at the bottom edge. Owner decision: no photo with recognizable diners, no generic substitute."
+    },
+    "Swordfish Grill & Tiki Bar": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Swordfish Grill & Tiki Bar",
+      "note": "Photo audit 2026-12-24: the committed photo showed an unrelated historic house in the Cortez Historic District, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Swordfish Grill & Tiki Bar to fill this gap. Removed file: /guides/picks/things-to-do-in-cortez-florida/swordfish-grill-tiki-bar.webp."
+    },
+    "FISH Preserve": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Florida Institute for Saltwater Heritage",
+      "note": "Photo audit 2026-12-24: the committed photo showed the historic Bratton Store building, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of the FISH Preserve wetlands to fill this gap. Removed file: /guides/picks/things-to-do-in-cortez-florida/fish-preserve.webp."
     }
   }
 }

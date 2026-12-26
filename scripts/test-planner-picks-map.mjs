@@ -4,6 +4,8 @@
 // button can never ask something the planner reads as "other"; wiring is checked on the stripped source.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { pinRenderSignature, startPicksRenderer } from "../lib/plannerPicksRenderer.js";
 import {
   MIN_PINS, PLANNER_VIBES, pinnablePicks, pinPhotoSrc, visitorPoint, distanceLabel, pinsWithDistance, pinSpeech, shouldShowVibes,
   pinPhotoPlan, hiddenLabelPins, labelBox, PIN_SIZE,
@@ -99,11 +101,11 @@ ok(/const PlannerPicksMap = lazy\(\(\) => import\("\.\/PlannerPicksMap\.js"\)\)/
 ok(!/import\s+PlannerPicksMap/.test(sheet), "map is not statically imported");
 ok(/<PlannerPicksMap pins=\{pins\} \/>/.test(sheet) && /pins\.length \?/.test(sheet), "map renders only with pins");
 ok(sheet.indexOf("<PlannerPicksMap") < sheet.indexOf("<PlannerRecs"), "map sits above the picks");
-ok(/visitorPoint\(readStoredCenter\(\), Date\.now\(\)\)/.test(sheet), "distance reads only the stored point");
+ok(/visitorPoint\(currentSpot\(\), Date\.now\(\)\)/.test(sheet), "distance reads the chat\'s one answer to where they are");
 ok(/<PlannerVibeChips disabled=\{busyNow\} onPick=\{\(text\) => submitPlannerPrompt\(text\)\}/.test(sheet), "vibes use the normal send path");
 ok(/shouldShowVibes\(\{ hasVisitorMessage: messages\.some\(\(m\) => threadRole\(m\) === "user"\)/.test(sheet), "vibes hide after the visitor speaks");
 const map = strip(readFileSync("app/components/PlannerPicksMap.js", "utf8"));
-ok(/setWorkerUrl\("\/maplibre\/maplibre-gl-worker\.mjs"\)/.test(map) && map.includes("https://tiles.openfreemap.org/styles/dark") && !map.includes("openfreemap.org/styles/bright"), "same worker and style as the trip map");
+ok(/setWorkerUrl\("\/maplibre\/maplibre-gl-worker\.mjs"\)/.test(map) && map.includes("https://tiles.openfreemap.org/styles/bright") && !map.includes("openfreemap.org/styles/dark") && /loadAppleMapKit\(token\)/.test(map), "Apple first with existing worker and bright fallback");
 ok(/safeRemoveMap\(map\)/.test(map), "same teardown");
 ok(/if \(failed\) return null/.test(map), "quiet failure");
 ok(!/geolocation|getCurrentPosition|readGrantedDeviceLocation/.test(map), "the map never asks for location");
@@ -128,3 +130,118 @@ const rec = readFileSync("app/components/PlannerRecs.js", "utf8");
 ok(!/PlannerPicksMap|PlannerVibe/.test(rec), "PlannerRecs.js is untouched by this lane");
 
 console.log(`test-planner-picks-map: ${count} assertions OK`);
+
+// Exercise the actual pre-JSX renderer functions against deterministic SDK/DOM
+// stand-ins. This checks control flow and pin DOM; it does not substitute for
+// a real MapKit tile/pointer test on the deployed preview.
+class E {
+  constructor(tag) { this.tagName = tag; this.style = {}; this.attrs = {}; this.children = []; this.events = new Map(); this.clientWidth = 390; this.clientHeight = 220; }
+  setAttribute(k,v) { this.attrs[k]=v; }
+  getAttribute(k) { return this.attrs[k]; }
+  appendChild(el) { el.remove(); this.children.push(el); el.parent=this; }
+  insertBefore(el, at) { el.remove(); this.children.splice(this.children.indexOf(at),0,el); el.parent=this; }
+  remove() { if (this.parent) { this.parent.children=this.parent.children.filter(e=>e!==this); this.parent=null; } }
+  replaceChildren() { for (const child of [...this.children]) child.remove(); }
+  querySelectorAll(tag) { return this.children.filter(e=>e.tagName===tag); }
+  querySelector() { return null; }
+  addEventListener(k,fn) { const set=this.events.get(k)||new Set(); set.add(fn); this.events.set(k,set); }
+  removeEventListener(k,fn) { this.events.get(k)?.delete(fn); }
+  emit(k,v) { for (const fn of this.events.get(k)||[]) fn(v); }
+}
+const appleMaps=[], libreMaps=[], markerLog=[], observers=[];
+class Coordinate { constructor(latitude,longitude){Object.assign(this,{latitude,longitude});} }
+class AppleMap extends E {
+  constructor(host, options){super("Apple"); Object.assign(this,{host,options}); appleMaps.push(this);}
+  addAnnotations(anns){this.annotations=anns; for (const a of anns) this.host.appendChild(a.factory());}
+  convertCoordinateToPointOnPage(c){return {x:c.longitude*100,y:c.latitude*100};}
+  showItems(anns,opts){this.fit={anns,opts};}
+  destroy(){this.destroyed=true; this.host.replaceChildren();}
+}
+class Annotation { constructor(coordinate,factory,options){Object.assign(this,{coordinate,factory,options});} }
+const sdk = new E("sdk");
+Object.assign(sdk,{Map:AppleMap,Annotation,Coordinate,ColorScheme:{Light:"light"},MapType:{Standard:"standard"},Padding:class {constructor(...args){this.args=args;}}});
+class Libre extends E {
+  constructor({container,...options}){super("Libre");Object.assign(this,{container,options});libreMaps.push(this);}
+  on(k,fn){this.addEventListener(k,fn);}
+  resize(){}
+  fitBounds(bounds,opts){this.fit={bounds,opts};}
+  project([x,y]){return {x:x*100,y:y*100};}
+  remove(){this.removed=true;this.container.replaceChildren();}
+}
+class Marker {constructor(opts){this.opts=opts;markerLog.push(this);} setLngLat(point){this.point=point;return this;} addTo(map){map.container.appendChild(this.opts.element);return this;} remove(){this.opts.element.remove();}}
+class Bounds {constructor(){this.points=[];} extend(point){this.points.push(point);}}
+class RO {constructor(fn){this.fn=fn;observers.push(this);} observe(){} disconnect(){this.disconnected=true;}}
+let photoRequests=0;
+const rawMap=readFileSync("app/components/PlannerPicksMap.js","utf8");
+const actual=rawMap.slice(rawMap.indexOf("const MAP_STYLE"),rawMap.indexOf("export default function PlannerPicksMap"));
+const funcs=runInNewContext(actual+"\n;({pinElement,mountApple,mountLibre})",{
+  document:{createElement:tag=>new E(tag)}, pinSpeech, pinPhotoPlan, peekPlacePhoto:()=>null,
+  photoPlaceIdFromSrc:()=> "ChIJabcdefghij1234567", fetchCardPhoto:()=>{photoRequests++;return Promise.resolve({src:"/api/photo/stored/fixture",source:"google"});},
+  DOMPoint:class {constructor(x,y){Object.assign(this,{x,y});}},
+  MapLibreMap:Libre, Marker,LngLatBounds:Bounds,ResizeObserver:RO,
+  safeRemoveMap:m=>m?.remove(), setTimeout,clearTimeout,
+});
+const oldPins=[{n:1,id:"matinee",name:"Matinee",lat:27.9,lng:-82.7,href:"/old",photo:heldSrc,distance:"1 mi"},{n:3,id:"other",name:"Other",lat:27.8,lng:-82.6,href:"/p/other"}];
+const freshPins=[{...oldPins[0],id:"evening",name:"Evening",href:"/api/commerce/go?fixture=2",external:true,rel:"sponsored noopener"},oldPins[1]];
+ok(pinRenderSignature(oldPins)!==pinRenderSignature(freshPins),"same coordinates and photo with corrected link/name must remount");
+for (const key of ["id","name","href","external","rel","distance","photo","n","lat","lng"]) {
+  const changed=oldPins.map((p,i)=>i===0?{...p,[key]:key==="external"?true:key==="lat"?28:key==="lng"?-83:key==="n"?2:"changed"}:p);
+  ok(pinRenderSignature(oldPins)!==pinRenderSignature(changed),"signature includes "+key);
+}
+eq(pinRenderSignature(freshPins),pinRenderSignature(freshPins.map(p=>({...p}))),"identical data does not remount");
+
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const container=new E("host");
+const parts=freshPins.map(p=>({n:p.n,lng:p.lng,lat:p.lat,...funcs.pinElement(p)}));
+let failed=0;
+const declutter=()=>{};
+const end=startPicksRenderer({
+  loadApple:async()=>sdk,
+  mountApple:(mk,fail)=>funcs.mountApple({mapkit:mk,container,pins:freshPins,parts,fail,declutter}),
+  mountFallback:fail=>funcs.mountLibre({container,pins:freshPins,parts,fail,declutter}),
+  clear:()=>container.replaceChildren(),onFailed:()=>failed++,
+});
+await tick();
+eq(appleMaps.length,1,"Apple mounts first");
+eq(appleMaps[0].options.colorScheme,"light","explicit light Apple map");
+eq(appleMaps[0].options.mapType,"standard","standard map");
+eq(Array.from(appleMaps[0].annotations, a=>[a.coordinate.latitude,a.coordinate.longitude]),freshPins.map(p=>[p.lat,p.lng]),"true ordered Apple coordinates");
+eq(appleMaps[0].annotations[0].options.anchorOffset.y,-23,"circle center anchors precisely");
+eq(appleMaps[0].annotations[0].options.accessibilityLabel,"1. Evening, 1 mi away","current spoken label");
+eq(parts[0].el.href,freshPins[0].href,"Apple uses current CTA");
+eq(parts[0].el.target,"_blank","current external target");
+eq(parts[0].el.rel,"sponsored noopener","current card relation");
+eq(photoRequests,1,"one held photo lane request");
+sdk.emit("error",{status:"Unauthorized"});
+sdk.emit("load-error",{});
+await tick();
+ok(appleMaps[0].destroyed,"Apple destroyed before fallback");
+eq(libreMaps.length,1,"one fallback despite two errors");
+eq(libreMaps[0].options.style,"https://tiles.openfreemap.org/styles/bright","bright fallback");
+eq(markerLog.length,2,"same two numbered pins");
+eq(Array.from(markerLog[0].point),[freshPins[0].lng,freshPins[0].lat],"fallback true coords");
+ok(markerLog[0].opts.element===parts[0].el,"same pin DOM and photo after failover");
+eq(markerLog[0].opts.element.href,freshPins[0].href,"fallback current CTA");
+eq(photoRequests,1,"fallback did not repeat photo request");
+eq(sdk.events.get("error").size,0,"global auth listener removed");
+eq(sdk.events.get("load-error").size,0,"global load error listener removed");
+libreMaps[0].emit("error",{error:new Error("network failed")});
+await tick();
+eq(failed,1,"both fail: cards only");
+ok(libreMaps[0].removed,"fallback torn down on failure");
+ok(observers.every(o=>o.disconnected),"all resize observers disconnected");
+end();
+for(const p of parts)p.destroy();
+ok([...parts[0].el.events.values()].every(set=>set.size===0),"pin listeners removed");
+
+let release,lateMount=0,fallbackMount=0;
+const cancelled=startPicksRenderer({
+  loadApple:()=>new Promise(r=>release=r), mountApple:()=>{lateMount++;return ()=>{};},
+  mountFallback:()=>{fallbackMount++;return ()=>{};},clear:()=>{},onFailed:()=>{}
+});
+await tick();cancelled();release(sdk);await tick();
+eq([lateMount,fallbackMount],[0,0],"superseded SDK response never mounts");
+let stopCount=0;
+const failedLoader=startPicksRenderer({loadApple:()=>Promise.reject(new Error("missing token")),mountApple:()=>{throw new Error("unexpected");},mountFallback:()=>{fallbackMount++;return ()=>stopCount++;},clear:()=>{},onFailed:()=>{}});
+await tick();eq(fallbackMount,1,"missing/expired SDK loads one fallback");failedLoader();eq(stopCount,1,"fallback disposer called once");
+console.log(`test-planner-picks-map total: ${count} assertions OK (mock SDK + pure rules + wiring)`);

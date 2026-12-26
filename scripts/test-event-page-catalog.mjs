@@ -58,7 +58,8 @@ ok(sharedReads === 1, "…and it read the listings through the page's reader (" 
 // cannot answer: the defaults DO go to the database.
 calls.length = 0;
 await loadEndedEventStillOn({ id: "catalog-check-default", city: "Tampa" }, at, "2026-12-20");
-ok(eventReads() >= 2, "control: with the defaults the same recorder sees the listings read and the rows read (wf_events requests: " + eventReads() + ")");
+// One request since the shared read keeps the rows it fetched (no second catalog download).
+ok(eventReads() >= 1, "control: with the defaults the same recorder sees the catalog read from the database (wf_events requests: " + eventReads() + ")");
 
 calls.length = 0; sharedReads = 0;
 await loadEventNearbyPicks({ id: "catalog-check-live", start_date: "2026-12-22", end_date: "2026-12-22" }, at, "2026-12-21", deps);
@@ -82,8 +83,8 @@ function callsOf(src, name) {
   }
   return out;
 }
-for (const [label, src, want] of [["/florida-events/[slug]", florida, 4], ["/events/[city]/[slug]", city, 1]]) {
-  const found = [...callsOf(src, "loadEventNearbyPicks"), ...callsOf(src, "loadEndedEventStillOn")];
+for (const [label, src, want] of [["/florida-events/[slug]", florida, 5], ["/events/[city]/[slug]", city, 3]]) {
+  const found = [...callsOf(src, "loadEventNearbyPicks"), ...callsOf(src, "loadEndedEventStillOn"), ...callsOf(src, "loadEventTonightNearby")];
   ok(found.length === want, label + " has " + want + " nearby loader call(s) (found " + found.length + "; a new one must pass EVENT_PAGE_NEARBY_DEPS and then update this count)");
   const bare = found.filter((c) => !/\bEVENT_PAGE_NEARBY_DEPS\b/.test(c));
   ok(bare.length === 0, label + ": every nearby loader call passes EVENT_PAGE_NEARBY_DEPS (" + bare.length + " do not)");
@@ -106,4 +107,4 @@ if (fail.length) {
   console.error("test-event-page-catalog: FAIL\n  - " + fail.join("\n  - "));
   process.exit(1);
 }
-console.log("test-event-page-catalog: OK (" + pass + " checks; 2 event templates, 5 loader calls, 0 wf_events requests with the page's reader)");
+console.log("test-event-page-catalog: OK (" + pass + " checks; 2 event templates, 8 loader calls, 0 wf_events requests with the page's reader)");

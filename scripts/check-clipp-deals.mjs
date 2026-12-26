@@ -442,6 +442,31 @@ ok(navBlock.length > 20, `parsed NAV_302_ROUTES (got ${navBlock.length} chars) â
 ok(/"\/api\/commerce\/go"/.test(navBlock),
   "it is rateLimitOnly â€” a same-origin 403 would break a legitimate click-through navigation");
 
+
+// 2026-12-24 manual sold-out receipt: neither an old persisted server snapshot
+// nor a browser snapshot may resurrect Rosy's. Newer strong exact evidence can.
+{
+  const { applyClippRuntimeSnapshot, resetClippRuntimeEvidence, quarantinedClippOfferById } =
+    await import(path.resolve("lib/clippOffers.js"));
+  const { applyOfferHealthSnapshot } = await import(path.resolve("lib/coupons.js"));
+  const { isBlockedPartnerOffer } = await import(path.resolve("lib/partnerOfferHolds.js"));
+  const id = "clipp-m-rosys-ice-cream";
+  const receipt = (at) => ({ status: "ACTIVE", serveable: true, quarantined: false, runtimeVerifiedAt: at, source: "automated_chrome_producer" });
+  resetClippRuntimeEvidence();
+  ok(isBlockedPartnerOffer(id) && !!quarantinedClippOfferById(id), "Rosy's is statically quarantined from exact Dec 24 sold-out receipt");
+  ok(COUPONS.every(c => c.commerce?.offerId !== id) && clippTrackedUrl(id) === null, "Rosy's cannot render a coupon or generate an affiliate link");
+  applyClippRuntimeSnapshot({ overlays: { [id]: receipt("2026-12-24T23:39:00Z") } });
+  ok(isBlockedPartnerOffer(id) && clippTrackedUrl(id) === null, "older server snapshot cannot release manual quarantine");
+  resetClippRuntimeEvidence();
+  applyOfferHealthSnapshot({ overlays: { [id]: receipt("2026-12-24T23:41:00Z") } });
+  ok(isBlockedPartnerOffer(id) && clippTrackedUrl(id) === null, "equal-timestamp browser snapshot cannot release manual quarantine");
+  resetClippRuntimeEvidence();
+  applyClippRuntimeSnapshot({ overlays: { [id]: receipt("2026-12-25T12:00:00Z") } });
+  ok(!isBlockedPartnerOffer(id) && !!clippTrackedUrl(id), "strictly newer strong receipt may release one exact offer");
+  resetClippRuntimeEvidence();
+  ok(isBlockedPartnerOffer(id), "synthetic test release leaves production hold unchanged");
+}
+
 if (fail.length) {
   console.error("check-clipp-deals: FAIL");
   fail.forEach((f) => console.error("  - " + f));

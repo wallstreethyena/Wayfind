@@ -32,10 +32,15 @@ const pageOnly = new Set([
   "trans-siberian-orchestra-jacksonville-2026",
   "trans-siberian-orchestra-orlando-2026",
   "white-tie-christmas-pensacola-2026",
+  // 2026-12-22 global deep-link pass: database row, read on Ticketmaster search.
+  "jim-brickman-christmas-celebration-pensacola-2026",
+  "cirque-musica-holiday-wonderland-fort-lauderdale-2026",
+  "jen-kramer-magical-holiday-show-fort-lauderdale-2026",
+  "christmas-family-ball-fort-lauderdale-2026",
 ]);
 const browseIds = ids.filter((id) => !pageOnly.has(id));
 ok(browseIds.length === 17, "17 matched Christmas shows (" + browseIds.length + "); a change here is a reviewed edit");
-ok(pageOnly.size === 8 && [...pageOnly].every((id) => ids.includes(id)), "the eight database event pages keep their own Ticketmaster rows");
+ok(pageOnly.size === 12 && [...pageOnly].every((id) => ids.includes(id)), "the twelve database event pages keep their own Ticketmaster rows");
 
 const listings = christmasBrowseListings([], TODAY, [], []);
 const byId = new Map(listings.map((c) => [c.id, c]));
@@ -100,7 +105,7 @@ ok(christmasTicketmasterAction({ id: multi }, TODAY, "s")?.href.startsWith("/api
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const src = strip(readFileSync(new URL("../lib/christmasTicketmaster.js", import.meta.url), "utf8"));
 ok(!/commission|payout|\bcpa\b|\brate\b/i.test(src), "the match module reads no commission or payout");
-ok(/christmasTicketmasterAction\(card, today, CHRISTMAS_TICKETS_SURFACE\)/.test(strip(readFileSync(new URL("../lib/christmasTickets.js", import.meta.url), "utf8"))), "ticketAction calls the Ticketmaster match");
+ok(/christmasTicketmasterAction\((?:ticketmasterCard\(card, today\)|card), today, CHRISTMAS_TICKETS_SURFACE\)/.test(strip(readFileSync(new URL("../lib/christmasTickets.js", import.meta.url), "utf8"))), "ticketAction calls the Ticketmaster match");
 
 // Pinned show options (a week before the next night): Ticketmaster appears as a
 // secondary choice ONLY from the exact match above, only when the main button is

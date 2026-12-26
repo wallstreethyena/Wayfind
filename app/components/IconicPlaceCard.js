@@ -1,4 +1,5 @@
 "use client";
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { usePlaceDistance } from "./PlaceDistance.js";
 import { formatDistanceMiles } from "../../lib/deviceDistance.js";
 
@@ -126,7 +127,7 @@ const EXP_META = {
   datenight: { icon: "🍷", label: "Date night" },
   instagram: { icon: "📸", label: "Instagrammable" },
   outdoor: { icon: "🌳", label: "Outdoor" },
-  family: { icon: "👨‍👩‍👧", label: "Best for families" },
+  family: { icon: "👨‍👩‍👧", label: "For families" },
   museum: { icon: "🏛️", label: "Museum" },
   nature: { icon: "🌿", label: "Nature & trails" },
   entertainment: { icon: "🎢", label: "Attractions & fun" },
@@ -275,11 +276,11 @@ const photoUrl = (p) => {
   // no fallback may fetch it uncredited: the card shows its monogram.
   if (p && p.photoWithheld) return null;
   if (typeof p?.photo === "string" && /^\/api\/photo\/stored\/[A-Za-z0-9_-]+(?:[?#]|$)/.test(p.photo)) return p.photo;
-  if (p && p.photoNoSpend) return p.photo || ownedPlacePhotoSrc(p.place_id || p.id, 640, true) || null;
+  if (p && p.photoNoSpend) return p.photo || ownedPlacePhotoSrc(p.place_id || p.id, 1200, true) || null;
   const ref = p && (p.photoRef || p.photo_ref);
-  if (hasPlacePhotoRef(ref)) return "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=640";
+  if (hasPlacePhotoRef(ref)) return "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=1200";
   if (p && typeof p.photo === "string" && p.photo) return p.photo;
-  return ownedPlacePhotoSrc(p && (p.place_id || p.id), 640) || null;
+  return ownedPlacePhotoSrc(p && (p.place_id || p.id), 1200) || null;
 };
 
 // v8.29 — the ticket glyph. Drawn, not an emoji: 🎟️ is a different picture on
@@ -330,6 +331,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   // "Photo unavailable" monogram. The text, rank and actions stay. Opt in only:
   // every other surface keeps the labelled fallback.
   hideMissingPhoto = false,
+  mapNumbered = false,
   // Event stays can supply a verified booking action. Event plans can also
   // supply a detail action for cards without booking and venue-based facts.
   cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
@@ -457,7 +459,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   if (!place) return null;
   const primaryPhoto = photoSrcFilter(photoUrl(place));
   const retrySrc = creditedRetry.id === place.id ? creditedRetry.src : "";
-  const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 640, !!place.photoNoSpend));
+  const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 1200, !!place.photoNoSpend));
   const samePlacePhotoFallback = stablePlacePhoto && stablePlacePhoto !== primaryPhoto ? stablePlacePhoto : "";
   const expTags = experienceTags(place, CARD_CHIP_CAP);
   const placeWhere = storedPlaceHeader(place);
@@ -590,7 +592,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
     <li ref={cardRef} data-iconic-place-card data-card-opens-detail data-place-id={place.id}
       onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel}
-      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}${noMedia ? " is-no-media" : ""}`} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
+      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}${noMedia ? " is-no-media" : ""}`} data-rank={rank || undefined} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
       {/* v8.62 (owner, 2026-08-26, live): the Wayfind Score sits in the top
           right corner of the CARD, never on the photo. Direct child of
           .wf-place-card so the shared css.js rule anchors it to the card. */}
@@ -638,7 +640,6 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
               />
             )
             : placeFallback}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={award} />
           {/* Same on-photo credit line as RailCard.js. */}
           {photoAttr && primaryPhoto
@@ -651,15 +652,16 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                     title={"Photo: " + photoAttr}
                     aria-label={"Photo credit: " + photoAttr + " (new tab)"}
                     onClick={(e) => e.stopPropagation()}
-                  >{photoAttr}</a>
-                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
+                  >{shortPhotoCredit(photoAttr, { linked: true })}</a>
+                : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{shortPhotoCredit(photoAttr)}</span>)
             : null}
         </div>}
         <div className="wf-place-card-content" style={{ position: "relative" }}>
           <div className="wf-place-card-title-row" style={{ display: "flex", alignItems: "flex-start" }}>
             <div className="wf-place-card-heading">
-              {/* No image box (hideMissingPhoto): the map pin number moves into the heading. */}
-              {noMedia && rank ? <span className="wf-place-card-listno" aria-label={"Rank " + rank}>{rank}</span> : null}
+              {/* Cards listed beside a numbered map keep their pin number here, in the
+                  heading, never on the photo (owner, 2026-12-22). */}
+              {(noMedia || mapNumbered) && rank ? <span className="wf-place-card-listno" aria-label={"Rank " + rank}>{rank}</span> : null}
               <span className="wf-place-card-category">{category}</span>
               <AwardListRank award={award} rank={rank} />
               <a className="wf-place-card-name" href={cardHref} onClick={onOpen ? (e) => { e.preventDefault(); e.stopPropagation(); onOpen(place); } : undefined} style={{ display: "block", color: "#F8F5EE", textDecoration: "none" }}>{place.name}</a>

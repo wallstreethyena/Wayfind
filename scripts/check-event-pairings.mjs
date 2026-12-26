@@ -319,7 +319,7 @@ ok(!/PlaceScoreChip|wayfindScore\s*\(/.test(hub), "the hub never renders a Wayfi
   await cached({ ...base, segment: "Music" });
   await cached({ ...base, category: "food", subcategory: "food-festival" });
 
-  ok(configs.length === 1 && configs[0].keyParts[0] === EVENT_PAIRINGS_CACHE_KEY && EVENT_PAIRINGS_CACHE_KEY === "event-pairings-v12", "event pairings use a fresh versioned Data Cache namespace");
+  ok(configs.length === 1 && configs[0].keyParts[0] === EVENT_PAIRINGS_CACHE_KEY && EVENT_PAIRINGS_CACHE_KEY === "event-pairings-v13", "event pairings use a fresh versioned Data Cache namespace");
   ok(configs[0].options.revalidate === EVENT_PAIRINGS_REVALIDATE_SECONDS && EVENT_PAIRINGS_REVALIDATE_SECONDS === 3600, "the pairing cache and parent ISR page share a one-hour lifetime");
   ok(!escapedBoundary, "every exhaustive pairing load executes inside the Data Cache boundary");
   ok(loads.length === 7, `identical inputs (and fields classifyEvent does not read) coalesce, while lat, lng, city, venue identity, AND classification each split the cache (got ${loads.length} loads)`);
@@ -420,7 +420,12 @@ ok(/pairingResult\.unavailable[\s\S]*Nearby picks are temporarily unavailable/.t
 // the map pins), so the never-a-thin-shelf gate lives there now: the page must
 // hand its pairings to EventWhere, and EventWhere must render the shelf only
 // when it has pins.
-ok(/<EventWhere[\s\S]*?picks=\{pairings\}/.test(slug), "the event page hands its pairings to <EventWhere>");
+// 2026-12-24 (owner, each place once per page): Where gets the pairings minus
+// the places the tonight row already shows as cards (wherePicks), never fewer
+// than the full list when that would leave Where empty.
+ok(/<EventWhere[\s\S]*?picks=\{(?:pairings|wherePicks)\}/.test(slug)
+  && (!/picks=\{wherePicks\}/.test(slug) || /const wherePicks = [^;]*pairings\.some\([^;]*\? pairings\.filter\([^;]*: pairings;/.test(slug)),
+  "the event page hands its pairings to <EventWhere>");
 const whereSrc = readFileSync(path.join(ROOT, "app/components/EventWhere.js"), "utf8");
 ok(/pins\.length\s*>\s*0\s*\?/.test(whereSrc), "EventWhere renders the nearby section only when there are pairings");
 

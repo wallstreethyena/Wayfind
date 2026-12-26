@@ -71,7 +71,7 @@ if (thisWeekSelfHostedPhoto("/api/photo?ref=places%2FChIJx/photos/wfplacediscove
 }
 
 const ids = Object.keys(THIS_WEEK_EVENT_COVERS);
-if (ids.length !== 5) fail("registry should hold the five empty rail cards");
+if (ids.length !== 9) fail("registry should hold the five November covers plus the four December strip covers");
 for (const id of ids) {
   const c = THIS_WEEK_EVENT_COVERS[id];
   const files = new Set([c.src, ...(c.gallery || [])]);
@@ -98,6 +98,9 @@ if (thisWeekCoverFor({ event_id: "legoland-fl-holidays-2026" })?.src !== "/event
 }
 if (thisWeekCoverFor({ slug: "holidays-at-legoland-florida-2026" })?.src !== "/events/thisweek/legoland-florida-christmas-tree.jpg") {
   fail("LEGOLAND cover was not found by public slug");
+}
+if (thisWeekCoverFor({ slug: "selby-gardens-lights-in-bloom-2026" })?.src !== "/events/thisweek/selby-lights-in-bloom-night.jpg") {
+  fail("Selby night cover was not found by the live homepage slug");
 }
 if (thisWeekCoverFor({ event_id: "not-on-this-rail-2099" }) !== null) fail("an unregistered event got a cover");
 if (thisWeekRailCredit("Photo: Toro Toro") !== "Toro Toro") fail("rail credit should drop the Photo: prefix the strip already paints");
@@ -126,5 +129,41 @@ for (const [slug, src, credit] of expectCover) {
 const aitana = bySlug["aitana-miami-beach-2026"];
 if (aitana && String(aitana.image).includes("/api/photo")) fail("Aitana still uses the /api/photo hero that returns 404");
 
+// 22 Dec 2026 live strip: four cards were blank, 404, or off-intent.
+const DEC22_RAIL = [
+  row("fever-candlelight-tribute-to-juan-luis-guerra-orlando-775428", "fever-candlelight-tribute-to-juan-luis-guerra-orlando-775428", "2026-12-26", "2027-03-20", {
+    hero_image: "/api/photo?ref=places%2FChIJ7aIAgJd654gRjUN8WsPaaI4%2Fphotos%2Fwfplacediscovery&w=800",
+  }),
+  row("fever-candlelight-tribute-to-adele-orlando-673276", "fever-candlelight-tribute-to-adele-orlando-673276", "2026-12-27", "2027-03-27", {
+    hero_image: "/api/photo?ref=places%2FChIJ7aIAgJd654gRjUN8WsPaaI4%2Fphotos%2Fwfplacediscovery&w=800",
+  }),
+  row("forbici-tampa-live-music-2026-12-28-joe-hite", "forbici-tampa-live-music-2026-12-28-joe-hite", "2026-12-28", "2026-12-28", {
+    hero_image: null,
+  }),
+  row("selby-lights-in-bloom-2026", "selby-gardens-lights-in-bloom-2026", "2026-12-05", "2027-01-02"),
+  row("light-up-the-bayou-tarpon-springs-2026", "light-up-the-bayou-tarpon-springs-2026", "2026-12-24", "2026-12-24", {
+    hero_image: "/api/photo?ref=places%2FChIJEdPYKgyNwogRf3tC3Y0qEck%2Fphotos%2Fwfplacediscovery&w=800",
+  }),
+];
+const dec22 = thisWeekEventCards(DEC22_RAIL, "2026-12-22", { now: new Date("2026-12-22T12:00:00-05:00") });
+const dec22BySlug = Object.fromEntries(dec22.map((c) => [c.slug, c]));
+const expectDec22 = [
+  ["fever-candlelight-tribute-to-adele-orlando-673276", "/events/thisweek/orlando-museum-of-art-garden.jpg", "MrX via Wikimedia Commons, CC BY SA 3.0"],
+  ["forbici-tampa-live-music-2026-12-28-joe-hite", "/events/thisweek/forbici-tampa-hyde-park.jpg", "Forbici Modern Italian"],
+  ["selby-gardens-lights-in-bloom-2026", "/events/thisweek/selby-lights-in-bloom-night.jpg", "Kimberli Mäkäräinen via Wikimedia Commons, CC BY SA 4.0"],
+  ["light-up-the-bayou-tarpon-springs-2026", "/events/thisweek/light-up-the-bayou-luminaries.jpg", "Light Up the Bayou"],
+];
+for (const [slug, src, credit] of expectDec22) {
+  const card = dec22BySlug[slug];
+  if (!card) { fail(`missing December rail card ${slug}`); continue; }
+  if (card.image !== src) fail(`${slug}: image is ${card.image}, expected ${src}`);
+  if (card.credit !== credit) fail(`${slug}: credit is ${JSON.stringify(card.credit)}, expected ${credit}`);
+}
+const guerra = dec22BySlug["fever-candlelight-tribute-to-juan-luis-guerra-orlando-775428"];
+const adele = dec22BySlug["fever-candlelight-tribute-to-adele-orlando-673276"];
+if (!guerra || !guerra.image) fail("Juan Luis Guerra lost its museum photo");
+if (guerra && adele && guerra.image === adele.image) fail("the two Candlelight cards still share one photo");
+if (adele && !adele.image) fail("Adele was cleared to an empty photo");
+
 if (failures) { console.error("test-this-week-rail-photos: FAIL"); process.exit(1); }
-console.log("test-this-week-rail-photos: OK - 10 live rail cards have self hosted photos; 5 new covers fill the empty and /api/photo slots");
+console.log("test-this-week-rail-photos: OK - November rail covers hold, and the 22 Dec empty, 404, duplicate and daytime cards have verified photos");

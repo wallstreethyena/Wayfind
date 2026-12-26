@@ -25,7 +25,7 @@ import RailLoading from "./RailLoading";
 import { directionsUrl, RailDevError, RailMascotBusy } from "./kit.js";
 import { toHookLine } from "../../lib/editorialHook";
 import { composeNightOutRails } from "../../lib/nightOutIntent.js";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { priceLabel } from "../../lib/price.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
@@ -45,7 +45,7 @@ const prettyType = (value) => {
 };
 
 function NightOutRailSection({
-  rail, lat, lng, eventCards, eventsPending, onOpenPlace, city,
+  rail, lead = false, lat, lng, eventCards, eventsPending, onOpenPlace, city,
   tourProducts = [], toursPending = false, toursFailed = false, onRetryTours = null,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
@@ -109,7 +109,7 @@ function NightOutRailSection({
           Best match tonight — the only place within 27 miles that clears this
         </p>
         <RailCard className="wf-exploding-primary wf-rail-solo"
-          photo={cardImageSrc(soloItem, 640) || null} place={soloItem}
+          photo={shelfCardPhoto(soloItem) || null} eagerMedia={lead} mediaPriority={lead ? "high" : "low"} place={soloItem}
           title={soloItem.name} eyebrow={type} rank={1}
           score={toDisplayScore(railScoreOf(soloItem))}
           facts={[
@@ -155,7 +155,7 @@ function NightOutRailSection({
           const href = directionsUrl(place);
           return <RailCard key={place.id} className="wf-exploding-primary"
             domRef={index === sentinelIndex ? sentinelRef : undefined}
-            photo={cardImageSrc(place, 640) || null} place={place}
+            photo={shelfCardPhoto(place) || null} eagerMedia={lead && rank <= 2} mediaPriority={lead && rank === 1 ? "high" : "low"} place={place}
             title={place.name} eyebrow={type} rank={rank}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(place.editorial, place.name) || null}
@@ -190,19 +190,20 @@ export default function NightOutRails({
   const curatedPlaces = useCuratedRows(places);
   const fallback = useMemo(() => composeNightOutRails([], curatedPlaces, center || {}), [curatedPlaces, center]);
   const [remoteResult, setRemote] = useState(null);
-  const [failure, setFailure] = useState(null);
+  const [failureState, setFailure] = useState(null);
   const [retry, setRetry] = useState(0);
   const [tourResult, setTourResult] = useState(null);
-  const [toursFailed, setToursFailed] = useState(false);
+  const [toursFailedState, setToursFailed] = useState(null);
   const [tourRetry, setTourRetry] = useState(0);
   const lat = center && Number.isFinite(center.lat) ? center.lat : null;
   const lng = center && Number.isFinite(center.lng) ? center.lng : null;
+  const cellKey = Number.isFinite(lat) && Number.isFinite(lng) ? `${lat.toFixed(2)}|${lng.toFixed(2)}` : "";
   // The bulk request still runs, unchanged: it hydrates the fail-soft
   // fallback path and gives every rail its page-0 SEED (see
   // NightOutRailSection above), which is what keeps first paint exactly as
   // fast as before — no rail waits on a second round trip to show its first
   // ten cards.
-  const key = active && Number.isFinite(lat) && Number.isFinite(lng) ? `${lat.toFixed(2)}|${lng.toFixed(2)}|${retry}` : "";
+  const key = active && cellKey ? `${cellKey}|${retry}` : "";
   useEffect(() => {
     if (!key) return;
     let dead = false;
@@ -216,7 +217,7 @@ export default function NightOutRails({
       .then((value) => {
         if (dead) return;
         if (!Array.isArray(value?.rails)) {
-          setFailure(railDeveloperFailure("invalid_payload", { route: "/api/night-out" }));
+          setFailure({ key, error: railDeveloperFailure("invalid_payload", { route: "/api/night-out" }) });
           return;
         }
         setRemote({ key, value });
@@ -224,39 +225,45 @@ export default function NightOutRails({
       .catch((error) => {
         if (dead || isRailCancelled(error)) return;
         if (error?.kind === "developer") console.error("[NightOutRails] request contract failure", error);
-        setFailure(error);
+        setFailure({ key, error });
       });
     return () => { dead = true; controller.abort(); };
   }, [key]);
   useEffect(() => {
     if (!key) return;
     let dead = false;
+    const controller = new AbortController();
     setTourResult(null);
-    setToursFailed(false);
+    setToursFailed(null);
     const [queryLat, queryLng] = key.split("|");
     if (!nightTourCacheCovers({ lat: Number(queryLat), lng: Number(queryLng) }, 27)) {
       setTourResult({ key, items: [] });
-      return;
+      return () => { dead = true; controller.abort(); };
     }
     const query = new URLSearchParams({
       lat: queryLat, lng: queryLng, mi: "27", cat: "concept:night-tours", limit: "100", page: "0",
     });
     // Owned cache only. `/api/experiences` reads wf_experiences and never
     // spends a provider call when this market has no matching inventory.
-    fetchPosterJson("/api/experiences?" + query.toString(), { timeoutMs: 10000 })
+    fetchPosterJson("/api/experiences?" + query.toString(), { timeoutMs: 10000, signal: controller.signal })
       .then((value) => {
         if (dead) return;
         // `reason: empty` is the cache route's healthy zero-row result for the
         // selected market. Configuration/table/read failures use other reasons
         // and stay visibly distinct from that legitimate empty state.
-        if (!Array.isArray(value?.items) || (value?.dark && value?.reason !== "empty")) { setToursFailed(true); return; }
+        if (!Array.isArray(value?.items) || (value?.dark && value?.reason !== "empty")) { setToursFailed({ key, failed: true }); return; }
         setTourResult({ key, items: nightTourProducts(value.items) });
       })
-      .catch(() => { if (!dead) setToursFailed(true); });
-    return () => { dead = true; };
+      .catch((error) => {
+        if (dead || controller.signal.aborted || error?.name === "AbortError") return;
+        setToursFailed({ key, failed: true });
+      });
+    return () => { dead = true; controller.abort(); };
   }, [key, tourRetry]);
   const remote = remoteResult?.key === key ? remoteResult.value : null;
+  const failure = failureState?.key === key ? failureState.error : null;
   const scopedTours = tourResult?.key === key ? tourResult.items : null;
+  const toursFailed = !!(toursFailedState?.key === key && toursFailedState.failed);
   const payload = remote || fallback;
   const eventSurface = active && eventsSlot ? eventsSlot("night-out", selectPosterEvents) : null;
   const hasPlaces = payload.rails.some((rail) => rail.places.length);
@@ -274,10 +281,10 @@ export default function NightOutRails({
     return failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="night-out" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "night-out" }); }} />;
   }
 
-  return <>{failure ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Some venue results are unavailable. Available events and tours are shown below.</p> : null}{eventSurface?.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach current event inventory. Venue and cached tour results are still available.</p> : null}<GuideRailCollection rails={payload.rails} collectionId="night-out">{payload.rails.map((rail) => {
+  return <>{failure ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Some venue results are unavailable. Available events and tours are shown below.</p> : null}{eventSurface?.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach current event inventory. Venue and cached tour results are still available.</p> : null}<GuideRailCollection rails={payload.rails} collectionId="night-out">{payload.rails.map((rail, railIndex) => {
     const eventCards = Array.isArray(eventSurface?.byRail?.[rail.id]) ? eventSurface.byRail[rail.id] : [];
     const isNightTourRail = rail.id === "night-tours";
-    return <NightOutRailSection key={rail.id} rail={rail} lat={Number.isFinite(lat) ? lat : 0} lng={Number.isFinite(lng) ? lng : 0}
+    return <NightOutRailSection key={`${cellKey}:${rail.id}`} rail={rail} lead={railIndex === 0} lat={Number.isFinite(lat) ? lat : 0} lng={Number.isFinite(lng) ? lng : 0}
       eventCards={eventCards} eventsPending={!!eventSurface?.pending} onOpenPlace={onOpenPlace} city={city}
       tourProducts={isNightTourRail ? (scopedTours || []) : []}
       toursPending={isNightTourRail && !scopedTours && !toursFailed}

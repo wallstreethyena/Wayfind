@@ -28,6 +28,7 @@ import { usePagedRail } from "./usePagedRail.js";
 import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js";
 import { attractionTicketOffer } from "../../lib/attractionTickets.js";
 import { commerceHref } from "../../lib/commerce.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { railPlacementCode } from "../../lib/railCampaign.js";
 
 const ATTRACTION_TICKET_RAILS = new Set(["activities", "water", "parks"]);
@@ -62,7 +63,7 @@ export function TodayEntertainmentRail({ eventSurface }) {
   </section>;
 }
 
-function TodayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TodayRailSection({ rail, lead = false, lat, lng, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const seedItems = useMemo(() => rail.places || [], [rail]);
   const seedTotal = Number.isFinite(rail.total) ? rail.total : (rail.places || []).length;
   const params = useMemo(() => ({ lat, lng, city, rail: rail.id }), [lat, lng, city, rail.id]);
@@ -92,7 +93,7 @@ function TodayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked, d
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}><RailGuideSlot railId={rail.id}>
         {items.map((place, index) => {
           const rank = index + 1;
-          const photo = place.photo || (place.photoRef ? "/api/photo?ref=" + encodeURIComponent(place.photoRef) + "&g=2&w=640" : null);
+          const photo = shelfCardPhoto(place) || null;
           const facts = [place.reviews ? compact(place.reviews) + " reviews" : null, priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null].filter(Boolean);
           const band = rail.id === "beaches" ? beachWaterBand(place.water) : "unknown";
           const chips = band !== "unknown" ? [{ key: "water", icon: "💧", label: WATER_LABEL[band], title: beachDecisionReason(place.water) || WATER_LABEL[band] }] : [];
@@ -102,7 +103,7 @@ function TodayRailSection({ rail, lat, lng, city, onOpenPlace, isSaved, liked, d
           const ticketHref = ticket ? commerceHref({ provider: ticket.provider, offerId: ticket.offerId, surface: ticketSurface, contentId: place.id }) : null;
           const ticketRail = railPlacementCode(ticketSurface);
           return <RailCard key={place.id} className="wf-exploding-primary" domRef={index === sentinelIndex ? sentinelRef : undefined}
-            photo={photo} photoAttr={place.photo === photo ? place.photoAttr || undefined : undefined} photoAttrHref={place.photo === photo ? place.photoAttrHref || undefined : undefined} place={place} title={place.name} eyebrow={rail.title} rank={rank}
+            photo={photo} eagerMedia={lead && index < 2} mediaPriority={lead && index === 0 ? "high" : "low"} photoAttr={place.photo === photo ? place.photoAttr || undefined : undefined} photoAttrHref={place.photo === photo ? place.photoAttrHref || undefined : undefined} place={place} title={place.name} eyebrow={rail.title} rank={rank}
             score={toDisplayScore(railScoreOf(place))} facts={facts} chips={chips}
             award={topPickAward({ category: rail.title.toLowerCase(), rank })}
             take={place.water && beachDecisionReason(place.water) ? beachDecisionReason(place.water) : (toHookLine(place.editorial, place.name) || null)}
@@ -181,8 +182,8 @@ export default function TodayDiscoveryRails({
   if (!payload && !failure) return <RailLoading label="Ranking today's best discoveries" />;
   if (failure) return failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="today" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "today" }); }} />;
 
-  return <><GuideRailCollection rails={payload.rails} collectionId="today">{payload.rails.map((rail) => (
-    <TodayRailSection key={rail.id} rail={rail} lat={lat} lng={lng} city={city} onOpenPlace={onOpenPlace}
+  return <><GuideRailCollection rails={payload.rails} collectionId="today">{payload.rails.map((rail, railIndex) => (
+    <TodayRailSection key={rail.id} rail={rail} lead={railIndex === 0} lat={lat} lng={lng} city={city} onOpenPlace={onOpenPlace}
       isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
       onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
   ))}</GuideRailCollection><TodayEntertainmentRail eventSurface={eventSurface} /></>;

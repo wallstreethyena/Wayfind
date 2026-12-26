@@ -10,14 +10,14 @@
 import LicensedPhoto from "./LicensedPhoto";
 import PhotoCreditLink from "./PhotoCreditLink";
 import styles from "./EditorialIndex.module.css";
+import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 
 export function PhotoCredit({ photo }) {
   return (
     <span className={styles.credit} data-photo-credit>
       Photo:{" "}
       <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink>
-      {", "}
-      {photo.licenseUrl ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow license">{photo.license}</PhotoCreditLink> : photo.license}
+      {publicPhotoLicense(photo.license) ? <>{", "}{photo.licenseUrl ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow license">{publicPhotoLicense(photo.license)}</PhotoCreditLink> : publicPhotoLicense(photo.license)}</> : null}
     </span>
   );
 }

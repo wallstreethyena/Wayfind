@@ -24,6 +24,9 @@ import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH } from "../../lib/lightsI
 import { FREE_INDEX_CSV_PATH, FREE_INDEX_JSON_PATH, FREE_INDEX_PATH, FREE_INDEX_TITLE } from "../../lib/freeThingsIndex2027.js";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
 import { EMBED_HUB_PATH } from "../../lib/trustEmbed.js";
+import { TOOL_LIST } from "../../lib/connectorTools.js";
+import { CONNECTOR_URL } from "../../lib/connectorCard.js";
+import { BEST_OF_AREAS, bestOfPath } from "../../lib/bestOfAreas.js";
 
 export const revalidate = 3600;
 
@@ -38,6 +41,7 @@ export function GET() {
     .map((slug) => `- [${published[slug].title}](${SITE_URL}/guides/${slug})`);
 
   const comparisons = COMPARE_PAGES.map((p) => `- [${p.h1}](${SITE_URL}${comparePath(p.slug)})`);
+  const bestOf = BEST_OF_AREAS.map((a) => `- [${a.title}](${SITE_URL}${bestOfPath(a.id)}): ${a.description}`);
   const christmasHubs = CHRISTMAS_TOPIC_SLUGS
     .filter((slug) => CHRISTMAS_TOPIC_PAGES[slug] && CHRISTMAS_TOPIC_PAGES[slug].kind !== "region")
     .map((slug) => `- [${CHRISTMAS_TOPIC_PAGES[slug].h1}](${SITE_URL}${christmasTopicPath(slug)})`);
@@ -72,6 +76,7 @@ export function GET() {
 - [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
 - [Top Rated on Wayfind venue badge](${SITE_URL}${BADGE_HUB_PATH})
 - [Embed Florida data cards and organizer widgets](${SITE_URL}${EMBED_HUB_PATH})
+- [Use Wayfind inside Claude (read only MCP connector)](${SITE_URL}/connect)
 
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
@@ -86,6 +91,12 @@ earn commission are disclosed on the page that carries them.
 - [Christmas in Florida](${SITE_URL}/christmas-in-florida): statewide directory of Florida holiday events, parades, lights, and shows.
 ${christmasHubs.join("\n")}
 - [New Year's Eve in Florida](${SITE_URL}/new-years-in-florida): statewide directory of Florida New Year's Eve fireworks, events, and countdowns.
+
+## Best of Florida vacation areas
+
+Editors' picks for each area, each with a licensed photo of the place, plus that area's events in the next 30 days:
+
+${bestOf.join("\n")}
 
 ## Data reports
 
@@ -113,6 +124,15 @@ ${comparisons.join("\n")}
 ## Guides
 
 ${guides.join("\n")}
+
+## Use Wayfind from an AI assistant
+
+Wayfind runs a free, read only MCP connector (no sign in) at
+${CONNECTOR_URL} (Streamable HTTP). Any assistant that
+supports remote MCP connectors, such as Claude, can add it. Tools:
+${TOOL_LIST.map((t) => t.name).join(", ")}.
+Setup and privacy: ${SITE_URL}/connect. Machine-readable card:
+${SITE_URL}/.well-known/mcp.json
 
 ## Machine-readable
 

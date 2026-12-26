@@ -1,0 +1,596 @@
+{
+  "events": {
+    "charlotte-county-fair-2027": {
+      "src": "/events/season-2027/charlotte-county-fair-2027.jpg",
+      "width": 900,
+      "height": 675,
+      "alt": "Rides on the midway at the Charlotte County Fair",
+      "credit": "Photo: Charlotte County Fair",
+      "creditHref": "https://thecharlottecountyfair.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "chubb-classic-2027": {
+      "src": "/events/season-2027/chubb-classic-2027.jpg",
+      "width": 1200,
+      "height": 800,
+      "alt": "Fans in a viewing stand beside the course at the Chubb Classic",
+      "credit": "Photo: Chubb Classic",
+      "creditHref": "https://chubbclassic.com/tickets",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "delray-beach-open-2027": {
+      "src": "/events/season-2027/delray-beach-open-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "The full stadium court at night during the Delray Beach Open",
+      "credit": "Photo: Delray Beach Open",
+      "creditHref": "https://www.delraybeachopen.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "fiddler-crab-festival-2027": {
+      "src": "/events/season-2027/fiddler-crab-festival-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Visitors walking between tents at the Fiddler Crab Festival in Steinhatchee",
+      "credit": "Photo: Steinhatchee Chamber",
+      "creditHref": "https://steinhatcheechamber.com/fiddler-crab-festival",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ignite-broward-2027": {
+      "src": "/events/season-2027/ignite-broward-2027.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "Glowing rainbow arches lit up at night at IGNITE Broward",
+      "credit": "Photo: IGNITE Broward",
+      "creditHref": "https://www.ignitebroward.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "olustee-festival-2027": {
+      "src": "/events/season-2027/olustee-festival-2027.jpg",
+      "width": 704,
+      "height": 440,
+      "alt": "A crowd seated on the lawn at the Olustee Festival in Lake City",
+      "credit": "Photo: Olustee Festival",
+      "creditHref": "https://olusteefestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "the-mount-dora-jane-austen-fest-2027": {
+      "src": "/events/season-2027/the-mount-dora-jane-austen-fest-2027.jpg",
+      "width": 1066,
+      "height": 675,
+      "alt": "Guests in period gowns dancing at the Mount Dora Jane Austen Fest",
+      "credit": "Photo: Jane Austen Fest",
+      "creditHref": "https://janeaustenfest.com/2027-fest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "321-food-fest-and-craft-fair-2027": {
+      "src": "/events/season-2027/321-food-fest-and-craft-fair-2027.jpg",
+      "width": 1280,
+      "height": 914,
+      "alt": "Visitors among the tents at a Battle Bros food fest",
+      "credit": "Photo: Battle Bros Events",
+      "creditHref": "https://www.battlebrosevents.com/321foodfest",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "coconut-grove-arts-festival-2027": {
+      "src": "/events/season-2027/coconut-grove-arts-festival-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "Visitors browsing paintings in a booth at the Coconut Grove Arts Festival",
+      "credit": "Photo: Coconut Grove Arts Festival",
+      "creditHref": "https://cgaf.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "florida-keys-seafood-festival-2027": {
+      "src": "/events/season-2027/florida-keys-seafood-festival-2027.jpg",
+      "width": 1080,
+      "height": 771,
+      "alt": "People at the shrimp booth at the Florida Keys Seafood Festival",
+      "credit": "Photo: Florida Keys Seafood Festival",
+      "creditHref": "https://www.floridakeysseafoodfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "gulfport-fine-arts-festival-2027": {
+      "src": "/events/season-2027/gulfport-fine-arts-festival-2027.jpg",
+      "width": 1280,
+      "height": 960,
+      "alt": "Artists and visitors by the tents at the Gulfport Fine Arts Festival",
+      "credit": "Photo: Visit Gulfport",
+      "creditHref": "https://visitgulfportflorida.com/event/fine-arts-fest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "saint-george-island-shrimpfest-2027": {
+      "src": "/events/season-2027/saint-george-island-shrimpfest-2027.jpg",
+      "width": 1280,
+      "height": 959,
+      "alt": "The St. George Island lighthouse above the ShrimpFest tents",
+      "credit": "Photo: SGI ShrimpFest",
+      "creditHref": "https://www.sgishrimpfest.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "wellen-park-festival-of-the-arts-2027": {
+      "src": "/events/season-2027/wellen-park-festival-of-the-arts-2027.jpg",
+      "width": 1024,
+      "height": 683,
+      "alt": "An artist talking with visitors at the Wellen Park festival",
+      "credit": "Photo: Wellen Park",
+      "creditHref": "https://wellenpark.com/events/fine-arts-festival-2/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "bay-area-renaissance-festival-2027": {
+      "src": "/events/season-2027/bay-area-renaissance-festival-2027.jpg",
+      "width": 1280,
+      "height": 800,
+      "alt": "Performers in flower crowns at the Bay Area Renaissance Festival",
+      "credit": "Photo: Bay Area Renaissance Festival",
+      "creditHref": "https://bayarearenfest.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "the-amelia-concours-d-elegance-2027": {
+      "src": "/events/season-2027/the-amelia-concours-d-elegance-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Classic cars beside the water at The Amelia",
+      "credit": "Photo: The Amelia",
+      "creditHref": "https://ameliaconcours.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "thundering-spirit-family-pow-wow-2027": {
+      "src": "/events/season-2027/thundering-spirit-family-pow-wow-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Dancers in regalia at the Thundering Spirit Family Pow Wow",
+      "credit": "Photo: Thundering Spirit Family",
+      "creditHref": "https://thunderingspiritfamily.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "bonita-springs-national-art-festival-march-2027": {
+      "src": "/events/season-2027/bonita-springs-national-art-festival-march-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "A crowd among the art tents at the Bonita Springs National Art Festival",
+      "credit": "Photo: Arts Bonita",
+      "creditHref": "https://artsbonita.org/artfest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "downtown-venice-art-classic-2027": {
+      "src": "/events/season-2027/downtown-venice-art-classic-2027.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "Art tents under the palms at the Downtown Venice Art Classic",
+      "credit": "Photo: Visit Venice",
+      "creditHref": "https://www.visitvenicefl.org/event/26th-annual-downtown-venice-art-classic-2/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "gate-river-run-jacksonville-2027": {
+      "src": "/events/season-2027/gate-river-run-jacksonville-2027.jpg",
+      "width": 800,
+      "height": 480,
+      "alt": "Runners smiling during the Gate River Run in Jacksonville",
+      "credit": "Photo: Gate River Run",
+      "creditHref": "https://gateriverrun15k.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "habitat-ocala-strawberry-festival-2027": {
+      "src": "/events/season-2027/habitat-ocala-strawberry-festival-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Volunteers with a giant strawberry at the Habitat Ocala Strawberry Festival",
+      "credit": "Photo: Habitat Ocala",
+      "creditHref": "https://habitatocala.org/events/habitat-ocala-strawberry-festival-2026/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "islandfest-mullet-toss-2027": {
+      "src": "/events/season-2027/islandfest-mullet-toss-2027.jpg",
+      "width": 1280,
+      "height": 800,
+      "alt": "A contestant throwing a mullet at IslandFest on Pine Island",
+      "credit": "Photo: Pine Island Chamber",
+      "creditHref": "https://www.pineislandchamber.org/chamber-events/islandfest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "sausage-fest-v-2027": {
+      "src": "/events/season-2027/sausage-fest-v-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Guests playing a yard game at a past Sausage Fest",
+      "credit": "Photo: German American Friendship Society",
+      "creditHref": "https://germantampabay.com/sausagefest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "emerald-coast-cruizin-car-show-spring-2027": {
+      "src": "/events/season-2027/emerald-coast-cruizin-car-show-spring-2027.jpg",
+      "width": 1280,
+      "height": 800,
+      "alt": "Three classic cars on the sand for Emerald Coast Cruizin",
+      "credit": "Photo: Emerald Coast Cruizin",
+      "creditHref": "https://emeraldcoastcruizin.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "clewiston-sugar-festival-2027": {
+      "src": "/events/season-2027/clewiston-sugar-festival-2027.jpg",
+      "width": 1280,
+      "height": 852,
+      "alt": "A singer waving to the crowd at the Clewiston Sugar Festival",
+      "credit": "Photo: Clewiston Sugar Festival",
+      "creditHref": "https://www.clewistonsugarfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "groundup-music-festival-2027": {
+      "src": "/events/season-2027/groundup-music-festival-2027.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "The crowd under the palms at the GroundUP Music Festival",
+      "credit": "Photo: GroundUP Music Festival",
+      "creditHref": "https://www.groundupmusicfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "under-the-oaks-fine-arts-show-vero-beach-2027": {
+      "src": "/events/season-2027/under-the-oaks-fine-arts-show-vero-beach-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "Visitors walking past the art tents at Under the Oaks in Vero Beach",
+      "credit": "Photo: Vero Beach Art Club",
+      "creditHref": "https://verobeachartclub.org/undertheoaks",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "fort-myers-beach-lions-club-shrimp-festival-2027": {
+      "src": "/events/season-2027/fort-myers-beach-lions-club-shrimp-festival-2027.jpg",
+      "width": 1280,
+      "height": 960,
+      "alt": "Golf carts in the Fort Myers Beach Shrimp Festival parade",
+      "credit": "Photo: Fort Myers Beach Shrimp Festival",
+      "creditHref": "https://fortmyersbeachshrimpfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "original-marathon-seafood-festival-2027": {
+      "src": "/events/season-2027/original-marathon-seafood-festival-2027.jpg",
+      "width": 1280,
+      "height": 800,
+      "alt": "People lining up for food at the Original Marathon Seafood Festival",
+      "credit": "Photo: Marathon Seafood Festival",
+      "creditHref": "https://marathonseafoodfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "palm-beach-international-boat-show-2027": {
+      "src": "/events/season-2027/palm-beach-international-boat-show-2027.jpg",
+      "width": 768,
+      "height": 512,
+      "alt": "Yachts at the docks during the Palm Beach International Boat Show",
+      "credit": "Photo: Palm Beach Boat Show",
+      "creditHref": "https://pbboatshow.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "suwannee-spring-reunion-2027": {
+      "src": "/events/season-2027/suwannee-spring-reunion-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A string band on stage at the Suwannee Spring Reunion",
+      "credit": "Photo: Suwannee Spring Reunion",
+      "creditHref": "https://suwanneespringreunion.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "downtown-art-fair-2027": {
+      "src": "/events/season-2027/downtown-art-fair-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "Visitors on Fifth Avenue South at the Naples Downtown Art Fair",
+      "credit": "Photo: Naples Art Institute",
+      "creditHref": "https://www.naplesart.org/downtown-art-fair",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "florida-bohemian-festival-2027": {
+      "src": "/events/season-2027/florida-bohemian-festival-2027.jpg",
+      "width": 1024,
+      "height": 683,
+      "alt": "A shopper at a clothing tent at the Florida Bohemian Festival",
+      "credit": "Photo: Florida Bohemian Festival",
+      "creditHref": "https://www.floridabohemianfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "florida-keys-latin-festival-2027": {
+      "src": "/events/season-2027/florida-keys-latin-festival-2027.jpg",
+      "width": 1280,
+      "height": 719,
+      "alt": "Tents and tables on the lawn at the Florida Keys Latin Festival",
+      "credit": "Photo: Florida Keys Latin Festival",
+      "creditHref": "https://floridakeyslatinfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "brick-city-beer-and-wine-festival-2027": {
+      "src": "/events/season-2027/brick-city-beer-and-wine-festival-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Guests at a drink stand at the Brick City Beer and Wine Festival in Ocala",
+      "credit": "Photo: Brick City Beer and Wine Festival",
+      "creditHref": "https://www.brickcitybeerandwinefest.com",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "mandarin-art-festival-2027": {
+      "src": "/events/season-2027/mandarin-art-festival-2027.jpg",
+      "width": 700,
+      "height": 465,
+      "alt": "Art tents beneath the oaks at the Mandarin Art Festival",
+      "credit": "Photo: Mandarin Art Festival",
+      "creditHref": "https://www.mandarinartfestival.org/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "springtime-tallahassee-2027": {
+      "src": "/events/season-2027/springtime-tallahassee-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A marching band in the Springtime Tallahassee parade",
+      "credit": "Photo: Springtime Tallahassee",
+      "creditHref": "https://springtimetallahassee.com/festival-events/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "community-first-seawalk-music-festival-2027": {
+      "src": "/events/season-2027/community-first-seawalk-music-festival-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Sunset over the stage at the Seawalk Pavilion in Jacksonville Beach",
+      "credit": "Photo: Jax Beach Festivals",
+      "creditHref": "https://www.communityfirstseawalkmusicfest.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "taste-of-oviedo-2027": {
+      "src": "/events/season-2027/taste-of-oviedo-2027.jpg",
+      "width": 1280,
+      "height": 848,
+      "alt": "A vintage food truck at A Taste of Oviedo",
+      "credit": "Photo: Oviedo Winter Springs Chamber",
+      "creditHref": "https://www.owsrcc.org/tasteofoviedo",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "chasco-fiesta-2027": {
+      "src": "/events/season-2027/chasco-fiesta-2027.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Dancers in the Chasco Fiesta street parade in New Port Richey",
+      "credit": "Photo: Chasco Fiesta",
+      "creditHref": "https://chascofiesta.com/2027-2/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "fernandina-beach-songwriters-festival-2027": {
+      "src": "/events/season-2027/fernandina-beach-songwriters-festival-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "The crowd facing the stage at the Fernandina Beach Songwriters Festival",
+      "credit": "Photo: Fernandina Songwriters Festival",
+      "creditHref": "https://fernandinasongwritersfestival.org/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "florida-film-festival-2027": {
+      "src": "/events/season-2027/florida-film-festival-2027.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "Guests posing together at the Florida Film Festival",
+      "credit": "Photo: Florida Film Festival",
+      "creditHref": "https://floridafilmfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "islamorada-island-fest-2027": {
+      "src": "/events/season-2027/islamorada-island-fest-2027.jpg",
+      "width": 1280,
+      "height": 914,
+      "alt": "Visitors walking past the tents at Islamorada Island Fest",
+      "credit": "Photo: Islamorada Chamber",
+      "creditHref": "https://islamoradachamber.com/island-fest/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "sebring-soda-fest-2027": {
+      "src": "/events/season-2027/sebring-soda-fest-2027.jpg",
+      "width": 1280,
+      "height": 914,
+      "alt": "Customers at a frozen wine stand at the Sebring Soda Festival",
+      "credit": "Photo: Sebring Soda Festival",
+      "creditHref": "https://www.sebringsodafest.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "worm-gruntin-festival-2027": {
+      "src": "/events/season-2027/worm-gruntin-festival-2027.jpg",
+      "width": 1170,
+      "height": 879,
+      "alt": "Food trucks and visitors at the Worm Gruntin' Festival in Sopchoppy",
+      "credit": "Photo: Worm Gruntin Festival",
+      "creditHref": "https://www.wormgruntinfestival.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    }
+  },
+  "places": {
+    "ChIJv2xtEA_DwogR0hcF-qtDwgo": {
+      "src": "/events/season-2027/ChIJv2xtEA_DwogR0hcF-qtDwgo.jpg",
+      "width": 1280,
+      "height": 960,
+      "alt": "Pasta in meat sauce fresh from the kitchen at Donatello in Tampa",
+      "credit": "Photo: Donatello",
+      "creditHref": "https://www.donatellotampa.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJ08ZCkIXEwogRjvTfGfUb6Pk": {
+      "src": "/events/season-2027/ChIJ08ZCkIXEwogRjvTfGfUb6Pk.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A set table by a brick wall at Mise en Place in Tampa",
+      "credit": "Photo: Mise en Place",
+      "creditHref": "https://www.miseonline.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJ3SpvbYPhwogRS17En4FSzVI": {
+      "src": "/events/season-2027/ChIJ3SpvbYPhwogRS17En4FSzVI.jpg",
+      "width": 1280,
+      "height": 914,
+      "alt": "A charred octopus dish at Il Ritorno in St. Petersburg",
+      "credit": "Photo: Il Ritorno",
+      "creditHref": "https://www.ilritornodowntown.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJ0Ts6lqTZwogRCYwOKw7pW2g": {
+      "src": "/events/season-2027/ChIJ0Ts6lqTZwogRCYwOKw7pW2g.jpg",
+      "width": 939,
+      "height": 587,
+      "alt": "Sunset over the marina beside Circles Waterfront Restaurant",
+      "credit": "Photo: Circles Waterfront",
+      "creditHref": "https://www.circleswaterfront.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJiUsFyoxw54gRZkdiXjdedfk": {
+      "src": "/events/season-2027/ChIJiUsFyoxw54gRZkdiXjdedfk.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "Steaks being sauced at the table at Christner's in Orlando",
+      "credit": "Photo: Christner's",
+      "creditHref": "https://www.christnersprimesteakandlobster.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJJbENa3J_3YgRSkhtjqe5LAs": {
+      "src": "/events/season-2027/ChIJJbENa3J_3YgRSkhtjqe5LAs.jpg",
+      "width": 1280,
+      "height": 914,
+      "alt": "A carving board of steaks and lobster at Bull & Bear in Orlando",
+      "credit": "Photo: Waldorf Astoria Orlando",
+      "creditHref": "https://www.waldorfastoriaorlando.com/dine/bull-and-bear/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJBYVw3_rj2IgR2ktCxXVxTwE": {
+      "src": "/events/season-2027/ChIJBYVw3_rj2IgR2ktCxXVxTwE.jpg",
+      "width": 1280,
+      "height": 960,
+      "alt": "Linguine with clams at Le Sorelle",
+      "credit": "Photo: Le Sorelle",
+      "creditHref": "https://www.lesorellerestaurant.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJkS3l6DTY2IgRQWfm7sTzel4": {
+      "src": "/events/season-2027/ChIJkS3l6DTY2IgRQWfm7sTzel4.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "Seafood risotto with asparagus at Paradiso Ristorante",
+      "credit": "Photo: Paradiso Ristorante",
+      "creditHref": "https://www.paradisolakeworth.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJDY9hh6YZ24gRY9maOt4hZfw": {
+      "src": "/events/season-2027/ChIJDY9hh6YZ24gRY9maOt4hZfw.jpg",
+      "width": 1000,
+      "height": 750,
+      "alt": "A shrimp pasta dish at Petar's Restaurant in Bonita Springs",
+      "credit": "Photo: Petar's Restaurant",
+      "creditHref": "https://www.petarsrestaurant.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJVx4vtnob24gRAMimnaYYceo": {
+      "src": "/events/season-2027/ChIJVx4vtnob24gRAMimnaYYceo.jpg",
+      "width": 862,
+      "height": 531,
+      "alt": "Guests at the bar at The Bohemian in Bonita Springs",
+      "credit": "Photo: The Bohemian",
+      "creditHref": "https://www.thebohemianbonita.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJ8aLBaJYn5IgR60p2CS_RHIw": {
+      "src": "/events/season-2027/ChIJ8aLBaJYn5IgR60p2CS_RHIw.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Diners under string lights in the courtyard at Harry's in St. Augustine",
+      "credit": "Photo: Harry's",
+      "creditHref": "https://www.hookedonharrys.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJhfPm_PFBw4gR-zBwab4otK4": {
+      "src": "/events/season-2027/ChIJhfPm_PFBw4gR-zBwab4otK4.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Stained glass and pews inside St. Boniface Episcopal Church in Sarasota",
+      "credit": "Photo: St. Boniface Church",
+      "creditHref": "https://www.bonifacechurch.org/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJFZr06Ukp54gRmkHymU1p61g": {
+      "src": "/events/season-2027/ChIJFZr06Ukp54gRmkHymU1p61g.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "The Brannon Center on the waterfront in New Smyrna Beach",
+      "credit": "Photo: Brannon Center",
+      "creditHref": "https://www.brannoncenter.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJNyFc_1er2YgRxuMr6Zlfw8w": {
+      "src": "/events/season-2027/ChIJNyFc_1er2YgRxuMr6Zlfw8w.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "The stage and audience at the Dania Beach Improv",
+      "credit": "Photo: Fort Lauderdale Improv",
+      "creditHref": "https://www.improvftl.com/",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    },
+    "ChIJZ3iHrOTCwogRDNlhLQgeIeM": {
+      "src": "/events/season-2027/ChIJZ3iHrOTCwogRDNlhLQgeIeM.jpg",
+      "width": 1280,
+      "height": 854,
+      "alt": "Guests in the bar at the Centre Club in Tampa",
+      "credit": "Photo: Centre Club",
+      "creditHref": "https://www.invitedclubs.com/clubs/centre-club",
+      "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+      "modificationNotice": "Cropped to fit and resized."
+    }
+  }
+}

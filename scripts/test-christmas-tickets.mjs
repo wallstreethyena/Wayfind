@@ -5,6 +5,7 @@
 // exactly as the registry builds them (never built here), honest prices, a
 // dash free page, no empty photo slot, and an order that never reads the
 // partner or the commission.
+import { shortPhotoCredit } from "../lib/shortPhotoCredit.js";
 import { isFeverUrl, isFeverImpactLink, unwrapFeverImpactLink } from "../lib/affiliates.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import assert from "node:assert/strict";
@@ -58,8 +59,10 @@ for (const photo of JSON.parse(read("docs/curation/christmas-venue-photos-2026-1
       "a repaired photo gets a fresh content-addressed URL for returning browsers: " + photo.local_path);
   }
   for (const id of photo.event_ids) {
-    ok(christmasStaticPhotos(id).some((p) => p.src === photo.local_path && p.context === "venue"),
-      "the event gallery serves its reviewed venue photo URL: " + id);
+    const served = christmasStaticPhotos(id).some((p) => p.src === photo.local_path && (photo.context === "event" || p.context === "venue"));
+    ok(served, photo.context === "event"
+      ? "the event gallery serves its reviewed event photo URL: " + id
+      : "the event gallery serves its reviewed venue photo URL: " + id);
   }
 }
 
@@ -266,6 +269,11 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   ok(p("$10 admission, children 5 and under free; $35 ride wristband").amount === 10, "a ride wristband add on is never the from price");
   ok(p("$26.90 per passenger vehicle, up to 8 people").unit === "per passenger vehicle", "the unit rides with the price");
   ok(ticketPrice(base({ id: "q", price_note: "", price_kind: "unannounced", is_free: null, price_label: "Price not announced" })).text === "Price not announced", "no note, unannounced: Price not announced");
+  const daytonaNote = "$33.99 online or $37 at the gate Monday through Thursday; $36.99 online or $42 at the gate for any day, including Saturday. Prices are for one standard vehicle.";
+  const daytonaPrice = p(daytonaNote, { id: "magic-of-lights-daytona-2026" });
+  ok(daytonaPrice.amount === 36.99 && daytonaPrice.unit === "per vehicle (any day)", "Daytona badge uses the any-day fare, not the weekday-only minimum");
+  ok(p(daytonaNote, { event_id: "magic-of-lights-daytona-2026" }).amount === 36.99, "Daytona detail uses the same any-day fare");
+  ok(p("November tickets from $20", { id: "magic-of-lights-daytona-2026" }).kind === "note", "Daytona legacy price never becomes a badge");
   // 2026-11-19: an organizer sold out row says so, never a price or "not announced".
   ok(ticketPrice(base({ id: "so", price_note: "$189", ticket_status: "sold_out" })).text === "Sold out", "sold out: the price line says Sold out");
   ok(ticketPrice(base({ id: "so2", ticket_status: "on_sale", price_note: "$189" })).text !== "Sold out", "on sale: never Sold out");
@@ -565,7 +573,7 @@ ok(!html.includes('type="date"') && !html.includes('aria-label="Price"') && !htm
 // <select> and "Nearest to me" button.
 ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.includes('aria-haspopup="dialog"') && !html.includes('aria-label="Region"') && !html.includes("Nearest to me"), "Filters opens the standard filter pill, with no region select or nearest button beside it");
 {
-  const f = strip(read("app/components/ChristmasFilter.js"));
+  const f = strip(read("app/components/ChristmasFilter.js")) + read("lib/holidayBrowseCss.js"); // the sheet's CSS is shared with every holiday page
   ok(/Filters/.test(f) && /"Best near you"/.test(f) && /"Tickets first"/.test(f) && /onSet\("sort", "tickets"\)/.test(f) && /onSet\("when"/.test(f) && /onSet\("region"/.test(f) && /onSet\("category"/.test(f),
     "Filters offers categories, date, region, best near you and an opt in Tickets first order");
   ok(!/xm-menu-lights|@keyframes|<Wreath|xm-choice-wreath|animation:/.test(f) && /PAGE_TIME_PILLS = new Set\(\["tonight", "weekend", "opening-soon"\]\)/.test(f), "the sheet is calm: no animated lights, wreaths or spotlight, and no duplicate time pills");
@@ -949,7 +957,9 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const { default: Where } = await loadComponent(path.join(root, "app/components/EventWhere.js"), root, {
       sourceOverrides: new Map(Object.entries({
         EventVenueMapLoader: "export default function Map(){return null}",
-        EventStays: 'import Cards from "./EventStayCards.js"; export default function Stays({stayDates}){return <Cards places={[{id:"fixture"}]} stayDates={stayDates}/>}',
+        // EventStays draws the hotel cards INSIDE the stay box (event detail
+        // page standard, 2026-12-24): the stub keeps that contract.
+        EventStays: 'import Cards from "./EventStayCards.js"; import Box from "./StayNearbyBox.js"; export default function Stays({stayDates, box}){const cards=<Cards places={[{id:"fixture"}]} stayDates={stayDates}/>; return box ? <Box {...box} cards={cards} sectionId="event-stays" sectionName="Nearby stays"/> : cards}',
         EventPlaceRail: 'export default function Rail({description,children}){return <div data-rail-label={description}>{children}</div>}',
         useEditorialHooks: "export default function useHooks(){return {}}",
         IconicPlaceCard: "export default function Card({cta}){return <li>{cta}</li>}",
@@ -977,7 +987,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       for (const search of ["?date=2026-12-15", "?date=2026-12-12&date=2026-12-17", "?date=2026-12-06", "?date=invalid&lat=1&surface=other&click_id=fake"]) {
         window.history.replaceState({}, "", detailHref + search);
         await act(async () => window.dispatchEvent(new window.PopStateEvent("popstate")));
-        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.01800" && hotel().get("surface") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
+        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.0180" && hotel().get("from") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
       }
     } finally {
       if (mounted) await act(async () => mounted.unmount());
@@ -1114,7 +1124,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     ok((h.match(/class="xm-buy"/g) || []).length <= 1, card.id + ": at most one main button");
     ok(!DASH.test(v) && !/[–—]/.test(v), card.id + ": rendered copy is dash free");
     ok(!/Directions/i.test(h), card.id + ": no Directions button");
-    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(card.photoAttr), card.id + ": a licensed photo keeps its credit");
+    if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(text(shortPhotoCredit(card.photoAttr, { linked: /^https:\/\//.test(card.photoAttrHref || "") }))), card.id + ": a licensed photo keeps its credit");
     if (card.kind !== "place") ok(/\$\d|Free|Sold out|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
   }
   ok(drawn > 400, "rendered the whole browse through the one card (" + drawn + " cards)");
@@ -1223,7 +1233,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     // Owner 2026-11-26 (mobile clutter): at most two compact rows above the cards.
     ok(!/data-christmas-areas=""/.test(bSrcCro) && !/xm-area-bar/.test(bSrcCro) && !/xm-sort-note/.test(bSrcCro) && !/data-christmas-see-all/.test(bSrcCro), "no area chip row, sort note or full width See all button above the cards");
     ok(/facets=\{\{ \.\.\.facets, regions \}\}/.test(bSrcCro) && /\{anyFilter \? <button type="button" className="xm-clear"/.test(bSrcCro), "region lives in the Filters sheet and Reset shows only while a filter is on");
-    ok(/<InviteIcon \/><span>Ask someone<\/span>/.test(cSrcCro), "Ask someone uses InviteIcon instead of repeating Heart");
+    ok(/<InviteIcon \/><span>Ask<span className="xm-ask-more"> someone<\/span><\/span>/.test(cSrcCro), "Ask someone uses InviteIcon instead of repeating Heart");
     ok(tSrcCro.indexOf("{browse}") < tSrcCro.indexOf('className="xm-honest"') && /xm-pick-price/.test(tSrcCro), "affiliate disclosure sits below browse and TopPicks cards show starting price");
   }
   ok(b.sortChristmasBrowse([unknown, base({ id: "zero", popularity_score: 0, local_rank: 0 })], b.parseChristmasBrowseQuery({}), day)[0].id === "zero", "measured PredictHQ zero remains distinct from unknown demand");

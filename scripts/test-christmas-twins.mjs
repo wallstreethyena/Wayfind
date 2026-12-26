@@ -13,11 +13,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
-import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent, unclaimedSameIdResearchSlugs, christmasResearchSitemapRows } from "../lib/christmasResearch.js";
+import { christmasTicketmasterUrl } from "../lib/christmasTicketmaster.js";
+import { reviewedStayDates } from "../lib/eventStayCalendars.js";
+import { christmasBrowseListings } from "../lib/christmasBrowse.js";
+import { christmasTicketsModel } from "../lib/christmasTickets.js";
+import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent, unclaimedSameIdResearchSlugs, christmasResearchSitemapRows, unclaimedResearchRowTwins } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
-import { eventJsonLd } from "../lib/curatedEvents.js";
+import { eventJsonLd, eventDetailTicketAction } from "../lib/curatedEvents.js";
 import { reminderFactsFor } from "../lib/eventReminderFacts.js";
 import { eventSocialPosts } from "../lib/eventSocial.js";
 import { HOLIDAYS_2026_GUIDES } from "../lib/guidesHolidays2026.js";
@@ -71,6 +75,142 @@ for (const [dbId, rid] of FOLDED) {
   const merged = mergeChristmasResearch([db]);
   const hits = merged.filter((row) => row.event_id === dbId || row.event_id === rid);
   ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+}
+
+// December 25, 2026 duplicate sweep: coverage rows added under a new slug for
+// listings the research already had (benchmark run, Dec 24: the Conch Tour
+// Train tour on two pages, $32.25 and $34.95). Each folds into the kept
+// wf_events page; the research URL redirects there and leaves the sitemap.
+const FOLDED_DEC25 = [
+  ["holiday-sights-festive-nights-tour-key-west-2026", "conch-train-holiday-lights-tour-2026"],
+  ["garden-of-lights-heathcote-fort-pierce-2026", "heathcote-garden-of-lights-2026"],
+  ["harbor-walk-of-lights-key-west-2026", "key-west-harbor-walk-of-lights-2026"],
+  ["christmas-zoobilee-gulf-breeze-zoo-2026", "gulf-breeze-christmas-zoobilee-2026"],
+  ["jingle-eve-orlando-2026", "jingle-eve-ivanhoe-2026"],
+  ["christkindlmarkt-2026", "agc-christkindlmarkt-2026"],
+  ["cape-coral-holiday-lighting-ceremony-2026", "cultural-park-theatre-holiday-lighting-2026"],
+  ["north-port-poinsettia-parade-and-festival-2026", "north-port-poinsettia-parade-2026"],
+  ["orlando-philharmonic-fierce-holiday-orlando-2026", "orlando-phil-fierce-holiday-2026"],
+  ["jim-brickman-christmas-celebration-sarasota-2026", "van-wezel-jim-brickman-a-christmas-celebration-2026"],
+  ["a-christmas-carol-ruth-eckerd-hall-clearwater-2026", "christmas-carol-ruth-eckerd-2026"],
+  ["winter-wonder-williams-park-st-petersburg-2026", "winterwonder-stpete-2026"],
+  ["oaks-by-the-bay-holiday-lights-panama-city-2026", "st-andrews-oaks-by-the-bay-lighting-2026"],
+  ["pasco-celebration-of-lights-shady-hills-2026", "celebration-of-lights-concourse-2026"],
+  ["community-nutcracker-jacksonville-2026", "communitynutcracker-jax-2026"],
+  ["gumbo-limbo-aglow-boca-raton-2026", "boca-raton-gumbo-limbo-aglow-2026"],
+  ["holiday-nights-celebration-sunset-walk-kissimmee-2026", "sunset-walk-holiday-nights-2026"],
+  ["wonderland-circus-sarasota-2026", "utc-wonderland-circus-2026"],
+  ["grand-boulevard-hometown-holiday-parade-2026", "grand-boulevard-holiday-parade-2026"],
+  ["fernandina-black-friday-pajama-party-tree-lighting-2026", "fernandina-tree-lighting-2026"],
+  ["whiteys-christmas-boat-parade-fleming-island-2026", "whiteys-boat-parade-2026"],
+  ["mckee-jungle-lights-vero-beach-2026", "mckee-jungle-lights-2026"],
+  ["grand-illuminations-naples-2026", "venetian-village-grand-illuminations-2026"],
+  ["holiday-on-the-bay-naples-2026", "venetian-village-holiday-on-the-bay-2026"],
+  ["palm-coast-tree-lighting-ceremony-2026", "palm-coast-tree-lighting-2026"],
+  ["papa-joes-deck-the-hulls-boat-parade-islamorada-2026", "islamorada-deck-the-hulls-holiday-boat-parade-2026"],
+  ["kikis-lighted-boat-parade-drone-show-little-torch-key-2026", "little-torch-key-kikis-lighted-boat-parade-2026"],
+  ["holiday-hootenanny-busch-wildlife-sanctuary-jupiter-2026", "busch-hootenanny-2026"],
+  ["nutcracker-magical-christmas-ballet-sarasota-2026", "van-wezel-nutcracker-magical-christmas-ballet-2026"],
+  ["cartin-tarpon-christmas-golf-cart-parade-2026", "tarpon-springs-cartin-tarpon-golf-cart-parade-2026"],
+  ["now-snowing-celebration-2026", "celebration-now-snowing-2026"],
+  ["snowfest-lake-mirror-2026", "lakeland-snowfest-2026"],
+  ["eden-gardens-christmas-candlelight-open-house-2026", "eden-gardens-christmas-luminaries-2026"],
+  ["first-coast-nutcracker-jacksonville-symphony-2026", "firstcoastnutcracker-jaxsymphony-2026"],
+  ["festival-of-trees-junior-league-space-coast-2026", "festival-of-trees-melbourne-2026"],
+  ["oh-what-fun-holiday-festival-lake-nona-2026", "lake-nona-oh-what-fun-2026"],
+  ["festival-of-trees-arc-tampa-bay-clearwater-2026", "clearwater-festival-of-trees-2026"],
+  ["nutcracker-magical-christmas-ballet-fort-myers-2026", "bbmann-nutcracker-magical-christmas-ballet-2026"],
+  ["jacksonville-symphony-holiday-pops-2026", "jaxsymphony-holidaypops-2026"],
+  ["clearwater-bright-and-beautiful-tree-lighting-2026", "clearwater-bright-beautiful-tree-lighting-2026"],
+  ["light-up-sistrunk-fort-lauderdale-2026", "light-up-sistrunk-2026"],
+  ["miracle-on-34th-street-radio-play-tampa-2026", "tamparep-miracle-on-34th-street-2026"],
+  ["a-christmas-carol-van-wezel-sarasota-2026", "van-wezel-a-christmas-carol-at-van-wezel-2026"],
+  ["a-very-broadway-christmas-orlando-2026", "a-very-broadway-christmas-dr-phillips-2026"],
+  ["naples-philharmonic-holiday-pops-2026", "artis-naples-holiday-pops-2026"],
+  ["saint-augustine-ballet-nutcracker-2026", "staug-ballet-nutcracker-2026"],
+  ["a-very-broadway-christmas-sarasota-2026", "van-wezel-a-very-broadway-christmas-2026"],
+  ["st-lucie-ballet-nutcracker-stuart-2026", "stuart-lyric-nutcracker-2026"],
+  ["stranahan-house-victorian-christmas-tours-fort-lauderdale-2026", "stranahan-victorian-christmas-2026"],
+  ["dance-alive-nutcracker-gainesville-2026", "gainesville-nutcracker-phillips-center-2026"],
+  ["winter-wonderland-at-the-ben-west-palm-beach-2026", "the-ben-winter-wonderland-2026"],
+  ["cirque-musica-holiday-wonderland-sarasota-2026", "van-wezel-cirque-musica-holiday-wonderland-2026"],
+  ["noche-buena-port-st-lucie-2026", "psl-noche-buena-2026"],
+  ["we-three-kings-irish-dance-christmas-daytona-beach-2026", "we-three-kings-peabody-2026"],
+  ["next-generation-ballet-nutcracker-tampa-2026", "ngb-nutcracker-straz-2026"],
+  ["eola-wonderland-christmas-tree-show-2026", "lights-at-lake-eola-2026"],
+  ["luminary-nights-at-the-jupiter-inlet-lighthouse-2026", "jupiter-luminary-nights-2026"],
+];
+ok(FOLDED_DEC25.length === 57, "57 reviewed twins in the December 25 sweep, got " + FOLDED_DEC25.length);
+{
+  const sitemapUrls = new Set(christmasResearchSitemapRows("https://gowayfind.com", "2026-12-01").map((r) => r.url));
+  for (const [dbId, rid] of FOLDED_DEC25) {
+    ok(CHRISTMAS_DB_RESEARCH_IDS[dbId] === rid && isDbClaimedResearchId(rid), `${dbId} claims ${rid}`);
+    ok(retiredChristmasEventTarget(rid) === dbId && retiredChristmasEventTarget(dbId) === null, `/florida-events/${rid} redirects once to the kept ${dbId}`);
+    ok(!sitemapUrls.has("https://gowayfind.com/florida-events/" + rid), `${rid} left the research sitemap`);
+    const r = published.get(rid);
+    ok(r, `${rid} is a published research listing`);
+    const merged = mergeChristmasResearch([{ event_id: dbId, slug: dbId, event_name: r.event_name, city: r.city, start_date: r.start_date, end_date: r.end_date || null, lat: r.lat, lng: r.lng }]);
+    const hits = merged.filter((row) => row.event_id === dbId || row.event_id === rid);
+    ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+  }
+  // The three pairs the benchmark run named, by name.
+  ok(retiredChristmasEventTarget("conch-train-holiday-lights-tour-2026") === "holiday-sights-festive-nights-tour-key-west-2026", "the Conch Tour Train research page redirects to the page checked Dec 24");
+  ok(retiredChristmasEventTarget("heathcote-garden-of-lights-2026") === "garden-of-lights-heathcote-fort-pierce-2026", "Heathcote Garden of Lights has one page");
+  ok(retiredChristmasEventTarget("key-west-harbor-walk-of-lights-2026") === "harbor-walk-of-lights-key-west-2026", "Key West Harbor Walk of Lights has one page");
+  // The kept pages show ONE set of facts, the newest check (Dec 24 official reads).
+  const keptPage = (id, name, city, start, end) => christmasEventPageRow({ event_id: id, slug: id, event_name: name, city, state: "FL", start_date: start, end_date: end, event_status: "scheduled" }, id);
+  const conch = keptPage("holiday-sights-festive-nights-tour-key-west-2026", "Holiday Sights & Festive Nights Tour (Conch Tour Train)", "Key West", "2026-12-08", "2026-12-27");
+  ok(/\$34\.95 adults/.test(conch?.christmas_price_line || "") && !/32\.25/.test(JSON.stringify(conch)), "the Conch Tour Train page shows $34.95 adults, never the old $32.25: " + conch?.christmas_price_line);
+  const heath = keptPage("garden-of-lights-heathcote-fort-pierce-2026", "Garden of Lights at Heathcote Botanical Gardens", "Fort Pierce", "2026-12-04", "2026-12-28");
+  ok(heath?.end_date === "2026-12-28" && /\$15 adults/.test(heath?.christmas_price_line || "") && /28/.test(heath?.schedule_note || heath?.when_label || ""), "Heathcote's page body matches its header: Dec 28 and the adult price: " + heath?.end_date + " " + heath?.christmas_price_line + " / " + heath?.schedule_note);
+  ok(christmasStaticPhotos("holiday-sights-festive-nights-tour-key-west-2026")[0]?.src === christmasStaticPhotos("conch-train-holiday-lights-tour-2026")[0]?.src && christmasStaticPhotos("conch-train-holiday-lights-tour-2026").length > 0, "the kept Conch Tour Train page shows the reviewed gallery");
+}
+
+// What a research listing earned or knew follows it onto the kept page: the
+// partner Ticketmaster night (the Sarasota Nutcracker, Dec 29) and the reviewed
+// stay calendar (the Conch Tour Train nights), for every fold, not one id.
+// The CALL: the kept wf_events row, merged as the page and the browse merge it.
+{
+  const day = "2026-12-25";
+  let tmChecked = 0;
+  for (const [dbId, rid] of FOLDED_DEC25) {
+    const r = published.get(rid);
+    const db = { event_id: dbId, slug: dbId, event_name: r.event_name, city: r.city, state: "FL", start_date: r.start_date, end_date: r.end_date || null,
+      event_status: "scheduled", source_tier: 1, verification_confidence: "high", lat: r.lat, lng: r.lng };
+    const [kept] = mergeChristmasResearch([db]).filter((row) => row.event_id === dbId);
+    const cal = reviewedStayDates({ slug: rid, event_id: rid });
+    ok(!cal || JSON.stringify(reviewedStayDates(kept)) === JSON.stringify(cal), `${dbId} keeps ${rid}'s reviewed stay nights`);
+    const tm = christmasTicketmasterUrl(rid, day);
+    if (!tm) continue;
+    tmChecked += 1;
+    const enc = encodeURIComponent(tm);
+    const page = eventDetailTicketAction(kept, { today: day });
+    ok(page?.href?.includes("/api/ticketmaster/go?") && page.href.includes(enc), `the kept ${dbId} page keeps ${rid}'s Ticketmaster night (${page?.href})`);
+    const card = christmasBrowseListings([db], day).find((c) => c.id === dbId);
+    const row = card && christmasTicketsModel([card], day, { dealsById: new Map(), max: 3 }).rows.find((x) => x.id === dbId);
+    ok(row?.cta?.href?.includes("/api/ticketmaster/go?") && row.cta.href.includes(enc), `the kept ${dbId} card keeps ${rid}'s Ticketmaster night (${row?.cta?.href})`);
+  }
+  ok(tmChecked >= 1, "at least one fold still has an upcoming Ticketmaster night to carry (the Sarasota Nutcracker)");
+  ok(reviewedStayDates({ slug: "not-a-calendar-2026", event_id: "not-a-calendar-2026" }) === null, "control: no calendar, no invented nights");
+}
+
+// Row level detector (unclaimedResearchRowTwins): the CALL on rows shaped like
+// the live table. Positive: an unclaimed research listing copied under a new slug.
+{
+  const target = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && r.city && r.start_date && r.official_event_url);
+  ok(target, "control needs an unclaimed published listing with an official page");
+  const copy = { event_id: "zz-copy-" + target.event_id, slug: "zz-copy-" + target.event_id, event_name: target.event_name, city: target.city, venue: target.venue, start_date: target.start_date, end_date: target.end_date, official_event_url: target.official_event_url, event_status: "scheduled" };
+  const pos = unclaimedResearchRowTwins([copy]);
+  ok(pos.twins.length === 1 && pos.twins[0].researchId === target.event_id, "a coverage row under a new slug is flagged as a second page: " + JSON.stringify(pos));
+  ok(unclaimedResearchRowTwins([{ ...copy, event_status: "cancelled" }]).twins.length === 0, "a called off row is a status page, not a twin");
+  ok(unclaimedResearchRowTwins([copy], { reviewedDistinct: new Set([pairKey(copy.event_id, target.event_id)]) }).twins.length === 0, "a reviewed distinct pair is left alone");
+  // A kept page is never flagged against the listing it folded.
+  ok(unclaimedResearchRowTwins(FOLDED_DEC25.map(([dbId, rid]) => { const r = published.get(rid); return { event_id: dbId, slug: dbId, event_name: r.event_name, city: r.city, start_date: r.start_date, end_date: r.end_date, event_status: "scheduled" }; })).twins.length === 0, "the 57 kept pages raise no twin");
+  // A second wf_events row for an already claimed listing is reported apart.
+  const [claimedDb, claimedRid] = FOLDED_DEC25[0];
+  const r0 = published.get(claimedRid);
+  const second = unclaimedResearchRowTwins([{ event_id: "zz-second-row-2026", slug: "zz-second-row-2026", event_name: r0.event_name, city: r0.city, start_date: r0.start_date, end_date: r0.end_date, official_event_url: r0.official_event_url, event_status: "scheduled" }]);
+  ok(second.twins.length === 0 && second.dbDuplicates.length === 1 && second.dbDuplicates[0].researchId === claimedRid, "a second wf_events row for " + claimedDb + "'s listing is reported, never folded twice");
 }
 
 // The research corrects visitor details on the surviving Cocoa Beach event.
@@ -262,6 +402,27 @@ ok(retiredChristmasEventTarget("no-such-event-2026-christmas") === null, "an unk
 // Dec 11 canary: the Van Wezel research page folds into the Dec 10 wf_events row.
 ok(retiredChristmasEventTarget("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === "leslie-odom-jr-christmas-tour-sarasota-2026", "Leslie Odom Jr research URL redirects to the wf_events page");
 ok(christmasResearchEventBySlug("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === null, "Leslie Odom Jr research row no longer renders its own page");
+
+// The city describes the same walk on its holiday page and in a news post.
+// Keep the scheduled listing and its URL, separate from the weekend market.
+{
+  const keep = "bonita-springs-holiday-stroll-2026";
+  const old = "bonita-holiday-in-the-park-stroll-2026";
+  const db = {
+    event_id: keep, slug: keep, event_name: "Bonita Springs Holiday Stroll",
+    city: "Bonita Springs", start_date: "2026-12-01", end_date: "2027-01-01",
+    event_status: "scheduled", official_event_url: "https://www.cityofbonitasprings.org/services___departments/communications_department/holiday",
+  };
+  const cards = mergeChristmasResearch([db]).filter(r => [keep, old].includes(r.event_id));
+  ok(cards.length === 1 && cards[0].slug === keep && cards[0].christmas_research_id === old, "one Bonita Holiday Stroll card under the scheduled slug");
+  ok(cards[0].is_free && cards[0].end_date === "2027-01-01" && /except during special events/i.test(cards[0].schedule_note), "free walk keeps the city's exception for music");
+  const sitemap = christmasResearchSitemapRows("https://x", "2026-12-21", new Set([keep]));
+  for (const from of [old, old + "-christmas"]) {
+    ok(retiredChristmasEventTarget(from) === keep && !christmasResearchEventBySlug(from), from + " goes to the scheduled walk");
+    ok(!sitemap.some(row => row.url.endsWith("/" + from)), from + " is absent from the sitemap");
+  }
+  ok(!retiredChristmasEventTarget(keep) && !retiredChristmasEventTarget("bonita-kris-kringle-village-2026"), "the walk and the market keep distinct pages");
+}
 
 // December 7, 2026 canary. Eight wf_events rows created December 3 to 6 beside
 // the research listings. The database page stays. Both old URLs redirect to it.
