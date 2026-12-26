@@ -14,6 +14,7 @@ import { mapListSource, enteredMapFromList, mapListIdsOf, listScopeTruth, select
 import { NO_PERMITTED_COORDINATE, creditsForPins } from "../../../lib/coordProvenance.js";
 import { MAP_NOTE_OFFSET, MAPLIBRE_ATTRIBUTION_LIFT, SEARCH_PILL_NOTE_LIFT } from "../../../lib/mapSafeArea.js";
 import AppleExplorerMap from "../AppleExplorerMap";
+import { uniqueAppleExplorerEvents } from "../../../lib/appleExplorerMap.js";
 import { tbPhotoUrl } from "../../../lib/todaysBest";
 import { hasPlacePhotoRef, isGooglePlaceId, ownedPlacePhotoSrc } from "../../../lib/placePhoto";
 import { seedPlacePhoto } from "../../../lib/photoAnswers.js";
@@ -723,8 +724,13 @@ export default function MapScreen({ ctx }) {
   let mapEvents = [];
   if (mapMode === "events") {
     const src = (events || []).filter((e) => eventMapPoint(e) && (mapDate === "all" || e.date === mapDate));
-    const seen = new Set();
-    for (const e of src) { const k = `${e.lat.toFixed(3)},${e.lng.toFixed(3)}`; if (!seen.has(k)) { seen.add(k); mapEvents.push(e); } }
+    if (!map3D) mapEvents = uniqueAppleExplorerEvents(src);
+    else {
+      // Preserve the legacy 3D map venue grouping; the Apple renderer has a
+      // native event cluster chooser and therefore keeps distinct events.
+      const seen = new Set();
+      for (const e of src) { const point = eventMapPoint(e); const k = `${point.lat.toFixed(3)},${point.lng.toFixed(3)}`; if (!seen.has(k)) { seen.add(k); mapEvents.push(e); } }
+    }
   }
   const tchip = (on) => ({ flexShrink: 0, minWidth: 44, padding: "5px 9px", borderRadius: 10, border: "none", cursor: "pointer", textAlign: "center", background: on ? C.light : "transparent", color: on ? "#fff" : C.light, fontWeight: 700 });
   const activeHoverId = mapDrawer && !mapPreview && view.some((p) => p.id === hoveredPinId) ? hoveredPinId : null;
@@ -965,7 +971,7 @@ export default function MapScreen({ ctx }) {
       {mapMode === "events" && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 64, zIndex: 5, padding: "0 12px" }}>
           {!eventsLoading && !eventsUnavailable && (
-            <div style={{ fontSize: 11.5, color: "#fff", fontWeight: 700, textAlign: "center", marginBottom: 6, textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>{mapEvents.length} venue{mapEvents.length === 1 ? "" : "s"}{mapDate === "all" ? " coming up" : " that day"}</div>
+            <div style={{ fontSize: 11.5, color: "#fff", fontWeight: 700, textAlign: "center", marginBottom: 6, textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>{mapEvents.length} {map3D ? "venue" : "event"}{mapEvents.length === 1 ? "" : "s"}{mapDate === "all" ? " coming up" : " that day"}</div>
           )}
           <div style={{ display: "flex", gap: 6, overflowX: "auto", overscrollBehaviorX: "contain", background: "rgba(13,17,23,.9)", border: `1px solid ${C.border}`, borderRadius: 14, padding: 8, WebkitOverflowScrolling: "touch" }}>
             <button onClick={() => setMapDate("all")} style={tchip(mapDate === "all")}><div style={{ fontSize: 10, opacity: 0.85 }}>Any</div><div style={{ fontSize: 13 }}>All</div></button>
