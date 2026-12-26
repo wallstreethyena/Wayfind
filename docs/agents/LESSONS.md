@@ -1514,6 +1514,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
+- What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
+- Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
+- Rule or check that prevents it: First ingest and any history replay must omit both `cursor` and `modified-since`; `scripts/test-viator-booking-attribution.mjs` now locks cursor progression and amount persistence. Do not restore pruned place URLs without reversing that quality rule.
+- Status: NEW
+
 ### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
 - What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
 - Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
@@ -1773,3 +1779,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
+
+### 2026-12-26 · claude.exe · US dollar report amounts could land on a booking in another currency (#3783)
+- What happened: the Viator history replay filled a booking's missing sale amount from the partner report. The report stores US dollar figures, but the fill did not look at the booking's own currency, so a booking Viator reported in euros could have been stamped with a dollar amount under a euro label. Caught in review before merge; no production row was touched.
+- Real cause: the fill treated "amount is missing" as the only condition. Currency was copied as a separate, optional field instead of being part of the decision, and the write was not conditional, so a feed event arriving between the read and the write could be overwritten.
+- Rule or check that prevents it: an amount is never copied between records unless both sides state the same currency, and a fill-in write is conditional on the column still being empty. `scripts/test-viator-booking-attribution.mjs` section 10 locks it (EUR booking, non-USD report row, cancelled booking keeps commission 0, double run writes nothing, feed write wins a race); red-proved by removing the currency check and the conditional filter.
+- Status: NEW
+
