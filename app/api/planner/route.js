@@ -92,6 +92,7 @@ import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage, TRIP_WORDS } from "../../../lib/santaIntent.js";
 import { markBookableCandidates, attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
+import { listedAllergenKind, listedAllergenNote } from "../../../lib/placeMenuNotes.js";
 import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
@@ -1160,8 +1161,13 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // What they ruled out never comes back as a pick, unless it is also what they asked for.
   // An allergy's kinds (`hard`) stay out even when asked for: a seafood craving never undoes a shellfish allergy.
   const ruledOutKinds = refused.filter((k) => k.hard || (k.key !== subject.key && k.key !== craving?.key && !(subject.food && k.key === "food")));
+  // Owner rule 2026-12-26: a place whose menu notes name the allergen gives its spot to another place. Dropped before
+  // ranking, so the next best place fills it; `listed` only counts them for the reason when the list comes up short.
+  const listedKind = ruledOutKinds.find((k) => k.key === "listed_allergen");
+  let listed = 0;
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
+    .filter((c) => { if (!listedKind?.lists(c) || (!similar && isWrongKind(c, subject.key, whole))) return true; listed += 1; return false; })
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
     .map((c) => withVerifiedHours(c, nowMs))
     .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
@@ -1208,14 +1214,16 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     return { ...pick, ...label, ...(ctaById.has(pick.id) ? { cta: ctaById.get(pick.id) } : {}), ...(call ? { call } : {}) };
   }) };
   const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
-  const reply = [easedNote, baseReply, holidayNote].filter(Boolean).join(" ");
+  const listedNote = subject.food && ranked.picks.length < ask.count ? listedAllergenNote(listed, listedKind?.allergies) : "";
+  const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
+  const reply = [easedNote, baseReply, afterNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
     voice,
     reply,
     // Said whoever writes the words: what was relaxed, and that holiday hours are unconfirmed.
-    notes: { before: easedNote, after: holidayNote },
+    notes: { before: easedNote, listed: listedNote, after: holidayNote },
     picks: ranked.picks,
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
@@ -1274,8 +1282,8 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
     mode: "recommend",
     voice,
     ...(music.length ? { answerKind: "confirmed_live_music" } : {}),
-    reply: [otherReply, ...music.map((r) => r.reply), results.map((r) => r.notes?.after).find(Boolean)].filter(Boolean).join(" "),
-    notes: { after: results.map((r) => r.notes?.after).find(Boolean) || "" },
+    reply: [otherReply, ...music.map((r) => r.reply), results.map((r) => r.notes?.listed).find(Boolean), results.map((r) => r.notes?.after).find(Boolean)].filter(Boolean).join(" "),
+    notes: { listed: results.map((r) => r.notes?.listed).find(Boolean) || "", after: results.map((r) => r.notes?.after).find(Boolean) || "" },
     picks: steps.flatMap((step) => step.picks.map((pick) => ({ ...pick, group: label(step) }))),
     parts: steps.map((step) => ({ subject: step.subject, label: label(step), count: step.picks.length })),
     ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
@@ -1316,7 +1324,7 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
   const notes = { ...result.notes };
   // The host often says it in its own words already; twice in one bubble reads like a machine.
   if (/\b(?:call|check|confirm)\w*\b/i.test(checked.reply) && /\b(?:hours|holiday|ahead|first|before)\b/i.test(checked.reply)) notes.after = "";
-  return { ...result, reply: [notes.before, checked.reply, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
+  return { ...result, reply: [notes.before, checked.reply, notes.listed, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
 }
 
 async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
@@ -1491,7 +1499,10 @@ export async function POST(req) {
   // An allergy holds for the whole chat, whoever writes the words: every answer that offers food places says it.
   // The chat sends only its last 12 messages (Skynet bug hunt 2026-12-25: a shellfish allergy was gone seven messages
   // later), so the allergies and ruled out kinds are kept on the outing and replayed with the visitor's newer words.
-  const { held, allergies, refused } = chatConstraints(priorHeld, conversationHistory, message);
+  const { held, allergies, refused: said } = chatConstraints(priorHeld, conversationHistory, message);
+  // Plus every food place whose own menu notes name the allergen, for picks, new plans, plan edits and the last check.
+  const listedAllergen = allergies.length ? await listedAllergenKind(allergies) : null;
+  const refused = listedAllergen ? [...said, listedAllergen] : said;
   const outingOut = santaHost ? withHeldConstraints(outing, held) : outing;
   const withAllergyNote = (rawPayload) => withAllergyCheck(rawPayload, allergies, refused);
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
@@ -1695,10 +1706,15 @@ export async function POST(req) {
     }
     const forecastPromise = voice === "santa" && destination ? fetchForecast(destination, undefined, 1800) : Promise.resolve({});
     const changesDraft = /\b(swap|move|replace|change|add|remove|reschedule|make|switch|schedule|undo|drop|adjust|revise|edit|skip|include|shift|keep)\b/i.test(message);
-    const [candidates, forecast] = await Promise.all([
+    const [gathered, forecast] = await Promise.all([
       gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { point, savedPlaces }),
       forecastPromise,
     ]);
+
+    // An edit never adds a place the allergy rules out. A stop already on the plan stays for the visitor to change.
+    const draftIds = new Set(rawDraft.days.flatMap((day) => (day.stops || []).map((stop) => String(stop.id || stop.entityId))));
+    const allergyKinds = refused.filter((k) => k.hard);
+    const candidates = allergyKinds.length ? gathered.filter((c) => draftIds.has(String(c.id)) || !isRefusedPlace(c, allergyKinds)) : gathered;
 
     const reval = revalidateProposedDraft(rawDraft, candidates, { destination: draftParsed.destination });
     if (!reval.ok) {
