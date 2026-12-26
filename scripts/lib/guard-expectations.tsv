@@ -1079,6 +1079,7 @@ scripts/test-like-rerank.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	f8fd10262c35
 scripts/test-link-health-blocked-not-dead.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	f78d94665b6a5b6290dbaa173b7ce8a8c8fdf983b414157c0e1e9e44b6943a4f
 scripts/test-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	5bebabaa108a409ab4da4fad018823bf7e6a2f7d04785e9f9bf13988bfc2ce9c
 scripts/test-list-engine.mjs	0	CALL	blocks-ci-and-deploy	1	-	65	0	0	15f0edb013448410a21aa2bd3728441caa67cc310194dc9bbe4511082047486d
+scripts/test-listings-fix-2026-12-26-part2.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	dc9ffd692473e878dc2b6f67253847c00d3f200f3dd32a616e74e63072926ac4
 scripts/test-live-event-posters-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	80	0	0	0f191afd45dd23ec4ab756c9ee94d739037b027c6f3f9ee7761f58a54af91e39
 scripts/test-live-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	340f34680f78e5459596756b98d49f3704e302b1fd754d3c196dd2adcab0fe15
 scripts/test-live-poster-art.mjs	0	CALL	blocks-ci-and-deploy	1	-	87	0	0	c89fb0543a5074412568e712d86e1319a0af10ff465fa1b16fc2083aeea0fc57

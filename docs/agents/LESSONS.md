@@ -1732,3 +1732,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
   call-ahead line stays. Read a reviewer's comment on the PR before merging, even when CI is green.
 - A real-route test that asks for "dinner tonight" must pin Date.now: near midnight no kitchen is still serving and the
   answer changes, so the #3865 production build stopped at 11:55 PM ET while CI earlier in the evening was green.
+
+### 2026-12-26 · Claude (Wayfind listings lane) · Sailor Circus, Wonderland, Grahame Lesh, Oyster Drop, Grand Openings
+- What happened: the 8 AM work board found the Sailor Circus holiday show (opening that day at 2 PM) missing, Wonderland Circus's stored note stopping at Dec 24, Grahame Lesh's page selling only Dec 30, the Oyster Drop missing and Grand Openings still "Checked December 10". Every agent had findings; nobody claimed the builds.
+- Real cause: event facts live in three places (wf_events rows, the Christmas research file, the New Year's code list) and a stored "This week" schedule note never ages. Multi-night Ticketmaster matches only ever sold the next night.
+- Rule or check that prevents it: a holiday-season show goes in the research file (its page ends itself the day after its last show); a stale wf_events note is corrected in lib/verifiedEventCorrections2026.js keyed on slug and start date; any event with two or more exact Ticketmaster nights now gets one button per night (eventTicketmasterExactNights). Grand Openings may say "by <day>" when a dated report says a place is open but gives no opening day, never a guessed day. Locked by test-listings-fix-2026-12-26 and its part 2.
+- Status: NEW

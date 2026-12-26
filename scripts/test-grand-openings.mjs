@@ -61,7 +61,7 @@ for (const e of DATA) {
   if (e.status === "open") {
     ok(isDay(e.openedOn), at + "an open place needs its opening day");
     ok(e.openedOn <= e.verifiedOn, at + "an open place cannot have opened after the day we checked it");
-    if (e.openedText != null) ok(/^(Early|Mid|Late) [A-Z][a-z]+ \d{4}$/.test(e.openedText) && lib.openSinceLine(e, GRAND_OPENINGS_VERIFIED) === "" && lib.openingWhen(e, GRAND_OPENINGS_VERIFIED).value === lib.openedShort(e),
+    if (e.openedText != null) ok(/^(?:(?:Early|Mid|Late) [A-Z][a-z]+|by [A-Z][a-z]+ \d{1,2},) \d{4}$/.test(e.openedText) && lib.openSinceLine(e, GRAND_OPENINGS_VERIFIED) === "" && lib.openingWhen(e, GRAND_OPENINGS_VERIFIED).value === lib.openedShort(e),
       at + "a rough opening time is shown in its own words and never turned into a day count");
     ok(typeof e.announced === "boolean", at + "announced must say whether the opening day is an advance announcement");
   } else {
