@@ -1762,3 +1762,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: PROMOTED → scripts/test-static-page-refresh.mjs
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Bonita Springs Holiday Stroll photo · nothing new to learn (see the Christmas photo entry above)
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Two false alarms and an empty ticket feed
+- What happened: job watch said the daily event check was dead for two days while the sweeps had re-checked 259 listings. The CJ feed stored 0 products every day since Dec 18.
+- Real cause: (1) the freshness rule only accepted "nothing due" as fine, not "everything due was already handled today", and it never read the pulse note its own rule needed; (2) our CJ query asked for `shoppingProducts` (shop goods); tickets and attractions sit under `products`. Clipp was asked for by our link id instead of its advertiser id.
+- Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
+- Status: NEW
