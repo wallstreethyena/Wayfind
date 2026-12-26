@@ -9,6 +9,7 @@
 //   3. Grahame Lesh & Friends: two nights at different times (Dec 30 8 PM,
 //      Dec 31 9 PM), never one 8 PM start for both.
 // Hermetic: zero network, real shared modules executed.
+import { readFileSync } from "node:fs";
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow } from "../lib/christmasEventPage.js";
 import { christmasResearchSitemapRows } from "../lib/christmasResearch.js";
 import { withVerifiedEventCorrections } from "../lib/verifiedEventCorrections2026.js";
@@ -46,6 +47,13 @@ ok(withVerifiedEventCorrections({ ...wonderStored, start_date: "2027-11-20" }) .
 // 3. Grahame Lesh
 const lesh = withVerifiedEventCorrections({ slug: "grahame-lesh-and-friends-fort-lauderdale-2026", start_date: "2026-12-30", end_date: "2026-12-31", start_time: "20:00:00", select_nights: false });
 ok(/Dec 30 at 8 PM/.test(lesh.schedule_note) && /Dec 31, at 9 PM/.test(lesh.schedule_note), "Grahame Lesh gives each night its own start time");
+ok(/Dec 30 at 8 PM/.test(lesh.when_line) && /Dec 31 at 9 PM/.test(lesh.when_line), "Grahame Lesh's When line names both start times, never one 8 PM for both nights");
+ok(/9 PM/.test(lesh.card_hook) && /8 PM/.test(lesh.card_hook), "Grahame Lesh's intro line names both shows");
+{
+  // The event page's When line reads when_line before it builds "dates · start_time".
+  const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8").replace(/\/\/[^\n]*/g, "");
+  ok(/const whenLine = e\.visitAnswer\?\.when \|\| e\.when_line \|\|/.test(page), "the /florida-events When line uses an organizer-checked when_line first");
+}
 ok(JSON.stringify(occurrenceDatesFor(lesh)) === JSON.stringify(["2026-12-30", "2026-12-31"]), "both nights are occurrences");
 
 if (fail.length) {
