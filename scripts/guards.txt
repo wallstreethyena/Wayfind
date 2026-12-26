@@ -3288,3 +3288,5 @@ node scripts/test-static-page-refresh.mjs
 node scripts/check-no-redirected-internal-links.mjs
 # Event detail vs city list agreement: stale-window cache fallback, transient failure is never a 404, airport links are served pages (2026-12-26).
 node scripts/test-event-detail-list-agreement.mjs
+# New Year's pages after the night: from midnight Jan 1 the hub, area and topic pages stay live (no 404, no empty list) and lead with Valentine's picks and what is still on nearby (2026-12-26).
+node scripts/test-nye-after-season.mjs

@@ -9,6 +9,7 @@ import { siteTodayParts } from "../../../lib/siteTime.js";
 import { eventClockLabel } from "../../../lib/eventVisitFacts.js";
 import NewYearsHub from "../page.js";
 import { NYE_MIN_TOPIC_EVENTS, nyeTopic, nyeTopicCards, nyeTopicPath } from "../../../lib/newYearsEveTopics.js";
+import { nyeAfterView } from "../../../lib/newYearsAfter.js";
 
 // /new-years-in-florida/<region>: one area's Dec 31, 2026 listings, for
 // searches like "new years eve tampa 2026". A region with fewer than
@@ -86,7 +87,9 @@ async function TopicPage({ topic }) {
   // Like the hub, a failed events read degrades to the repo's own listings
   // rather than a 500; only a healthy read with too few listings is a 404.
   const model = await nyePageModel();
-  if (!model.degraded && nyeTopicCards(topic, model).length < NYE_MIN_TOPIC_EVENTS) notFound();
+  // After the night (Jan 1 through Nov 14) the page stays live and points to
+  // what is next (lib/newYearsAfter.js), never a 404 that loses its ranking.
+  if (!model.degraded && !nyeAfterView(model.today) && nyeTopicCards(topic, model).length < NYE_MIN_TOPIC_EVENTS) notFound();
   return <NewYearsHub topic={topic.slug} />;
 }
 
@@ -97,7 +100,9 @@ export default async function Page({ params }) {
   if (!region) notFound();
   const model = await nyePageModel({ strict: true });
   const view = model.regions.find((r) => r.id === region.id);
-  if (!view || !view.hasPage) notFound();
+  // A thin area is a 404 in season; after the night every area page stays
+  // live with what is still on near it (lib/newYearsAfter.js).
+  if (!view || (!view.hasPage && !nyeAfterView(model.today))) notFound();
   const photosById = region.id === "sarasota-bradenton" && model.year === 2026
     ? new Map(view.cards.map((card) => [card.id, nyeSarasotaPhoto(card)]))
     : undefined;

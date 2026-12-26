@@ -270,7 +270,8 @@ ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsHolidayBr
 const regionPage = new URL("../app/new-years-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(regionPage), "the region route exists");
 const rp = readFileSync(regionPage, "utf8");
-ok(/hasPage\)\s*notFound\(\)/.test(rp) && /strict:\s*true/.test(rp), "a thin region 404s and a failed read throws rather than 404ing");
+// After the night (Jan 1 to Nov 14) every area page stays live (scripts/test-nye-after-season.mjs).
+ok(/\(!view\.hasPage && !nyeAfterView\(model\.today\)\)\)\s*notFound\(\)/.test(rp) && /strict:\s*true/.test(rp), "a thin region 404s in season and a failed read throws rather than 404ing");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
 ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap lists region pages by the same rule");
 
