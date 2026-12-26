@@ -154,7 +154,7 @@ function xmasRails(today) {
 }
 
 check("eight Christmas rows are confirmed and in the Nov 15 window; a held card has no year-round venue photo", () => {
-  assert.equal(RAW.length, 901); // Includes the four new Christmas Day records and the held Redingtons boat parade.
+  assert.equal(RAW.length, 902); // Includes the four new Christmas Day records, the held Redingtons boat parade and the Dec 26 Sailor Circus show.
   for (const [id, expect] of Object.entries(XMAS)) {
     const raw = RAW.find((row) => row.id === id);
     assert.ok(raw, id);
