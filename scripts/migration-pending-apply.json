@@ -159,5 +159,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
+  },
+  {
+    "file": "supabase/migrations/20261223180000_wf_viator_history_catchup.sql",
+    "sha256": "583f910ec28983ef96bb69d83e9cdedcbe8e000a51152d8227d189621f22ecf9",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3783 (Viator booking history replay)",
+    "reason": "NOT APPLIED. Adds wf_viator_sync_state.history_caught_up and clears next_cursor so the next cron can replay Viator affiliate booking history. Additive column, no booking-row rewrite. Apply exact merged bytes after the matching code is live, then record the receipt. This pull request does not apply the migration or mutate production."
   }
 ]

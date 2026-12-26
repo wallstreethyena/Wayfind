@@ -466,8 +466,9 @@ export default function RootLayout({ children }) {
               <a href="/picked-by-wayfind">Picked by Wayfind</a>
               <a href="/partners">Partners</a>
               <a href="/press">Press</a>
-              <a href="/connect">Use Wayfind in Claude</a>
+              <a href="/connect">Use Wayfind in Claude, ChatGPT or Grok</a>
               <a href="/privacy">Privacy</a>
+              <a href="/support">Support</a>
               <a href="/terms">Terms</a>
               <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>
             </nav>

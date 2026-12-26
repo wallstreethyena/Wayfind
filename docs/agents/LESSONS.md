@@ -1514,10 +1514,19 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+<<<<<<< HEAD
 ### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
 - What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
 - Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
 - Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
+=======
+### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
+- What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
+- Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
+- Rule or check that prevents it: First ingest and any history replay must omit both `cursor` and `modified-since`; `scripts/test-viator-booking-attribution.mjs` now locks cursor progression and amount persistence. Do not restore pruned place URLs without reversing that quality rule.
+- Status: NEW
+
+>>>>>>> origin/main
 ### 2026-12-24 · cursor (Wayfind lane) · landing pages still rebuilt after the first ISR caches
 - What happened: after the inventory, place-index, and popularity caches shipped, `/restaurants/tampa` still answered `x-vercel-cache: MISS` and `cache-control: private, no-store`.
 - Real cause: two later reads still used `cache: "no-store"` on the same render: the saved card-summary lookup in `cgetMany`, and the production inventory list-version RPC.
@@ -1752,6 +1761,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the event page catalog fix (#3707) sat unmerged for a week. In that week two more per-render whole-catalog reads were added to the same event pages (the related events rows and the "More near here tonight" row), and its test no longer matched the page.
 - Real cause: the guard that would have stopped those new reads only existed on the unmerged branch, so nothing on main was watching.
 - Rule or check that prevents it: an incident fix with a red-proved guard merges the day it is green; `scripts/test-event-page-catalog.mjs` now counts every nearby loader call on both event templates, the tonight row included, and fails on any call without the shared reader.
+
+### 2026-12-26 · Claude (Wayfind listings lane) · Sailor Circus, Wonderland, Grahame Lesh, Oyster Drop, Grand Openings
+- What happened: the 8 AM work board found the Sailor Circus holiday show (opening that day at 2 PM) missing, Wonderland Circus's stored note stopping at Dec 24, Grahame Lesh's page selling only Dec 30, the Oyster Drop missing and Grand Openings still "Checked December 10". Every agent had findings; nobody claimed the builds.
+- Real cause: event facts live in three places (wf_events rows, the Christmas research file, the New Year's code list) and a stored "This week" schedule note never ages. Multi-night Ticketmaster matches only ever sold the next night.
+- Rule or check that prevents it: a holiday-season show goes in the research file (its page ends itself the day after its last show); a stale wf_events note is corrected in lib/verifiedEventCorrections2026.js keyed on slug and start date; any event with two or more exact Ticketmaster nights now gets one button per night (eventTicketmasterExactNights). Grand Openings may say "by <day>" when a dated report says a place is open but gives no opening day, never a guessed day. Locked by test-listings-fix-2026-12-26 and its part 2.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas cards blank after the photo clean up
@@ -1778,9 +1792,33 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+<<<<<<< HEAD
 ### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
 - What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
 - Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
 - Rule or check that prevents it: an endorsement is handed out only on a server answer read from our own listings (`checkPickedBadgeTarget`, same no spend reader and public page gate as the Top Rated badge); a failed read is never a yes and is never cached. `scripts/test-picked-by-wayfind.mjs` locks it; red-proved by ignoring the gate.
 - Status: NEW
 
+=======
+### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
+- What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
+- Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
+- Rule or check that prevents it: a public MCP allowlist names every assistant origin it claims to serve, answers OPTIONS, and the follow-up is rebuilt on current main. `scripts/test-claude-connector.mjs` locks ChatGPT and Grok origins plus find_things_to_do.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · every assistant's visits were tagged as Claude's (#3764)
+- What happened: the connector was about to open to ChatGPT and Grok while every link it returned still carried `utm_source=claude` and the booking surface `claude_connector`. A visit or sale from ChatGPT would have been counted as Claude's, so nobody could tell which assistant brings people. Caught in review before merge.
+- Real cause: the tag was a constant written when Claude was the only caller. Opening the door to a second caller did not come with the question "what did we hardcode for the first one?".
+- Rule or check that prevents it: a link tag names the caller from a fixed list (`CONNECTOR_ASSISTANTS`), decided per request (address `?src=`, then Origin, then User-Agent), and a caller we cannot name is `assistant`, never a guess. `/connect` hands each assistant its own address. `scripts/test-claude-connector.mjs` locks it, including hostile `src` values and two callers at the same moment.
+### 2026-12-26 · claude.exe · US dollar report amounts could land on a booking in another currency (#3783)
+- What happened: the Viator history replay filled a booking's missing sale amount from the partner report. The report stores US dollar figures, but the fill did not look at the booking's own currency, so a booking Viator reported in euros could have been stamped with a dollar amount under a euro label. Caught in review before merge; no production row was touched.
+- Real cause: the fill treated "amount is missing" as the only condition. Currency was copied as a separate, optional field instead of being part of the decision, and the write was not conditional, so a feed event arriving between the read and the write could be overwritten.
+- Rule or check that prevents it: an amount is never copied between records unless both sides state the same currency, and a fill-in write is conditional on the column still being empty. `scripts/test-viator-booking-attribution.mjs` section 10 locks it (EUR booking, non-USD report row, cancelled booking keeps commission 0, double run writes nothing, feed write wins a race); red-proved by removing the currency check and the conditional filter.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl follow-up: event detail pages still fail under crawl load
+- What happened: after #3877 shipped, the live recrawl (20 requests at a time) found 6 Ticketmaster event pages answering 500 (18 links), all 200 one at a time. #3877 made the failure honest (500, not 404) but did not make list and detail agree, so the earlier entry's "prevents it" line is not yet true.
+- Real cause (measured): the detail fallback query on `wf_places_cache` (`k like 'ev%|%'` plus `v @> [{"id": …}]`) is a parallel sequential scan of 2,503 feed rows (332 MB of JSON): 2.1 s on an idle database (EXPLAIN ANALYZE), and it returns up to five ~584 kB feed arrays. Under concurrent renders it passes the 4 s deadline, so a row the list is serving cannot be read back. The rows were present and passed the validator (`tm_Z7r9jZ1AA7ara` checked).
+- Rule or check that prevents it: a lookup by id must be O(1), never a containment scan over a shared JSON cache. The fix needs an owner decision: an index or a per-event cache table (a migration), or a cache-first detail page (changes the provider-authority contract `test-events-contract` locks). Until then, `resolveCachedTicketmaster` should log why it returned null.
+- Status: WATCH
+>>>>>>> origin/main
