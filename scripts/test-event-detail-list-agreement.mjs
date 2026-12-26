@@ -18,7 +18,13 @@
  * Also locks that every /<category>/<city> link in the airport data is a page
  * its route actually serves (/things-to-do/st-augustine is withheld, 404 live).
  */
-for (const k of Object.keys(process.env)) if (/^(SUPABASE_|NEXT_PUBLIC_SUPABASE_|TICKETMASTER_API_KEY)/.test(k)) delete process.env[k];
+// Hermetic: clear every variable the resolver and lib/serverCache.js sbEnv() read, by name, then set fakes.
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+delete process.env.SUPABASE_ANON_KEY;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+delete process.env.TICKETMASTER_API_KEY;
 process.env.SUPABASE_URL = "https://cache.example";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
 process.env.TICKETMASTER_API_KEY = "test-ticketmaster-key";
