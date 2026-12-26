@@ -1,6 +1,12 @@
 // /how-it-works: the premium explainer (owner ask 2026-12-23: "a premium front
 // end page with professional 3d animation explaining how gowayfind works").
 //
+// Owner ask 2026-12-25: "more engaging and more like in your face animation
+// ... reference the most unique things about florida ... things jump out of
+// the map and at you". So the page opens with "Only in Florida": six Florida
+// icons burst out of a sunset map, one per scroll beat (hiwShow.js), then
+// night falls and the real Wayfind map lights up for the six chapters.
+//
 // The words are server-rendered and complete on their own: a phone with no
 // WebGL, a reader who prefers reduced motion, a crawler and a screen reader all
 // get the whole story. HowItWorksStage then lays a 3D Florida built from real
@@ -14,6 +20,19 @@
 //     and the exclusion flag (lib/placeFilter.js);
 //   - Plan My Day book buttons: lib/plannerBookActions.js;
 //   - Group Vote voters need no account: app/group-plans/GroupPlanClient.js.
+// and every Florida fact in the opening (checked 2026-12-25):
+//   - rockets: the Space Coast is America's busiest launch site, with 93
+//     launches in 2024 alone, more than one a week (Space Florida);
+//   - manatees: hundreds gather in Kings Bay and Three Sisters Springs, Crystal
+//     River, when the Gulf cools (US Fish and Wildlife Service, Crystal River NWR);
+//   - mermaids: Weeki Wachee Springs has run live mermaid shows since 1947
+//     (Florida State Parks);
+//   - alligators: about 1.3 million in Florida (Florida Fish and Wildlife
+//     Conservation Commission);
+//   - flamingos: Hialeah Park's flock dates to the 1930s, and wild flamingos
+//     have been seen in South Florida in growing numbers since 2023 (Audubon);
+//   - Key West: the nightly Sunset Celebration at Mallory Square, and the
+//     free-roaming chickens of Old Town (City of Key West).
 import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import ShareButton from "../components/ShareButton";
@@ -25,7 +44,7 @@ import styles from "./howItWorks.module.css";
 
 const PATH = "/how-it-works";
 const TITLE = "How Wayfind works | Florida picks ranked on merit";
-const DESCRIPTION = "See how Wayfind turns more than 20,000 Florida places into picks you can trust: closed spots removed, every place scored on merit, and plans in one tap.";
+const DESCRIPTION = "Rockets, gators, mermaids and Key West sunsets: see the Florida we love, and how Wayfind turns more than 20,000 places into picks you can trust.";
 const OG = `${SITE_URL}/api/og?t=${encodeURIComponent("How Wayfind works")}`;
 
 export const metadata = {
@@ -38,13 +57,73 @@ export const metadata = {
 
 const PAGE_LD = policyPageLd({ path: PATH, name: "How Wayfind works", description: DESCRIPTION });
 
-// The chapters. `step` is the scroll position the 3D scene plays at.
+// The opening: one Florida icon per beat. `link` only where Wayfind already
+// has a page for it.
+const SHOW = [
+  {
+    key: "rocket",
+    place: "Space Coast",
+    title: "Rockets go up here most weeks",
+    body: "Cape Canaveral launches more rockets than anywhere else in America. Locals plan beach days around them.",
+  },
+  {
+    key: "manatee",
+    place: "Crystal River",
+    title: "Manatees come here to winter",
+    body: "When the Gulf turns cool, hundreds of manatees crowd the warm springs of Kings Bay. You can swim with them, gently.",
+    link: { href: "/guides/swim-with-manatees-crystal-river", text: "Swim with manatees" },
+  },
+  {
+    key: "mermaid",
+    place: "Weeki Wachee",
+    title: "Mermaid is a real job here",
+    body: "Weeki Wachee Springs has run live mermaid shows since 1947, in a spring so clear you can see the bottom.",
+    link: { href: "/guides/weeki-wachee-kayak-mermaids-guide", text: "Plan a Weeki Wachee day" },
+  },
+  {
+    key: "gator",
+    place: "Everglades",
+    title: "Gators run the Everglades",
+    body: "About 1.3 million alligators call Florida home. An airboat gets you face to face, from a very safe seat.",
+  },
+  {
+    key: "flamingos",
+    place: "Miami",
+    title: "Flamingos? Miami has those",
+    body: "Hialeah Park has kept a flock since the 1930s, and wild flamingos are showing up in South Florida again.",
+    link: { href: "/things-to-do/miami", text: "Things to do in Miami" },
+  },
+  {
+    key: "keywest",
+    place: "Key West",
+    title: "Key West claps for the sunset",
+    body: "Every evening a crowd gathers at Mallory Square to watch the sun drop into the sea, while the town's wild chickens strut past.",
+    link: { href: "/culture/keys", text: "Explore the Florida Keys" },
+  },
+];
+
+// The films that burst out of the map, one per moment, in SHOW order. Each is
+// a short generated scene (Runway, made for Wayfind, so Wayfind holds the
+// rights) and says so in its corner credit; none is passed off as footage of
+// a real show, venue or animal. `srcPortrait` is the phone cut of the same clip.
+const FILM_CREDIT = "AI generated scene";
+// Rendered in Runway for this page (owner approved, Dec 26, 2026) and
+// encoded for the web: 1080p for big screens, 720p for phones.
+const FILMS = ["rocket", "manatee", "mermaid", "gator", "flamingos", "keywest"].map((key) => ({
+  key,
+  src: `/how-it-works/films/${key}-1080.mp4`,
+  srcPortrait: `/how-it-works/films/${key}-720.mp4`,
+  poster: `/how-it-works/films/${key}-poster.jpg`,
+}));
+
+// The chapters. They play at scroll positions 7..12, after the opening.
+const SHOW_STEPS = SHOW.length + 1;
 const CHAPTERS = [
   {
     n: "01",
     kicker: "Every dot is a real place",
-    title: "All of Florida, in one guide",
-    body: "Each point of light is a real spot on Wayfind: places to eat, things to do, beaches, nightlife, shops and hotels. More than 20,000 of them, from Pensacola to Key West.",
+    title: "Now meet the rest of Florida",
+    body: "When the sun goes down, every point of light is a real spot on Wayfind: places to eat, things to do, beaches, nightlife, shops and hotels. More than 20,000 of them, from Pensacola to Key West. We did the work of sorting them, so you just go.",
     legend: true,
   },
   {
@@ -87,13 +166,13 @@ function Poster() {
     <svg className={styles.posterSvg} viewBox={`0 0 ${FLORIDA_MAP_W} ${FLORIDA_MAP_H}`} role="presentation" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="hiw-coast" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5AB0FF" />
-          <stop offset="0.55" stopColor="#3EE6C8" />
-          <stop offset="1" stopColor="#FF8A3D" />
+          <stop offset="0" stopColor="#FFD28A" />
+          <stop offset="0.55" stopColor="#FF8A3D" />
+          <stop offset="1" stopColor="#FF4FA3" />
         </linearGradient>
         <radialGradient id="hiw-land" cx="0.7" cy="0.55" r="0.75">
-          <stop offset="0" stopColor="#16314f" />
-          <stop offset="1" stopColor="#0b1628" />
+          <stop offset="0" stopColor="#2f6e55" />
+          <stop offset="1" stopColor="#173b33" />
         </radialGradient>
       </defs>
       <path d={FLORIDA_MAP_PATH} fill="url(#hiw-land)" stroke="url(#hiw-coast)" strokeWidth="1.6" strokeLinejoin="round" />
@@ -105,17 +184,27 @@ export default function HowItWorksPage() {
   return (
     <div className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PAGE_LD) }} />
-      <HowItWorksStage poster={<Poster />}>
+      <HowItWorksStage poster={<Poster />} films={FILMS.map((f) => ({ ...f, credit: FILM_CREDIT }))}>
         <header className={`${styles.step} ${styles.hero}`} data-hiw-step="0">
           <div className={styles.heroCard}>
             <p className={styles.kicker}>How Wayfind works</p>
-            <h1 className={styles.h1}>We did the work.<br />You just go.</h1>
-            <p className={styles.lede}>Wayfind is a free guide to Florida that ranks places on merit. Nobody can pay to be on a list or to move up one. Scroll to see how a pick gets made.</p>
+            <h1 className={styles.h1}><span className={styles.h1Big}>Only in Florida.</span><span className={styles.h1Sub}>And we find the best of it.</span></h1>
+            <p className={styles.lede}>Rockets, gators, mermaids and sunsets that stop a whole town. Scroll through the Florida we love, then see how Wayfind ranks more than 20,000 places on merit. Nobody can pay to be on a list.</p>
             <p className={styles.scrollCue} aria-hidden="true"><span>Scroll</span><span className={styles.chevron} /></p>
           </div>
         </header>
+        {SHOW.map((b, i) => (
+          <section key={b.key} className={`${styles.step} ${styles.showStep}`} data-hiw-step={i + 1} aria-labelledby={`hiw-show-${b.key}`}>
+            <div className={styles.showCard}>
+              <p className={styles.place}><span className={styles.pin} aria-hidden="true" />{b.place}</p>
+              <h2 id={`hiw-show-${b.key}`} className={styles.showTitle}>{b.title}</h2>
+              <p className={styles.showBody}>{b.body}</p>
+              {b.link ? <a className={styles.showLink} href={b.link.href}>{b.link.text}</a> : null}
+            </div>
+          </section>
+        ))}
         {CHAPTERS.map((c, i) => (
-          <section key={c.n} className={styles.step} data-hiw-step={i + 1} aria-labelledby={`hiw-${c.n}`}>
+          <section key={c.n} className={styles.step} data-hiw-step={i + SHOW_STEPS} aria-labelledby={`hiw-${c.n}`}>
             <div className={styles.card}>
               <p className={styles.kicker}><span className={styles.num}>{c.n}</span>{c.kicker}</p>
               <h2 id={`hiw-${c.n}`} className={styles.h2}>{c.title}</h2>
