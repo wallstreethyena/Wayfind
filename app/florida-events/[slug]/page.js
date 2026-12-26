@@ -793,7 +793,6 @@ export default async function CuratedEventPage({ params }) {
           </section>
         ) : ticketNights.length ? (
           <section style={S.ticketWrap} data-event-ticket-nights="" aria-label="Choose your show date">
-            {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
             <h2 style={{ fontSize: 15, fontWeight: 800, color: "#F1F5F9", margin: "0 0 8px" }}>Choose your show date</h2>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
               {ticketNights.map((night) => (
