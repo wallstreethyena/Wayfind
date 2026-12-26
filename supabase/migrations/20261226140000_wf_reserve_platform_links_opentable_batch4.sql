@@ -1,4 +1,4 @@
--- OpenTable links, batch 4: 50 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
+-- OpenTable links, batch 4: 49 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
 -- Same three checks as batches 1 to 3, made on 2026-12-26 in the owner's browser with his approval:
 -- the restaurant's OpenTable page says it accepts reservations, its coordinates are within 250 metres of the
 -- Wayfind place, and the OpenTable id read from the page leads back to the same page.
@@ -7,6 +7,7 @@
 -- could not check (MesaMar Coral Gables, Blind Tiger Aventura) were taken out and are not here. Then each page was
 -- opened to look for bookable times (nothing was booked): 50 showed open times. The 3 that did not (Sparrow Italia
 -- Miami, Deep Oceanfront Pompano Beach, Rock n Crab West Palm Beach) were taken out and are not here.
+-- Dolce Italia Sarasota is held out too: its own site books through SevenRooms (review on #3873, owner approved 49).
 -- Five flagged matches (Serafina Downtown, La Fuga, Sushi Bichi, Osteria, Ocean Bistro) were also confirmed
 -- against a second, non OpenTable listing of the same name and street address before they were kept.
 -- Additive and idempotent. A row is written only for a place that is still OPERATIONAL in wf_inventory.
@@ -48,7 +49,6 @@ from (values
   ('ChIJzQgJTwAF2YgRSdOQkQUT5VI', '1385182', 'eddie-and-vinnys-coastal-italian-coral-springs', 'https://www.opentable.com/restaurant/profile/1385182'),
   ('ChIJN3Aki4rhwogRc_FafbuJW_c', '1211641', 'taverna-costale-st-petersburg', 'https://www.opentable.com/restaurant/profile/1211641'),
   ('ChIJrUgMR7K15YgRqMN5OfoeKLQ', '1211713', 'norikase-jacksonville', 'https://www.opentable.com/restaurant/profile/1211713'),
-  ('ChIJuUUy4H5Bw4gRGpHX8zKJD9Q', '290026', 'dolce-italia-sarasota', 'https://www.opentable.com/restaurant/profile/290026'),
   ('ChIJMzFO669_54gRXHvFkh6M64Q', '1371724', 'temak-house-orlando-orlando', 'https://www.opentable.com/restaurant/profile/1371724'),
   ('ChIJMSFRlhoXw4gR-DYp_wHI8C8', '1426336', 'sofra-kitchen-bar-and-bistro-bradenton', 'https://www.opentable.com/restaurant/profile/1426336'),
   ('ChIJP8l-HQCB54gRJE7CzcHF5GA', '1394077', 'manzzo-cuisine-windermere', 'https://www.opentable.com/restaurant/profile/1394077'),

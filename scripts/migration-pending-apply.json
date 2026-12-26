@@ -162,9 +162,9 @@
   },
   {
     "file": "supabase/migrations/20261226140000_wf_reserve_platform_links_opentable_batch4.sql",
-    "sha256": "2a797cd50dc3aaafedce9e9e250e9965f4f48aa8590ddde8912e47972eb3a953",
+    "sha256": "96118dc921da1e2306d53c8c2c73b24787e67d9d6e959fd3d5d2eaeaed879982",
     "decision_owner": "wallstreethyena",
-    "tracking": "#3873 OpenTable links batch 4 (50 restaurants)",
-    "reason": "Pending only until this PR merges: the lane applies the merged file's exact bytes through the Supabase connector right after merge and replaces this entry with the receipt. Additive insert of 50 verified OpenTable ids, idempotent (on conflict do nothing), limited to OPERATIONAL places. Rollback: delete from public.wf_reserve_platform_links where verified_by = 'claude.exe OpenTable page check 2026-12-26 batch 4'."
+    "tracking": "#3873 OpenTable links batch 4 (49 restaurants)",
+    "reason": "Pending only until this PR merges: the lane applies the merged file's exact bytes through the Supabase connector right after merge and replaces this entry with the receipt. Additive insert of 49 verified OpenTable ids, idempotent (on conflict do nothing), limited to OPERATIONAL places. Rollback: delete from public.wf_reserve_platform_links where verified_by = 'claude.exe OpenTable page check 2026-12-26 batch 4'."
   }
 ]
