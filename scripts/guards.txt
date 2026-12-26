@@ -3293,3 +3293,5 @@ node scripts/test-static-page-refresh.mjs
 node scripts/check-no-redirected-internal-links.mjs
 # Event detail vs city list agreement: stale-window cache fallback, transient failure is never a 404, airport links are served pages (2026-12-26).
 node scripts/test-event-detail-list-agreement.mjs
+# Santa searches a named neighborhood around its own point, widening in rings (St. Armands, Ybor, 2026-12-26).
+node scripts/test-santa-neighborhood-area.mjs
