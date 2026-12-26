@@ -69,7 +69,7 @@ for (const [guide, list] of Object.entries(GUIDE_PLACE_MENTIONS)) {
 
 // (c) the call test
 const mod = await loadComponent(join(ROOT, "app/components/GuideMentionText.js"), ROOT);
-const { splitMentions, default: GuideMentionText } = mod;
+const { splitMentions, prelinkTexts, default: GuideMentionText } = mod;
 check(typeof splitMentions === "function", "GuideMentionText.js must export splitMentions");
 check(typeof GuideMentionText === "function", "GuideMentionText.js must default-export the component");
 
@@ -258,6 +258,7 @@ check(typeof VP.default === "function" && typeof VP.guideVisitPlan === "function
   const marked = [...html.matchAll(/<mark>([^<]*)<\/mark>/g)].map((m) => m[1]);
   check(JSON.stringify(marked) === JSON.stringify(["ARR", "WHY", "TIP", "P1", "P2", "NARR", "NWHY", "NTIP"]), `(e) GuideVisitPlan renderText must wrap exactly stop arrival/why/tip, section paragraphs, nearby arrival/why/tip in reading order, got ${JSON.stringify(marked)}`);
   check(!/<h[1-6][^>]*><mark>/.test(html), "(e) GuideVisitPlan must never pass a heading through renderText");
+  check(typeof VP.visitPlanProse === "function" && JSON.stringify(VP.visitPlanProse(probePlan)) === JSON.stringify(marked), `(e) visitPlanProse(plan) must list exactly the strings GuideVisitPlan passes to renderText, in its render order, got ${JSON.stringify(VP.visitPlanProse && VP.visitPlanProse(probePlan))}`);
 }
 
 const mentionLinks = (html) => [...html.matchAll(/<a href="(\/places\/[^"]+)" class="wf-guide-mention"/g)].map((m) => m[1]);
@@ -270,28 +271,56 @@ let renderedGuides = 0;
   for (const [guide, list] of Object.entries(GUIDE_PLACE_MENTIONS)) {
     const g = GUIDES[guide];
     if (!g || g.fieldArticle) continue; // standalone pages / field articles: checked by (b), not this template
-    const used = new Set();
     const counts = new Map(); // href -> links rendered
     const take = (html) => { for (const h of mentionLinks(html)) counts.set(h, (counts.get(h) || 0) + 1); };
-    const text = (t) => take(renderToStaticMarkup(React.createElement(GuideMentionText, { text: t, mentions: list, used })));
     const visitPlan = Object.hasOwn(visitPlans, guide) ? visitPlans[guide] : null;
-    // PAGE ORDER (app/guides/[slug]/page.js, EditorialStandard): dek, quick answer, teaser,
-    // intro, visit plan, then picks (blurb, insider tip) and FAQ answers.
-    text(g.dek || g.description);
-    if (g.quickSummary) text(g.quickSummary);
-    if (g.teaser && !visitPlan) text(g.teaser);
-    text(visitPlan ? visitPlan.intro : g.intro);
-    if (visitPlan) {
-      const html = renderToStaticMarkup(React.createElement(VP.default, { plan: visitPlan, renderText: (t) => React.createElement(GuideMentionText, { text: t, mentions: list, used }) }));
-      check(!/<h[1-6][^>]*>(?:(?!<\/h[1-6]>).)*wf-guide-mention/.test(html), `(e) ${guide}: a mention link landed inside a visit-plan heading`);
+    // Build the page's linked blocks the way app/guides/[slug]/page.js does: links are decided
+    // EAGERLY (splitMentions at build time, one shared used-set) in PAGE ORDER: dek, quick
+    // answer, teaser, intro, visit plan prose (prelinkTexts over visitPlanProse), then picks
+    // (blurb, insider tip) and FAQ answers.
+    // `texts` records, per block, the plain prose strings it holds, for the reading-order reference below.
+    const build = (texts = []) => {
+      const used = new Set();
+      const link = (t) => React.createElement(GuideMentionText, { text: t, segments: splitMentions(t, list, used) });
+      const blocks = [];
+      const prose = (t) => { blocks.push(link(t)); texts.push([t]); };
+      prose(g.dek || g.description);
+      if (g.quickSummary) prose(g.quickSummary);
+      if (g.teaser && !visitPlan) prose(g.teaser);
+      prose(visitPlan ? visitPlan.intro : g.intro);
+      if (visitPlan) {
+        blocks.push(React.createElement(VP.default, { plan: visitPlan, renderText: prelinkTexts(VP.visitPlanProse(visitPlan), link) }));
+        texts.push(VP.visitPlanProse(visitPlan));
+      }
+      for (const pick of (Array.isArray(g.picks) ? g.picks : [])) {
+        if (guidePickAwaitingPhoto(guide, pick, g)) continue; // the page leaves these picks out
+        prose(pick.blurb);
+        if (pick.tip) prose(pick.tip);
+      }
+      for (const f of (Array.isArray(g.faq) ? g.faq : [])) prose(f.a);
+      return blocks;
+    };
+    const texts = [];
+    const forward = build(texts).map((b) => renderToStaticMarkup(b));
+    // Reading-order reference, independent of any renderer: split the plain strings in page
+    // order with a fresh set. Each rendered block must carry exactly the links the reference
+    // assigns it, so a venue links at its FIRST mention in reading order, not wherever a
+    // deferred render happened to reach it first.
+    const refUsed = new Set();
+    const sorted = (a) => a.slice().sort();
+    texts.forEach((strings, i) => {
+      const want = sorted(strings.flatMap((t) => splitMentions(t, list, refUsed).filter((x) => x.href).map((x) => x.href)));
+      const got = sorted(mentionLinks(forward[i] || ""));
+      check(JSON.stringify(want) === JSON.stringify(got), `(e) ${guide}: block ${i} links ${JSON.stringify(got)} but reading order assigns it ${JSON.stringify(want)} (first mention drifted)`);
+    });
+    // The server renderer may defer a subtree (React Flight), so render order is not reading
+    // order. Render a second build in REVERSE: every block must come out identical.
+    const reverse = build().reverse().map((b) => renderToStaticMarkup(b)).reverse();
+    check(JSON.stringify(forward) === JSON.stringify(reverse), `(e) ${guide}: link placement changes with render order (first mention would drift)`);
+    for (const html of forward) {
+      check(!/<h[1-6][^>]*>(?:(?!<\/h[1-6]>).)*wf-guide-mention/.test(html), `(e) ${guide}: a mention link landed inside a heading`);
       take(html);
     }
-    for (const pick of (Array.isArray(g.picks) ? g.picks : [])) {
-      if (guidePickAwaitingPhoto(guide, pick, g)) continue; // the page leaves these picks out
-      text(pick.blurb);
-      if (pick.tip) text(pick.tip);
-    }
-    for (const f of (Array.isArray(g.faq) ? g.faq : [])) text(f.a);
     renderedGuides++;
     const slugsHere = new Set();
     for (const [name, slug] of list) {
@@ -315,7 +344,9 @@ for (const a of UNLINKABLE) check(Object.hasOwn(GUIDES, a.guide) && !GUIDES[a.gu
 // and the linked blocks appear in reading order, so "first mention" is the first in the page.
 {
   const vp = strip(readFileSync(join(ROOT, "app/components/GuideVisitPlan.js"), "utf8"));
-  check(/<GuideVisitPlan[^>]*\brenderText=\{mentioned\}/.test(page), "(e2) page must render <GuideVisitPlan ... renderText={mentioned}> (the shared-used mention renderer)");
+  check(/<GuideVisitPlan[^>]*\brenderText=\{prelinkTexts\(visitPlanProse\(visitPlan\),\s*mentioned\)\}/.test(page), "(e2) page must render <GuideVisitPlan ... renderText={prelinkTexts(visitPlanProse(visitPlan), mentioned)}> (visit plan prose linked eagerly, in reading order, with the shared used-set)");
+  check(/const mentioned = \(text\) => <GuideMentionText text=\{text\} segments=\{splitMentions\(text, mentions, mentionUsed\)\} \/>/.test(page), "(e2) mentioned() must decide links eagerly (segments from splitMentions at call time), never at render time");
+  check(!/<GuideMentionText\b[^>]*\bused=\{/.test(page), "(e2) no lazy <GuideMentionText used={...}> left on the page (render-time linking drifts from reading order)");
   check(/function\s+PlanStops\(\{[^}]*\brenderText\b/.test(vp), "(e2) PlanStops must accept renderText");
   check(/export default function GuideVisitPlan\(\{[^}]*\brenderText\b/.test(vp), "(e2) GuideVisitPlan must accept renderText");
   check((vp.match(/<PlanStops\b[^>]*\brenderText=\{renderText\}/g) || []).length === 2, "(e2) both PlanStops calls (stops, nearby) must receive renderText");
@@ -323,7 +354,7 @@ for (const a of UNLINKABLE) check(Object.hasOwn(GUIDES, a.guide) && !GUIDES[a.gu
     ["dek", /introduction=\{\(g\.dek \|\| g\.description\) \? mentioned\(g\.dek \|\| g\.description\) : null\}/],
     ["quickSummary", /<p>\{mentioned\(g\.quickSummary\)\}<\/p>/],
     ["teaser", /\{mentioned\(g\.teaser\)\}/],
-    ["intro", /<GuideMentionText text=\{visitPlan\.intro\}/],
+    ["intro", /mentioned\(visitPlan\.intro\)/],
     ["visit plan", /<GuideVisitPlan\b/],
     ["pick blurb", /mentioned\(pick\.blurb\)/],
     ["pick tip", /mentioned\(pick\.tip\)/],

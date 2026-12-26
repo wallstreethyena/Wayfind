@@ -10,6 +10,19 @@ export function guideVisitPlan(slug) {
 // passes its mention linker so a venue named here links once per page, in reading order.
 const PLAIN = (text) => text;
 
+// The prose strings GuideVisitPlan passes through renderText, in the exact order it
+// renders them (stops: arrival, why, tip; section paragraphs; nearby: arrival, why,
+// tip). The guide page pre-links these in reading order (GuideMentionText prelinkTexts).
+export function visitPlanProse(plan) {
+  if (!plan) return [];
+  const stopText = (stops) => (stops || []).flatMap((stop) => [...(stop.arrival ? [stop.arrival] : []), stop.why, ...(stop.tip ? [stop.tip] : [])]);
+  return [
+    ...stopText(plan.stops),
+    ...(plan.sections || []).flatMap(({ text }) => text.split(/\n\n+/)),
+    ...stopText(plan.nearby),
+  ];
+}
+
 function PlanStops({ stops, heading: Heading, renderText = PLAIN }) {
   return (
     <ul className={styles.stops}>
