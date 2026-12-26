@@ -51,3 +51,36 @@ curl -s https://www.gowayfind.com/api/mcp -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-11-25' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+## Optional guide cards (controlled pilot)
+
+The existing connector remains text-only by default. The code pilot
+`WAYFIND_CONNECTOR_GUIDE_CARDS=on` is **not enabled or authorized by this
+document**. A future separately approved activation requires a clean current
+main, exact required guards, a preview, actual capability and rendering tests
+in the intended host, and public verification after a checked release.
+
+With the pilot enabled, a client using the existing 2026-07-28 per-request
+capability metadata must advertise `extensions["io.modelcontextprotocol/ui"]`
+with `mimeTypes: ["text/html;profile=mcp-app"]` on each relevant request.
+Only then is the find_guides tool associated with the single static
+`ui://wayfind/guide-cards-v1.html` resource. Legacy 2025-era calls remain
+text-only because this endpoint has no session to retain initialize
+capabilities. All unsupported hosts still receive the original readable
+guide results and links. Guide navigation (including the text-only result) uses the neutral
+`utm_source=wayfind_connector&utm_medium=connector` label, not a provider identity.
+The card and text fallback remove stale/unknown UTM-only attribution and reject
+other query keys, fragments and offsite destinations. Existing non-guide and
+booking surface labels are unchanged and are not proof of provider identity.
+No host identity or Origin is treated as proof
+of UI support. No CORS, authentication, partner calls, planner flag or
+cache storage changes. The guide list is ranked before optional rights-reviewed
+first-party image metadata is added; no Google image leaves the connector.
+The static UI cannot book, write, or call tools. It only offers explicit link
+navigation where the host advertises that capability.
+
+The first-party UI resource is not the standalone demo. Do not deploy demo
+fixtures. Image rights, accessible navigation, reduced motion, compact layout,
+empty/error fallback, and the existing connector guards must be reviewed.
+For the MCP Apps contract, see https://modelcontextprotocol.io/extensions/apps/overview
+and https://modelcontextprotocol.io/extensions/overview.
