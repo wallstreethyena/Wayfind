@@ -202,11 +202,11 @@ const UNLINKABLE = [
   { guide: "siesta-key-drum-circle", name: "Calini Beach Club", slug: "calini-beach-club-siesta-key",
     reason: "the name does not occur anywhere in this guide's copy or visit plan, so there is nothing to link" },
   { guide: "st-augustine-christmas-coffee-snow-walk-2026", name: "Auggie's Draft Room", slug: "auggies-draft-room-st-augustine",
-    reason: "its pick heading reads \"Auggie's Draft Room: check the snowfall separately\" (longer than the venue name, so the exact-name heading claim skips it); otherwise only a search/handoff query field and a source link label contain it" },
+    reason: "pick heading links the in-app detail /p/<id> (guidePlacePath, pinned by test-shell-key-guide-deeplinks); no prose mention (its heading is also longer than the venue name)" },
   { guide: "things-to-do-in-tampa-florida", name: "Bern's Steak House", slug: "berns-steak-house-tampa",
-    reason: "its pick heading reads \"Bern's Steak House and the Harry Waugh Dessert Room\" (names two things, so the exact-name heading claim skips it); otherwise only a search/handoff query field contains it" },
+    reason: "pick heading links the in-app detail /p/<id> (guidePlacePath, pinned by test-shell-key-guide-deeplinks); no prose mention (its heading is also longer than the venue name)" },
   { guide: "things-to-do-orlando-not-theme-parks", name: "Blue Spring State Park", slug: "blue-spring-state-park-orange-city",
-    reason: "its pick heading reads \"Blue Spring State Park in manatee season\" (longer than the venue name, so the exact-name heading claim skips it); otherwise only a search/handoff query field contains it" },
+    reason: "pick heading links the in-app detail /p/<id> (guidePlacePath, pinned by test-shell-key-guide-deeplinks); no prose mention (its heading is also longer than the venue name)" },
   { guide: "things-to-do-orlando-not-theme-parks", name: "Boggy Creek Airboat Adventures", slug: "boggy-creek-airboat-adventures",
     reason: "appears only in a search/handoff query field, a source link label and a ticket offer card; none is a pick or stop heading or linkable prose" },
   { guide: "things-to-do-orlando-not-theme-parks", name: "Crayola Experience Orlando", slug: "crayola-experience-orlando",
@@ -247,6 +247,15 @@ check(typeof VP.default === "function" && typeof VP.guideVisitPlan === "function
   const html2 = renderToStaticMarkup(React.createElement(VP.default, { plan: probePlan, headingHref: (n) => { asked.push(n); return "/places/probe-" + n; } }));
   check(typeof VP.visitPlanItems === "function" && JSON.stringify(VP.visitPlanItems(probePlan).filter((i) => i.kind === "heading").map((i) => i.text)) === JSON.stringify(asked), `(e) visitPlanItems(plan) must list the stop headings GuideVisitPlan passes to headingHref, in its render order; component asked ${JSON.stringify(asked)}`);
   check(JSON.stringify(asked) === JSON.stringify(["StopName", "NearName"]), `(e) GuideVisitPlan must ask headingHref for every stop name (stops, then nearby), got ${JSON.stringify(asked)}`);
+  // DOCUMENT order, headings and prose interleaved: the page pre-links in visitPlanItems order (reading
+  // order) and the component looks results up by text, so visitPlanItems must equal the order the
+  // items APPEAR in the rendered HTML (React's call order differs: sections render before the child
+  // PlanStops, which is exactly why links are decided at build time). A stop heading precedes its prose.
+  const docHtml = renderToStaticMarkup(React.createElement(VP.default, { plan: probePlan, headingHref: (n) => "/places/H-" + n, renderText: (t) => React.createElement("mark", null, t) }));
+  const docLog = [...docHtml.matchAll(/<a href="\/places\/H-([^"]+)"|<mark>([^<]*)<\/mark>/g)].map((m) => (m[1] ? "heading:" + m[1] : "prose:" + m[2]));
+  const itemLog = VP.visitPlanItems(probePlan).map((i) => i.kind + ":" + i.text);
+  check(docLog.length === 10 && JSON.stringify(itemLog) === JSON.stringify(docLog), `(e) visitPlanItems must match the rendered document order of stop headings and prose item for item; items ${JSON.stringify(itemLog)} vs document ${JSON.stringify(docLog)}`);
+  check(docLog.indexOf("heading:StopName") < docLog.indexOf("prose:ARR") && docLog.indexOf("heading:NearName") < docLog.indexOf("prose:NARR"), `(e) a stop heading comes before its own prose in the document, got ${JSON.stringify(docLog)}`);
   check(/<h3><a href="\/places\/probe-StopName" style="color:inherit;text-decoration:underline;text-underline-offset:4px">StopName<\/a><\/h3>/.test(html2) && /<h4><a href="\/places\/probe-NearName" style="color:inherit;text-decoration:underline;text-underline-offset:4px">NearName<\/a><\/h4>/.test(html2), `(e) a stop heading with an href must render the pick-heading anchor (same inline style); got ${(html2.match(/<h[34]>.*?<\/h[34]>/g) || []).join(" ")}`);
   check(!/<h[1-6][^>]*><a/.test(html2.replace(/<h3><a href="\/places\/probe-StopName"[^>]*>StopName<\/a><\/h3>/, "").replace(/<h4><a href="\/places\/probe-NearName"[^>]*>NearName<\/a><\/h4>/, "")), "(e) only stop names may carry a heading link (not the plan title or section titles)");
   const html3 = renderToStaticMarkup(React.createElement(VP.default, { plan: probePlan }));
