@@ -3162,6 +3162,8 @@ node scripts/test-event-detail-standard.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# Event pages read the event catalog from the shared hourly entry, never the database per render (incident 2026-12-19, function duration 66x).
+node scripts/test-event-page-catalog.mjs
 node scripts/test-ended-event-still-on.mjs
 node scripts/test-ended-event-stays.mjs
 node scripts/test-event-yearround-picks.mjs
@@ -3266,12 +3268,19 @@ node scripts/check-no-stand-in-photos.mjs
 node scripts/check-no-saved-google-photos.mjs
 # Reviewed wrong or stand in place photos (2026-12-24 audit) never reach a place card, page gallery or /api/photo.
 node scripts/check-photo-denylist.mjs
+# iPhone Home Screen widget and saved events in Apple Wallet (owner 2026-12-24).
+node scripts/test-widget-plans.mjs
+node scripts/test-wallet-pass.mjs
+node scripts/check-ios-widget-wiring.mjs
 
 # Public itinerary requested time and optional cutoff.
 node scripts/test-plan-day-requested-time.mjs
 # Port Charlotte canonical fold + Dec 25-27 truth & WEC Dec 26-27 $14/$16 + post-Dec-23 Santa exclusion (2026-12-25).
 node scripts/test-holiday-port-charlotte-wec-2026.mjs
+node scripts/test-listings-fix-2026-12-26.mjs
 # Marcello/January + Beautiful/Slava/Fever occurrence truth, cross-year When labels, and January TM CTA & preservation controls (2026-12-25).
 node scripts/test-january-occurrence-truth-2026.mjs
 # Best of <area> vacation pages: licensed photo per card, honest buttons, beaches never bookable, area events only (2026-12-26).
 node scripts/test-best-of-areas.mjs
+# Cached pages can always refresh: pages refreshing at once share one read, best-of pages allow their live photo check (2026-12-26).
+node scripts/test-static-page-refresh.mjs

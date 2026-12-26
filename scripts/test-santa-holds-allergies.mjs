@@ -202,6 +202,10 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
   for (const k of ["ANTHROPIC_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY", "WAYFIND_GATE", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "SUPABASE_SERVICE_ROLE_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) delete process.env[k];
   process.env.NEXT_PUBLIC_POSTHOG_DISABLED = "1";
+  // A fixed early evening in Florida (6 PM ET). On the real clock "dinner tonight" near midnight finds no kitchen still
+  // serving, which turned the red proof below false: the production build of #3865 stopped at 11:55 PM ET.
+  const realNow = Date.now;
+  Date.now = () => Date.parse(`${TODAY}T23:00:00Z`);
   globalThis.fetch = async (url) => {
     if (/api\.(?:openai|anthropic)\.com/.test(String(url && url.url ? url.url : url))) throw new Error("test-santa-holds-allergies: no model call here");
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
@@ -243,6 +247,7 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
   eq(stops.filter((st) => isRefusedPlace({ name: st.name, primaryType: st.type, type: st.type, tags: st.tags }, heldKinds({ allergies: ["shellfish"] }))).map((st) => st.name), [], "the day plan has no seafood stop");
   ok(/can't check a kitchen for shellfish and peanuts/.test(plan.json.reply || ""), "the day plan carries the line for both allergies");
   eq(plan.json.outing?.held?.allergies, ["shellfish", "peanuts"], "and the list still rides on the outing");
+  Date.now = realNow;
 }
 
 // 11. Reserve: asking the table finder for seafood by name still leaves seafood houses out for a shellfish allergy.
