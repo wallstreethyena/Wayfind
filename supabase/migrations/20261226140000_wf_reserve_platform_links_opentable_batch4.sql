@@ -1,8 +1,10 @@
--- OpenTable links, batch 4: 55 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
+-- OpenTable links, batch 4: 53 more Florida restaurants (owner 2026-12-26: "finish the reserve-button work").
 -- Same three checks as batches 1 to 3, made on 2026-12-26 in the owner's browser with his approval:
 -- the restaurant's OpenTable page says it accepts reservations, its coordinates are within 250 metres of the
 -- Wayfind place, and the OpenTable id read from the page leads back to the same page.
--- 80 pages were opened for this batch. 55 passed. The other 25 are not here.
+-- 80 pages were opened for this batch. 55 passed. The other 25 are not here. Every row here was then checked by an
+-- independent reviewer against a second, non OpenTable source for name and street address: 53 confirmed. The 2 it
+-- could not check (MesaMar Coral Gables, Blind Tiger Aventura) were taken out and are not here.
 -- Five flagged matches (Serafina Downtown, La Fuga, Sushi Bichi, Osteria, Ocean Bistro) were also confirmed
 -- against a second, non OpenTable listing of the same name and street address before they were kept.
 -- Additive and idempotent. A row is written only for a place that is still OPERATIONAL in wf_inventory.
@@ -32,14 +34,12 @@ from (values
   ('ChIJ17YgWOXywogRKGpFCgvia4U', '116293', 'casa-ludovico-palm-harbor-fl', 'https://www.opentable.com/restaurant/profile/116293'),
   ('ChIJJSKkVQA_w4gRDFJy-ayNw0E', '1418101', 'my-mamma-sarasota', 'https://www.opentable.com/restaurant/profile/1418101'),
   ('ChIJvcpy-UK32YgR__SgV4yF1lI', '1422628', 'serafina-downtown-miami', 'https://www.opentable.com/restaurant/profile/1422628'),
-  ('ChIJxYghHJq32YgRUz6zCk8Ele4', '94657', 'mesamar', 'https://www.opentable.com/restaurant/profile/94657'),
   ('ChIJL4Z9lRC32YgRGIEdKlM-BsE', '1026115', 'doma-miami', 'https://www.opentable.com/restaurant/profile/1026115'),
   ('ChIJexn8tJij6IgRofgsJc6I-ds', '1180615', 'blue-gill-quality-foods-gainesville', 'https://www.opentable.com/restaurant/profile/1180615'),
   ('ChIJTXU5L0mt2YgRtFgaT8vHWUs', '1342630', 'cafe-landwer-hallandale-beach', 'https://www.opentable.com/restaurant/profile/1342630'),
   ('ChIJO-Olwd632YgRoBWRIcD9kVs', '1356988', 'sparrow-italia-miami', 'https://www.opentable.com/restaurant/profile/1356988'),
   ('ChIJNbyD3wZJ5IgRZFq6OgrjF40', '1219891', 'o-ku-jacksonville-beach', 'https://www.opentable.com/restaurant/profile/1219891'),
   ('ChIJ1bbrsui32YgRiY5tu3f32K4', '1465990', 'da-angelino-cucina-italiana-miami', 'https://www.opentable.com/restaurant/profile/1465990'),
-  ('ChIJDXSsy3et2YgRUB33vZyxfUs', '1244536', 'blind-tiger-aventura', 'https://www.opentable.com/restaurant/profile/1244536'),
   ('ChIJp5uzXggWw4gR7YH1tx5s5E8', '1123393', 'tiramisu-bradenton', 'https://www.opentable.com/restaurant/profile/1123393'),
   ('ChIJE_VnYuEB2YgRjGySIE9zfCU', '1265407', 'la-fuga-fort-lauderdale', 'https://www.opentable.com/restaurant/profile/1265407'),
   ('ChIJURhpS5XFwogRBgZp6FRcuTs', '1071517', 'flor-fina-tampa', 'https://www.opentable.com/restaurant/profile/1071517'),
