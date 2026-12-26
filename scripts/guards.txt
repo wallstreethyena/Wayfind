@@ -3272,3 +3272,5 @@ node scripts/test-plan-day-requested-time.mjs
 node scripts/test-holiday-port-charlotte-wec-2026.mjs
 # Marcello/January + Beautiful/Slava/Fever occurrence truth, cross-year When labels, and January TM CTA & preservation controls (2026-12-25).
 node scripts/test-january-occurrence-truth-2026.mjs
+# Best of <area> vacation pages: licensed photo per card, honest buttons, beaches never bookable, area events only (2026-12-26).
+node scripts/test-best-of-areas.mjs
