@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import Capacitor
+import WidgetKit
 
 final class WayfindBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
@@ -20,6 +21,11 @@ final class WayfindBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppRatingPlugin())
         precondition(bridge?.plugin(withName: "AppRating") != nil,
                      "AppRating plugin registration failed")
+
+        // Saved events also go to Apple Wallet (lib/nativeWallet.js).
+        bridge?.registerPluginInstance(WayfindWalletPlugin())
+        precondition(bridge?.plugin(withName: "WayfindWallet") != nil,
+                     "WayfindWallet plugin registration failed")
 
         // NATIVE LOCATION, NOT A WEBSITE PROMPT (2026-09-23, found in the
         // simulator run). The site calls navigator.geolocation, and inside
@@ -131,6 +137,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+    }
+
+    // The first open is when location permission arrives, so the Home Screen
+    // widget draws again with the right area as soon as the person leaves.
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

@@ -196,6 +196,33 @@ Nothing else in the code is waiting.
 
 ---
 
+### Home Screen widget and Apple Wallet (added 2026-12-24)
+
+The app now carries a widget (small, medium, large and Lock Screen). It shows the
+next things to do near the person from `GET /api/widget/plans`. People add it
+themselves: hold the Home Screen, Edit, Add Widget, Wayfind. Apple does not let an
+app place it for them.
+
+- **Signing:** the widget is its own target, `com.gowayfind.app.widget`. Signing is
+  Automatic, so Xcode registers that ID the first time you Archive. Its build number
+  must match the app's: change Build on both targets.
+- **App Privacy:** nothing new. The location leaves the phone rounded to about 7
+  miles and is not kept.
+- **Apple Wallet** is off until the pass certificate exists. In the Apple Developer
+  portal: Identifiers, "+", **Pass Type IDs**, `pass.com.gowayfind.event`, then create
+  its certificate. Put these in Vercel (Production) and redeploy:
+
+| Name | Value |
+|---|---|
+| `WALLET_PASS_TYPE_ID` | `pass.com.gowayfind.event` |
+| `WALLET_PASS_CERT` | the certificate as PEM text |
+| `WALLET_PASS_KEY` | its private key as PEM text (no password) |
+
+  Until then `/api/wallet/event` answers 501, no Wallet button shows, and saving
+  works as before. The certificate lasts about a year: renew it before it ends.
+- **Test on a real iPhone:** save an event. iOS 26 asks once to add passes, then
+  each saved event goes in by itself. Older iOS opens Apple's Add sheet.
+
 ## 8. Known limits (not blockers)
 
 - **Bare `gowayfind.com` links open in Safari, not the app.** Vercel redirects
