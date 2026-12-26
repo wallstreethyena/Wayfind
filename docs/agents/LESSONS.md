@@ -1671,3 +1671,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the heart reward map listed seven partner outbound actions (`*_out`) as a "book" moment. Rewarding a click that leaves for a partner can break partner program rules and inflates partner tap counts.
 - Rule or check that prevents it: partner taps never earn hearts, points or any reward. `heartKindFor` refuses every action ending in `_out`, and `scripts/test-heart-rewards.mjs` scans app/ and lib/ for every logged `_out` action and fails if one earns hearts. Raising a guard's assertion count also needs its line in `scripts/lib/guard-expectations.tsv` updated (`check-guard-registry` prints the exact line).
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · How it works: the Florida show and its six films
+- What happened: the owner found the 3D page "simple and basic" and asked for something "more movie and realistic like". Shapes drawn in code still read as toys, so the opening now plays six real looking Runway films (rocket, manatee, mermaid tail, gator, flamingos, Key West) that burst out of pins on a sunset map, then night falls into the live data map.
+- Real cause: code drawn icons cannot look photographic. The agent sandbox also cannot download from Runway's CDN, so the files were moved by a one off job on the feature branch (download, encode 1080p and 720p H.264 with fast start, still frame), which was deleted before merge.
+- Rule or check that prevents it: films live in public/how-it-works/films and stream only when their beat is one step away, never with Data Saver on; a widescreen film on an upright phone fills the top 64% of the screen, not the whole screen, or the crop keeps only a thin middle strip. `scripts/test-how-it-works.mjs` checks every listed film exists in both sizes under a size budget, and that three.js stays in the two lazy scene files.
+- Status: NEW

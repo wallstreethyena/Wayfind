@@ -90,7 +90,12 @@ function walk(dir, out = []) {
 const sources = [...walk("app"), ...walk("lib")];
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const threeImporters = sources.filter((p) => /from\s+["']three(?:\/[^"']*)?["']|import\(\s*["']three/.test(strip(read(p))));
-ok(threeImporters.length === 1 && threeImporters[0] === join("app", "how-it-works", "hiwScene.js"), `three.js is imported only by app/how-it-works/hiwScene.js (found: ${threeImporters.join(", ") || "none"}; ${sources.length} files scanned)`);
+// three.js lives only in the lazily loaded scene chunk: hiwScene.js and the
+// Florida show module it imports (hiwShow.js), which nothing else may import.
+const SCENE_FILES = [join("app", "how-it-works", "hiwScene.js"), join("app", "how-it-works", "hiwShow.js")];
+ok(threeImporters.length > 0 && threeImporters.every((p) => SCENE_FILES.includes(p)), `three.js is imported only by the lazy scene files (found: ${threeImporters.join(", ") || "none"}; ${sources.length} files scanned)`);
+const showImporters = sources.filter((p) => /from\s+["']\.\/hiwShow(?:\.js)?["']|hiwShow(?:\.js)?["']\s*\)/.test(strip(read(p))) && !p.endsWith("hiwShow.js"));
+ok(showImporters.length === 1 && showImporters[0] === SCENE_FILES[0], `hiwShow.js is imported only by hiwScene.js (found: ${showImporters.join(", ") || "none"})`);
 const sceneImporters = sources.filter((p) => /hiwScene/.test(strip(read(p))) && !p.endsWith("hiwScene.js"));
 ok(sceneImporters.length === 1 && sceneImporters[0] === join("app", "how-it-works", "HowItWorksStage.js"), `only the stage reaches the scene (found: ${sceneImporters.join(", ")})`);
 const stage = strip(read("app/how-it-works/HowItWorksStage.js"));
@@ -112,6 +117,24 @@ ok(read("app/sitemap.js").includes('"/how-it-works"'), "the sitemap lists the pa
 const route = read("app/api/how-it-works/places/route.js");
 ok(/s-maxage=86400/.test(route) && /no-store/.test(route), "the data route is CDN cached when good and never caches a failure");
 ok(!/select\([^)]*\bname\b/.test(route), "the data route never selects place names");
+
+// The Florida show films (Dec 26, 2026): every film the page lists exists in
+// public/, in both web sizes plus a still frame, and stays light enough for
+// phones (a film streams only when its beat is one step away).
+{
+  const page = read(join("app", "how-it-works", "page.js"));
+  const m = page.match(/const FILMS = \[([^\]]*)\]/);
+  const keys = m ? [...m[1].matchAll(/"([a-z0-9-]+)"/g)].map((x) => x[1]) : [];
+  ok(keys.length === 6, `page lists the six Florida films (found ${keys.length})`);
+  for (const key of keys) {
+    for (const [suffix, max] of [["-1080.mp4", 3.5e6], ["-720.mp4", 1.5e6], ["-poster.jpg", 2.0e5]]) {
+      const p = join(ROOT, "public", "how-it-works", "films", key + suffix);
+      let size = -1;
+      try { size = statSync(p).size; } catch {}
+      ok(size > 0 && size <= max, `film ${key}${suffix} exists and is at most ${max / 1e6} MB (found ${size < 0 ? "missing" : (size / 1e6).toFixed(2) + " MB"})`);
+    }
+  }
+}
 
 if (fails.length) {
   console.error(`test-how-it-works: ${fails.length} failed, ${pass} passed`);
