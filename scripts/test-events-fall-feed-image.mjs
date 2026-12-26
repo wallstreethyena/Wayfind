@@ -72,8 +72,11 @@ check("/api/events wires the fall-aware feed and never makes a paid lookup for i
 
 check("/api/events shared cache key is versioned by the fall registry, so pre-merge rows cannot be served", () => {
   const src = readFileSync("app/api/events/route.js", "utf8");
-  const m = src.match(/evK = "(ev\d+)\|" \+ FALL_FEED_CACHE_VERSION \+ "\|"/);
-  assert.ok(m, "evK must embed FALL_FEED_CACHE_VERSION");
+  // The key is built by lib/eventsFeedKey.js (shared with the detail fallback); the route must call it.
+  assert.match(src, /evK = eventsFeedKey\(/, "the route must build evK with eventsFeedKey(");
+  const keyLib = readFileSync("lib/eventsFeedKey.js", "utf8");
+  const m = keyLib.match(/return "(ev\d+)\|" \+ FALL_FEED_CACHE_VERSION \+ "\|"/);
+  assert.ok(m, "the feed key must embed FALL_FEED_CACHE_VERSION");
   assert.notEqual(m[1], "ev1", "ev1| rows predate curatedFeedEventsWithFall");
   assert.doesNotMatch(src, /evK = "ev1\|"/);
   assert.match(FALL_FEED_CACHE_VERSION, /^[0-9a-z]{3,}$/);
