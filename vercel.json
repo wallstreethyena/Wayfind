@@ -267,7 +267,7 @@
     },
     {
       "path": "/api/cron/partner-feeds",
-      "schedule": "37 9 * * *"
+      "schedule": "47 18 * * *"
     },
     {
       "path": "/api/cron/reengage-dispatch",
