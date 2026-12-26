@@ -17,6 +17,11 @@ import { regionForCity } from "../../../lib/newsletter.js";
 // picks are fixed; the "on soon" events come from the hourly event cache, so
 // the page is rebuilt at most once an hour and served from the edge between.
 export const revalidate = 3600;
+// The photo check reads the live photo table (cache: "no-store"). Without this
+// line Next refuses that read on a cached page and every hourly refresh fails,
+// so the page stays frozen on its last copy (Sentry WAYFIND-29, 2026-12-26).
+// Same setting as /christmas-in-florida and its topic pages.
+export const dynamic = "force-static";
 export const dynamicParams = false;
 export function generateStaticParams() { return BEST_OF_AREAS.map((a) => ({ area: a.id })); }
 
