@@ -129,5 +129,8 @@ ok([...doc.querySelectorAll(".xm-grid a.xm-buy[href^='/api/']")].every((a) => a.
 ok(!/Full event page/.test([...doc.querySelectorAll(".xm-card")].filter((c) => !c.id.includes("bo-ev-")).map((c) => c.textContent).join(" ")), "page: a place card never offers a \"Full event page\" link");
 ok(doc.querySelectorAll(".xm-temporal-btn").length === data.tabs.length + 1, "page: the menu strip shows every quick choice");
 ok(BEST_OF_TABS.every((t) => !/—/.test(t.label)), "tabs read plainly");
+const homeLinks = [...doc.querySelectorAll("a[data-option-provider='vrbo']")];
+ok(homeLinks.length >= 1, "control: a stay card renders its Vrbo homes link");
+ok(homeLinks.every((a) => /^Vacation homes on Vrbo near .+, opens in a new tab$/.test(a.getAttribute("aria-label"))), "page: a screen reader hears vacation homes, never \"Tickets at Vrbo homes\"");
 
 console.log(`test-best-of-areas: OK (${n} assertions; ${BEST_OF_AREAS.map((a) => a.id + " " + a.picks.length).join(", ")} picks)`);
