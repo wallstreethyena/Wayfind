@@ -176,6 +176,7 @@ const nextConfig = {
     "/api/og/movie": [
       "./public/place-photos/**", "./public/places/**", "./public/guides/**", "./public/florida-photos/**", "./public/brand/**",
       "./public/cards/**", "./public/cards-v8/**", "./public/events/**", "./public/partners/**", "./public/og/**",
+      "./public/how-it-works/**",
     ],
   },
   reactStrictMode: false,
