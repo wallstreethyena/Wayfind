@@ -93,7 +93,7 @@ const leavesOut = (turn, place) => isRefusedPlace(place, turn.refused);
 // 4. The words: what counts as stating, denying and taking back an allergy.
 eq(["allergic to shellfish and peanuts", "peanut allergy, thai food", "celiac", "gluten free pizza", "no food allergies", "I am not allergic to fish", "free things to do", "we have a food allergy and a shellfish allergy"].map(statedAllergies),
   [["shellfish", "peanuts"], ["peanuts"], ["gluten"], ["gluten"], [], [], [], ["shellfish"]], "allergies read one by one; denials and controls not");
-eq(["I'm not allergic to fish", "no allergies", "forget the shellfish allergy", "the peanut allergy was a mistake", "allergic to peanuts, not shellfish", "what about fish tacos"].map(releasedAllergies),
+eq(["I'm not allergic to fish", "no allergies", "forget the shellfish allergy", "the peanut allergy was a mistake", "allergic to peanuts, not shellfish", "what about fish tacos"].map((t) => { const { all, items } = releasedAllergies(t); return { all, items }; }),
   [{ all: false, items: ["fish"] }, { all: true, items: [] }, { all: false, items: ["shellfish"] }, { all: false, items: ["peanuts"] }, { all: false, items: ["shellfish"] }, { all: false, items: [] }], "take-backs, and a control");
 eq(heldConstraints(null, ["no shrimp allergy", "not allergic to fish"]), { allergies: [], refused: [] }, "denials never read as an allergy or as 'no seafood'");
 eq(heldConstraints({ allergies: ["shellfish"] }, ["what about fish tacos"]).allergies, ["shellfish"], "asking for a dish never lifts an allergy");
@@ -137,6 +137,28 @@ ok(/avoid: heldNow\(text\)/.test(sheet) && /getAvoid=\{heldNow\}/.test(sheet) &&
 ok(/body\.avoidAllergies = held\.allergies/.test(src("app/components/ReservePicks.js")) && /data-reserve-picks-allergy/.test(src("app/components/ReservePicks.js")), "the table list sends the list and shows the allergy line");
 ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveConcierge.js")) && /\.\.\.avoid \}, today\)/.test(src("lib/reserveConcierge.js")), "the concierge's other places honour it too");
 
+// 10. Live check 2026-12-26 (Skynet, after #3855): unrelated lines cleared every allergy, a take-back re-added itself,
+// and three safety promises got through. Only the visitor's own clear take-back clears; nothing else does.
+{
+  const both = { allergies: ["shellfish", "peanuts"] };
+  const after = (t) => heldConstraints(both, [t]).allergies;
+  for (const t of ["I'm not allergic to kiwi", "My husband has no allergies", "No allergies except shellfish", "no allergies, except shellfish",
+    "Do you have a list for people with no allergies?", "does anyone here have a peanut allergy?", "My husband isn't allergic to peanuts", "I want seafood tonight", "italian dinner tonight"]) {
+    eq(after(t), ["shellfish", "peanuts"], `keeps both allergies: "${t}"`);
+  }
+  for (const t of ["we have no allergies", "Actually, we have no allergies.", "we don't have any allergies", "no allergies", "I'm not allergic", "actually we have no allergies, 3 dinner spots"]) {
+    eq(after(t), [], `a clear take-back of every allergy clears both: "${t}"`);
+  }
+  eq([after("forget the shellfish allergy"), after("the peanut allergy was a mistake"), after("I'm not allergic to peanuts"), after("sorry I meant peanuts, not shellfish"), after("no shellfish allergy actually")],
+    [["peanuts"], ["shellfish"], ["shellfish"], ["peanuts"], ["peanuts"]], "a named take-back drops that one and never re-adds it from the same words");
+  ok(heldKinds(both).every((k) => k.hard), "allergy kinds are hard, so a craving can not lift them");
+  for (const t of ["This restaurant is peanut-free.", "They can guarantee no cross-contact.", "This is safe for you.", "Their kitchen is safe for shellfish allergies.",
+    "They are allergy friendly and can accommodate your allergy.", "It is free of peanuts."]) {
+    eq(withoutSafetyClaims(t), "", `a safety promise is cut: "${t}"`);
+  }
+  eq(withoutSafetyClaims("Great Italian food. This is safe for you. Try the patio."), "Great Italian food. Try the patio.", "only the promise is cut from a longer reply");
+}
+
 // 9. The real /api/planner route (network stubbed, no keys, zero spend): the allergy said 14 messages ago is out of
 // the window the browser sends, and only the held list on the outing keeps it.
 {
@@ -169,6 +191,31 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
   eq(kept.json.outing?.held, { allergies: ["shellfish"], refused: ["beach"] }, "the route hands the held list back for the next turn");
   const cleared = await post({ ...base, message: "actually we have no allergies, 3 dinner spots", outing: kept.json.outing });
   ok(!/can't check a kitchen/.test(cleared.json.reply || "") && !cleared.json.outing?.held?.allergies?.length, "the visitor taking it back clears it on the real route");
+  // The live check's lines, on the real route, with both allergies out of the 12 message window.
+  const bothHeld = { city: "Sarasota", held: { allergies: ["shellfish", "peanuts"], refused: [] } };
+  for (const line of ["I'm not allergic to kiwi", "My husband has no allergies", "No allergies except shellfish", "Do you have a list for people with no allergies?"]) {
+    const r = await post({ ...base, message: `${line}. 3 dinner spots for tonight`, outing: bothHeld });
+    eq(r.json.outing?.held?.allergies, ["shellfish", "peanuts"], `the real route keeps both allergies after "${line}"`);
+    ok(!/can't/.test(r.json.reply || "") || /shellfish and peanuts/.test(r.json.reply || ""), `and names both when it offers food: ${r.json.reply}`);
+  }
+  const craving = await post({ ...base, message: "seafood tonight", outing: bothHeld });
+  eq(seaPick(craving.json.picks).map((p) => p.name), [], "a seafood craving never brings a seafood house back for a shellfish allergy");
+  const plan = await post({ ...base, message: "plan my saturday in Sarasota", outing: bothHeld });
+  const stops = (plan.json.proposedPlan?.days || []).flatMap((d) => d.stops || []);
+  ok(plan.status === 200 && stops.length > 0, `a day plan comes back (${plan.json.mode}, ${stops.length} stops)`);
+  eq(stops.filter((st) => isRefusedPlace({ name: st.name, primaryType: st.type, type: st.type, tags: st.tags }, heldKinds({ allergies: ["shellfish"] }))).map((st) => st.name), [], "the day plan has no seafood stop");
+  ok(/can't check a kitchen for shellfish and peanuts/.test(plan.json.reply || ""), "the day plan carries the line for both allergies");
+  eq(plan.json.outing?.held?.allergies, ["shellfish", "peanuts"], "and the list still rides on the outing");
+}
+
+// 11. Reserve: asking the table finder for seafood by name still leaves seafood houses out for a shellfish allergy.
+{
+  const row = (id, name, cuisines, primary_type) => ({ place_id: id, name, locality: "Sarasota", metro: "sarasota", cuisines, primary_type, status: "OPERATIONAL", lat: 27.33, lng: -82.53, signals: { rating: 4.6, reviews: 900 } });
+  const inventory = [row("ChIJseafoodhouse00002", "Owen's Fish Camp", ["seafood"], "seafood_restaurant"), row("ChIJoysterbar0000002", "Oyster Bar", ["seafood"], "restaurant")];
+  const repository = { async listVisiblePartners() { return []; }, async listActivePlatformPlaceIds() { return []; }, async listPlatformLinks() { return []; }, async getInventoryPlace() { return null; }, async slots() { return []; },
+    async searchRestaurants(a) { return inventory.filter((r) => !a.cuisine || r.cuisines.includes(a.cuisine)); } };
+  const picks = (await findTables({ repository, env: {}, request: cleanFindRequest({ cuisine: "seafood", lat: 27.33, lng: -82.53, recommend: true, avoidAllergies: ["shellfish"] }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) })).picks;
+  eq(picks.map((p) => p.name), [], "a seafood table request with a shellfish allergy offers no seafood house");
 }
 
 console.log(`test-santa-holds-allergies: OK (${count} assertions)`);
