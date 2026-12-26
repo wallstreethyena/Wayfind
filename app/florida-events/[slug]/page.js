@@ -36,6 +36,7 @@ import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
 import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchCalledOffEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
 import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
+import { endedEventStay } from "../../../lib/endedEventStay.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { NYE_HUB_PATH, isNyeCuratedRow, nyeNextLinkFor, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
@@ -343,7 +344,11 @@ async function endedEventPage(slug) {
     try { januaryNextLink = januaryNextLinkFor(ended, await januaryPageModel({ today: nyeToday }), nyeToday); } catch { januaryNextLink = null; }
   }
   const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today, exclude: (Array.isArray(stillOn) ? stillOn : []).map((p) => p && p.name).filter(Boolean) });
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} />;
+  // Hotels + Vrbo homes for the reader still in the area (2026-12-25,
+  // lib/endedEventStay.js). Pure, no network; null means no box.
+  let stay = null;
+  try { stay = endedEventStay(ended); } catch { stay = null; }
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} related={related} nyeNext={nyeNextLink} januaryNext={januaryNextLink} stay={stay} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
