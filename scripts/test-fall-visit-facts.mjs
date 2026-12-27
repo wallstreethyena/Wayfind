@@ -12,6 +12,7 @@ import { eventOverviewCopy } from '../lib/eventOverviewCopy.js';
 import { eventJsonLd } from '../lib/curatedEvents.js';
 import { appleDirectionsUrl } from '../lib/placeWhere.js';
 import { fallEventLive, fallScheduleChip } from '../lib/fallPool.js';
+import { siteTodayStr } from '../lib/siteTime.js';
 const ROOT = process.cwd();
 let checks = 0;
 const ok = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -120,7 +121,9 @@ ok(cost(festival).includes('$10') && cost(festival).includes('adult downtown adm
 ok(facts.eventSessionsOnDay(festival,'2027-01-16')[0][1] === '17:00' && facts.eventSessionsOnDay(festival,'2027-01-17')[0][1] === '16:00'
   && festival.parking_tip.includes('free shuttle') && festival.parking_links.some(({url}) => url.includes('visit-three-sisters-springs')), 'separate festival hours and linked open-house shuttle guidance');
 const { default: RailCard } = await loadComponent(path.join(ROOT,'app/components/RailCard.js'), ROOT);
-const fixture = { ...parlour, start_date:'2026-09-27', visit_cost:{ currency:'USD', free:true, parking:10 }, visit_restrictions:['Timed entry required'], visit_source_url:'https://example.com/official' };
+// The card render uses today's clock. An open-run start of 2026-09-27 expires
+// after 90 days, so the live card fixture starts on today's site date.
+const fixture = { ...parlour, start_date: siteTodayStr(), visit_cost:{ currency:'USD', free:true, parking:10 }, visit_restrictions:['Timed entry required'], visit_source_url:'https://example.com/official' };
 const props = { title:'Verified Pumpkin Event', photo:'/event.webp', visitFacts:fixture, photoAttr:'Photographer · CC BY 4.0', photoAttrHref:'https://example.com/license', facts:['Tampa','8.2 mi'], chips:[{key:'schedule',label:'Wed–Sun · hours vary'}], cta:{ label:'Tickets ↗', href:'https://example.com/event', external:true } };
 ok(renderToStaticMarkup(React.createElement(RailCard,{title:'No photo control'})).includes('wf-place-card-monogram'), 'unrelated no-photo place/event cards retain their safe monogram render');
 const markup = renderToStaticMarkup(React.createElement(RailCard, props));
