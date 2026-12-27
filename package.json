@@ -13,6 +13,7 @@
     "sync:maplibre": "node scripts/sync-maplibre-worker.mjs",
     "prebuild": "node scripts/run-guards.mjs",
     "report:xmas-coverage": "node scripts/report-christmas-photo-coverage.mjs",
+    "report:missing-ticket-photos": "node scripts/report-upcoming-ticketed-missing-photos.mjs",
     "build": "next build",
     "start": "next start",
     "check:version": "node scripts/check-version.mjs",

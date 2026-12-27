@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · upcoming ticketed missing-photo report
+- What happened: after the Dec 24–26 photo cleanup, blank ticketed cards were only named by a Christmas live coverage crawl. Nothing listed every upcoming ticketed holiday card with no photo before release, and a hard fail would have banned the designed tile the owner requires when no rights cleared photo exists.
+- Real cause: the stand-in, denylist and saved-Google guards police wrong photos, not missing ones. The Christmas coverage report needs the network and only reads `/api/christmas/browse`.
+- Rule or check that prevents it: `scripts/report-upcoming-ticketed-missing-photos.mjs` names every upcoming ticketed card with no photo (id, title, date, city, ticket). Default exit is 0. `--strict` fails. Locked by `scripts/test-upcoming-ticketed-missing-photos.mjs`.
+- Status: NEW
