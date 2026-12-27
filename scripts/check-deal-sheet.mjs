@@ -364,6 +364,38 @@ ok((code.match(/<img\b|<CardPhoto\b/g) || []).length === 1 && !/CouponThumb|<Ima
   if (live) ok(D.dealSeal(live).small !== "ENTRY", "the Busch Gardens 2nd day card never shows FREE ENTRY");
 }
 
+
+// ─── FREE ENTRY only for getting in (owner report, 2026-12-26) ───────────────
+// Gecko's 19th Hole (a free drink with an entrée and a golf scorecard) and Bar
+// Bingo (free to play) both wore "FREE ENTRY". The seal now names what is free.
+{
+  const byId = (id) => C.COUPONS.find((c) => c.id === id);
+  const expect = (id, big, small) => {
+    const c = byId(id);
+    if (!c) { ok(false, `${id} is missing from COUPONS, so its seal cannot be checked`); return; }
+    const s = D.dealSeal(c);
+    ok(s && s.big === big && s.small === small, `${id}: seal reads "${big} ${small}", got ${JSON.stringify(s)}`);
+  };
+  expect("cpn-geckos-19th-hole", "FREE", "DRINK");
+  expect("cpn-geckos-bar-bingo-hillview", "FREE", "TO PLAY");
+  expect("cpn-ringling-museums-for-all", "FREE", "WITH EBT");
+  // Controls: real free admission keeps FREE ENTRY; conditional seals unchanged.
+  expect("cpn-ringling-free-mondays", "FREE", "ENTRY");
+  expect("cpn-sarasota-art-museum-second-sundays", "FREE", "ENTRY");
+  expect("cpn-mote-military-free", "FREE", "MILITARY");
+  expect("cpn-zootampa-heroes-summer", "FREE", "HEROES");
+  const s5 = D.dealSeal({ title: "Free appetizer with any entree" });
+  ok(s5 && s5.small === "WITH ORDER", `a free food item with an order reads "FREE WITH ORDER", got ${JSON.stringify(s5)}`);
+  const s6 = D.dealSeal({ title: "Free parking on weekends" });
+  ok(s6 && s6.small === "OFFER", `a free thing that is not entry reads "FREE OFFER", got ${JSON.stringify(s6)}`);
+  // Invariant over every registered row: FREE ENTRY appears only on copy about getting in.
+  const ENTRY_WORDS = /\b(?:admission|admit(?:s|ted)?|entry|entrance|get in)\b/i;
+  const wrong = C.COUPONS.filter((c) => { const s = D.dealSeal(c); return s && s.small === "ENTRY" && !ENTRY_WORDS.test([c.title, c.details].join(" ")); });
+  ok(wrong.length === 0, `FREE ENTRY on copy that never mentions getting in: ${wrong.map((c) => c.id).join(", ")}`);
+  const entryRows = C.COUPONS.filter((c) => { const s = D.dealSeal(c); return s && s.small === "ENTRY"; });
+  ok(entryRows.length >= 2, `the invariant above must see real free-entry rows (positive control), saw ${entryRows.length}`);
+}
+
 if (fail.length) {
   console.error("check-deal-sheet: FAIL");
   fail.forEach((f) => console.error("  - " + f));
