@@ -3,6 +3,7 @@ import ArticleLinkBoundary from "./ArticleLinkBoundary";
 import { articleLinkMeasurement } from "../../lib/articleLinkMeasurement.js";
 import { FIELD_IMAGES } from "../../lib/fieldGuideImages.js";
 import { fieldArticlePlanLinks } from "../../lib/fieldArticleLinks.js";
+import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import styles from "./FloridaFieldArticle.module.css";
 
 function articleLink(label, href) {
@@ -18,6 +19,21 @@ export function concertPriceLabel(price) {
   return lo === hi ? "$" + lo : "$" + lo + " to $" + hi;
 }
 
+// 2026-12-27 (owner: "there was no photos there"): each act shows a real,
+// freely licensed photo of that performer with its credit bottom right, or
+// the shared no-photo tile when no licensed photo exists. Never a stand-in.
+function ConcertPhoto({ show }) {
+  const p = show.photo;
+  if (!p) return <div className={styles.showPhoto}><PhotoFallbackTile name={show.act} category="concert" icon="🎤" /></div>;
+  return <figure className={styles.showPhoto}>
+    <img src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" decoding="async" />
+    <figcaption data-photo-credit>
+      <a href={p.source} target="_blank" rel="noopener noreferrer">Photo: {p.credit}</a>
+      {" · "}{p.licenseUrl ? <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer">{p.license}</a> : p.license}
+    </figcaption>
+  </figure>;
+}
+
 // 2026-12-26: an event's verified headline lineup (organizer page) with the
 // organizer's own seller links. Off-site organizer ticket links carry
 // data-wf-outbound-ticket so the tap is counted, never rewritten.
@@ -30,6 +46,7 @@ function concertSection(article) {
     <p className={styles.concertAction}><a className={styles.ticketButton} href={c.action.href} target="_blank" rel="nofollow noopener" {...outbound}>{c.action.label}<span aria-hidden="true"> ↗</span></a></p>
     <ol className={styles.concerts}>{c.shows.map((show) =>
       <li key={show.date + show.time + show.act}>
+        <ConcertPhoto show={show} />
         <div className={styles.show}>
           <time dateTime={show.date}>{show.day} · {show.time}</time>
           <strong>{show.act}</strong>

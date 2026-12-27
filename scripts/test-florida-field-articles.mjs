@@ -3,7 +3,7 @@
 // No network or credentials are used.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
@@ -192,8 +192,23 @@ verifyPhoto(eventDom, FIELD_IMAGES[event.slug]);
     assert.equal(row.querySelector("strong").textContent, show.act);
     assert.equal(row.querySelector("time").getAttribute("datetime"), show.date);
     assert.equal(row.querySelector("time").textContent, show.day + " · " + show.time);
-    assert.equal(row.querySelector("span").textContent, components.concertPriceLabel(show.price));
-    const link = row.querySelector("a");
+    assert.equal(row.querySelector("strong").nextElementSibling.textContent, components.concertPriceLabel(show.price));
+    // 2026-12-27: a real licensed photo of that act with its credit, or the shared no-photo tile.
+    if (show.photo) {
+      const img = row.querySelector("figure img");
+      assert.equal(img?.getAttribute("src"), show.photo.src, show.act + " photo renders");
+      assert.ok(existsSync(path.join(root, "public", show.photo.src)), show.act + " photo file exists");
+      assert.ok(show.photo.alt && img.getAttribute("alt") === show.photo.alt);
+      assert.match(show.photo.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      assert.ok(/^(CC BY(-SA)? [0-9.]+|Public domain)$/.test(show.photo.license), show.act + " licence is free");
+      const credit = row.querySelector("figcaption[data-photo-credit]");
+      assert.ok(credit?.textContent.includes("Photo: " + show.photo.credit) && credit.textContent.includes(show.photo.license));
+      assert.equal(credit.querySelector("a").getAttribute("href"), show.photo.source);
+    } else {
+      assert.ok(row.querySelector("[data-photo-fallback]"), show.act + " shows the no-photo tile");
+      assert.equal(row.querySelector("img"), null);
+    }
+    const link = [...row.querySelectorAll("a")].at(-1);
     assert.equal(link.getAttribute("href"), show.href);
     assert.equal(link.getAttribute("data-wf-outbound-ticket"), "organizer");
     if (show.price) assert.ok(show.price[0] <= show.price[1]);
@@ -202,6 +217,7 @@ verifyPhoto(eventDom, FIELD_IMAGES[event.slug]);
   assert.equal(components.concertPriceLabel([55, 80]), "$55 to $80");
   assert.equal(components.concertPriceLabel(null), "Free with paid gate admission");
   for (const act of ["Styx", "Shaboozey", "Train"]) assert.ok(c.shows.some((s) => s.act === act), act);
+  assert.deepEqual(c.shows.filter((s) => !s.photo).map((s) => s.act), ["Max McNown", "Grand Funk Railroad"]);
   assert.ok(!/go on sale|sold out/i.test(eventDom.body.textContent), "no past on-sale line or sold out label");
   assert.ok(eventDom.body.textContent.includes("does not include festival gate admission"));
   assert.ok(eventDom.querySelector('time[datetime="2026-12-26"]'), "byline shows the update date");
