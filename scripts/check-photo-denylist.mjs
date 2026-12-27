@@ -64,6 +64,21 @@ const CONTROL = "/place-photos/batch-2026-12-24-control/ChIJcontrolPlace000/of_c
 ok(!helper.isDeniedPhoto(CONTROL, "ChIJcontrolPlace000"), "control photo passes the helper");
 ok(!helper.isDeniedPhoto("", "x") && !helper.isDeniedPhoto(null, "x"), "empty src is not denied");
 ok(helper.deniedPhotoCount() === entries.length, "helper loads every entry");
+// Columbia Restaurant Sarasota holds Ybor City photos under its own folder.
+// The Tampa Ybor card stores the same file names under a different place id
+// and must keep serving them.
+const SARASOTA_COLUMBIA = "ChIJaTQEjpFqw4gRnHJU2Klfw0o";
+const TAMPA_COLUMBIA = "ChIJz8e7TVLEwogRBeybvscHnD4";
+for (const file of ["af21bc81479ddfe15bc605c1.jpg", "d60991992ff1d51261b24436.jpg", "7c90529f4c2a05615577d40d.jpg", "07a3c521ff6c51c89802d3f1.jpg"]) {
+  const sarasota = `/storage/v1/object/public/place-photos/${SARASOTA_COLUMBIA}/${file}`;
+  const tampa = `https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/${TAMPA_COLUMBIA}/${file}`;
+  ok(helper.isDeniedPhoto(sarasota, SARASOTA_COLUMBIA), `Sarasota Columbia Ybor photo is denied: ${file}`);
+  ok(!helper.isDeniedPhoto(tampa, TAMPA_COLUMBIA), `Tampa Ybor Columbia keeps its own photo: ${file}`);
+}
+const SNOWCAT_POSTER = "/place-photos/batch-2026-11-18-creators/snowcat-ridge-dade-city/cp_452dfa740dd5a48a.jpg";
+ok(helper.isDeniedPhoto(SNOWCAT_POSTER, "wfadd_snowcat_ridge_dade_city"), "unlicensed Snowcat Ridge poster is denied on the Wayfind place id");
+ok(helper.isDeniedPhoto("https://snowcatridge.com/wp-content/uploads/2021/11/SS_1.jpg", "wfadd_snowcat_ridge_dade_city"), "unlicensed Snowcat Ridge official-site cover is denied");
+ok(!helper.isDeniedPhoto(SNOWCAT_POSTER, "ChIJsomeOtherPlaceId"), "Snowcat Ridge poster denial stays on Snowcat place ids");
 
 // ── 3. Read points ───────────────────────────────────────────────────────────
 // A sample across every problem type and both storage kinds (repo files and

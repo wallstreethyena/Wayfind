@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Columbia Sarasota Ybor photos and Snowcat Ridge unlicensed poster
+- What happened: Columbia Restaurant Sarasota was showing four Tampa Ybor City photos stored under the Sarasota place folder, and Snowcat Ridge still had an official-site creator poster plus hotlinked official-site inventory photos with no owner permission on record.
+- Real cause: the 2026-11-04w photo batch copied the Ybor Commons files onto both Columbia branches, matching by restaurant name. The Snowcat poster was accepted in 2026-11-18 as "official website" before the Dec 24 rights rule. `check-creator-video-rules` still required that Snowcat poster as its cover-lookup control.
+- Rule or check that prevents it: denylist paths include the place folder, so the same file name on Tampa Ybor stays served. `check-photo-denylist` now asserts the four Sarasota files are denied and the Tampa copies are not. Creator cover lookup is locked on Robert's licensed poster, and Snowcat Ridge is locked to no poster.
+- Status: NEW
