@@ -4,6 +4,7 @@ import { articleLinkMeasurement } from "../../lib/articleLinkMeasurement.js";
 import { FIELD_IMAGES } from "../../lib/fieldGuideImages.js";
 import { fieldArticlePlanLinks } from "../../lib/fieldArticleLinks.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
+import PhotoCreditLink from "./PhotoCreditLink.js";
 import styles from "./FloridaFieldArticle.module.css";
 
 function articleLink(label, href) {
@@ -28,8 +29,8 @@ function ConcertPhoto({ show }) {
   return <figure className={styles.showPhoto}>
     <img src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" decoding="async" />
     <figcaption data-photo-credit>
-      <a href={p.source} target="_blank" rel="noopener noreferrer">Photo: {p.credit}</a>
-      {" · "}{p.licenseUrl ? <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer">{p.license}</a> : p.license}
+      <PhotoCreditLink href={p.source} rel="noreferrer">Photo: {p.credit}</PhotoCreditLink>
+      {" · "}{p.licenseUrl ? <PhotoCreditLink href={p.licenseUrl} rel="noreferrer">{p.license}</PhotoCreditLink> : p.license}
     </figcaption>
   </figure>;
 }
