@@ -186,6 +186,30 @@ ok(card && !("next_date_in_range" in card) && !("hours_that_day" in card) && /no
 ok(slugs(e)[0] === "christmas-day" && e.structuredContent.events[0].next_date_in_range === "2026-12-25", "a confirmed day comes first, whatever the score");
 e = await call("get_event_details", { event_id: "select-nights" }, withRun);
 ok(!("next_date" in e.structuredContent) && e.structuredContent.day_not_confirmed, "details do not promise it either");
+// 2026-12-26, real data: the event's own written schedule named that very day
+// (Wonderland Circus "Sat Dec 26 ... at 2 PM and 7 PM", Holidays in Paradise
+// "Saturdays only") and the answer still said the day was not confirmed.
+const listed = event("listed-shows", { start_date: "2026-11-21", end_date: "2027-01-02", select_nights: true, start_time: null, end_time: null, schedule_note: "Select dates through Sat Jan 2. Remaining shows: Sat Dec 26, Mon Dec 28, Tue Dec 29 and Wed Dec 30 at 2 PM and 7 PM; Sun Dec 27 at 1 PM and 5 PM; New Year's Eve, Thu Dec 31, at 2 PM; final shows Sat Jan 2 at 2 PM and 7 PM. No show Jan 1." });
+const saturdays = event("saturday-street", { start_date: "2026-11-21", end_date: "2026-12-26", select_nights: true, start_time: "14:00", end_time: "20:00", schedule_note: "Saturdays only, Nov 21 – Dec 26, 2–8 PM." });
+const nightly = event("nightly-lights", { start_date: "2026-11-14", end_date: "2027-01-03", start_time: null, end_time: null, schedule_note: "Season Nov 14 2026 to Jan 3 2027. Light shows nightly 6:30 PM to 9:30 PM." });
+const withNotes = { with: { ...deps, readEvents: async () => [listed, saturdays, nightly, run] } };
+const cardOn = async (args, slug) => (await call("find_events", { city: "Sarasota", ...args }, withNotes)).structuredContent.events.find((x) => x.event_id === slug);
+let c = await cardOn({ start_date: "2026-12-26" }, "listed-shows");
+ok(c && c.next_date_in_range === "2026-12-26" && !("day_not_confirmed" in c) && /2 PM and 7 PM/.test(c.schedule), "a day the written schedule lists is confirmed, and its show times stay");
+c = await cardOn({ start_date: "2026-12-26" }, "saturday-street");
+ok(c && c.next_date_in_range === "2026-12-26" && !("day_not_confirmed" in c), "a \"Saturdays only\" schedule confirms a Saturday");
+c = await cardOn({ start_date: "2026-12-26" }, "nightly-lights");
+ok(c && c.next_date_in_range === "2026-12-26" && !("day_not_confirmed" in c), "a nightly schedule confirms an ordinary night");
+c = await cardOn({ start_date: "2026-12-25" }, "nightly-lights");
+ok(c && !("next_date_in_range" in c) && /not confirmed/.test(c.day_not_confirmed), "a nightly schedule never promises Christmas Day");
+c = await cardOn({ start_date: "2027-01-01" }, "listed-shows");
+ok(c && !("next_date_in_range" in c) && /not confirmed/.test(c.day_not_confirmed), "a day the schedule rules out (\"No show Jan 1\") is never confirmed");
+c = await cardOn({ start_date: "2026-12-25", end_date: "2026-12-26" }, "saturday-street");
+ok(c && c.next_date_in_range === "2026-12-26", "a window answers the first day we can promise, not an unconfirmed day before it");
+c = await cardOn({ start_date: "2026-12-26" }, "select-nights");
+ok(c && !("next_date_in_range" in c) && /not confirmed/.test(c.day_not_confirmed), "a hedged run (\"not every date is a performance\") is still never promised");
+e = await call("get_event_details", { event_id: "saturday-street" }, withNotes);
+ok(e.structuredContent.next_date === "2026-12-26" && !("day_not_confirmed" in e.structuredContent), "details name the next day the schedule confirms");
 e = await call("get_event_details", { event_id: "lights-one" });
 ok(e.structuredContent.venue === "Main Hall" && e.structuredContent.last_checked === "2026-12-22" && !("parking_tip" in e.structuredContent), "details carry what we hold and leave out what we do not");
 ok((await call("get_event_details", { event_id: "sold-out-show" })).structuredContent.status === "sold out", "details say when an event is sold out");
