@@ -588,7 +588,7 @@ export function createHiwScene({ canvas, data, still = false, lowPower = false, 
     ...FOCUS_CITIES.map(([name, lat, lng]) => ({ id: "f:" + name, name, group: "focus", y: DOT_Y + 0.3, ...projectLngLat(lng, lat) })),
   ];
 
-  let width = 1, height = 1, portrait = false, wide = false;
+  let width = 1, height = 1, portrait = false, wide = false, short = false;
   let target = 0;
   const cam = { x: 0, v: 0 };
   let veil = 0; // 0 clear .. 1 dark, while cutting between far apart scenes
@@ -607,6 +607,8 @@ export function createHiwScene({ canvas, data, still = false, lowPower = false, 
     height = Math.max(1, Math.round(h));
     portrait = width / height < 0.85;
     wide = width >= 960;
+    // A phone turned sideways: wide, but with very little height.
+    short = !portrait && height <= 500;
     const dpr = Math.min(window.devicePixelRatio || 1, degraded ? 1 : lowPower ? 1.25 : 1.6);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
@@ -614,9 +616,11 @@ export function createHiwScene({ canvas, data, still = false, lowPower = false, 
     common.uSizeK.value = portrait ? 190 : 120;
     camera.fov = portrait ? 46 : 38;
     camera.aspect = width / height;
-    // Desktop: the words sit on the left, so the map moves right. Phone: the
-    // words sit low, so the map moves up.
-    if (wide) camera.setViewOffset(width, height, -width * 0.14, 0, width, height);
+    // Desktop and sideways phones: the words sit on the left, so the map moves
+    // right, and on the phone a little down, clear of the buttons. Upright
+    // phones: the words sit low, so the map moves up.
+    if (short) camera.setViewOffset(width, height, -width * 0.19, -height * 0.06, width, height);
+    else if (wide) camera.setViewOffset(width, height, -width * 0.14, 0, width, height);
     else if (portrait) camera.setViewOffset(width, height, 0, height * 0.2, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
@@ -709,7 +713,8 @@ export function createHiwScene({ canvas, data, still = false, lowPower = false, 
       if (a <= 0.01) continue;
       const s = project(c.x, c.y, c.z);
       // Phones: names fade before the words below and the button above.
-      const low = portrait ? (1 - ramp(s.y / height, 0.5, 0.58)) * ramp(s.y, 92, 104) : 1;
+      // Sideways phones: names fade before the words on the left and under the button.
+      const low = portrait ? (1 - ramp(s.y / height, 0.5, 0.58)) * ramp(s.y, 92, 104) : short ? ramp(s.x / width, 0.55, 0.59) * (s.x > width - 195 ? ramp(s.y, 82, 94) : 1) : 1;
       if (s.front && a * low > 0.01) labels.push({ id: c.id, kind: "city", text: c.name, x: s.x, y: s.y, a: a * low });
     }
 
@@ -780,7 +785,7 @@ export function createHiwScene({ canvas, data, still = false, lowPower = false, 
     }));
     // Marker names stand beside their markers in the opening. Phones are too
     // narrow for six names; there each film brings its own.
-    const nameA = portrait ? 0 : 1 - ramp(p, 0.3, 0.65);
+    const nameA = portrait || short ? 0 : 1 - ramp(p, 0.3, 0.65);
     if (nameA > 0.01) {
       for (const q of pins) if (q.front) labels.push({ id: "pin:" + q.key, kind: "icon", text: q.name, side: q.side, x: q.x, y: q.y, a: nameA * q.a });
     }

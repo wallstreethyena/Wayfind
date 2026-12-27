@@ -840,3 +840,130 @@
     transform-origin: 100% 0;
   }
 }
+
+/* Wide screens: the headline sits on the film itself, so one soft shade that
+   fades out in every direction runs behind all of the words. */
+@media (min-aspect-ratio: 17/20) {
+  .showCard::before {
+    --fade-x: linear-gradient(to right, #000 38%, rgba(0, 0, 0, 0.82) 54%, rgba(0, 0, 0, 0.4) 74%, rgba(0, 0, 0, 0.12) 89%, transparent 100%);
+    --fade-y: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.14) 10%, rgba(0, 0, 0, 0.5) 23%, rgba(0, 0, 0, 0.88) 36%, #000 46%, #000 72%, rgba(0, 0, 0, 0.5) 87%, rgba(0, 0, 0, 0.12) 95%, transparent 100%);
+    inset: -190px auto -120px -190px;
+    width: calc(100% + 390px);
+    max-width: none;
+    background: rgba(6, 8, 16, 0.6);
+    -webkit-mask-image: var(--fade-x), var(--fade-y);
+    -webkit-mask-composite: source-in;
+    mask-image: var(--fade-x), var(--fade-y);
+    mask-composite: intersect;
+  }
+
+  .showTitle {
+    filter: drop-shadow(0 5px 0 rgba(38, 6, 44, 0.92)) drop-shadow(0 0 10px rgba(12, 4, 22, 0.85)) drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6));
+  }
+}
+
+/* Phones turned sideways: words on the left, map on the right, and every size
+   follows the small height so nothing runs off the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .step {
+    align-items: center;
+    padding-left: max(5vw, env(safe-area-inset-left, 0px));
+    padding-bottom: 0;
+  }
+
+  .heroCard {
+    width: 42vw;
+    margin: 0;
+  }
+
+  .kicker {
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
+  .h1 {
+    margin-bottom: 8px;
+  }
+
+  .h1Big {
+    font-size: min(12.5svh, 6.4vw);
+  }
+
+  .h1Sub {
+    margin-top: 7px;
+    font-size: 17px;
+  }
+
+  .lede {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+
+  .scrollCue,
+  .liveCount {
+    display: none;
+  }
+
+  .card {
+    width: 45vw;
+    max-width: 420px;
+    margin: 0;
+    padding: 13px 15px;
+    bottom: 4svh;
+  }
+
+  .h2 {
+    margin-bottom: 6px;
+    font-size: 20px;
+  }
+
+  .body {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+
+  .legend {
+    gap: 4px 11px;
+    margin-top: 9px;
+  }
+
+  .legend li {
+    font-size: 12px;
+  }
+
+  .ctaSmall {
+    margin-top: 10px;
+  }
+
+  .posterSvg {
+    width: min(48vw, 82vh);
+    transform: translate(22vw, 0) rotateX(34deg);
+  }
+
+  .showCard {
+    top: calc(var(--wf-fixed-top, 0px) + 15svh);
+    width: 56vw;
+    max-width: 460px;
+    margin: 0;
+  }
+
+  .showTitle {
+    margin: 9px 0;
+    font-size: min(10.8svh, 6.6vw);
+  }
+
+  .showBody {
+    max-width: min(330px, 50vw);
+    font-size: 14.5px;
+    line-height: 1.42;
+  }
+
+  .showCard::before {
+    inset: -110px auto -70px -110px;
+    width: calc(100% + 200px);
+  }
+
+  .vignette {
+    background: linear-gradient(90deg, rgba(10, 4, 20, 0.72) 0%, rgba(10, 4, 20, 0.5) 34%, rgba(10, 4, 20, 0) 60%);
+  }
+}
