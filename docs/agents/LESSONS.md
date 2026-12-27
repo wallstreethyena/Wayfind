@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Ticketmaster /dam/c/ fallbacks on city event cards
+- What happened: 59 live cards on 42 city event pages showed 12 generic Ticketmaster `/dam/c/` classification images. The poster path already refused those URLs; the list feed and detail resolve did not.
+- Real cause: `fromTicketmaster` and `resolveTicketmaster` picked the first sized image with no `/dam/c/` check, and the 21-day feed cache kept serving those URLs.
+- Rule or check that prevents it: `lib/ticketmasterEventImage.js` drops `/dam/c/` at ingest, pipeline output, cache serve and detail lookup, so the card paints the designed tile. Locked by `scripts/test-ticketmaster-placeholder-images.mjs`. Broken Christmas `/api/photo` refs are staged, not applied, in `docs/data-changes/christmas-broken-api-photo-2026-12-27.sql`.
+- Status: NEW

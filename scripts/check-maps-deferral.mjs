@@ -56,7 +56,8 @@ ok(!/@googlemaps\/js-api-loader|NEXT_PUBLIC_GOOGLE_MAPS_KEY/.test(g), "the clien
 // consumes it (the 1024px-hero-into-110px-card waste the owner measured).
 {
   const ev = readFileSync(new URL("../app/api/events/route.js", import.meta.url), "utf8");
-  ok(/THUMB_MIN_W = 320/.test(ev) && /thumb: thumb \|\| img/.test(ev), "Ticketmaster events ship a right-sized 16:9 thumb beside the hero image");
+  const picker = readFileSync(new URL("../lib/ticketmasterEventImage.js", import.meta.url), "utf8");
+  ok(/THUMB_MIN_W = 320/.test(picker) && /pickTicketmasterFeedImages\(e\.images\)/.test(ev) && /thumb: thumb \|\| img/.test(ev), "Ticketmaster events ship a right-sized 16:9 thumb beside the hero image");
   const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
   ok(/event\.thumb \|\| event\.image/.test(home), "the event rail card renders the thumb, not the hero pick");
 }

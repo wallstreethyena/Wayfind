@@ -24,6 +24,7 @@ import { cget, cset, DAY } from "../../../lib/serverCache";
 import { breakerOpen, tripBreaker, classifyProviderFailure, BREAKER_COOLDOWN_MS } from "../../../lib/providerHealth.js";
 import { eventProviderCap, eventProviderSpendAllow } from "../../../lib/eventProviderSpend.js";
 import { applyStoredStartCorrection, applyFreshTicketmasterStarts, applyStoredStartCorrections, needsTicketmasterStartRefresh, ticketmasterStartFields, TICKETMASTER_START_REFRESH_TTL_MS } from "../../../lib/eventStartRefresh.js";
+import { pickTicketmasterFeedImages, stripPlaceholderTicketmasterImages } from "../../../lib/ticketmasterEventImage.js";
 
 function isoNowZ() {
   return new Date().toISOString().slice(0, 19) + "Z";
@@ -82,46 +83,10 @@ async function fromTicketmaster(lat, lng, radius, keyword, opts = {}) {
       const dates = e.dates && e.dates.start ? e.dates.start : {};
       const venue = e._embedded && e._embedded.venues && e._embedded.venues[0] ? e._embedded.venues[0] : null;
       const vloc = venue && venue.location ? venue.location : null;
-      let img = null, thumb = null;
-      if (Array.isArray(e.images) && e.images.length) {
-        // v6.43 LCP: this used to sort widest-FIRST and take [0], which shipped
-        // Ticketmaster's 2048x1152 / ~503KB JPEG into a hero slot that is 388px
-        // wide on mobile and ~780px on desktop — a 5x oversized download that
-        // measured as the mobile LCP element at 8.4s on a throttled connection.
-        // Take the SMALLEST 16:9 variant that still covers the slot at ~2x DPR
-        // (1024x576 is ~168KB, a 67% saving with no visible quality loss at
-        // these sizes); fall back to the largest available if none reach it.
-        const HERO_MIN_W = 1024;
-        const wide = e.images.filter((i) => i.ratio === "16_9").sort((a, b) => (a.width || 0) - (b.width || 0));
-        img = (wide.find((i) => (i.width || 0) >= HERO_MIN_W) || wide[wide.length - 1] || e.images[0]).url;
-        // v6.99 (P1 speed): the rail CARDS are ~110-250px wide but reused the
-        // 1024px hero pick — a 4-10x oversized download per card, measured live
-        // by the owner. Ticketmaster ships smaller 16:9 variants in the same
-        // payload; take the smallest ≥ 320 (2x DPR for the card slot) as
-        // `thumb`. Falls back to the hero pick so no card ever loses its image.
-        const THUMB_MIN_W = 320;
-        thumb = (wide.find((i) => (i.width || 0) >= THUMB_MIN_W) || wide[0] || null)?.url || img;
-      }
-      // 2026-09-16 (lib/eventPoster.js, the live-poster image engine): TM
-      // ships 16_9, 3_2 and 4_3 variants of the SAME photo in this exact
-      // payload -- nothing new fetched, nothing new requested. The poster
-      // engine's crop-reject/retry chain needs more than the single `img`
-      // pick above, since 3_2/4_3 are taller relative to width and are
-      // sometimes the only variant that can pass a clean 9:16 attention
-      // crop. Purely additive: `img`/`thumb` above are computed exactly as
-      // before and every existing reader of event.image/event.thumb is
-      // unaffected. Capped and deduped so a payload with many sizes per
-      // ratio doesn't bloat the response.
-      let imageVariants = [];
-      if (Array.isArray(e.images) && e.images.length) {
-        const KEEP_RATIOS = new Set(["16_9", "3_2", "4_3"]);
-        const byUrl = new Map();
-        for (const i of e.images) {
-          if (!i || !i.url || !KEEP_RATIOS.has(i.ratio)) continue;
-          if (!byUrl.has(i.url)) byUrl.set(i.url, { url: i.url, ratio: i.ratio, width: i.width || 0, height: i.height || 0 });
-        }
-        imageVariants = Array.from(byUrl.values()).slice(0, 8);
-      }
+      // Size pick lives in lib/ticketmasterEventImage.js (same HERO_MIN_W /
+      // THUMB_MIN_W rules as before). /dam/c/ classification fallbacks are
+      // dropped first so a card with no event-specific art paints the tile.
+      const { image: img, thumb, imageVariants } = pickTicketmasterFeedImages(e.images);
       const cls = Array.isArray(e.classifications) && e.classifications[0] ? e.classifications[0] : null;
       const seg = cls && cls.segment ? cls.segment.name : "";
       const genre = cls && cls.genre ? cls.genre.name : "";
@@ -828,6 +793,7 @@ async function aggregateEvents(input) {
     payload.events = await refreshCachedTicketmasterStarts(payload.events, input);
   }
   else payload.events = applyStoredStartCorrections(payload.events);
+  payload.events = payload.events.map(stripPlaceholderTicketmasterImages);
   return payload;
 }
 async function aggregateEventsRaw({ lat, lng, keyword, radius, city }) {
