@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · NYE nearby-rail trust
+- What happened: Dec 31 "More near here" rails listed Lights in Bloom even though Selby is closed that night, and evening rails labeled daytime or hours-unknown spots "Dinner before".
+- Real cause: nearby catalog rows have no `occurrence_dates`, so the run envelope treated Dec 31 as open; the evening place filter ran only when the heading said "tonight", and dinner labels survived without verified evening or holiday hours.
+- Rule or check that prevents it: `runsOn` reads `occurrenceDatesFor` and schedule-note closures; evening filtering uses the event clock, not the word "tonight"; dinner needs verified evening hours, and Dec 31/Jan 1 dinner without confirmed holiday hours says "Check holiday hours". Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
