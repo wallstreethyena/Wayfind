@@ -682,7 +682,9 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
-  const whenLine = e.visitAnswer?.when || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
+  // when_line: an organizer-checked line for nights that start at different times
+  // (lib/verifiedEventCorrections2026.js), so one start_time is never shown for both.
+  const whenLine = e.visitAnswer?.when || e.when_line || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
   // items in wf_event_faqs first, then this row's own fields), and Save to

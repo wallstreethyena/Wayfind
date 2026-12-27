@@ -1514,6 +1514,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one block per purpose and one way home per header (docs/event-detail-page-standard.md); locked by scripts/test-event-detail-standard.mjs, which renders EventStays and the shared header.
 - Status: NEW
 
+### 2026-12-23 · cursor (Wayfind lane) · Picked by Wayfind badge
+- What happened: a new badge image preview failed `check-photo-surface-registry` because the `<img>` was not listed as non photo art.
+- Real cause: any file that renders `<img` must be named in `lib/photoSurfaces.js`, even when the image is a hosted SVG badge and not a place photo.
+- Rule or check that prevents it: add the new renderer to `NON_PHOTO_IMAGE_FILES` in the same change, with a reason, before running prebuild.
 ### 2026-12-23 · grok bot executor (Wayfind lane) · Viator history replay and sitemap drop audit
 - What happened: The Viator booking sync kept running, but `wf_viator_bookings` held only one of the three 2026-10-28 sales, and that row had no amounts. The live sitemap also listed 314 fewer URLs than on Dec 7, almost all of them `/places/*`.
 - Real cause: The booking feed started on 2026-11-06 with a 24-hour lookback, so earlier confirmations never entered the table. Later amendment and cancellation events omitted price. The sitemap drop matches the intentional Dec 7–9 place-quality filter (national chains and thin editorial stubs), not a generator bug.
@@ -1785,6 +1789,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
+- What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
+- Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
+- Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
+- What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
+- Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
+- Rule or check that prevents it: an endorsement is handed out only on a server answer read from our own listings (`checkPickedBadgeTarget`, same no spend reader and public page gate as the Top Rated badge); a failed read is never a yes and is never cached. `scripts/test-picked-by-wayfind.mjs` locks it; red-proved by ignoring the gate.
+- Status: NEW
+
 ### 2026-12-23 · cursor (Wayfind lane) · public MCP for Claude, ChatGPT and Grok
 - What happened: the live connector allowed only claude.ai origins, so ChatGPT (`chatgpt.com`) and Grok (`grok.com`) browser connectors were refused on production, and OPTIONS preflight had no CORS headers. The earlier follow-up was stacked on #3757, which closed unmerged after #3766 shipped the connector.
 - Real cause: the origin allowlist was written for one directory listing, while Streamable HTTP clients send their own Origin and a CORS preflight. A stacked follow-up cannot land after its parent is closed.
@@ -1815,4 +1831,38 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: `nyeModel` reads the edition from the calendar year of "today". At midnight Eastern on Jan 1 the year flips, the model looks for Dec 31 of the new year, finds nothing, and the hub showed no listings while all nine area pages and every topic page (/new-years-in-florida/tampa-bay, /fireworks ...) answered 404. Probed offline: Dec 31 gave 113 listings and 9 area pages, Jan 1 gave 0 and 0. Caught before it happened.
 - Real cause: the "thin page is a 404" rule was written for the season and never asked what happens when the season ends. The ended event rule (2026-12-16, never a dead end) covered event pages, not the holiday hubs.
 - Rule or check that prevents it: from Jan 1 to Nov 14 the pages stay live and indexable, say the night has passed and when the next one is, and lead with Valentine's partner picks (surface `nye_after_valentines`) plus, on area pages, what is still on nearby (`nye_after_still_on`, the shared ended event builder). `lib/newYearsAfter.js`, `scripts/test-nye-after-season.mjs` (red-proved on the area 404 and the top picks swap). Any future holiday hub with a thin-page 404 needs the same after view.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · CJ product feed: the wrong property id
+- What happened: after #3880 fixed the query, CJ listed 4 feeds open to us (TicketNetwork 184,740 items, TicketSmarter 128,287, CityPASS 155, one empty test feed) and still refused every product search: "promotional property not found for id: 8008611".
+- Real cause: `lib/partnerFeeds.js` read the property id from `NEXT_PUBLIC_CJ_PID`, an env value nothing else on the site uses any more, while every earning link carries the reviewed constant `CJ_PID` in `lib/deals.js`. The env value was wrong and nobody could see it.
+- Rule or check that prevents it: one property id, one constant. The feed uses `CJ_PID`; `scripts/test-partner-choice.mjs` asserts the search sends it even when the env var says something else.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Link crawl gaps: #3886 (event fallback), #3889 (guide heading links)
+- What happened: the earlier follow-up said the event detail fallback needed an index or a cache-first page. A code-only fix existed: the list feed rows have known keys, so reading them by primary key took 17.8 ms instead of a 2.1 s scan. Live at 20 parallel, all 632 requests answered 200 and the fallback ran 3 times via the list feed (472 to 845 ms). Separately, the guide heading plan assumed pick headings had no place id; all 26 did, and they link the in-app detail /p/<id>, which never counts as a /places link.
+- Real cause: the lookup asked "which cached feed holds this id" across every feed, when the page that linked the event had read one specific, computable key. In the second case, a plan was written from the allowlist reasons without reading the data.
+- Rule or check that prevents it: build cache keys in one shared function that writer and readers both call (`lib/eventsFeedKey.js`, locked by `test-event-detail-list-agreement`). Count only exact `/places/<slug>` hrefs, and keep a no-regression baseline (`check-guide-place-mentions`). When main lands a commit every 12 to 18 minutes, merge on whichever comes first: the run going green or main moving (the synced loop). Treat a 20-minute checkout hang as infrastructure, not a red guard.
+- Status: NEW (supersedes the WATCH entry "event detail pages still fail under crawl load")
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Connector said "not confirmed" for days the event's own schedule named
+- What happened: `find_events` for Sarasota today (Sat Dec 26) attached "Wayfind has not confirmed the exact days" to Wonderland Circus ("Remaining shows: Sat Dec 26 ... at 2 PM and 7 PM"), Holidays in Paradise ("Saturdays only") and Holidays at UTC ("Light shows nightly"), so assistants hedged on events Wayfind had checked.
+- Real cause: the Dec 23 Christmas Day fix made `dayConfirmed` trust only the opening day, a structured day list or structured sessions. Most rows hold their days only as written text, which was never read, so every long run read as unconfirmed.
+- Rule or check that prevents it: `lib/connectorNoteDays.js` confirms a day only when the text plainly names that date or weekday (the site's own `scheduleRule` for cadences). A hedged note, a cadence on Thanksgiving, Christmas or New Year's Day, a day the note rules out, a season edge and a night that only spills past midnight are never confirmed. Checked against all 689 live Florida schedules before shipping; six wrong reads found and fixed. Locked by `scripts/test-connector-note-days.mjs` (real notes, red-proved) and new cases in `scripts/test-claude-connector.mjs`.
+- Side finding: the site parser `scheduleExplicitDays` reads "closed Dec 23-25" as Dec 23 and 25 only, and counts "No show Jan 1" as a listed day (no "closed" word). The connector guards both itself; the site lists may still be affected.
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Twelve Nights of Wonder: a Christmas event whose name says nothing about Christmas
+- What happened: Orlando World Center Marriott's Twelve Nights of Wonder (Dec 20 to 31) was missing from Wayfind with 5 nights left. Added as one wf_events row from the hotel's own fall and winter page. Price unknown and entry for non-guests unconfirmed, so admission stays `unknown` and the schedule note says to check with the hotel. A dry run against production first failed on `wf_events_not_verified_in_the_future`: the check time had been written ahead of the clock.
+- Real cause: `christmasEventRail` falls back to name words (christmas, holiday, lights, winter village); "Twelve Nights of Wonder" matches none, so without an explicit rail the row would have had an event page but never reached /christmas-in-florida or its Orlando page.
+- Rule or check that prevents it: a seasonal event whose name has no season word gets an explicit `CHRISTMAS_EVENT_RAIL` entry in the same PR, with a classifier control (`check-christmas-rails`: the same row under another id is not Christmas). Write `last_verified_at` as the time the source was actually read, and dry run a new row inside a rolled back transaction before the PR.
+
+### 2026-12-26 · claude.exe (Wayfind lane) · "Coming up near" cards showed the blank tile over real photos
+- What happened: on the Dover Festival of Lights page, Winter Village Tampa, the Victorian Christmas Stroll and Christmas at Dinosaur World showed the no-photo tile in the "Coming up near" rail, though each one's own page shows credited hosted photos.
+- Real cause: `relatedEventCards` (lib/eventRelatedPicks.js) read only the row's `hero_image` and `eventPhotos()`; it never read the hosted gallery (`christmasStaticPhotos`) that the event pages and other rails use.
+- Rule or check that prevents it: one photo picker for the rail, `relatedCardPhoto`: row photo, owned set, then the event's own hosted gallery by slug or event_id through `christmasCardRail` (drops saved Google Maps and wrong-place photos), each with its own credit, else the tile. `scripts/test-event-related-picks.mjs` locks the three events, Snowcat Ridge staying on the tile, and the row photo still leading.
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Santa's neighborhood asks searched the whole city
+- What happened: live Dec 26, "Restaurants on St Armands Circle" ended with an Amish buffet 2.4 mi away, a breakfast spot in Osprey 10.1 mi away and a coffee shop 9 mi away. Same for every neighborhood alias (Ybor, Wynwood, Lido Key, Disney Springs and the rest).
+- Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
+- Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
