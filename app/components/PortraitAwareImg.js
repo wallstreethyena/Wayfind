@@ -10,13 +10,16 @@ export default function PortraitAwareImg({ imgRef, style, onLoad, ...rest }) {
   const inner = useRef(null);
   const [backdropSrc, setBackdropSrc] = useState("");
   const whole = style?.objectFit === "contain";
+  const cover = style?.objectFit === "cover";
   const setRef = useCallback((el) => {
     inner.current = el;
     if (typeof imgRef === "function") imgRef(el);
     else if (imgRef) imgRef.current = el;
   }, [imgRef]);
   const measure = (el) => {
-    const fill = el?.complete && el.naturalWidth && (whole || isPortrait(el.naturalWidth, el.naturalHeight));
+    // Cover fills the frame edge to edge. Never swap a cover request back to
+    // contain: that is what letterboxed Madison Avenue Pizza into a tiny box.
+    const fill = !cover && el?.complete && el.naturalWidth && (whole || isPortrait(el.naturalWidth, el.naturalHeight));
     setBackdropSrc(fill ? el.currentSrc : "");
   };
   // Covers a server-rendered image that finished before hydration, and src swaps.

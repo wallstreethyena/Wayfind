@@ -63,7 +63,7 @@ try{
  eq(image(ready).props.src,photo(A).src,'retained source used');eq(media(ready).props.style,pendingStyle,'ready and pending geometry same');
  eq(image(ready).props.style.objectFit,PLACE_DETAIL_PHOTO_STANDARD.image.objectFit,'shared image fill');
  eq(media(ready).props.style.width,'100%','full width pending strip');eq(media(ready).props.style.height,96,'short stable pending and late strip');
- eq(image(ready).props.style.objectFit,'contain','all original edges are visible');
+ eq(image(ready).props.style.objectFit,'cover','the photo fills the frame edge to edge');
  eq(credit(ready),undefined,'credit waits for decoded visible image');
  image(ready).props.onLoad();ready.render();eq(credit(ready).props.credit.name,photo(A).credit.name,'credit paired with loaded exact source');
  const nodes=ready.nodes();

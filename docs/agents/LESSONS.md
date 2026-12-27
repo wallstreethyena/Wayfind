@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · shared image pipeline
+- What happened: The Dalí Museum and St. Pete Pier landing cards stayed blank even though each row already held 7 stored Commons photos. Place detail photos letterboxed, and no-photo tiles leaked "Photo unavailable" or monogram letters into snippets.
+- Real cause: `serveFromInventory` maps rows through `invRowToPlace`, which moves `signals.photos` onto `owned_photos`. `ownedSignalPhotos` only read `signals.photos` and `photos`, so landing cards dropped the stored covers. Detail headers used `object-fit: contain`, and the shared fallback printed crawlable placeholder text.
+- Rule or check that prevents it: `ownedSignalPhotos` reads every owned list (`owned_photos`, `photo_gallery`); detail photos cover the frame; fallbacks use the designed tile with no snippet text. Locked by `scripts/test-shared-image-pipeline.mjs` and `scripts/test-landing-card-photo.mjs`.
+- Status: NEW

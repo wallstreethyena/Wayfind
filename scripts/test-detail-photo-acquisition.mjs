@@ -96,7 +96,7 @@ try {
     assert.equal(image.props.src, photo(A).src, "recovered exact stored version enters actual hero");
     assert.equal(attribution.props.credit.name, "Recovered author", "hero credit comes from same recovered answer");
     assert.equal(attribution.props.credit.source, "google");
-    assert.equal(image.props.fit, "contain", "late photo remains entirely visible");
+    assert.equal(image.props.fit, "cover", "late photo fills the frame edge to edge");
     assert.equal(media(h).props.style.width, "100%", "late success uses full sheet width");
     assert.equal(media(h).props.style.height, 96, "late photo stays in the compact strip");
     assert.equal(media(h).props.style.height, PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height);

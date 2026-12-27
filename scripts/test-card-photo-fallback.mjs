@@ -60,8 +60,9 @@ const { default: PlaceCardPhotoFallback, placeInitials } = await loadComponent(r
 const restaurants = ["Restaurant iDalia", "OSAKA Sushi & Grill", "Mizu Sushi & Hibachi Express", "Michael John's"];
 for (const [index, name] of restaurants.entries()) {
   const html = renderToStaticMarkup(React.createElement(PlaceCardPhotoFallback, { name }));
-  ok(html.includes("wf-place-photo-unavailable") && html.includes(">Photo unavailable<"), name + " has an explicit unavailable-photo state");
-  ok(html.includes('aria-hidden="true">' + ["RI", "OS", "MS", "MJ"][index] + "</span>"), name + " shows its own initials");
+  ok(html.includes("wf-place-photo-unavailable") && html.includes('data-photo-fallback="unavailable"'), name + " has an explicit unavailable-photo state");
+  ok(!html.includes("Photo unavailable") && !html.includes(">" + ["RI", "OS", "MS", "MJ"][index] + "<"), name + " never prints placeholder words or monogram letters");
+  ok(/aria-label="Photo not available for /.test(html), name + " keeps an accessible no-photo name");
   ok(!/<img\b|<picture\b|\.webp|data-card-photo-request/.test(html), name + " cannot render a substitute photo");
 }
 

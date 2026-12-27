@@ -119,7 +119,7 @@ const credited = applyThemeParkPhotoCredits([card(USF, "Universal Studios Florid
   // CardPhoto defers an /api/photo src to a client JSON request (data-card-photo-request).
   const loadsPhoto = (html) => /data-card-photo-request="\/api\/photo/.test(html) || /<img[^>]+src="[^"]*(?:\/api\/photo|place-photos)/.test(html);
   ok(!loadsPhoto(withheld), "a withheld card never requests uncredited venue photography");
-  ok(!/<img\b/.test(withheld) && withheld.includes(">Photo unavailable<"),
+  ok(!/<img\b/.test(withheld) && withheld.includes("wf-place-photo-unavailable") && !withheld.includes("Photo unavailable"),
     "the withheld card makes the no-photo state clear without loading a substitute image");
   const control = renderToStaticMarkup(h(Iconic, { place: card(USF, "Universal Studios Florida") }));
   ok(loadsPhoto(control), "control: the same card un-withheld does request its /api/photo (so the absence above can fail)");

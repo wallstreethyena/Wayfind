@@ -32,7 +32,7 @@ ok(!detailHeroLayout(waiting, "other", true).compact, "a new place gets its own 
 ok(PLACE_DETAIL_PHOTO_STANDARD.compactFrame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height === 96, "compact strip reserves 96px across the sheet");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio === "16 / 9", "shared place-detail frame is full width and16:9");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.minHeight === 220 && PLACE_DETAIL_PHOTO_STANDARD.frame.maxHeight === 420, "shared media height is bounded220–420px");
-ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "contain" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "all place-detail photos show the full original");
+ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "cover" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "all place-detail photos fill the frame edge to edge");
 
 const REAL_REF = "places/ChIJ1234567890abcdef/photos/AX1234567890abcdef";
 const REAL_PROXY = "/api/photo?ref=" + encodeURIComponent(REAL_REF) + "&w=640";
@@ -194,7 +194,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const nodes = walk(render());
   const images = nodes.filter(n => n.type === 'fixture-image');
   ok(images.length === photos.length, label + ': every available gallery photo renders');
-  ok(images.every(n => n.props.fit === 'contain'), label + ': no detail photo has cropped edges');
+  ok(images.every(n => n.props.fit === 'cover'), label + ': every detail photo fills the frame edge to edge');
   // Owner 2026-11-18: no photo is cut off at the edge, so every slide is full width (no peek).
   ok(images.every(n => n.props.style.width === '100%' && n.props.style.height === '100%'), label + ': ' + (photos.length > 1 ? 'each photo fills the whole frame, none cut off by a peek' : 'a single photo fills the frame'));
   for (const image of images) { image.props.onClick(); ok(openedPhoto === image.props.src, label + ': tapping keeps the original photo source for its full-size viewer'); }
@@ -241,4 +241,4 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
 }
 
 if (failures) process.exit(1);
-console.log("test-detail-hero: OK — full-width uncropped detail photos, stable compact acquisition, full initial gallery; gallery/viewer controls preserved; heal-on-open stays truthful");
+console.log("test-detail-hero: OK — full-width cover detail photos, stable compact acquisition, full initial gallery; gallery/viewer controls preserved; heal-on-open stays truthful");
