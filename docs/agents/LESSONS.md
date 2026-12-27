@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · verified Commons photo replacement
+- What happened: drafts #3782, #3784, #3787 and #3798 mixed a few rights-cleared Commons photos with unlicensed venue shots. A replacement draft keeps only the verified files that still fit main.
+- Real cause: the earlier waves treated a venue website credit as a license, and they did not check `lib/eventGridVenuePhoto.js` before adding another Hard Rock Stadium cover.
+- Rule or check that prevents it: carry forward only a Commons file whose Artist and LicenseShortName were read on the file page; skip a card already covered by the hosted venue photo; keep event covers labeled `kind: "venue"`; leave `photo_url` empty and do not apply the SQL.
+- Status: NEW
