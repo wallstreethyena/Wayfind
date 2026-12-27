@@ -396,7 +396,8 @@ ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.
   ok(/linear-gradient\(180deg,#000000 0%,#000000 100%\)/.test(sky), "the New Year's sky is black: " + sky);
 }
 ok(/#000000/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is black with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
-ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
+// After the night (lib/newYearsAfter.js) the emblem greets the year that just began.
+ok(/nyeYearEmblemSvg\(after \? after\.newYear : year \+ 1\)/.test(hub), "the opening shows the coming year in season and the year just begun after the night, never last year's");
 ok(/main\[data-nye-hub\] \.xm-card\{border:1\.5px solid #D9AE5F/.test(hub) && !/main\[data-nye-hub\] \.xm-card\{[^}]*flex-direction/.test(hub) && !/nye-rank|\.xm-photo::before/.test(hub) && /\.xm-actions>button\{border:1\.5px solid #D9AE5F/.test(hub), "cards keep the Christmas page's layout (photo on top, no rank badge; owner 2026-12-04, locked by check-holiday-page-standard) in deep navy with gold outlines");
 
 // Hydrate server-rendered browse markup and exercise filter state and focus.

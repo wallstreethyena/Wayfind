@@ -1827,6 +1827,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: two Claude sessions both had the owner's go for the same release and each applied the same migration, 23 seconds apart. No rows changed, but the ledger holds it twice, which the canary refuses.
 - Real cause: the other session had written in the Slack thread that it would step in if nobody answered. The first claimer waited an hour on checks and did not read the thread again before the write.
 - Rule or check that prevents it: read the claim thread and the migration ledger in the step right before any production write, and answer a handoff question before going on. A double load is recorded by pinning both ledger versions to the file.
+### 2026-12-26 · claude.exe (Wayfind lane) · Every New Year's page went empty or 404 at midnight on Jan 1
+- What happened: `nyeModel` reads the edition from the calendar year of "today". At midnight Eastern on Jan 1 the year flips, the model looks for Dec 31 of the new year, finds nothing, and the hub showed no listings while all nine area pages and every topic page (/new-years-in-florida/tampa-bay, /fireworks ...) answered 404. Probed offline: Dec 31 gave 113 listings and 9 area pages, Jan 1 gave 0 and 0. Caught before it happened.
+- Real cause: the "thin page is a 404" rule was written for the season and never asked what happens when the season ends. The ended event rule (2026-12-16, never a dead end) covered event pages, not the holiday hubs.
+- Rule or check that prevents it: from Jan 1 to Nov 14 the pages stay live and indexable, say the night has passed and when the next one is, and lead with Valentine's partner picks (surface `nye_after_valentines`) plus, on area pages, what is still on nearby (`nye_after_still_on`, the shared ended event builder). `lib/newYearsAfter.js`, `scripts/test-nye-after-season.mjs` (red-proved on the area 404 and the top picks swap). Any future holiday hub with a thin-page 404 needs the same after view.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe (Wayfind lane) · CJ product feed: the wrong property id
