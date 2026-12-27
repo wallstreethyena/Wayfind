@@ -346,6 +346,24 @@ ok((code.match(/<img\b|<CardPhoto\b/g) || []).length === 1 && !/CouponThumb|<Ima
   ok(/\bcenter\b/.test(code.slice(code.indexOf("const {"), code.indexOf("const today"))), "…and takes `center` off ctx");
 }
 
+
+// ─── the seal never says FREE ENTRY on a paid ticket (2026-12-26) ───────────
+// "Buy 1 day, get a 2nd day free" costs $79.99; the first day is paid. The seal
+// read "FREE ENTRY" until the free-extra-day shape was named before plain "free".
+{
+  const s1 = D.dealSeal({ title: "Buy 1 day, get a 2nd day free", details: "$79.99 covers two visits." });
+  ok(s1 && s1.big === "2ND DAY" && s1.small === "FREE", `a free 2nd day reads "2ND DAY FREE", got ${JSON.stringify(s1)}`);
+  const s2 = D.dealSeal({ title: "Free second visit", details: "With a paid day ticket." });
+  ok(s2 && s2.big === "2ND DAY", `"free second visit" names the extra day, got ${JSON.stringify(s2)}`);
+  // Controls: real free admission still reads FREE ENTRY, military stays MILITARY.
+  const s3 = D.dealSeal({ title: "Free admission all day" });
+  ok(s3 && s3.big === "FREE" && s3.small === "ENTRY", `free admission still reads FREE ENTRY, got ${JSON.stringify(s3)}`);
+  const s4 = D.dealSeal({ title: "Free entry for active-duty military" });
+  ok(s4 && s4.small === "MILITARY", `military free entry still reads MILITARY, got ${JSON.stringify(s4)}`);
+  const live = C.COUPONS.find((c) => c.id === "cpn-busch-gardens-free-2nd-day-2027");
+  if (live) ok(D.dealSeal(live).small !== "ENTRY", "the Busch Gardens 2nd day card never shows FREE ENTRY");
+}
+
 if (fail.length) {
   console.error("check-deal-sheet: FAIL");
   fail.forEach((f) => console.error("  - " + f));

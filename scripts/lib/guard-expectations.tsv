@@ -137,7 +137,7 @@ scripts/check-daypart-crosssell.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	882cd
 scripts/check-daypart-rotation.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	1ce1c28bcb30723b9fbc9a8d918f1a9db00a1c01e8bdd70ef6f6848bb3c9d56b
 scripts/check-dead-provider-parked.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	66017055dbf95134c31991a07e67d6a2a6595be1fb37c64243d504ee23ae774a
 scripts/check-deal-art.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	6	1	0	3afa65a788e8cac6ba3545d1d2c3ef2b02c467b784d765f53283e70f5d44827c
-scripts/check-deal-sheet.mjs	0	CALL	blocks-ci-and-deploy	1	-	80	0	0	e260756b3f582a644669f186590c4a4e4865826758b50eefd53e6db05eb2fba0
+scripts/check-deal-sheet.mjs	0	CALL	blocks-ci-and-deploy	1	-	85	0	0	64d915a62d2dd8a671868cb583a6e0a1fe4f3ea1e87533560265c0bcaa397131
 scripts/check-design.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	1	0	ac89feedb1c98951944597f6e2a1ea56c2a9cd942b9da75e175a022a1af45dc8
 scripts/check-destination-share.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	cc5cdf31162e299655706bdf3f5ac1f695971c7228b2bcca0e8a8c95ac7a7861
 scripts/check-detail-plan-add-only.mjs	0	RENDER	blocks-ci-and-deploy	1	-	10	0	0	468c9d8c5d8b3bd9282c476007970679d7383876f27ea0c127f908d493e6e4a0
