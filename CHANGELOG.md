@@ -1,3 +1,13 @@
+## v8.66.22: Grahame Lesh & Friends is on the New Year's pages, with the Dec 31 start and ticket
+
+Gemini's signed-out check on 2026-12-26 found the show missing from all 18 `/new-years-in-florida` pages, four days before it plays.
+
+- **Root cause.** A curated row counts as a New Year's Eve event only when its stored name or subcategory says so. This run is titled with the act's name and filed as a concert, so it was skipped, even though the venue sells its Dec 31 performance as a New Year's celebration.
+- **Fix.** `NYE_VERIFIED_SHOWS_2026` in `lib/newYearsEve.js` lists organizer-billed New Year's shows whose title does not say so, each checked on the organizer's own page (browardcenter.org, Dec 26). The row must still be displayable and run on Dec 31. A bowl game or light show that merely happens that day is still refused.
+- **Right night.** The card shows the Dec 31 start, 9 PM, not the first night's 8 PM, and its button goes to the exact Dec 31 Ticketmaster performance through `/api/ticketmaster/go`, never Dec 30.
+- **Wonderland Circus map point: not added.** The organizer's pages give the street address only (191 University Town Center Dr), no coordinates. A pin is not invented from an address; nearby cards keep showing no distance.
+- Locked by `test-new-years-eve` (12 new assertions, 143 total): the show is kept, the same row under another slug is refused, a run with no Dec 31 night is refused, and the card's clock and ticket night are checked. It fails on the old code.
+
 ## v8.66.21: visit plan stop headings link their place cards
 
 Follow up to v8.66.19. This changes the mention linker only, at the owner's request: heading text is unchanged and the link uses the pick heading's existing anchor and style.
