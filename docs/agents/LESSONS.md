@@ -1789,6 +1789,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
+- What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
+- Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
+- Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+- Status: NEW
+
 ### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
 - What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
 - Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
