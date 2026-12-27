@@ -400,4 +400,37 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
     "NYE rail photos are resized by /_next/image with the raw photo as the one retry");
 }
 
+// Organizer-billed New Year's shows (2026-12-26). Grahame Lesh & Friends at The
+// Parker was missing from all 18 New Year's pages: its stored name and
+// subcategory say nothing about New Year's, though the venue sells the Dec 31
+// show as one. The card must carry the Dec 31 clock (9 PM, not the first
+// night's 8 PM) and sell the Dec 31 Ticketmaster night, never Dec 30.
+{
+  const lesh = (over = {}) => row({
+    event_id: "grahame-lesh-and-friends-fort-lauderdale-2026", slug: "grahame-lesh-and-friends-fort-lauderdale-2026",
+    event_name: "Grahame Lesh & Friends featuring The Wolfpack! (Fort Lauderdale)", start_date: "2026-12-30", end_date: "2026-12-31",
+    start_time: "20:00:00", city: "Fort Lauderdale", venue: "Lillian S. Wells Hall at The Parker", category: "music", subcategory: "concert",
+    is_free: false, card_hook: "Two nights at The Parker.", occurrence_dates: ["2026-12-30", "2026-12-31"], ...over,
+  });
+  ok(isNyeCuratedRow(lesh()), "an organizer-billed New Year's show with a plain name is kept");
+  ok(!isNyeCuratedRow(lesh({ slug: "some-other-concert-2026", event_id: "some-other-concert-2026" })), "control: the same row under another slug is still refused");
+  ok(!isNyeCuratedRow(lesh({ occurrence_dates: ["2026-12-30"] })), "a verified show with no Dec 31 night is refused");
+  ok(!isNyeCuratedRow(lesh({ end_date: "2026-12-30", occurrence_dates: null })), "a run that ends before Dec 31 is refused");
+  ok(!isNyeCuratedRow(lesh({ event_status: "cancelled" })), "a cancelled verified show is refused");
+  ok(!isNyeCuratedRow(lesh(), "2027-12-31"), "the 2026 verification does not carry into another year");
+  const day = "2026-12-27";
+  const lm = nyeModel([lesh()], day, { now: new Date("2026-12-27T15:00:00Z") });
+  const card = lm.all.find((c) => c.slug === "grahame-lesh-and-friends-fort-lauderdale-2026");
+  ok(card, "the show is on the New Year's model");
+  ok(card.time === "21:00" && card.when === "Thu, Dec 31 · 9pm", "the card shows the Dec 31 start (9 PM), not the first night's 8 PM: " + card.when);
+  const dest = new URL("https://x" + card.ticket.href);
+  ok(card.ticket.href.startsWith("/api/ticketmaster/go?") && card.ticket.rel.includes("sponsored") && dest.searchParams.get("surface") === "nye_hub",
+    "the ticket button leaves through /api/ticketmaster/go on the nye_hub surface");
+  ok(/12-31-2026/.test(decodeURIComponent(card.ticket.href)) && !/12-30-2026/.test(decodeURIComponent(card.ticket.href)),
+    "the button sells the Dec 31 night, never Dec 30");
+  ok(card.detailHref === "/florida-events/grahame-lesh-and-friends-fort-lauderdale-2026", "the card links the event page");
+  const plain = nyeModel([row()], day, { now: new Date("2026-12-27T15:00:00Z") }).all.find((c) => c.id === "nye-test-2026");
+  ok(plain.time === "20:00" && plain.when === "Thu, Dec 31 · 8pm", "control: an ordinary row keeps its own stored clock");
+}
+
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);
