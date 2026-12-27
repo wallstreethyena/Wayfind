@@ -218,6 +218,9 @@ verifyPhoto(eventDom, FIELD_IMAGES[event.slug]);
   assert.equal(components.concertPriceLabel(null), "Free with paid gate admission");
   for (const act of ["Styx", "Shaboozey", "Train"]) assert.ok(c.shows.some((s) => s.act === act), act);
   assert.deepEqual(c.shows.filter((s) => !s.photo).map((s) => s.act), ["Max McNown", "Grand Funk Railroad"]);
+  // The page's ".event figure" rule adds a 1.5rem margin; concert photos must sit flush in their card.
+  const fieldCss = readFileSync(path.join(root, "app/components/FloridaFieldArticle.module.css"), "utf8");
+  assert.match(fieldCss, /\.event \.concerts \.showPhoto[^{]*\{[^}]*margin: 0;[^}]*max-width: none;/, "concert photo cards override the .event figure margin");
   assert.ok(!/go on sale|sold out/i.test(eventDom.body.textContent), "no past on-sale line or sold out label");
   assert.ok(eventDom.body.textContent.includes("does not include festival gate admission"));
   assert.ok(eventDom.querySelector('time[datetime="2026-12-26"]'), "byline shows the update date");
