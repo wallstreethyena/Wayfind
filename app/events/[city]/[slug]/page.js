@@ -19,6 +19,7 @@ import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/a
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
+import { cityListFeedQuery } from "../../../../lib/eventsFeedKey.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
 import { upcomingListedDays } from "../../../../lib/eventStaySchedule.js";
@@ -87,7 +88,10 @@ async function fetchCityEvents(citySlug) {
     const base = host ? `${proto}://${host}` : CANON;
     // v6.55: the cacheable GET twin (indexable pages must never let crawl
     // traffic trigger live provider aggregations — the edge answers repeats).
-    const r = await fetch(`${base}/api/events?lat=${city.lat.toFixed(2)}&lng=${city.lng.toFixed(2)}&radius=60&city=${encodeURIComponent(city.name + ", " + city.state)}`, {
+    // The query comes from lib/eventsFeedKey.js so the Ticketmaster detail
+    // fallback derives the exact feed cache key this request writes.
+    const q = cityListFeedQuery(city);
+    const r = await fetch(`${base}/api/events?lat=${q.lat}&lng=${q.lng}&radius=${q.radius}&city=${encodeURIComponent(q.city)}`, {
       next: { revalidate: 900 },
     });
     if (!r.ok) return { city, events: [] };

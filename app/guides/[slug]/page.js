@@ -1,7 +1,7 @@
 import SeasonalSearchNav from "../../components/SeasonalSearchNav";
 import { placePath } from "../../../lib/placePaths.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
-import GuideVisitPlan, { guideVisitPlan, visitPlanProse } from "../../components/GuideVisitPlan";
+import GuideVisitPlan, { guideVisitPlan, visitPlanItems } from "../../components/GuideVisitPlan";
 import { haversineMiles } from "../../../lib/mapLocationTruth.js";
 import { seasonalHubsForGuide } from "../../../lib/seasonalSearch";
 // v4.16 — Server-rendered SEO guide pages. No "use client": these render to
@@ -32,7 +32,7 @@ import GuideDayAction from "../../components/GuideDayAction";
 import { guideDayAction, guideEventOfferEnded, scopedGuideBodyCta, visibleQuickChoices } from "../../../lib/guideActionPlan.js";
 import { noSaleEvents, unavailableDestination } from "../../../lib/ticketAvailability.js";
 import GuideStays from "../../components/GuideStays";
-import GuideMentionText, { splitMentions, prelinkTexts } from "../../components/GuideMentionText";
+import GuideMentionText, { splitMentions, claimHeading, prelinkVisitPlan } from "../../components/GuideMentionText";
 import { GUIDE_PLACE_MENTIONS } from "../../../lib/guidePlaceMentions.js";
 import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import { GuideFacts, GuideReadingNav, guidePickImage, guidePickFigureImage, GUIDE_EDITORIAL_CSS } from "./GuideEditorial";
@@ -563,6 +563,9 @@ export default async function GuidePage({ params }) {
   // never at render time: the server renderer may defer a subtree, which would let a
   // later block claim a venue first.
   const mentioned = (text) => <GuideMentionText text={text} segments={splitMentions(text, mentions, mentionUsed)} />;
+  // A pick or visit plan stop HEADING whose text is exactly a verified venue name links once per
+  // page too, claimed from the same used-set, in the same reading order as the prose around it.
+  const claimed = (name) => claimHeading(name, mentions, mentionUsed);
   const tripLinks = tripCrossLinksFor("/guides/" + params.slug);
   const visitPlan = guideVisitPlan(params.slug);
   // Picks with no registered photo stay in the record and off the page
@@ -1107,7 +1110,7 @@ export default async function GuidePage({ params }) {
               ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} segments={splitMentions(g.intro, mentions, mentionUsed)} /></p>
               : <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
-          <GuideVisitPlan plan={visitPlan} renderText={prelinkTexts(visitPlanProse(visitPlan), mentioned)} />
+          <GuideVisitPlan plan={visitPlan} {...prelinkVisitPlan(visitPlanItems(visitPlan), claimed, mentioned)} />
           {g.companionGuide ? (
             <p style={S.p}>
               For an active indoor plan, see our picks for <a href={g.companionGuide.href} style={S.footerLink}>{g.companionGuide.label}</a>.
@@ -1285,6 +1288,8 @@ export default async function GuidePage({ params }) {
         const noSale = unavailableFor(pick.eventSlug);
         const ticket = noSale ? null : guidePickTicket(pick.ticket);
         const relatedGuide = pick.relatedGuide;
+        // Decided now, in reading order, before this pick's blurb and tip claim anything.
+        const headingHref = pick.placeId ? null : claimed(pick.name);
         // One editorial photograph per recommendation. Curated images win;
         // otherwise use the same venue-owned source as discovery cards.
         const pickImage = curatedPickImages[i] || editorialImages.get(pickPlaceIds[i]);
@@ -1293,7 +1298,7 @@ export default async function GuidePage({ params }) {
             <div className="wf-guide-number">{String(visibleIndex + 1).padStart(2, "0")}</div>
             <div>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "1.4px", textTransform: "uppercase", color: "#F97316" }}>{pick.eyebrow || (i === 0 ? "The essential" : "The local edit")}</div>
-              <h2 style={{ ...S.h2, marginTop: 5, fontFamily: "var(--wf-display)", fontSize: 28 }}>{pick.placeId ? <a href={guidePlacePath(pick.placeId)} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}>{pick.name}</a> : pick.name}</h2>
+              <h2 style={{ ...S.h2, marginTop: 5, fontFamily: "var(--wf-display)", fontSize: 28 }}>{pick.placeId ? <a href={guidePlacePath(pick.placeId)} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}>{pick.name}</a> : (headingHref ? <a href={headingHref} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}>{pick.name}</a> : pick.name)}</h2>
               <GuidePickWhere where={arrival ? { address: arrival.address, mapsUrl: arrival.source } : guidePickWhere(pick, params.slug)} />
               {neutralPickFigures[i] ? <GuideNeutralFigure name={pick.name} className="wf-guide-pick-figure" /> : null}
               {pickImage ? (

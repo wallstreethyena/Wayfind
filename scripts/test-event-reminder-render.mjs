@@ -155,26 +155,37 @@ for (const { card, facts } of [...dated.slice(0, 40), ...undated.slice(0, 20)]) 
 {
   const { attachBrowseTickets } = await import("../lib/christmasTickets.js");
   const { christmasBrowseListings, christmasBrowseCardJson } = await import("../lib/christmasBrowse.js");
-  const listings = christmasBrowseListings([], realToday);
-  const page = JSON.parse(JSON.stringify(attachBrowseTickets({ cards: listings.map(christmasBrowseCardJson) }, listings, realToday, new Map())));
-  const events = page.cards.filter((c) => c.kind !== "place");
-  ok(events.length > 100 && events.every((c) => c.ticketRow && "remind" in c.ticketRow && "remindTicketHref" in c.ticketRow), `every event card in the browse JSON carries ticketRow.remind and remindTicketHref after a JSON round trip (${events.length} cards)`);
-  let withBell = 0, without = 0;
-  for (const c of events) {
-    const htmlCard = renderToStaticMarkup(h(ChristmasBrowseCard, { card: c, rank: 1, today: realToday }));
-    const has = /wf-place-card-remind/.test(htmlCard);
-    const full = listings.find((l) => l.id === c.id);
-    const expect = !!reminderFactsFor(full, { href: full.detailHref || null, today: realToday });
-    ok(has === expect, `${c.id}: Remind me on the server built card matches reminderFactsFor (${expect})`);
-    if (full.season_undated || full.christmas_watchlist || !full.detailHref) ok(!has, `${c.id}: undated, watchlist or no page card shows no Remind me`);
-    if (has) withBell++; else without++;
-  }
-  ok(withBell > 50 && without > 10, `server built browse cards: ${withBell} with Remind me, ${without} without`);
-  const dated = events.find((c) => c.ticketRow.remind);
-  const card = (over) => renderToStaticMarkup(h(ChristmasBrowseCard, { card: { ...dated, ticketRow: { ...dated.ticketRow, ...over } }, rank: 1, today: realToday }));
-  ok(!/wf-place-card-remind/.test(card({ remind: null })) && /class="xm-save"/.test(card({ remind: null })), "a card whose facts are null keeps Save and drops Remind me");
-  const pastFacts = { ...dated.ticketRow.remind, start_date: "2025-12-01", end_date: "2025-12-02", nights: null };
-  ok(!/wf-place-card-remind/.test(card({ remind: pastFacts })), "a past event shows no Remind me");
+  // Exercise both sides of the seasonal census before Christmas, even after
+  // the real calendar passes the last event. Render and data share a clock.
+  const NativeDate = globalThis.Date;
+  const browseTime = NativeDate.parse("2026-12-20T15:00:00Z");
+  globalThis.Date = class extends NativeDate {
+    constructor(...args) { super(...(args.length ? args : [browseTime])); }
+    static now() { return browseTime; }
+  };
+  try {
+    const browseDay = siteTodayStr();
+    const listings = christmasBrowseListings([], browseDay);
+    const page = JSON.parse(JSON.stringify(attachBrowseTickets({ cards: listings.map(christmasBrowseCardJson) }, listings, browseDay, new Map())));
+    const events = page.cards.filter((c) => c.kind !== "place");
+    ok(events.length > 100 && events.every((c) => c.ticketRow && "remind" in c.ticketRow && "remindTicketHref" in c.ticketRow), `every event card in the browse JSON carries ticketRow.remind and remindTicketHref after a JSON round trip (${events.length} cards)`);
+    let withBell = 0, without = 0;
+    for (const c of events) {
+      const htmlCard = renderToStaticMarkup(h(ChristmasBrowseCard, { card: c, rank: 1, today: browseDay }));
+      const has = /wf-place-card-remind/.test(htmlCard);
+      const full = listings.find((l) => l.id === c.id);
+      const expect = !!reminderFactsFor(full, { href: full.detailHref || null, today: browseDay });
+      ok(has === expect, `${c.id}: Remind me on the server built card matches reminderFactsFor (${expect})`);
+      if (full.season_undated || full.christmas_watchlist || !full.detailHref) ok(!has, `${c.id}: undated, watchlist or no page card shows no Remind me`);
+      if (has) withBell++; else without++;
+    }
+    ok(withBell > 50 && without > 10, `server built browse cards: ${withBell} with Remind me, ${without} without`);
+    const dated = events.find((c) => c.ticketRow.remind);
+    const card = (over) => renderToStaticMarkup(h(ChristmasBrowseCard, { card: { ...dated, ticketRow: { ...dated.ticketRow, ...over } }, rank: 1, today: browseDay }));
+    ok(!/wf-place-card-remind/.test(card({ remind: null })) && /class="xm-save"/.test(card({ remind: null })), "a card whose facts are null keeps Save and drops Remind me");
+    const pastFacts = { ...dated.ticketRow.remind, start_date: "2025-12-01", end_date: "2025-12-02", nights: null };
+    ok(!/wf-place-card-remind/.test(card({ remind: pastFacts })), "a past event shows no Remind me");
+  } finally { globalThis.Date = NativeDate; }
 }
 ok(railChecked >= 50 && browseChecked >= 50, `real cards rendered (${railChecked} rail, ${browseChecked} browse)`);
 

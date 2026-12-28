@@ -1073,7 +1073,12 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const near = mods.near;
   // Where to look: a city typed in the message, then "near me" with the visitor's point, then the page's city,
   // then the city they picked on the site (its point, or its name). Unknown only when none exists.
-  const cityArea = (c) => (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { name: c.neighborhood || c.name, lat: c.lat, lng: c.lng, state: c.state || "FL" } : null);
+  // A named neighborhood is searched around its own point, not its city's centre (lib/plannerParse.js).
+  const cityArea = (c) => {
+    const nb = c?.neighborhoodPoint;
+    if (nb && Number.isFinite(nb.lat) && Number.isFinite(nb.lng)) return { name: nb.name, lat: nb.lat, lng: nb.lng, state: c.state || "FL", radiusKm: nb.km };
+    return c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { name: c.neighborhood || c.name, lat: c.lat, lng: c.lng, state: c.state || "FL" } : null;
+  };
   const homeName = homeCity ? homeCity.replace(/,\s*[A-Z]{2}$/, "") : null;
   const pointArea = point ? { name: homeName || (fromHome && fromHome.name) || null, lat: point.lat, lng: point.lng, state: "FL" } : null;
   const seedCity = reference && seedPlace ? parsePlannerCity(seedPlace.city || seedPlace.address || "") : null;
@@ -1172,7 +1177,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .map((c) => withVerifiedHours(c, nowMs))
     .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
-  const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
+  const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, areaKm: area.radiusKm || null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
   let rankedRaw = rankWith(candidates);
   // Never a dead end (owner 2026-12-23: "Cozy indoor things to do" at 7:53 AM answered "I couldn't find..." and stopped).
   // First the same ask later today, then without the mood words, which few places carry. Never a closed place as open.
