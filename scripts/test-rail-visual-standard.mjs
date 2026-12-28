@@ -45,7 +45,7 @@ equal((pagedHeader.match(/<button\b/g) || []).length, 2, "a navigable rail rende
 ok(pagedHeader.includes('type="button"') && pagedHeader.includes('aria-label="Previous verified options"') && pagedHeader.includes('aria-label="Next verified options"'), "both rail controls are typed and accessibly named");
 
 const staticHeading = render(RailHeading, {
-  title: "Best Breakfast",
+  title: "Breakfast",
   description: "The strongest spots for a real breakfast.",
   children: createElement(RailNav, { railId: "breakfast", count: 7, unit: "ranked places" }),
 });
@@ -80,7 +80,7 @@ const breakfastPlaces = [
 const { default: BreakfastRails } = await load("BreakfastRails.js");
 const breakfastHtml = render(BreakfastRails, { places: breakfastPlaces, city: "Test City" });
 const breakfastHeader = headingMarkup(breakfastHtml);
-ok(breakfastHeader.includes("Best Breakfast") && breakfastHeader.includes("The strongest spots for a real breakfast.") && breakfastHeader.includes("2</b> ranked places"), "BreakfastRails renders its static count in the shared heading");
+ok(breakfastHeader.includes("Breakfast") && breakfastHeader.includes("The strongest spots for a real breakfast.") && breakfastHeader.includes("2</b> ranked places"), "BreakfastRails renders its static count in the shared heading");
 
 const creatorPlaces = [
   { id: "c1", name: "Creator One", governed_score: 94, rating: 4.8, reviews: 500, creatorSources: [{ handle: "local.guide", platform: "instagram" }] },
