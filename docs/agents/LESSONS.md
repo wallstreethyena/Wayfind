@@ -1866,3 +1866,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `NEIGHBORHOOD_TO_CITY` in `lib/plannerParse.js` mapped a neighborhood to its city slug only, so the planner searched about 40 km around the city's centre and the neighborhood's name only changed the label.
 - Rule or check that prevents it: each neighborhood carries its own point, copied from its landmark row in `wf_inventory` (Google Places location, never a guess), and a first ring; `rankRecommendations` takes `areaKm` and walks out ring by ring (r, 2r, 3r), keeping only places with a real map point. A typed city beats a neighborhood word from another city ("Christmas celebration in Tampa"). Locked by `scripts/test-santa-neighborhood-area.mjs` (the owner's ask replayed on the real route, red-proved).
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · hotels-nearby empty path
+- What happened: /hotels-nearby with no map point was a dead end, and yesterday's pageviews were almost all one Chrome 158 cohort that still rendered hotel cards.
+- Real cause: the empty state told the visitor to arrive from another page and offered no town to open. Query strings are stripped from analytics URLs, so bare path counts hid the parameterized visits.
+- Rule or check that prevents it: the empty page now lists town links built from the same town points as hotelsPagePoint. scripts/test-hotel-exact-links.mjs locks that path.
+- Status: NEW
