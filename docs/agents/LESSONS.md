@@ -1872,3 +1872,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The first render locked in a loading height, the image fitted inside it and the nested card and sheet each drew an attribution.
 - Rule or check that prevents it: Verify the transition from pending to a full frame, including decoded portraits, a single linked credit and the uncropped viewer.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Dec 28 Florida Trends staging
+- What happened: The Dec 28 pulse named Yacht StarShip's 10:30 PM dinner cruise, while the live cruises hub was already listing a different Premium 9:30 PM sailing, and #3781 still held an unmerged Dec 23 overlay.
+- Real cause: Two official Yacht StarShip New Year's products share a venue and night, and a hub listing is not a dedicated event page.
+- Rule or check that prevents it: Re-read the organizer URL named in the pulse, keep both sailings as separate slugs, and lock towns plus official ticket hosts in `scripts/test-florida-pulse-20261228.mjs`.
+- Status: NEW

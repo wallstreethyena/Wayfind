@@ -28,7 +28,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 export const revalidate = 3600;
 
 // Same cache entry as /florida-events (same label + key), so this page adds no read.
-const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v3-holiday-discovery"]);
+const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v4-pulse-20261228"]);
 
 const PATH = "/cosmic-baseball-florida";
 const COSMIC_SERIES_PREFIX_ANCHOR = "cosmic-baseball-";
