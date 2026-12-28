@@ -1878,3 +1878,15 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Sage is typed Restaurant, not Cafe, and has no owned hours, so the evening filter kept it; Coming up near used the run envelope and ignored the verified closed night.
 - Rule or check that prevents it: evening rails drop daytime names and primary types; `eventClosedOnNight` keeps a verified closed night off Coming up near. Locked by `scripts/test-nye-nearby-rail-trust.mjs` and `scripts/test-event-related-picks.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Lights in Bloom still on More to do near here
+- What happened: After Coming up near dropped Lights in Bloom on Dec 31, the Punta Gorda New Year's Eve preview still listed it under More to do near here, 40 miles away, with the full Dec 5 to Jan 2 range.
+- Real cause: More to do uses the ended-page two-week window. Lights in Bloom is open on other nights in that window, so the run stayed eligible even though Selby is closed on the page night.
+- Rule or check that prevents it: on the More to do surface, `endedEventStillOn` drops a listing closed on the page event's start night, and both event templates pass that start night. Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Best of area events ignored a frozen today
+- What happened: `scripts/test-best-of-areas.mjs` failed on Dec 28 because Siesta Sand Show, dated Dec 27, disappeared even though the test froze today at Dec 26.
+- Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
+- Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
+- Status: NEW

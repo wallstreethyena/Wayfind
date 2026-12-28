@@ -12,6 +12,7 @@
  */
 import { eventClosedOnNight, occurrenceDatesFor } from "../lib/eventOccurrences.js";
 import { relatedUpcomingEvents } from "../lib/eventRelatedPicks.js";
+import { endedEventStillOn, EVENT_MORE_SURFACE } from "../lib/eventNearbyPicks.js";
 import { SELBY_LIGHTS_IN_BLOOM_2026_DAYS } from "../lib/eventOccurrencesVerified202612.js";
 import { eventTonightNearby, tonightEventPicks, tonightPlacePicks, tonightIsEvening } from "../lib/eventTonightNearby.js";
 import { timeEventPairings } from "../lib/eventOutingTiming.js";
@@ -83,6 +84,18 @@ const related30 = relatedUpcomingEvents([lights], {
 }, TODAY);
 ok(related30.some((p) => /Lights in Bloom/i.test(p.name)),
   "Lights in Bloom stays eligible on a Dec 30 page");
+const more31 = endedEventStillOn({
+  listings: [], rows: [lights], event: { ...nyeEvent, start_date: "2026-12-31" },
+  at: SARASOTA, today: TODAY, surface: EVENT_MORE_SURFACE, max: 8,
+});
+ok(!more31.some((p) => /Lights in Bloom/i.test(p.name)),
+  "Lights in Bloom is excluded from More to do near here on a Dec 31 page");
+const more30 = endedEventStillOn({
+  listings: [], rows: [lights], event: { ...nyeEvent, start_date: "2026-12-30", end_date: "2026-12-30" },
+  at: SARASOTA, today: TODAY, surface: EVENT_MORE_SURFACE, max: 8,
+});
+ok(more30.some((p) => /Lights in Bloom/i.test(p.name)),
+  "Lights in Bloom stays on More to do near here on Dec 30");
 
 const bradenton = {
   city: "Bradenton", name: "Bradenton Alive New Year's Eve Celebration",

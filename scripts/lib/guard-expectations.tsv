@@ -604,7 +604,7 @@ scripts/test-beach-planning.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	3920872cd
 scripts/test-beach-water.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	71a161ea97da1b9768ec62296469f9e4e651c21c2e3ffd59ee6dd1eecc5be51a
 scripts/test-beaches-page.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2fbcc89b947d9724ae6e0e9f408491707360bb1dedf8b71df76453ffb0cd262a
 scripts/test-bell-estates-portal.mjs	0	CALL	blocks-ci-and-deploy	1	-	86	0	0	eab9a646ac1f8305eef26613a22c29029f00bb37c31f611fc6c62cbdd8823fb6
-scripts/test-best-of-areas.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	1a653a44f30daa223629387733e851d5117b41e472476079bc368753efa8b592
+scripts/test-best-of-areas.mjs	0	RENDER	blocks-ci-and-deploy	1	-	51	0	0	9ce08a738ecb8bb9e022853cafce094c44e0971dd4451952a3af6e7ec1bc3b3a
 scripts/test-best-photo-selection.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	86168ff4475213a09ab65bc9419eceea71a70e1fac31802ce2a10f1be04fc760
 scripts/test-birthday-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	877e783dbd21b7f1fe7297c78d8f130a7bc699876971b4d039e4678e116784c9
 scripts/test-birthday-nearby.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f60ce3efb0532d56df79f5538d22a053f3a3b57d4e4d2c80b0c0858e3ee98c4a
@@ -1154,7 +1154,7 @@ scripts/test-nov18-alerts.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	318c4d2804f
 scripts/test-now-context.mjs	0	CALL	blocks-ci-and-deploy	1	-	112	0	0	7420951e91d1935bff339778edbe28440162a3164688d078f961868488a40458
 scripts/test-npm-audit-allowlist.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	14841c36312a4ca0c0673de867e1a4fc655a82f3fdd3dbade18f30f1f8275af2
 scripts/test-nye-after-season.mjs	0	RENDER	blocks-ci-and-deploy	1	-	43	0	0	a1c459666a6c769b85e0af2d9e56e533af8376a76e2c4697508cf3cd57ffab5b
-scripts/test-nye-nearby-rail-trust.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	0	0	81fdd2406572d81edaef7ba297a23c121979d758a709c19bba70d570bb6d8da0
+scripts/test-nye-nearby-rail-trust.mjs	0	CALL	blocks-ci-and-deploy	1	-	36	0	0	16b3280e32c408ac4b3bec9859c59563ed5bd63824b61893bb7dffc0cd4f51b1
 scripts/test-nye-next-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	29	0	0	9f95de7594a4c58f4c2d8d652afced0595f08c2c726f11f3460c361eb065c03e
 scripts/test-official-event-covers.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	f530f2af6b70d81cfb950e2a2fe04fb588993f00ca66d4a627dff548f6092676
 scripts/test-og-bodies.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	2114f3fa9f73d293aaf33c9cd9424f9a62979830d9198314afc20a472f7b24e8

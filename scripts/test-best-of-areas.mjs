@@ -105,6 +105,7 @@ const curated = [
 ];
 const soon = bestOfEventRows(area, curated, { today: TODAY });
 ok(soon.map((r) => r.name).join("|") === "Siesta Sand Show|Bayfront Art Fair", `events: the area's towns, the next ${EVENT_DAYS} days, soonest first, each once (got ${soon.map((r) => r.name).join("|")})`);
+ok(soon.some((r) => r.name === "Siesta Sand Show"), "a frozen today keeps an event the wall clock has already passed");
 ok(soon.every((r) => r.types.includes("events") && r.tabs.includes("soon") && r.eventHref?.startsWith("/florida-events/")), "events: filed under Coming up soon, with their event page");
 const withEvents = await bestOfHoliday(area, { today: TODAY, curated, photoDeps: deps });
 ok(withEvents.rows.filter((r) => !r.isPlace).length === 2 && withEvents.tabs.some((t) => t.id === "soon") && withEvents.types.some((t) => t.id === "events"), "events join the list, the menu strip and Filters");
