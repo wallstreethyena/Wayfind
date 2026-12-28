@@ -103,13 +103,24 @@ const curated = [
   ev({ event_id: "e5", slug: "e5", event_name: "Far Off Fair", start_date: "2027-03-01", end_date: "2027-03-02" }),
   ev({ event_id: "e6", slug: "e6", event_name: "Bayfront Art Fair" }),
 ];
-const soon = bestOfEventRows(area, curated, { today: TODAY });
-ok(soon.map((r) => r.name).join("|") === "Siesta Sand Show|Bayfront Art Fair", `events: the area's towns, the next ${EVENT_DAYS} days, soonest first, each once (got ${soon.map((r) => r.name).join("|")})`);
-ok(soon.every((r) => r.types.includes("events") && r.tabs.includes("soon") && r.eventHref?.startsWith("/florida-events/")), "events: filed under Coming up soon, with their event page");
-const withEvents = await bestOfHoliday(area, { today: TODAY, curated, photoDeps: deps });
-ok(withEvents.rows.filter((r) => !r.isPlace).length === 2 && withEvents.tabs.some((t) => t.id === "soon") && withEvents.types.some((t) => t.id === "events"), "events join the list, the menu strip and Filters");
-const broken = await bestOfHoliday(area, { today: TODAY, curated: null, photoDeps: deps }).catch(() => null);
-ok(broken && broken.picks.length === area.picks.length, "a failed event read leaves the editors' picks standing");
+// The eligibility filter also reads the current clock. Keep it on the
+// same Eastern day as the fixture's 30-day window, including after Dec 27.
+const NativeDate = globalThis.Date;
+const fixtureTime = NativeDate.parse(TODAY + "T15:00:00Z");
+let withEvents;
+globalThis.Date = class extends NativeDate {
+  constructor(...args) { super(...(args.length ? args : [fixtureTime])); }
+  static now() { return fixtureTime; }
+};
+try {
+  const soon = bestOfEventRows(area, curated, { today: TODAY });
+  ok(soon.map((r) => r.name).join("|") === "Siesta Sand Show|Bayfront Art Fair", `events: the area's towns, the next ${EVENT_DAYS} days, soonest first, each once (got ${soon.map((r) => r.name).join("|")})`);
+  ok(soon.every((r) => r.types.includes("events") && r.tabs.includes("soon") && r.eventHref?.startsWith("/florida-events/")), "events: filed under Coming up soon, with their event page");
+  withEvents = await bestOfHoliday(area, { today: TODAY, curated, photoDeps: deps });
+  ok(withEvents.rows.filter((r) => !r.isPlace).length === 2 && withEvents.tabs.some((t) => t.id === "soon") && withEvents.types.some((t) => t.id === "events"), "events join the list, the menu strip and Filters");
+  const broken = await bestOfHoliday(area, { today: TODAY, curated: null, photoDeps: deps }).catch(() => null);
+  ok(broken && broken.picks.length === area.picks.length, "a failed event read leaves the editors' picks standing");
+} finally { globalThis.Date = NativeDate; }
 
 // The page: the Christmas page's pieces, in its order, with a photo on every card.
 const { default: HolidayPage } = await loadComponent(path.join(ROOT, "app/components/HolidayPage.js"), ROOT);

@@ -2040,7 +2040,7 @@ function confidenceOf(reviews) {
 // The house media column is `.wf-place-card-layout > .wf-place-card-media`.
 // This helper fills that column — pass `wf-place-card-photo`, never a 96×96
 // inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false }) {
+function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false }) {
   // An unrelated fallback update must not hide an already decoded primary.
   // Keep outcomes attached to the URL that actually emitted the event.
   const [outcomes, setOutcomes] = useState(() => new Map());
@@ -2154,7 +2154,7 @@ function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, 
     };
   }, [activeSrc, state]);
   if (defer && !armed) return <div ref={holdRef} data-detail-photo-deferred="" style={style} />;
-  if (cardPhotoRequest(activeSrc)) return <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}><CardPhoto src={activeSrc} alt={alt || ""} fallbackIcon={icon} fallbackCategory={category} placeholder={placeFallback} onClick={onClick} compact={typeof style?.width === "number" && style.width < 120} style={{ width: "100%", height: "100%", objectFit: fit, display: "block" }} /></div>;
+  if (cardPhotoRequest(activeSrc)) return <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}><CardPhoto src={activeSrc} alt={alt || ""} fallbackIcon={icon} fallbackCategory={category} placeholder={placeFallback} onClick={onClick} hideCredit={hideCredit} compact={typeof style?.width === "number" && style.width < 120} style={{ width: "100%", height: "100%", objectFit: fit, display: "block" }} /></div>;
   if (state === "fallback") return placeFallback || <BrandedImageFallback className={className} style={style} name={alt} icon={icon} category={category} />;
   return (
     <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}>

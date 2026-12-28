@@ -9,7 +9,8 @@ import { getPlacePhoto, resetPhotoAnswers, RETRY_DELAY_MS, MAX_ATTEMPTS } from "
 import { hasRealPlacePhoto, detailHeroLayout } from "../lib/detailHero.js";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../lib/placeDetailPhotoStandard.js";
 
-const source = readFileSync(process.argv[2] || new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
+const fixturePath = process.argv.slice(2).find(arg => arg !== "--require-browser");
+const source = readFileSync(fixturePath || new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Detail.jsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
 let hero;
 function locate(node) {
@@ -96,13 +97,14 @@ try {
     assert.equal(image.props.src, photo(A).src, "recovered exact stored version enters actual hero");
     assert.equal(attribution.props.credit.name, "Recovered author", "hero credit comes from same recovered answer");
     assert.equal(attribution.props.credit.source, "google");
-    assert.equal(image.props.fit, "contain", "late photo remains entirely visible");
+    assert.equal(image.props.fit, "cover", "late photo fills the frame edge to edge");
     assert.equal(media(h).props.style.width, "100%", "late success uses full sheet width");
-    assert.equal(media(h).props.style.height, 96, "late photo stays in the compact strip");
-    assert.equal(media(h).props.style.height, PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height);
+    assert.equal(media(h).props.style.aspectRatio, PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio, "late photo fills the full 16:9 frame");
+    assert.equal(media(h).props.style.minHeight, PLACE_DETAIL_PHOTO_STANDARD.frame.minHeight);
     assert.equal(attribution.props.onPhoto, true, "recovered attribution sits on the photo");
-    assert.equal(image.props.style.paddingInline, 64, "compact photo stays clear of Back on both sides");
-    assert.deepEqual(media(h).props.style, pendingFrame, "pending and late-success frame geometry is identical");
+    assert.equal(image.props.style.paddingInline, 0, "a visible photo has no side gutters");
+    assert.equal(image.props.hideCredit, true, "the detail hero hides the card credit so one line remains");
+    assert.notDeepEqual(media(h).props.style, pendingFrame, "a recovered photo leaves the compact pending strip");
     assert.ok(!h.nodes().some(n => "data-detail-photo-preview" in n.props), "late photo never falls back to a square preview");
     await advance(h, RETRY_DELAY_MS * 20); assert.equal(calls.length, 2, "success clears all retry work");
     h.unmount(); assert.equal(timers.size, 0);
@@ -225,4 +227,9 @@ try {
   globalThis.fetch = originals.fetch; globalThis.setTimeout = originals.setTimeout; globalThis.clearTimeout = originals.clearTimeout;
   globalThis.sessionStorage = originals.sessionStorage; Date.now = originals.now;
   resetPhotoAnswers();
+}
+
+if (process.argv.includes("--require-browser")) {
+  const { checkDetailFrames } = await import("./lib/detailPhotoBrowser.mjs");
+  await checkDetailFrames(heroText);
 }

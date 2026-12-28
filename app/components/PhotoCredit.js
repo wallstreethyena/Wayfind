@@ -38,7 +38,12 @@ function L({ href, children, quiet }) {
 export default function PhotoCredit({ credit, style, onPhoto = false, inline = false }) {
   if (!credit) return null;
   const isGoogle = credit.source === "google" || (!credit.license && credit.mapsUri !== undefined);
-  const name = credit.name || (isGoogle ? "a Google Maps contributor" : "");
+  // A stored Google caption may already include its prefix and source.
+  // Keep the author and source as separate links in the one visible credit.
+  const author = isGoogle && onPhoto ? String(credit.name || "")
+    .replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "")
+    .replace(/(?:^|\s+(?:on\s+)?|\s*[·•]\s*)Google Maps\s*$/i, "").trim() : credit.name;
+  const name = author || (isGoogle ? "a Google Maps contributor" : "");
   if (!name && !isGoogle) return null;
   const body = (
     <>

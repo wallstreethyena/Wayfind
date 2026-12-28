@@ -93,7 +93,7 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
 // never a broken glyph): pending = quiet tile, no photo / refused / network / decode
 // error = "Photo not available" tile. `fallbackIcon` / `fallbackCategory` only choose
 // the tile's art; they never reach the <img>.
-export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, optimizeLocal = false, optimizePartner = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, hideCredit = false, optimizeLocal = false, optimizePartner = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
   const src = upgradePartnerImageUrl(srcProp);
   // Linked cards remain read-only. Retained Google answers keep their exact
   // credit through a separate control without changing card geometry.
@@ -216,7 +216,7 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
       : <span ref={anchor} data-card-photo-request={request} style={{ display: "block", width: "100%", height: "100%", minHeight: compact ? 40 : 60, overflow: "hidden", ...style, borderRadius: style?.borderRadius ?? "inherit" }}>
           {(failed === request && placeholder) || <PhotoFallbackTile pending={failed !== request} name={alt} icon={fallbackIcon} category={fallbackCategory} compact={compact} />}
         </span>}
-    {!compact && !inLink && creditLabel ? <div data-card-photo-credit onKeyDown={stop} style={{ position: "absolute", bottom: 4, left: 4, right: 4, zIndex: 8, display: "flex", alignItems: "flex-start", pointerEvents: "none" }}>
+    {!compact && !inLink && !hideCredit && creditLabel ? <div data-card-photo-credit onKeyDown={stop} style={{ position: "absolute", bottom: 4, left: 4, right: 4, zIndex: 8, display: "flex", alignItems: "flex-start", pointerEvents: "none" }}>
       <PhotoCreditLink href={safe(isGoogle ? photo.credit.mapsUri : photo.credit.uri)} rel="noreferrer" translate={isGoogle ? "no" : undefined} onClick={stop} style={{ ...creditLine, display: "inline-block", maxWidth: "100%", fontStyle: "normal", letterSpacing: "normal", textDecoration: "none", pointerEvents: "auto" }}>{creditLabel}</PhotoCreditLink>
     </div> : null}
     {inLink && creditLabel ? <LinkedPhotoCredit anchor={anchor} photo={photo} alt={alt} open={open} /> : null}

@@ -13,7 +13,7 @@ const fail = (m) => { console.error("test-detail-hero: FAIL — " + m); failures
 const ok = (c, m) => { if (!c) fail(m); };
 
 // Runtime state transition protection, wired through this existing build guard.
-// Stable height is chosen once per place, even when an answer changes.
+// A late answer must leave the pending strip on the same place.
 ok(!detailHeroLayout(null, undefined, false).expanded, "an unkeyed detail still opens without a photo");
 const compact = detailHeroLayout(null, "place-a", false);
 ok(compact.expanded === false, "a photoless arrival starts compact");
@@ -26,13 +26,13 @@ ok(detailHeroLayout(gallery, "place-c", false).expanded === false, "a different 
 ok(detailHeroLayout(compact, "place-a", false, true).expanded === true, "pending acquisition reserves a full-width frame");
 const waiting = detailHeroLayout(null, "waiting", false, true);
 ok(waiting.compact && waiting.expanded, "no initial image uses the compact pending height");
-ok(detailHeroLayout(waiting, "waiting", true).compact, "a late gallery keeps its initial height");
+ok(!detailHeroLayout(waiting, "waiting", true).compact, "a late gallery fills the full frame edge to edge");
 ok(detailHeroLayout(waiting, "waiting", false).compact, "a miss keeps the headline in place");
 ok(!detailHeroLayout(waiting, "other", true).compact, "a new place gets its own full-size gallery");
 ok(PLACE_DETAIL_PHOTO_STANDARD.compactFrame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height === 96, "compact strip reserves 96px across the sheet");
-ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio === "16 / 9", "shared place-detail frame is full width and16:9");
-ok(PLACE_DETAIL_PHOTO_STANDARD.frame.minHeight === 220 && PLACE_DETAIL_PHOTO_STANDARD.frame.maxHeight === 420, "shared media height is bounded220–420px");
-ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "contain" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "all place-detail photos show the full original");
+ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio === "16 / 9", "shared place-detail frame is full width and 16:9");
+ok(PLACE_DETAIL_PHOTO_STANDARD.frame.minHeight === 220 && PLACE_DETAIL_PHOTO_STANDARD.frame.maxHeight === 420, "shared media height is bounded 220–420px");
+ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "cover" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "all place-detail photos fill the frame edge to edge");
 
 const REAL_REF = "places/ChIJ1234567890abcdef/photos/AX1234567890abcdef";
 const REAL_PROXY = "/api/photo?ref=" + encodeURIComponent(REAL_REF) + "&w=640";
@@ -163,7 +163,7 @@ ok(/isSharedPlaceArrival\s*\?\s*\{\s*\.\.\.sheetBg,\s*background:\s*["']#050608[
   "shared place arrivals hide unrelated homepage posters behind an opaque neutral backdrop");
 
 // Execute the actual hero JSX, including each layout branch, in the build guard.
-// This catches regressions back to a thumbnail or cropped image.
+// This catches regressions back to a thumbnail or letterboxed image.
 const ast = ts.createSourceFile('Detail.jsx', detailSrc, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
 let heroNode;
 function findHero(node) {
@@ -185,7 +185,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   ['no photo lookup', false, false, null, []],
 ]) {
   let openedPhoto, galleryDirection;
-  const compactHero = ['pending photo', 'late photo', 'terminal no-photo'].includes(label);
+  const compactHero = ['pending photo', 'terminal no-photo'].includes(label);
   const ctx = { compactHero, arrowTop: 26, expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
     detail: { name: 'Fixture place' }, heroCredit: null, creditCommission: null, PhotoCredit: 'fixture-credit', PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery(direction) { galleryDirection = direction; }, galleryBtn: () => ({}), setLightbox(src) { openedPhoto = src; },
@@ -194,7 +194,9 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const nodes = walk(render());
   const images = nodes.filter(n => n.type === 'fixture-image');
   ok(images.length === photos.length, label + ': every available gallery photo renders');
-  ok(images.every(n => n.props.fit === 'contain'), label + ': no detail photo has cropped edges');
+  ok(images.every(n => n.props.fit === 'cover'), label + ': every detail photo fills the frame edge to edge');
+  ok(images.every(n => n.props.style.paddingInline === 0), label + ': no gutters on a real photo');
+  ok(images.every(n => !n.props.hideCredit), label + ': keep the card attribution when the sheet has none');
   // Owner 2026-11-18: no photo is cut off at the edge, so every slide is full width (no peek).
   ok(images.every(n => n.props.style.width === '100%' && n.props.style.height === '100%'), label + ': ' + (photos.length > 1 ? 'each photo fills the whole frame, none cut off by a peek' : 'a single photo fills the frame'));
   for (const image of images) { image.props.onClick(); ok(openedPhoto === image.props.src, label + ': tapping keeps the original photo source for its full-size viewer'); }
@@ -241,4 +243,4 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
 }
 
 if (failures) process.exit(1);
-console.log("test-detail-hero: OK — full-width uncropped detail photos, stable compact acquisition, full initial gallery; gallery/viewer controls preserved; heal-on-open stays truthful");
+console.log("test-detail-hero: OK — full-width cover detail photos, stable compact acquisition, full initial gallery; gallery/viewer controls preserved; heal-on-open stays truthful");
