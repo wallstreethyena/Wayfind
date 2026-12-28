@@ -145,7 +145,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const requestKey = placeId + "|" + initialKey;
   const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false } : null;
   const photo = current?.photo || null;
-  const compact = !multi && eligible && !initial;
+  const compact = !multi && eligible && !photo;
   const pending = compact && (!current || current.pending);
   const visible = !!photo && current.loaded;
   useEffect(() => {
@@ -179,9 +179,8 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   };
   const Title = titleAs === "h2" ? "h2" : "h1";
   const slide = multi && rail ? gallery[railAt] : null;
-  const heroCredit = slide?.credit
-    ? { name: slide.credit, uri: slide.creditHref || undefined, source: "licensed" }
-    : !multi && visible && photo.credit ? { ...photo.credit, source: photo.source } : null;
+  const activePhoto = slide ? singleServerPhoto([slide], placeId, name) : !multi && visible ? photo : null;
+  const heroCredit = activePhoto?.credit ? { ...activePhoto.credit, source: activePhoto.source } : null;
   const primaryHeroSrc = multi ? gallery[0]?.src : photo?.src;
   const primaryHeroSrcSet = primaryHeroSrc ? placeHeroSrcSet(primaryHeroSrc) : undefined;
   return (
