@@ -1890,3 +1890,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
 - Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · hotels-nearby empty path
+- What happened: /hotels-nearby with no map point was a dead end, and yesterday's pageviews were almost all one Chrome 158 cohort that still rendered hotel cards.
+- Real cause: the empty state told the visitor to arrive from another page and offered no town to open. Query strings are stripped from analytics URLs, so bare path counts hid the parameterized visits.
+- Rule or check that prevents it: the empty page now lists town links built from the same town points as hotelsPagePoint. scripts/test-hotel-exact-links.mjs locks that path.
+- Status: NEW
