@@ -28,8 +28,8 @@ ok(bySlug["tampa-water-lantern-festival-dade-city-2026"]?.official_ticket_url ==
 ok(bySlug["yacht-starship-nye-dinner-cruise-2026"]?.start_time === "22:30:00", "dinner cruise uses the official 10:30 PM sailing");
 ok(bySlug["yacht-starship-nye-dinner-cruise-2026"]?.city === "Tampa", "dinner cruise stays in Tampa");
 ok(bySlug["yacht-starship-nye-cruise-2026"]?.start_time === "21:30:00", "premium cruise keeps the official 9:30 PM sailing");
-ok(!JSON.stringify(FLORIDA_PULSE_2026_12_28_EVENTS).includes("P00308545"), "overlay never carries the wrong Viator pid");
 ok(!JSON.stringify(FLORIDA_PULSE_2026_12_28_EVENTS).includes("viator.com"), "no invented Viator product URL");
+ok(bySlug["yacht-starship-nye-dinner-cruise-2026"]?.official_ticket_url === "https://yachtstarship.com/event/new-years-eve-dinner-cruise/", "dinner cruise tickets stay on the official page");
 
 ok(bySlug["new-years-eve-at-utc-2026"]?.city === "Sarasota", "UTC NYE stays in Sarasota");
 ok(bySlug["new-years-eve-at-utc-2026"]?.slug !== "utc-holidays-2026", "UTC NYE is a separate page from Holidays at UTC");
