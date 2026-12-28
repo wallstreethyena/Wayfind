@@ -3299,3 +3299,5 @@ node scripts/test-event-detail-list-agreement.mjs
 node scripts/test-nye-after-season.mjs
 # Santa searches a named neighborhood around its own point, widening in rings (St. Armands, Ybor, 2026-12-26).
 node scripts/test-santa-neighborhood-area.mjs
+# Shared rail and award labels a visitor reads must not say best (2026-12-28).
+node scripts/test-copy-best-shared-labels.mjs
