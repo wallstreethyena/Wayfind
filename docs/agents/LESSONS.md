@@ -1890,3 +1890,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
 - Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · improvement loop bookkeeping
+- What happened: nine shipped fixes had too little traffic to measure, and the scan finished with exit 0.
+- Real cause: the measured pages get almost no visits, and holiday week traffic confounds the few that do.
+- Rule or check that prevents it: measure copy fixes by rule compliance when a page has almost no traffic, and pick pages with real visits for a 3 to 7 day window.
+- Status: NEW
