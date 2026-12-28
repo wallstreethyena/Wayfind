@@ -10,6 +10,7 @@ import { invRowToPlace } from "../lib/inventoryServe.js";
 import { invPlaceToLanding } from "../lib/landingInventory.js";
 import { landingCardPhotoSrc, ownedSignalPhotos } from "../lib/placePhoto.js";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../lib/placeDetailPhotoStandard.js";
+import { detailHeroLayout } from "../lib/detailHero.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,10 +50,20 @@ for (const [id, name, cover] of [[DALI, "The Dalí Museum", daliCover], [PIER, "
 
 ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "cover", "place detail photos use cover");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%", "place detail frame is full width");
+const waiting = detailHeroLayout(null, "ChIJb0Uq9LLzwogRmm6jXRaFuEQ", false, true);
+ok(waiting.compact && waiting.expanded, "a cold place sheet starts on the pending strip");
+ok(!detailHeroLayout(waiting, "ChIJb0Uq9LLzwogRmm6jXRaFuEQ", true).compact, "a late Google photo leaves the compact strip");
 const header = read("app/components/PlaceDetailPhotoHeader.js");
 ok(/objectFit: "cover"|PLACE_DETAIL_PHOTO_STANDARD\.image/.test(header), "detail header uses the shared cover standard");
 ok(/function cleanCreditName\(/.test(header), "detail header strips a repeated Google Maps credit");
+ok(/const compact = !multi && !photo;/.test(header), "paid detail header expands once a photo is known");
 ok(!/Photo unavailable/.test(header), "detail header never prints Photo unavailable");
+const detailSheet = read("app/components/sheets/Detail.js");
+ok(/paddingInline: 0/.test(detailSheet), "place sheet photos have no side gutters");
+ok(/hideCredit/.test(detailSheet), "place sheet hides the card Google Maps credit");
+ok(/<PhotoCredit onPhoto credit=\{heroCredit\}/.test(detailSheet), "place sheet keeps one credit line on the photo");
+const cardPhoto = read("app/components/CardPhoto.js");
+ok(/hideCredit = false/.test(cardPhoto) && /!hideCredit && creditLabel/.test(cardPhoto), "card photo can hide its credit when the detail sheet already draws one");
 
 const { default: PlaceCardPhotoFallback } = await loadComponent(path.join(ROOT, "app/components/PlaceCardPhotoFallback.js"), ROOT);
 const fallback = renderToStaticMarkup(React.createElement(PlaceCardPhotoFallback, { name: "Bradenton Area River Regatta" }));

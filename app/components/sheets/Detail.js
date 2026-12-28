@@ -1360,10 +1360,19 @@ export default function DetailSheet({ ctx }) {
   const heroLayoutRef = useRef(null);
   heroLayoutRef.current = detailHeroLayout(heroLayoutRef.current, detail.id, showHero, photoPending);
   const { expanded: expandedHero, compact: compactHero } = heroLayoutRef.current;
-  // On a cold arrival the controls share the short strip. Its side gutters
-  // keep the entire photo clear of Back, the counter and both arrows.
+  // Pending acquisition keeps the short strip. A visible photo uses the full
+  // frame, edge to edge, with one credit line on the picture.
   const arrowTop = compactHero ? "calc(76px + env(safe-area-inset-top))" : "calc(26px + env(safe-area-inset-top))";
-  const heroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
+  const rawHeroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
+  const heroCredit = rawHeroCredit ? {
+    ...rawHeroCredit,
+    name: String(rawHeroCredit.name || "")
+      .replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "")
+      .replace(/\s+on\s+Google\s+Maps$/i, "")
+      .replace(/\s*[·•]\s*Google\s+Maps$/i, "")
+      .replace(/\s+Google\s+Maps$/i, "")
+      .trim() || rawHeroCredit.name,
+  } : null;
 
   // One closer after the rails that are already on the sheet. A guide that
   // names this place shows immediately. Anything else waits until the venue
@@ -1423,7 +1432,7 @@ export default function DetailSheet({ ctx }) {
                   {expandedHero ? <div data-detail-photo-media style={{ ...(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: C.bg }}>
                     {showHero ? <div ref={galleryRef} onScroll={onGalleryScroll} style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
                     {galleryPhotos.map((src, i) => (
-                      <FallbackImg portraitFit defer={i >= 2} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: compactHero ? 64 : 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
+                      <FallbackImg portraitFit defer={i >= 2} hideCredit fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
                     {heroCredit ? <PhotoCredit onPhoto credit={heroCredit} /> : null}

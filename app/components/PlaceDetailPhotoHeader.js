@@ -154,8 +154,8 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const requestKey = placeId + "|" + initialKey;
   const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false } : null;
   const photo = current?.photo || null;
-  const compact = !multi && eligible && !initial;
-  const pending = compact && (!current || current.pending);
+  const compact = !multi && !photo;
+  const pending = compact && eligible && (!current || current.pending);
   const visible = !!photo && current.loaded;
   useEffect(() => {
     let disposed = false;

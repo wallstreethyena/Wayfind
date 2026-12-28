@@ -26,7 +26,7 @@ ok(detailHeroLayout(gallery, "place-c", false).expanded === false, "a different 
 ok(detailHeroLayout(compact, "place-a", false, true).expanded === true, "pending acquisition reserves a full-width frame");
 const waiting = detailHeroLayout(null, "waiting", false, true);
 ok(waiting.compact && waiting.expanded, "no initial image uses the compact pending height");
-ok(detailHeroLayout(waiting, "waiting", true).compact, "a late gallery keeps its initial height");
+ok(!detailHeroLayout(waiting, "waiting", true).compact, "a late gallery fills the full frame edge to edge");
 ok(detailHeroLayout(waiting, "waiting", false).compact, "a miss keeps the headline in place");
 ok(!detailHeroLayout(waiting, "other", true).compact, "a new place gets its own full-size gallery");
 ok(PLACE_DETAIL_PHOTO_STANDARD.compactFrame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height === 96, "compact strip reserves 96px across the sheet");
@@ -185,7 +185,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   ['no photo lookup', false, false, null, []],
 ]) {
   let openedPhoto, galleryDirection;
-  const compactHero = ['pending photo', 'late photo', 'terminal no-photo'].includes(label);
+  const compactHero = ['pending photo', 'terminal no-photo'].includes(label);
   const ctx = { compactHero, arrowTop: 26, expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
     detail: { name: 'Fixture place' }, heroCredit: null, creditCommission: null, PhotoCredit: 'fixture-credit', PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery(direction) { galleryDirection = direction; }, galleryBtn: () => ({}), setLightbox(src) { openedPhoto = src; },
