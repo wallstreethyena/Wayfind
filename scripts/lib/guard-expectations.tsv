@@ -1028,7 +1028,7 @@ scripts/test-image-score.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	24	1	0	54b58d
 scripts/test-improvement-loop.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	2f503c10f60d587887338fce34ef53d74619549871f8dfe2f6b0cc934e6ec937
 scripts/test-independent-coords-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	ee79b7d51c623f291c5c9f661a2ab3a43d0a1b908321c17e5a6b7222755e709d
 scripts/test-indexnow.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	f3f94e377baecdd7bcb8c40981d94a6253644a22f13486dd75101d583aa76bca
-scripts/test-insider-tips-preview.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	820300b75ac23673228b53d2bb7c88a9ce7eedfc00889109e4e49a01f70bf814
+scripts/test-insider-tips-preview.mjs	0	CALL	blocks-ci-and-deploy	1	-	71	0	0	1bcbda0792259f9327d93591b448f12d36cf9986a50613c5a6c85b48756e2db8
 scripts/test-instagram-plays-in-wayfind.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	be9c4afd78a4e838cdcd46682deee9ea3f55ab94157f731cce70f0fc2d101885
 scripts/test-intent-composition.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	d7625b1da6451ca20ece21e7b512b8f6c334a078836fe7f935545f3249bae999
 scripts/test-intent-header-clarity.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	413814823329ff6b1f15f417fddb27b2fb681f367deae811a8786a3fe52fe078
