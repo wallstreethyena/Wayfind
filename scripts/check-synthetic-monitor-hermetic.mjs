@@ -154,8 +154,8 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); };
   // The four excluded records, named, so a future reader does not have to
   // re-derive why the record count and the tile count differ.
   const excluded = RAILS.filter((r) => r && (r.posterHidden || r.artStale || r.retiredInto)).map((r) => r.id).sort();
-  ok(excluded.join(",") === "breakfast,chef,drive,events,lunchcity,today",
-    `exactly six RAILS records stay off the homepage menu — events (retiredInto Night Out), lunchcity and drive (posterHidden by #1196), chef (posterHidden by the owner on 2026-09-10), and today plus breakfast (artStale 2026-12-28 while visitor titles no longer say best and the breakfast poster still reads BEST BREAKFAST PICKS). Got: [${excluded.join(", ")}]. If this list changed, say so deliberately here and in menuPosterIntegrity's header.`);
+  ok(excluded.join(",") === "breakfast,chef,drive,events,lunchcity",
+    `exactly five RAILS records stay off the homepage menu — events (retiredInto Night Out), lunchcity and drive (posterHidden by #1196), chef (posterHidden by the owner on 2026-09-10), and breakfast (artStale 2026-12-28 while the owner poster still reads BEST BREAKFAST PICKS). Got: [${excluded.join(", ")}]. If this list changed, say so deliberately here and in menuPosterIntegrity's header.`);
 }
 
 ok(Array.isArray(SCENARIOS) && SCENARIOS.length > 0, "SCENARIOS is a non-empty array");

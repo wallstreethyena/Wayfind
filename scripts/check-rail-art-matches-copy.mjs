@@ -152,6 +152,7 @@ const PAIRS = {
   // the promise and destination agree without asserting an unsupported deal.
   birthday: { copy: "e30656dbabf938e6", art: "bc6e72ccb1f16676" },
   // breakfast: artStale 2026-12-28. Owner poster still reads "BEST BREAKFAST PICKS."
+  // Looked at public/cards-v8/breakfast-760.jpg before leaving the pin off.
   // 2026-09-10 — A DELIBERATE MISMATCH, PINNED WITH THE OWNER'S EYES OPEN.
   // His replacement poster reads "BEST BLOGS" over a typewriter. The rail is
   // called "Local Guides", its button says "Read the guides", and it opens
@@ -254,7 +255,11 @@ const PAIRS = {
   // really GOOD DAY! / DO SOMETHING BETTER". The rail says "Today's Best
   // Options / Do something better" and opens the ten evidence-specific
   // discovery rails, so the visual promise and payoff agree.
-  // today: artStale 2026-12-28. Visitor title is now "Today's Picks".
+  // 2026-12-28: visitor title is now "Today's Picks". Looked at
+  // public/cards-v8/today-760.jpg again: the pixels still say
+  // "Make today a really GOOD DAY! / DO SOMETHING BETTER", which matches
+  // the rail short "Do something better" and does not say best.
+  today: { copy: "686bde519199f4f5", art: "e4642747138d1148" },
   // v8.90 — RE-PINNED, and this one closes a mismatch that had been recorded
   // and tolerated since the 2026-08-16 baseline: the old art's eyebrow read
   // "THE BEST AROUND YOU", which is a DIFFERENT rail's name, on a card called
