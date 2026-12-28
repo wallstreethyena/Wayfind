@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T11:29:16.449Z",
+  "updatedAt": "2026-12-28T12:00:00.000Z",
   "candidates": [
     {
       "id": "rails-b0d6bc5a668a",
@@ -124,11 +124,14 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3714",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21",
-      "shippedOn": "2026-12-21"
+      "shippedOn": "2026-12-21",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Pageviews rose from 6 to 22, but holiday traffic and a tiny sample mean no attributable change. Outbound clicks stayed 0. Live page still renders wf-rail, wf-rail-heading, and data-rail.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "rails-e9cd29f9d74b",
@@ -440,11 +443,14 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3769",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-14",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before 2026-12-19 to 2026-12-22: 0 pageviews. After 2026-12-24 to 2026-12-27: 1. A live read finished under 4 seconds.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "slow-3749565d6b39",
@@ -462,11 +468,14 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3773",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-14",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. 0 pageviews before and after. A live read finished under 4 seconds.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "slow-2098db3280f5",
@@ -610,11 +619,14 @@
       },
       "category": "layout_ux_inconsistency",
       "ruleKey": "rails",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3724",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-22",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before 0 pageviews, after 1. Live rail markers present.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "rails-b1be63531cef",
@@ -737,18 +749,21 @@
       },
       "category": "copy_rule_violation",
       "ruleKey": "copy-right-now",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3712",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21",
-      "shippedOn": "2026-12-21"
+      "shippedOn": "2026-12-21",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before 2026-12-15 to 2026-12-20: 1 pageview. After 2026-12-22 to 2026-12-27: 0. Live /about body has no right now or real time. Holiday week confounds the comparison.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "copy-best-search-0a1a4e5f44ae",
       "source": "scan",
       "page": "https://www.gowayfind.com/beaches/anna-maria-island",
       "place": "",
-      "problem": "93 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 78 of them use it in a title or meta description. 20 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /florida-events/fever-candlelight-the-best-of-frank-sinatra-fort-lauderdale-487917, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-164778, /florida-events/fever-candlelight-the-best-of-frank-sinatra-miami-beach-148153, /florida-events/fever-candlelight-the-best-of-frank-sinatra-west-palm-beach-287426, /florida-events/fever-candlelight-the-best-of-hans-zimmer-clearwater-714563.",
+      "problem": "98 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 84 of them use it in a title or meta description. 26 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /best-of/key-west, /best-of/miami, /best-of/orlando, /best-of/sarasota, /best-of/st-pete-clearwater.",
       "proposedFix": "Do not change this in the loop. A title, a meta description, or a URL that contains the word can change search traffic. Gabe decides.",
       "expectedMetric": "pages with the word in a title or meta description, and URLs that contain it",
       "expectedEffect": "Unchanged until Gabe decides.",
@@ -762,7 +777,7 @@
       "status": "needs_gabe",
       "pr": null,
       "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-23"
+      "lastSeen": "2026-12-28"
     },
     {
       "id": "copy-best-5b0e19ecc63a",
@@ -780,11 +795,14 @@
       },
       "category": "copy_rule_violation",
       "ruleKey": "copy-best",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3713",
       "foundAt": "2026-12-14",
       "lastSeen": "2026-12-21",
-      "shippedOn": "2026-12-21"
+      "shippedOn": "2026-12-21",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before: 2 pageviews. After: 1. Live Orlando body still shows best inside Wayfind award labels. The earlier prose fix partly holds.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "placeholder-05d15526f377",
@@ -802,11 +820,14 @@
       },
       "category": "broken_or_placeholder_image",
       "ruleKey": "placeholder",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3723",
       "foundAt": "2026-12-22",
       "lastSeen": "2026-12-22",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before 1 pageview, after 0. The 2026-12-28 scan did not flag a placeholder on /greenville-sc.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "past-listed-97139f071f3b",
@@ -824,11 +845,14 @@
       },
       "category": "expired_or_past_event",
       "ruleKey": "past-listed",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3722",
       "foundAt": "2026-12-22",
       "lastSeen": "2026-12-22",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. Before 2 pageviews and 2 outbound clicks. After 2 pageviews and 0 outbound clicks. The 2026-12-28 scan did not flag a past event on /florida/this-weekend.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
     },
     {
       "id": "past-listed-a63bd4a7d400",
@@ -888,11 +912,161 @@
       },
       "category": "page_404_or_slow",
       "ruleKey": "slow",
-      "status": "shipped",
+      "status": "measured",
       "pr": "https://github.com/wallstreethyena/Wayfind/pull/3777",
       "foundAt": "2026-12-23",
       "lastSeen": "2026-12-23",
-      "shippedOn": "2026-12-23"
+      "shippedOn": "2026-12-23",
+      "measuredOn": "2026-12-28",
+      "measuredEffect": "Not enough traffic data. 0 pageviews before and after. A live read finished under 4 seconds.",
+      "lesson": "Measure copy and thin pages by rule compliance when traffic cannot support a 3 to 7 day comparison."
+    },
+    {
+      "id": "slow-39afaef1fdbe",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/events/parrish/this-weekend",
+      "place": "",
+      "problem": "This URL took 4170 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28"
+    },
+    {
+      "id": "slow-39eb2f7c9805",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/events/parrish/tonight",
+      "place": "",
+      "problem": "This URL took 4022 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28"
+    },
+    {
+      "id": "slow-4850c438928c",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/events/bradenton/this-weekend",
+      "place": "",
+      "problem": "This URL took 4363 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28"
+    },
+    {
+      "id": "slow-b8b4ea39111e",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/events/orlando/tonight",
+      "place": "",
+      "problem": "This URL took 4356 ms to read, over the 4000 ms lead threshold.",
+      "proposedFix": "Speed up this URL. One sample over the threshold is a lead, so confirm it before changing a lot.",
+      "expectedMetric": "server response time for this URL",
+      "expectedEffect": "A repeat read finishes under 4 seconds.",
+      "scoreInputs": {
+        "impact": 3,
+        "confidence": 0.4,
+        "effort": 4
+      },
+      "category": "page_404_or_slow",
+      "ruleKey": "slow",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28"
+    },
+    {
+      "id": "copy-best-shared-labels-20261228",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/things-to-do/sarasota",
+      "place": "",
+      "problem": "Shared rail labels and Wayfind award names still say best in body copy, including Today's Best Options, Best Breakfast Picks, Best Theme Park, and Best Escape Room.",
+      "proposedFix": "Reword the shared rail titles, breakfast headings, discovery rail labels, and Wayfind award names so visitor copy does not say best. Leave titles, meta descriptions, and URLs for Gabe. Leave a third party award name unchanged if one appears.",
+      "expectedMetric": "scan copy-best count on body copy",
+      "expectedEffect": "Body copy on the affected pages no longer contains best from these shared labels.",
+      "scoreInputs": {
+        "impact": 2,
+        "confidence": 0.9,
+        "effort": 2
+      },
+      "category": "copy_rule_violation",
+      "status": "open",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3912",
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28",
+      "ruleKey": "copy-best"
+    },
+    {
+      "id": "hotels-nearby-empty-path-20261228",
+      "source": "analytics",
+      "page": "https://www.gowayfind.com/hotels-nearby",
+      "place": "",
+      "problem": "On 2026-12-27 Eastern, /hotels-nearby had 62 pageviews from 62 people, 0 outbound clicks, and 0 page_exit events. A visit with no map point is a dead end.",
+      "proposedFix": "When the page opens with no map point, offer Florida town links that open the same hotel cards a stay button uses. Keep Check rates on /api/hotels/go. Do not rank by commission.",
+      "expectedMetric": "outbound clicks and page_exit per visitor on /hotels-nearby",
+      "expectedEffect": "A visit with no map point has a working path to hotel cards and Check rates.",
+      "scoreInputs": {
+        "impact": 4,
+        "confidence": 0.7,
+        "effort": 2
+      },
+      "category": "conversion_friction",
+      "status": "open",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3913",
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28",
+      "ruleKey": "hotels-nearby"
+    },
+    {
+      "id": "home-first-town-action-20261228",
+      "source": "analytics",
+      "page": "https://www.gowayfind.com/",
+      "place": "",
+      "problem": "On 2026-12-27 Eastern, / had 128 pageviews, 118 people, median active time 1.1 s, and 1 outbound click. A first phone visit sees ticket cards before the town search.",
+      "proposedFix": "Put a first screen link to the town search on the selling homepage. Keep weekend picks before the search.",
+      "expectedMetric": "median page_active_time and outbound or detail_open per visitor on /",
+      "expectedEffect": "A first visit shows a clear town search action on the first screen.",
+      "scoreInputs": {
+        "impact": 4,
+        "confidence": 0.6,
+        "effort": 2
+      },
+      "category": "conversion_friction",
+      "status": "open",
+      "pr": "https://github.com/wallstreethyena/Wayfind/pull/3914",
+      "foundAt": "2026-12-28",
+      "lastSeen": "2026-12-28",
+      "ruleKey": "home-first-action"
     }
   ]
 }
