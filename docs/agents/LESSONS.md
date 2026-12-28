@@ -1890,3 +1890,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
 - Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · home first town action
+- What happened: a first time phone visitor at / sees New Year ticket cards first. The town search sits below those tickets, even though the subtitle asks for a Florida town.
+- Real cause: the selling homepage order puts bookable weekend picks before the search, and that order is locked. The hero had no control that jumps to the search.
+- Rule or check that prevents it: the hero now links to #it-find. scripts/test-insider-tips-preview.mjs locks the jump and keeps weekend picks before the search.
+- Status: NEW
