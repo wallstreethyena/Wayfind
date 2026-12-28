@@ -10,7 +10,8 @@
  *   (c) a place without verified evening hours is not labeled "Dinner before";
  *   (d) a real daytime event still shows daytime picks.
  */
-import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
+import { eventClosedOnNight, occurrenceDatesFor } from "../lib/eventOccurrences.js";
+import { relatedUpcomingEvents } from "../lib/eventRelatedPicks.js";
 import { SELBY_LIGHTS_IN_BLOOM_2026_DAYS } from "../lib/eventOccurrencesVerified202612.js";
 import { eventTonightNearby, tonightEventPicks, tonightPlacePicks, tonightIsEvening } from "../lib/eventTonightNearby.js";
 import { timeEventPairings } from "../lib/eventOutingTiming.js";
@@ -71,6 +72,17 @@ const eveJan1 = tonightEventPicks([lights], {
   at: SARASOTA, night: "2027-01-01", today: TODAY,
 });
 ok(eveJan1.some((p) => /Lights in Bloom/i.test(p.name)), "Lights in Bloom stays eligible on Jan 1");
+ok(eventClosedOnNight(lights, "2026-12-31") && !eventClosedOnNight(lights, "2026-12-30") && !eventClosedOnNight(lights, "2027-01-01"),
+  "verified day list marks Lights in Bloom closed on Dec 31 and open on Dec 30 and Jan 1");
+
+const related31 = relatedUpcomingEvents([lights], { ...nyeEvent, lat: SARASOTA.lat, lng: SARASOTA.lng }, TODAY);
+ok(!related31.some((p) => /Lights in Bloom/i.test(p.name)),
+  "Lights in Bloom is excluded from Coming up near on a Dec 31 page");
+const related30 = relatedUpcomingEvents([lights], {
+  ...nyeEvent, start_date: "2026-12-30", end_date: "2026-12-30", lat: SARASOTA.lat, lng: SARASOTA.lng,
+}, TODAY);
+ok(related30.some((p) => /Lights in Bloom/i.test(p.name)),
+  "Lights in Bloom stays eligible on a Dec 30 page");
 
 const bradenton = {
   city: "Bradenton", name: "Bradenton Alive New Year's Eve Celebration",
@@ -123,6 +135,8 @@ ok(eveningRail && !eveningRail.picks.some((p) => /Dinner before/i.test(p.line ||
   "the Dec 31 evening rail never prints Dinner before without confirmed holiday dinner hours");
 ok(eveningRail && !eveningRail.picks.some((p) => p.name === "Daytime Cafe"),
   "a daytime cafe is dropped from the evening Dec 31 rail");
+ok(eveningRail && !eveningRail.picks.some((p) => /Sage Biscuit/i.test(p.name)),
+  "Sage Biscuit is dropped from the evening Dec 31 rail");
 
 const unknownDinner = timeEventPairings(
   { ...bradenton, start_date: "2026-12-19", end_date: "2026-12-19", start_time: "20:00", end_time: "22:00" },
@@ -141,6 +155,11 @@ const daytimeRail = eventTonightNearby({
 });
 ok(daytimeRail && daytimeRail.picks.some((p) => p.name === "Morning Bakery") && daytimeRail.picks.some((p) => p.name === "Lunch Counter"),
   "a daytime event still shows real daytime picks");
+const daytimeSage = eventTonightNearby({
+  rows: [], pairings: [sage, breakfast], event: daytimeEvent, at: BRADENTON, today: TODAY,
+});
+ok(daytimeSage && daytimeSage.picks.some((p) => /Sage Biscuit/i.test(p.name)),
+  "a daytime event still shows Sage Biscuit");
 ok(tonightPlacePicks([breakfast, lunch], { need: 2, evening: false }).length === 2,
   "control: daytime place picks keep breakfast and lunch");
 

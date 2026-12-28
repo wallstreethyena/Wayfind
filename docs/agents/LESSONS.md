@@ -1872,3 +1872,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: nearby catalog rows have no `occurrence_dates`, so the run envelope treated Dec 31 as open; the evening place filter ran only when the heading said "tonight", and dinner labels survived without verified evening or holiday hours.
 - Rule or check that prevents it: `runsOn` reads `occurrenceDatesFor` and schedule-note closures; evening filtering uses the event clock, not the word "tonight"; dinner needs verified evening hours, and Dec 31/Jan 1 dinner without confirmed holiday hours says "Check holiday hours". Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · NYE nearby-rail trust follow-up
+- What happened: After the first nearby-rail fix, Bradenton Alive still listed Sage Biscuit as a Restaurant on the Dec 31 evening rail, and Coming up near still offered Lights in Bloom on Dec 31 pages.
+- Real cause: Sage is typed Restaurant, not Cafe, and has no owned hours, so the evening filter kept it; Coming up near used the run envelope and ignored the verified closed night.
+- Rule or check that prevents it: evening rails drop daytime names and primary types; `eventClosedOnNight` keeps a verified closed night off Coming up near. Locked by `scripts/test-nye-nearby-rail-trust.mjs` and `scripts/test-event-related-picks.mjs`.
+- Status: NEW
