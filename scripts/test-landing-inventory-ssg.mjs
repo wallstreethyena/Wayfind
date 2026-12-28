@@ -164,9 +164,39 @@ ok(landingIdentityOk("things-to-do", water, chipIdentity) === true,
     ok(places === 0, "fetchLandingInventory never touched places.googleapis");
     ok(out.some((p) => p.id === "ring" && p._wfInventory === true), "Ringling maps through as owned inventory");
     ok(out.every((p) => p.photoRef == null), "rows without an owned photo_ref stay photoless — no Places enrich");
+    const landingFetch = hits[0][6] && hits[0][6].fetchInit;
+    ok(landingFetch && landingFetch.next && landingFetch.next.revalidate === 86400,
+      "landing inventory asks the Next data cache (next.revalidate 86400), matching the route");
+    ok(landingFetch && landingFetch.cache !== "no-store",
+      "landing inventory does not pass cache:no-store, which would force /restaurants/[city] dynamic");
   } finally {
     globalThis.fetch = prev;
   }
+}
+
+// Landing inventory reads must be cacheable. A no-store fetch on this path
+// made every /restaurants/tampa visit a full server render (measured live
+// 2026-12-23: x-vercel-cache MISS, TTFB over 4s). Default serveFromInventory
+// callers keep no-store.
+{
+  const { serveFromInventory } = await import("../lib/inventoryServe.js");
+  const env = { url: "https://sb.landing-inv-cache.invalid", key: "k" };
+  const seen = [];
+  const fetchImpl = async (url, init) => {
+    seen.push({ url: String(url), cache: init && init.cache, next: init && init.next });
+    return new Response("[]", { status: 200, headers: { "content-type": "application/json", "content-range": "*/0" } });
+  };
+  await serveFromInventory("food", 27.95, -82.46, 27359, 24, "all", { env, fetchImpl });
+  ok(seen.length > 0, "POSITIVE CONTROL: default serveFromInventory issued a read");
+  ok(seen.every((row) => row.cache === "no-store" && !row.next),
+    "CONTROL: a non-landing inventory read stays no-store");
+  seen.length = 0;
+  await serveFromInventory("food", 27.95, -82.46, 27359, 24, "all", {
+    env, fetchImpl, fetchInit: { next: { revalidate: 86400 } },
+  });
+  ok(seen.length > 0, "POSITIVE CONTROL: cached landing inventory issued a read");
+  ok(seen.every((row) => row.next && row.next.revalidate === 86400 && row.cache !== "no-store"),
+    "landing fetchInit reaches the inventory GET as next.revalidate, never no-store");
 }
 
 {
@@ -370,4 +400,4 @@ if (fail.length) {
   for (const m of fail) console.error("  FAIL:", m);
   process.exit(1);
 }
-console.log(`test-landing-inventory-ssg: OK — ${pass} assertions (inventory-first, zero Places at SSG, sit-on-sand identity, destination rank)`);
+console.log(`test-landing-inventory-ssg: OK — ${pass} assertions (inventory-first, zero Places at SSG, sit-on-sand identity, destination rank, landing inventory data cache)`);

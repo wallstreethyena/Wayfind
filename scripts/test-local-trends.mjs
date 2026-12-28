@@ -52,14 +52,14 @@ function searchPayload(text, annotations = [], retrieved = annotations.map((cita
 function citedPayload(picks) {
   let text = "";
   const annotations = [];
-  for (const { option, reason, url } of picks) {
+  for (const { option, reason, url, title = "Fixture source" } of picks) {
     if (text) text += "\n";
     text += `- ${option} | ${reason}`;
     if (!url) continue;
     text += " ";
     const start_index = text.length;
     text += "[citation]";
-    annotations.push({ type: "url_citation", url, title: "Fixture source", start_index, end_index: text.length });
+    annotations.push({ type: "url_citation", url, title, start_index, end_index: text.length });
   }
   return searchPayload(text || "NONE", annotations);
 }
@@ -178,6 +178,53 @@ ok(areaPlaceReads("st-petersburg").inventory.includes("%22St.%20Petersburg%22"),
 ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documents + reads.inventory), "the place read has no commercial column and no visitor field");
 
 // ── server: match, cache, caps ─────────────────────────────────────────────
+{
+  clearLocalTrendsFlight();
+  const places = [
+    { place_id: "museum", name: "The John and Mable Ringling Museum of Art", city_slug: "sarasota" },
+    { place_id: "gardens", name: "Marie Selby Botanical Gardens Downtown Sarasota", city_slug: "sarasota" },
+  ];
+  const link = "https://selby.org/lights-in-bloom/";
+  const h = harness({ places, payload: citedPayload([
+    { option: 1, reason: "Ringling Museum event", url: "https://www.vanwezel.org/events/?utm_source=openai", title: "Events | Van Wezel Performing Arts Hall" },
+    { option: 2, reason: "Lights in Bloom", url: link },
+  ]) });
+  const first = await serveLocalTrends(request("sarasota"), h.deps);
+  eq(first.body.places.map(p => [p.place_id, p.sources]), [["gardens", [link]]],
+    "a numbered museum line cannot borrow another venue's calendar, while the official gardens site survives");
+  const cached = await serveLocalTrends(request("sarasota"), h.deps);
+  eq([cached.body.cached, cached.body.places, h.calls.length], [true, first.body.places, 1],
+    "only supported picks enter the shared cache without a second search");
+}
+{
+  clearLocalTrendsFlight();
+  const url = "https://paper.example/events/42";
+  const payload = citedPayload([{ option: 1, reason: "Local event", url, title: "What’s on at the Dali this weekend" }]);
+  const annotations = payload.output[1].content[0].annotations;
+  annotations.unshift({ ...annotations[0], title: "St. Pete art museum events", url: "https://paper.example/calendar?utm_campaign=dali#dali" });
+  const h = harness({ places: [{ place_id: "dali", name: "The Dalí Museum", city_slug: "st-petersburg" }], payload });
+  const out = await serveLocalTrends(request("st-petersburg"), h.deps);
+  eq(out.body.places.map(p => p.sources), [[url]], "a citation title may identify the venue across accents, a tracking parameter or fragment cannot");
+}
+{
+  clearLocalTrendsFlight();
+  const h = harness({ payload: citedPayload([{ option: 1, reason: "Columbia event", url: OXFORD_SOURCE, title: "Tampa restaurant events" }]) });
+  const out = await serveLocalTrends(request("tampa"), h.deps);
+  eq([out.body.reason, out.body.places, h.calls.length], ["provider", [], 1],
+    "a mismatched citation is an unsupported response, never a verified NONE or a retry");
+}
+for (const [city_slug, name, url, keep] of [
+  ["tampa", "Busch Gardens Tampa Bay", "https://buschgardens.com/tampa/events/", true],
+  ["lakewood-ranch", "Main Street At Lakewood Ranch", "https://lakewoodranch.com/event/lwr-main-street-market/", true],
+  ["lakewood-ranch", "Main Street At Lakewood Ranch", "https://lakewoodranch.com/event/market/", false],
+  ["tampa", "Oxford Exchange", "https://oxfordexchangeother.example/tampa/", false],
+  ["tampa", "Columbia Restaurant", "https://calendar.example/%XY", false],
+]) {
+  clearLocalTrendsFlight();
+  const h = harness({ places: [{ place_id: "one", name, city_slug }], payload: citedPayload([{ option: 1, reason: name, url }]) });
+  const out = await serveLocalTrends(request(city_slug), h.deps);
+  eq(out.body.places.length, keep ? 1 : 0, `venue identity for ${name} at ${url}`);
+}
 {
   clearLocalTrendsFlight();
   const h = harness();

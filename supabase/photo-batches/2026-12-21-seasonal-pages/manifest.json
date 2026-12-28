@@ -1,0 +1,20 @@
+{
+  "batch": "2026-12-21-seasonal-pages",
+  "note": "SQL in this folder is not applied. Event cards read the static bindings. photo_url is not written.",
+  "pages": {
+    "new-years": {
+      "cardsAudited": 107,
+      "missingBefore": 24,
+      "filled": 6,
+      "upgraded": 1,
+      "leftEmpty": 18
+    },
+    "valentines": {
+      "experiencePhotos": "Viator product images, audited a lead cruise (Skyway at night) and left in place",
+      "restaurants": "stored Google photos of the actual restaurants via /api/photo nospend; not replaced"
+    },
+    "spring-break": {
+      "upgraded": ["calle-ocho-2027", "ultra-miami-2027"]
+    }
+  }
+}

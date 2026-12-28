@@ -103,7 +103,7 @@ export default async function LatestReelPage() {
   const reel = await loadReel(today);
   const cards = reel ? await Promise.all(reel.links.map((l) => loadCard(l, today))) : [];
   return (
-    <main style={S.page} data-latest-reel={reel ? reel.shortcode : ""}>
+    <main className="wf-xmas-canvas" style={S.page} data-latest-reel={reel ? reel.shortcode : ""}>
       <CommerceClickBeacon surface={LATEST_SURFACE} />
       <div style={S.wrap}>
         <div style={S.brand}>

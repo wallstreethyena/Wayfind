@@ -321,28 +321,16 @@ function findSponsoredWithoutNofollow(sourceText) {
   ok(railFreeAnchors.length === 1 && !railFreeAnchors[0].tokens.includes("sponsored"),
     `RailCard non-sponsored internal CTA does not carry sponsored (got "${railFreeAnchors[0]?.rel || ""}")`);
 
-  const { ValentinesRegionBlock } = await loadComponent(path.join(ROOT, "app/components/ValentinesListings.js"), ROOT);
-  const vdayHtml = renderToStaticMarkup(createElement(ValentinesRegionBlock, {
-    region: {
-      id: "sarasota",
-      experiences: [{
-        key: "v1",
-        id: "v1",
-        name: "Sunset Sail",
-        place: "Sarasota",
-        price: "$89",
-        duration: "2h",
-        href: "/api/commerce/go?provider=viator&offer=777P1&surface=valentines",
-        cta: "See availability ↗",
-      }],
-      events: [],
-      dinner: [],
-    },
-    surface: "valentines",
+  // Valentine's, Spring Break, Fall and Halloween listings all draw this card (HolidayPage).
+  const { TicketCard } = await loadComponent(path.join(ROOT, "app/components/ChristmasTicketCard.js"), ROOT);
+  const vdayHtml = renderToStaticMarkup(createElement(TicketCard, {
+    row: { id: "v1", name: "Sunset Sail", chip: "Date idea", city: "Sarasota", photos: [], placeholder: { label: "Date idea" },
+      price: { kind: "from", text: "$89" }, cta: { kind: "affiliate", href: "/api/commerce/go?provider=viator&offer=777P1&surface=valentines", label: "See availability ↗", via: "Tour tickets at Viator" } },
+    chrome: {}, idPrefix: "hp-", surface: "valentines",
   }));
   const vdayAnchors = relTokensFromHtml(vdayHtml).filter((a) => a.href.startsWith("/api/commerce/go"));
   ok(vdayAnchors.length === 1 && hasBothSponsoredAndNofollow(vdayAnchors[0].tokens),
-    `ValentinesListings renders sponsored + nofollow (got "${vdayAnchors[0]?.rel || ""}")`);
+    `Holiday listing cards render sponsored + nofollow (got "${vdayAnchors[0]?.rel || ""}")`);
 
   const { offerLinkRel } = await loadComponent(path.join(ROOT, "app/components/sheets/Detail.js"), ROOT);
   const relPaid = offerLinkRel({ commerce: true }, "/api/commerce/go?provider=viator&offer=1");

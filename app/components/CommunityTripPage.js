@@ -145,7 +145,7 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
   };
   const citySlug = tripCitySlug(doc.city);
   return (
-    <main style={S.page} data-community-trip={kind}>
+    <main className="wf-xmas-canvas" style={S.page} data-community-trip={kind}>
       <CommerceClickBeacon surface={surface} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />

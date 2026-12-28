@@ -116,15 +116,15 @@ export const metadata = {
 };
 
 const hero = {
-  src: "https://images.unsplash.com/photo-1537991458814-f9f068c1fd52?auto=format&fit=crop&fm=jpg&q=82&w=1600&h=1067",
-  alt: "Orange pumpkins arranged at a nursery in Davie, Florida",
-  width: 1600,
-  height: 1067,
-  caption: "Illustrative Florida fall photo from Davie.",
-  credit: "Debby Hudson / Unsplash",
-  creditHref: "https://unsplash.com/photos/orange-pumpkin-lot-mVGhlNZGoLA",
-  license: "Unsplash License",
-  licenseUrl: "https://unsplash.com/license",
+  src: "/guides/florida-fall-festivals-2026/davie-pumpkins.jpg",
+  alt: "Orange pumpkins stacked on hay at a Davie, Florida pumpkin display",
+  width: 1280,
+  height: 853,
+  caption: "Pumpkins at a Davie, Florida display.",
+  credit: "Photo: William Patrick Ma via Wikimedia Commons",
+  creditHref: "https://commons.wikimedia.org/wiki/File:Davie,_FL,_USA_-_panoramio.jpg",
+  license: "CC BY-SA 3.0",
+  licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
   position: "50% 58%",
 };
 
@@ -726,7 +726,6 @@ function EventMiniCard({ event, compact = false, rank = null, visual = true, ven
     <article className={compact ? styles.miniCardCompact : styles.miniCard}>
       {image ? (
         <div className={styles.miniMedia}>
-          {rank ? <span className={styles.rankBadge}>{rank}</span> : null}
           <GuideFigure
             role="card"
             image={image}

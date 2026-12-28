@@ -200,27 +200,14 @@
       "verification": "Commons title: Vinoy Renaissance Resort, St. Petersburg; viewed, shows the pink hotel and tower from the marina Live Commons licence checked: CC BY-SA 4.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
-    },
-    "Central Park, the new five-story food hall": {
-      "src": "/guides/picks/things-to-do-st-petersburg-clearwater-summer-2026/central-park-the-new-five-story-food-hall.webp",
-      "width": 1400,
-      "height": 1299,
-      "alt": "The tiered cream-colored Snell Arcade tower on Central Avenue in downtown St. Petersburg",
-      "caption": "The Snell Arcade on Central Avenue in downtown St. Petersburg. Photo does not show the food hall.",
-      "credit": "Beyond My Ken",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Snell_Arcade,_405_Central_Avenue,_St._Petersburg,_Florida.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Snell_Arcade,_405_Central_Avenue,_St._Petersburg,_Florida.jpg",
-      "author": "Beyond My Ken",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons title names Snell Arcade, 405 Central Avenue, St. Petersburg; viewed. Fallback: downtown streetscape, no licensed photo of the new food hall Live Commons licence checked: CC BY-SA 4.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
-  "gaps": {}
+  "gaps": {
+    "Central Park, the new five-story food hall": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Central Park St. Pete",
+      "note": "Photo audit 2026-12-24: the committed photo showed the Snell Arcade building, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of the Central Park food hall to fill this gap. Removed file: /guides/picks/things-to-do-st-petersburg-clearwater-summer-2026/central-park-the-new-five-story-food-hall.webp."
+    }
+  }
 }

@@ -120,26 +120,6 @@
       "verification": "Downloaded the original (4032x3024) from Wikimedia Commons and viewed it directly: geotagged at 28.543119, -81.377372 in downtown Orlando, and the file's own description names it 'The Orange County Regional History Center, in the former Orange County Courthouse building, in Orlando, Florida in 2024', matching the pick exactly.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-23"
-    },
-    "Museum of Illusions Orlando": {
-      "src": "/guides/picks/orlando-in-the-rain/museum-of-illusions-orlando.webp",
-      "width": 1024,
-      "height": 771,
-      "alt": "The Wheel and the ICON Park entrance sign lit up at night",
-      "caption": "ICON Park on International Drive at night, the complex that houses Museum of Illusions Orlando.",
-      "credit": "Jeremy Thompson",
-      "creditHref": "https://www.flickr.com/photos/32916425@N04/54163428477",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/32916425@N04/54163428477",
-      "author": "Jeremy Thompson",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP.",
-      "sourceKind": "flickr",
-      "placeId": "ChIJc1x01Xl_54gR3yyWFYterI4",
-      "verification": "Flickr title ICON Park Orlando; viewed, ICON PARK sign legible below the Wheel. Museum of Illusions Orlando is located at ICON Park per its press release. Fallback: exterior of host complex Live Flickr licence checked: CC BY 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
   "gaps": {
@@ -160,6 +140,12 @@
       "placeId": null,
       "needsPermissionFrom": "Arcade Monsters International Drive",
       "note": "No CC-licensed Commons photo of this specific arcade was found. Pass 2 (2026-09-23): searched Openverse for \"Arcade Monsters Orlando\"; zero results. No usable candidate found."
+    },
+    "Museum of Illusions Orlando": {
+      "reason": "no-verified-source",
+      "placeId": "ChIJc1x01Xl_54gR3yyWFYterI4",
+      "needsPermissionFrom": "Museum of Illusions Orlando",
+      "note": "Photo audit 2026-12-24: the committed photo showed ICON Park and its wheel at night, the host complex, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Museum of Illusions Orlando to fill this gap. Removed file: /guides/picks/orlando-in-the-rain/museum-of-illusions-orlando.webp."
     }
   }
 }

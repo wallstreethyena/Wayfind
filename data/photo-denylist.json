@@ -1,0 +1,2014 @@
+{
+ "reviewed": "2026-12-24 global photo audit (data/photo-audit rows, area \"Place cards\"), owner rule restated 2026-12-24",
+ "rule": "A photo listed here is never served on a place card, place page gallery or /api/photo answer. Matching is by path only (origin and query ignored). An entry with \"prefix\" matches every file in that place folder whose name starts with it (the audit recorded only the start of a stored file name). An entry with \"places\" applies only to those place ids (a shared remote file); every other entry is already place specific because its path carries the place id. The card falls back to its next real photo, the place's own live photo, or the designed no-photo tile. Remove an entry only with a reviewed reason.",
+ "photos": {
+  "/media/ceb49d_9fef3c33613a409e9ccd0aefc1726514~mv2.png/v1/fill/w_254,h_134,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/AIHistoricToursSUM24_edited.png": {
+   "name": "Amelia Island Historic Tours",
+   "problem": "broken_or_missing_file",
+   "why": "Cover is a 254x134 Wix thumbnail of an edited PNG with no source, credit or license recorded; too small for a card and rights unknown.",
+   "places": [
+    "ChIJlZE3fyj_5IgRC1w8VbC3L5Y"
+   ]
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJ6T7ge_e12YgRCEcdROampJM/site_ae087d537c3ebfde.jpg": {
+   "place": "ChIJ6T7ge_e12YgRCEcdROampJM",
+   "name": "Oh Mexico Taco Shop Ocean Drive",
+   "problem": "stand_in_or_stock",
+   "why": "Shows smiling models eating at a plain orange wall, a staged stock style ad shot with no Ocean Drive setting."
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJX3t02kmfToYRdtbpuFBkupY/site_628f25108800a23f.jpg": {
+   "place": "ChIJX3t02kmfToYRdtbpuFBkupY",
+   "name": "Shivas Bar and Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJX3t02kmfToYRdtbpuFBkupY/site_9836633d62a33da8.jpg": {
+   "place": "ChIJX3t02kmfToYRdtbpuFBkupY",
+   "name": "Shivas Bar and Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJX3t02kmfToYRdtbpuFBkupY/site_9dc926ab21cd3bab.jpg": {
+   "place": "ChIJX3t02kmfToYRdtbpuFBkupY",
+   "name": "Shivas Bar and Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJX3t02kmfToYRdtbpuFBkupY/site_d944959ff3c0549b.jpg": {
+   "place": "ChIJX3t02kmfToYRdtbpuFBkupY",
+   "name": "Shivas Bar and Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-16-nopic2/ChIJsx5kLqKt2YgRtWH2sru1V_Y/site_865d3befd7b03726.jpg": {
+   "place": "ChIJsx5kLqKt2YgRtWH2sru1V_Y",
+   "name": "JOEY Aventura",
+   "problem": "wrong_place",
+   "why": "Storefront sign reads JOEY VALLEY FAIR, a different JOEY branch (Valley Fair, California), not the Aventura restaurant."
+  },
+  "/place-photos/batch-2026-11-16-top/ChIJSXnMozB_3YgRpAfFq3SAC7I/pl_efc3f989aaa63aa4.jpg": {
+   "place": "ChIJSXnMozB_3YgRpAfFq3SAC7I",
+   "name": "Disney’s Boardwalk",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-16-top/ChIJlRUlG4nEwogRJOgu0Hf2n54/pl_3420e29c89b2c625.jpg": {
+   "place": "ChIJlRUlG4nEwogRJOgu0Hf2n54",
+   "name": "Curtis Hixon Waterfront Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Tampa Riverwalk. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-16-top2/ChIJ-6d6a4d_3YgR7NofXuYexUY/pl_5ac85672d1889c8a.jpg": {
+   "place": "ChIJ-6d6a4d_3YgR7NofXuYexUY",
+   "name": "Town Center - Disney Springs",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Raglan Road Irish Pub. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-16-top2/ChIJZd4bLZVT5IgRDEI9fQvDWa8/pl_8610162729545190.jpg": {
+   "place": "ChIJZd4bLZVT5IgRDEI9fQvDWa8",
+   "name": "Boneyard Beach",
+   "problem": "wrong_place",
+   "why": "Shows a driftwood beach; the Commons file is titled \"Boneyard beach bulls island\", which is Bulls Island in South Carolina, not the Flori..."
+  },
+  "/place-photos/batch-2026-11-16-top2/ChIJw5jVAVN-54gRScNxiRF16j4/pl_3d3fe8e11fd2a067.jpg": {
+   "place": "ChIJw5jVAVN-54gRScNxiRF16j4",
+   "name": "ICON Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 7) is also used for: The Orlando Eye. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-16-top2/ChIJw5jVAVN-54gRScNxiRF16j4/pl_cc619c811e18765d.jpg": {
+   "place": "ChIJw5jVAVN-54gRScNxiRF16j4",
+   "name": "ICON Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: The Orlando Eye. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJ9SYRmDX33ogRRxF5CC2wXDk/pl_7faab1659a37109f.jpg": {
+   "place": "ChIJ9SYRmDX33ogRRxF5CC2wXDk",
+   "name": "The National Navy UDT-SEAL Museum",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a generic Navy demo shot (helicopter and armored vehicle, Commons file \"United States Navy SEALs 644\"); the museum itself is not..."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJEwMiPmdR2ogRD_KZ4w0enLE/pl_1f2ec288a2ceadcd.jpg": {
+   "place": "ChIJEwMiPmdR2ogRD_KZ4w0enLE",
+   "name": "Fakahatchee Strand Preserve State Park",
+   "problem": "generic_category",
+   "why": "Generic close-up of cypress knees in a swamp; Commons title does not say it was taken at Fakahatchee."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJTTNLQ0Fk5ogRU_Y5zqC0B6s/pl_c4675513cc6d150e.jpg": {
+   "place": "ChIJTTNLQ0Fk5ogRU_Y5zqC0B6s",
+   "name": "Boathouse Riverfront Park",
+   "problem": "wrong_place",
+   "why": "Shows the fountain at Veterans Memorial Plaza (file title says so), not Boathouse Riverfront Park."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJU2u3akkL2YgRofnAkGxBVqw/pl_bae61d39bd21c7e2.jpg": {
+   "place": "ChIJU2u3akkL2YgRofnAkGxBVqw",
+   "name": "Sawgrass Recreation Park",
+   "problem": "generic_category",
+   "why": "Shows a woman feeding birds at a generic Everglades dock; the Commons title is \"Everglades, Miami\", so it is not shown to be Sawgrass Rec..."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJjTY90wlu54gRm7I8x3GZGHM/pl_ffd20e84bc336569.jpg": {
+   "place": "ChIJjTY90wlu54gRm7I8x3GZGHM",
+   "name": "Secret Lake Park",
+   "problem": "wrong_place",
+   "why": "Lake photo titled \"Casselberry northtriplet\" (North Triplet Lake), not Secret Lake Park."
+  },
+  "/place-photos/batch-2026-11-22-nopic/ChIJmSTruUGD54gRT4gUhBKbNd0/pl_a4b984c8e0dac2c4.jpg": {
+   "place": "ChIJmSTruUGD54gRT4gUhBKbNd0",
+   "name": "Newton Park",
+   "problem": "generic_category",
+   "why": "Generic orange sunset over water with a boat; Commons title is \"Calm sunset in Winter Garden\", not the park itself."
+  },
+  "/place-photos/batch-2026-11-22-official/ChIJd28tXwK32YgRO57zVtNFWSs/of_56c387298e305f19.jpg": {
+   "place": "ChIJd28tXwK32YgRO57zVtNFWSs",
+   "name": "Sha Wynwood",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a posed, stock looking group toasting at a table; nothing identifies the restaurant."
+  },
+  "/place-photos/batch-2026-11-22-official/ChIJiTRDdG662YgRz6l-h2MMEWI/of_362bee245ab44e61.jpg": {
+   "place": "ChIJiTRDdG662YgRz6l-h2MMEWI",
+   "name": "La Bodeguita Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Shows a generic candlelit dinner table stock style scene with nothing that identifies this restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJ20jLb_mpxIgRi2jWAGt75Ec/of_8170c2bb93b58bab.jpg": {
+   "place": "ChIJ20jLb_mpxIgRi2jWAGt75Ec",
+   "name": "Lemon Bay Boat Rental",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJAf4FsRNAw4gRHtSsOAHkcUY/of_085a1cc32007a19f.jpg": {
+   "place": "ChIJAf4FsRNAw4gRHtSsOAHkcUY",
+   "name": "Cafe Epicure",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJB7XzVwAXw4gRHKlWIt8A1dM/of_bd6297abe215a642.jpg": {
+   "place": "ChIJB7XzVwAXw4gRHKlWIt8A1dM",
+   "name": "The Spotted Rabbit Gastropub",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a dramatic AI or stock looking steak plate with no setting that ties it to this gastropub."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJM81NK8H9wogRDck9JwF0j8g/of_d6a22846219ea8f5.jpg": {
+   "place": "ChIJM81NK8H9wogRDck9JwF0j8g",
+   "name": "Twisted Tiki Bar & Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJW4W_H7HSwogReV8pl3uhBz8/of_119e98c62bca46a7.jpg": {
+   "place": "ChIJW4W_H7HSwogReV8pl3uhBz8",
+   "name": "Rejuvenation Spa",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJacPoFZsRw4gRGt_KaAjlZtc/of_23c1b99b108dfb11.jpg": {
+   "place": "ChIJacPoFZsRw4gRGt_KaAjlZtc",
+   "name": "Bridge Street Bistro",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJd1OMwnRBw4gR84SU57nCgnA/of_c6646106ce382d69.jpg": {
+   "place": "ChIJd1OMwnRBw4gR84SU57nCgnA",
+   "name": "Hamlet's Eatery",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJl7mUFUbHwogRCCksmkaVNwI/of_1aa153f8438e6d9e.jpg": {
+   "place": "ChIJl7mUFUbHwogRCCksmkaVNwI",
+   "name": "Chef Tony Macaroni & Co.",
+   "problem": "stand_in_or_stock",
+   "why": "Generic stock style buffet with hands reaching in; nothing ties it to Chef Tony Macaroni & Co."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJl7mUFUbHwogRCCksmkaVNwI/of_83c3717555bedbfc.jpg": {
+   "place": "ChIJl7mUFUbHwogRCCksmkaVNwI",
+   "name": "Chef Tony Macaroni & Co.",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJoamzaI7XwogRRMgVjRFcPjg/of_92d903aa44613986.jpg": {
+   "place": "ChIJoamzaI7XwogRRMgVjRFcPjg",
+   "name": "Jack's Shack Ice Cream - Sun City Center",
+   "problem": "stand_in_or_stock",
+   "why": "AI-looking illustration of an ice cream cup in front of a tiki carving and flowers, not a photo of the shop."
+  },
+  "/place-photos/batch-2026-11-23-deep-w1/ChIJwZjbE6pEw4gRYeb5WWJskrI/of_f672d010e02b1847.jpg": {
+   "place": "ChIJwZjbE6pEw4gRYeb5WWJskrI",
+   "name": "Rosebud's Steak & Seafood House",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w11/ChIJRT2R-ZV754gRQOS3LpS-pVc/of_eba24bee70b6c366.jpg": {
+   "place": "ChIJRT2R-ZV754gRQOS3LpS-pVc",
+   "name": "Volcano Hot Pot & BBQ",
+   "problem": "stand_in_or_stock",
+   "why": "Busy hot pot table scene with lanterns looks AI generated, not a real photo of the restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w12/ChIJyd2pegDBwogR8TFAqC7Z6J8/of_d09eedda301a6927.jpg": {
+   "place": "ChIJyd2pegDBwogR8TFAqC7Z6J8",
+   "name": "Cepas Wine & Tapas Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJ06pn_mhBw4gRy1gjqH7ehJA/of_867a28f1cb7be8ac.jpg": {
+   "place": "ChIJ06pn_mhBw4gRy1gjqH7ehJA",
+   "name": "Tandoor Fine Indian Cuisine",
+   "problem": "stand_in_or_stock",
+   "why": "Overhead Indian curries with garlic and chilies on a white-washed board; typical stock food spread, nothing from this restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJF3WhB3bhwogRCrRW3kLrmRk/of_bb5a616718db3d45.jpg": {
+   "place": "ChIJF3WhB3bhwogRCrRW3kLrmRk",
+   "name": "Birch & Vine",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Birchwood Canopy. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJF69Hf3s5w4gR9Z-nBjexZQ8/of_3b40a0573d9f0fa8.jpg": {
+   "place": "ChIJF69Hf3s5w4gR9Z-nBjexZQ8",
+   "name": "Post Kitchen and Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJH0EoYHtbw4gRhjt1Pbf0bos/of_35875af8d3bf62bf.jpg": {
+   "place": "ChIJH0EoYHtbw4gRhjt1Pbf0bos",
+   "name": "Shark Tooth Beach Concessions Nokomis Beach",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 4) is also used for: North Jetty Grille. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJH0EoYHtbw4gRhjt1Pbf0bos/of_6d53824fa1f87e96.jpg": {
+   "place": "ChIJH0EoYHtbw4gRhjt1Pbf0bos",
+   "name": "Shark Tooth Beach Concessions Nokomis Beach",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: North Jetty Grille. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJM3OuAQVw54gRP_c81gaeb5A/of_2f04870f738be014.jpg": {
+   "place": "ChIJM3OuAQVw54gRP_c81gaeb5A",
+   "name": "Rollins Museum of Art",
+   "problem": "stand_in_or_stock",
+   "why": "Image is an architectural rendering with CG people of a gallery, not a photo of the real museum."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJNR-BiyN754gRv86niKjCaB8/of_2b3fab1092922311.jpg": {
+   "place": "ChIJNR-BiyN754gRv86niKjCaB8",
+   "name": "SoGongDong & K-BBQ",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJS2t6r3RBw4gRLY95JmwL90o/of_a1904d664d323e08.jpg": {
+   "place": "ChIJS2t6r3RBw4gRLY95JmwL90o",
+   "name": "Cacio Italian Bistro",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJWcYlRwlx54gRqp2IGU6CsDk/of_7f220fa885ebcbd3.jpg": {
+   "place": "ChIJWcYlRwlx54gRqp2IGU6CsDk",
+   "name": "Corner Chophouse",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJd_tGtNKP3YgRVHDFXuElIYU/of_55f665c88ca5e7a7.jpg": {
+   "place": "ChIJd_tGtNKP3YgRVHDFXuElIYU",
+   "name": "John 3:16 Caffe",
+   "problem": "stand_in_or_stock",
+   "why": "Milk pouring into an iced coffee jar on a wood table; generic stock styling with nothing showing the cafe."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJi3DMoA5Aw4gR2-P-zw3r_IM/of_73182bbfcb56473c.jpg": {
+   "place": "ChIJi3DMoA5Aw4gR2-P-zw3r_IM",
+   "name": "The Sarasota Players",
+   "problem": "stand_in_or_stock",
+   "why": "Looks like a 3D architectural rendering of an empty theater room, not a real photo of the venue."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJnVfTZC5754gR7oDo9vinpgI/of_73761b64923cdbe6.jpg": {
+   "place": "ChIJnVfTZC5754gR7oDo9vinpgI",
+   "name": "Pickleball Orlando",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJo6y2k6P7wogRBMDuUxdbqFk/of_e005a646bd89350d.jpg": {
+   "place": "ChIJo6y2k6P7wogRBMDuUxdbqFk",
+   "name": "Le Mèrle Coffee Bar & Bakery",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJp1gQbAB754gRnLNd1vXlBuM/of_7561430054d9afa3.jpg": {
+   "place": "ChIJp1gQbAB754gRnLNd1vXlBuM",
+   "name": "UMA Sushi & Ramen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJp1gQbAB754gRnLNd1vXlBuM/of_bb629f8e4728fcce.jpg": {
+   "place": "ChIJp1gQbAB754gRnLNd1vXlBuM",
+   "name": "UMA Sushi & Ramen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJp1gQbAB754gRnLNd1vXlBuM/of_c3b023318eaf9b5f.jpg": {
+   "place": "ChIJp1gQbAB754gRnLNd1vXlBuM",
+   "name": "UMA Sushi & Ramen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w2/ChIJw3vqvtndwogRobHwt-M78qw/of_2fdf8c6a43be151e.jpg": {
+   "place": "ChIJw3vqvtndwogRobHwt-M78qw",
+   "name": "Rio Izakaya",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w20/ChIJR22s8X7J5YgRm_Uc2ltz3AU/of_54ee8b23009176c9.jpg": {
+   "place": "ChIJR22s8X7J5YgRm_Uc2ltz3AU",
+   "name": "Ya Habibi Slice & Spice",
+   "problem": "stand_in_or_stock",
+   "why": "Shows a glossy pizza in front of a wood fired oven that looks AI generated or stock, not a photo of this shop."
+  },
+  "/place-photos/batch-2026-11-23-deep-w21/ChIJG0LaSzP17IgRycnWNS_XjQQ/of_27dccbf6373ca31d.jpg": {
+   "place": "ChIJG0LaSzP17IgRycnWNS_XjQQ",
+   "name": "Capital District Social",
+   "problem": "stand_in_or_stock",
+   "why": "Glossy cheese dip and chips with heavy bokeh that looks like AI or stock art."
+  },
+  "/place-photos/batch-2026-11-23-deep-w21/ChIJWzZRO4YQ3ogR0wJ5WpN8Z_k/of_f7f0b3152d4f8512.jpg": {
+   "place": "ChIJWzZRO4YQ3ogR0wJ5WpN8Z_k",
+   "name": "Le French Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w22/ChIJa5nrfD_v3ogRMLEfao8ycCM/of_8195d8b3a5282a9f.jpg": {
+   "place": "ChIJa5nrfD_v3ogRMLEfao8ycCM",
+   "name": "Savannas Preserve State Park Environmental Educa",
+   "problem": "stand_in_or_stock",
+   "why": "Soft focus stock style shot of a boy and dog in tall grass; does not show the Savannas Preserve education center."
+  },
+  "/place-photos/batch-2026-11-23-deep-w26/ChIJldW9k7D0s6kRh1y_dI1KXMw/of_3cc1fffa538c5412.jpg": {
+   "place": "ChIJldW9k7D0s6kRh1y_dI1KXMw",
+   "name": "Double Down Fishing Charters",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w27/ChIJBfdKjrt754gRoZ-tdD4y7aQ/of_b00a064e5ff8a6b3.jpg": {
+   "place": "ChIJBfdKjrt754gRoZ-tdD4y7aQ",
+   "name": "Kolombia Cafe/ Mug N’ Hat",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJ4YHMU23FwogRxmSp_PIESGY/of_7e2b127cc4a07ba3.jpg": {
+   "place": "ChIJ4YHMU23FwogRxmSp_PIESGY",
+   "name": "Maddie Meditates Wellness Center",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJ97WGeZJ654gRd4JCvsmjPjU/of_0cc77ccc04054a77.jpg": {
+   "place": "ChIJ97WGeZJ654gRd4JCvsmjPjU",
+   "name": "The Florida Room",
+   "problem": "stand_in_or_stock",
+   "why": "Obvious stock lifestyle image of models laughing and toasting with shot glasses; nothing identifies this bar."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJEb01-yF83YgRvPIlfu-cp0c/of_06ce4964eb89b0ff.jpg": {
+   "place": "ChIJEb01-yF83YgRvPIlfu-cp0c",
+   "name": "GameTime Kissimmee",
+   "problem": "wrong_subject",
+   "why": "Photo is a close up of a food bowl, but the card is a games and entertainment venue; the venue is not shown."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJSUk-NZF_54gR8cXKYsAGpuc/of_7a9939819ae1bca0.jpg": {
+   "place": "ChIJSUk-NZF_54gR8cXKYsAGpuc",
+   "name": "The Greens Indoor Golf & Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJTTNA1C07w4gROEDyfilZDeQ/of_28d2eff83c210ce5.jpg": {
+   "place": "ChIJTTNA1C07w4gROEDyfilZDeQ",
+   "name": "Lakewood Ranch Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: G.T. Bray Park. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJXZx1KhI-w4gRc49LQ5Rp5aw/of_aab7d509237b0af0.jpg": {
+   "place": "ChIJXZx1KhI-w4gRc49LQ5Rp5aw",
+   "name": "Tailing Tales",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJk94XB-EXw4gR3mr2mYEJhIs/of_6a42a25011082ab0.jpg": {
+   "place": "ChIJk94XB-EXw4gR3mr2mYEJhIs",
+   "name": "Down2Fish Charters LLC",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJoRWboId754gRIxWVQEIeJB8/of_734ad7cbae711c95.jpg": {
+   "place": "ChIJoRWboId754gRIxWVQEIeJB8",
+   "name": "Azalea Lodge at Mead Botanical Garden",
+   "problem": "wrong_place",
+   "why": "Photo shows the Orlando Science Center at night (its name is on the building), not Azalea Lodge at Mead Botanical Garden."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJq4Z7D6d954gRtsJOjoQKS0Y/of_3b2981e2a30035db.jpg": {
+   "place": "ChIJq4Z7D6d954gRtsJOjoQKS0Y",
+   "name": "Casa Vieja - Orlando Florida",
+   "problem": "stand_in_or_stock",
+   "why": "Shows a Thanksgiving style promo graphic (catering tray, pumpkins, autumn leaves on wood) that looks AI made, not the restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJvz7htHFt54gRamrd1aEPxoQ/of_4bdc5d11ec6217bd.jpg": {
+   "place": "ChIJvz7htHFt54gRamrd1aEPxoQ",
+   "name": "Divinity Essence",
+   "problem": "stand_in_or_stock",
+   "why": "Studio-style styled interior (bowl, lemon, vase) with no sign of the actual business; looks like a stock or AI scene."
+  },
+  "/place-photos/batch-2026-11-23-deep-w3/ChIJzxxYEwtx54gR786WzDKHP_Q/of_0e9e721e8aea6c30.jpg": {
+   "place": "ChIJzxxYEwtx54gR786WzDKHP_Q",
+   "name": "Grappolo Cucina Italiana",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w34/ChIJEd4FEQHV54gRH8PduSwrdhc/of_a8bae2b749e05ed4.jpg": {
+   "place": "ChIJEd4FEQHV54gRH8PduSwrdhc",
+   "name": "Catrina Cocina Mexicana",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w34/ChIJM-oohKgB2YgRPERUIxXyJEA/of_e5edcb389557ef0c.jpg": {
+   "place": "ChIJM-oohKgB2YgRPERUIxXyJEA",
+   "name": "Pulp & Press - Cafe, Restaurant, Bookstore",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w34/ChIJwUKwbtMD2YgRgXR3XsPdHUw/of_adbae7e4ee21deac.jpg": {
+   "place": "ChIJwUKwbtMD2YgRgXR3XsPdHUw",
+   "name": "Island Vibes Kava Bar Pompano",
+   "problem": "stand_in_or_stock",
+   "why": "Dim nautical-themed bar with rope nets and a ship wheel that looks AI-generated; does not look like a real photo of this kava bar."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJ64-8LwCz2YgR3JJQuH0C01A/of_2a0bd366fa571f81.jpg": {
+   "place": "ChIJ64-8LwCz2YgR3JJQuH0C01A",
+   "name": "Eos Garden Mediterranean Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJS30dQxZ1IEwRQWGltHvn4zU/of_5ae08fb8c8789734.jpg": {
+   "place": "ChIJS30dQxZ1IEwRQWGltHvn4zU",
+   "name": "ICONIK KOFFEE",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJVUBM05vG2YgRHnw78kHR2NY/of_ca89a9c640109374.jpg": {
+   "place": "ChIJVUBM05vG2YgRHnw78kHR2NY",
+   "name": "Comedy Inn",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJaYIBlkG32YgRrm4KChMmho4/of_b82c692eac55f993.jpg": {
+   "place": "ChIJaYIBlkG32YgRrm4KChMmho4",
+   "name": "Puttery",
+   "problem": "wrong_subject",
+   "why": "Photo is a plated appetizer close up on an attractions card for an indoor putting venue; the courses are not shown."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJi35l74202YgROglJy6msvoI/of_087bcdabcc20456b.jpg": {
+   "place": "ChIJi35l74202YgROglJy6msvoI",
+   "name": "Safron Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJi35l74202YgROglJy6msvoI/of_e975716536ef0a60.jpg": {
+   "place": "ChIJi35l74202YgROglJy6msvoI",
+   "name": "Safron Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w4/ChIJvX6DEtC32YgRHMz28uiSL9Y/of_9d0a1b9d05de447e.jpg": {
+   "place": "ChIJvX6DEtC32YgRHMz28uiSL9Y",
+   "name": "Star Burger",
+   "problem": "stand_in_or_stock",
+   "why": "Picture-perfect cheeseburger on a wood board against a dark backdrop; looks like a stock or AI image rather than this restaurant's burger."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJ-4ydBaG96IgRI5QrduwkenI/of_713a84c3b3060bf3.jpg": {
+   "place": "ChIJ-4ydBaG96IgRI5QrduwkenI",
+   "name": "Edo Japanese Steakhouse",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJ-4ydBaG96IgRI5QrduwkenI/of_e9a0e6e17a78bee9.jpg": {
+   "place": "ChIJ-4ydBaG96IgRI5QrduwkenI",
+   "name": "Edo Japanese Steakhouse",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJBaunzggB2YgRUTFHNwqmEeE/of_cb92b168aab0b549.jpg": {
+   "place": "ChIJBaunzggB2YgRUTFHNwqmEeE",
+   "name": "BB's Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Three identical studio burgers with heavy bokeh that look like AI or stock art, not the restaurant's food or room."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJD15Vp54C2YgRAlJWD1Uof28/of_33f80bbcb698cd16.jpg": {
+   "place": "ChIJD15Vp54C2YgRAlJWD1Uof28",
+   "name": "La Perla di Pompano",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJD15Vp54C2YgRAlJWD1Uof28/of_7aa011427ab3bfa4.jpg": {
+   "place": "ChIJD15Vp54C2YgRAlJWD1Uof28",
+   "name": "La Perla di Pompano",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJD15Vp54C2YgRAlJWD1Uof28/of_fc4772818868016d.jpg": {
+   "place": "ChIJD15Vp54C2YgRAlJWD1Uof28",
+   "name": "La Perla di Pompano",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJD15Vp54C2YgRAlJWD1Uof28/of_ff2b74d5a8a75293.jpg": {
+   "place": "ChIJD15Vp54C2YgRAlJWD1Uof28",
+   "name": "La Perla di Pompano",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJIzphYSwA2YgRBJz_mehQwaU/of_48672f93bc711135.jpg": {
+   "place": "ChIJIzphYSwA2YgRBJz_mehQwaU",
+   "name": "Escapology Escape Rooms Fort Lauderdale",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJL9-goa3U54gRjd-9oBQTcBs/of_2266e2c339765d5b.jpg": {
+   "place": "ChIJL9-goa3U54gRjd-9oBQTcBs",
+   "name": "Infinite Ale Works",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJOzih3MYB2YgRXy_dQqMscFA/of_0179e81b19e2dda8.jpg": {
+   "place": "ChIJOzih3MYB2YgRXy_dQqMscFA",
+   "name": "Con Calma Specialty Coffee",
+   "problem": "wrong_place",
+   "why": "Storefront photo shows a sign reading \"Un Attimo Specialty coffee\", a different coffee shop name than Con Calma."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJXyBVj5Yn5IgRFG8P_SlcN98/of_c3ca71351e0fdd64.jpg": {
+   "place": "ChIJXyBVj5Yn5IgRFG8P_SlcN98",
+   "name": "Nonnas Trattoria",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJYynt0QsB2YgR9HZN-Rg-igQ/of_673024f18317ae9b.jpg": {
+   "place": "ChIJYynt0QsB2YgR9HZN-Rg-igQ",
+   "name": "Oak Cafe & Farmers Market",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 7 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJ_5zDof4S3YgRpid9r-D1HSQ/of_36a6c7b86d5657c2.jpg": {
+   "place": "ChIJ_5zDof4S3YgRpid9r-D1HSQ",
+   "name": "Manny's Chophouse- Winter Haven",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJab3C0_X92IgRJkWtwb1FZaU/of_2aec17ea29dc9ac2.jpg": {
+   "place": "ChIJab3C0_X92IgRJkWtwb1FZaU",
+   "name": "The Village Grille & Pump",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJab3C0_X92IgRJkWtwb1FZaU/of_d991f12023006d71.jpg": {
+   "place": "ChIJab3C0_X92IgRJkWtwb1FZaU",
+   "name": "The Village Grille & Pump",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a stock looking steak with asparagus and tomato on a blurred background; nothing ties it to the venue."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJffgOemb92IgRvDxe4fWGsSo/of_38068348fa6ad71d.jpg": {
+   "place": "ChIJffgOemb92IgRvDxe4fWGsSo",
+   "name": "Beach House",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: Oceanic at Pompano Beach Pier. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJffgOemb92IgRvDxe4fWGsSo/of_3e69c6f78b43642a.jpg": {
+   "place": "ChIJffgOemb92IgRvDxe4fWGsSo",
+   "name": "Beach House",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Oceanic at Pompano Beach Pier. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJp8CwSKk_kYgRAjDNrSyPX_E/of_422d6a82b0dca8de.jpg": {
+   "place": "ChIJp8CwSKk_kYgRAjDNrSyPX_E",
+   "name": "The Crack of Dawn Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJp8CwSKk_kYgRAjDNrSyPX_E/of_9cd0c66ff3528648.jpg": {
+   "place": "ChIJp8CwSKk_kYgRAjDNrSyPX_E",
+   "name": "The Crack of Dawn Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJp8CwSKk_kYgRAjDNrSyPX_E/of_e0d9df08c60ff879.jpg": {
+   "place": "ChIJp8CwSKk_kYgRAjDNrSyPX_E",
+   "name": "The Crack of Dawn Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w5/ChIJxewe2K8B2YgRsR5FsjIXtoQ/of_fb37481e802689df.jpg": {
+   "place": "ChIJxewe2K8B2YgRsR5FsjIXtoQ",
+   "name": "Catch & Cut",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a stock-looking wedding toast scene in a rustic hall; nothing ties it to the Catch & Cut restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w/of_186e50dd5ffad859.jpg": {
+   "place": "ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w",
+   "name": "Sizemore’s Coastal Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w/of_1a20704e6daee3f4.jpg": {
+   "place": "ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w",
+   "name": "Sizemore’s Coastal Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w/of_b4151c1378e97b1a.jpg": {
+   "place": "ChIJ1SjRTQBJ5IgRJ8zRWDzvA_w",
+   "name": "Sizemore’s Coastal Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJFasIsXsr2YgRH-Or3qdJUWI/of_fc2d8b5216333cb2.jpg": {
+   "place": "ChIJFasIsXsr2YgRH-Or3qdJUWI",
+   "name": "Nessa's Kitchen PBC",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJGYguCHgD2YgRqe3_xSIRGi4/of_ed740fcdbd9e042b.jpg": {
+   "place": "ChIJGYguCHgD2YgRqe3_xSIRGi4",
+   "name": "Michelle Flavor’s Caribbean Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Image is an ad-style composite of plates and juice bottles on a red graphic background, not a photo of the restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJL5qS1OfX2IgRsSV-v275H3A/of_653b4d18281f37d5.jpg": {
+   "place": "ChIJL5qS1OfX2IgRsSV-v275H3A",
+   "name": "The Lab",
+   "problem": "wrong_place",
+   "why": "Bar sign in the photo spells a different name (looks like \"SOURBON/BOURBON...\"), not The Lab."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJaxtZcgBJ5IgR_DSWiTm7GRI/of_517a5de6d54774a0.jpg": {
+   "place": "ChIJaxtZcgBJ5IgR_DSWiTm7GRI",
+   "name": "Izakaya Ko",
+   "problem": "stand_in_or_stock",
+   "why": "Shows smoky skewers on a grill in a dark generic room that looks AI generated or stock, with nothing tying it to this restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJcxiKn8Uh2YgRIafi3zOhUHY/of_daae126737aa8fe1.jpg": {
+   "place": "ChIJcxiKn8Uh2YgRIafi3zOhUHY",
+   "name": "Natural Blends Nutrition Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Shows a row of acai bowls with a smooth AI or stock look and no setting from this cafe."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJlcAnqxHZ2IgRPz1Mybc7dMQ/of_15c6448fd2a735f2.jpg": {
+   "place": "ChIJlcAnqxHZ2IgRPz1Mybc7dMQ",
+   "name": "Vybes Nutrition",
+   "problem": "stand_in_or_stock",
+   "why": "Row of bottled juices in front of piles of fruit and vegetables; generic stock styling, no sign of this shop."
+  },
+  "/place-photos/batch-2026-11-23-deep-w6/ChIJzzY_lOHF54gRp_XdtoHd-GY/of_07fe6c7be44415cd.jpg": {
+   "place": "ChIJzzY_lOHF54gRp_XdtoHd-GY",
+   "name": "The Legacy Restaurant at Nancy Lopez Country Club",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Prima Italian Steakhouse. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-23-deep-w7/ChIJn8u4-gbCwogRMN_F81AjMtc/of_a0a3d4a5ab5be298.jpg": {
+   "place": "ChIJn8u4-gbCwogRMN_F81AjMtc",
+   "name": "One Family Korean Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w7/ChIJvSOT7_sjw4gRc-8F1J5sgMM/of_65017f97dd37a2c5.jpg": {
+   "place": "ChIJvSOT7_sjw4gRc-8F1J5sgMM",
+   "name": "5 Boroughs Pizza",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w7/ChIJvSOT7_sjw4gRc-8F1J5sgMM/of_bca4b66e19b59b81.jpg": {
+   "place": "ChIJvSOT7_sjw4gRc-8F1J5sgMM",
+   "name": "5 Boroughs Pizza",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJSTSeLx5Hw4gRlM311_vd5Nw/of_c3e4c86d0ed17d3d.jpg": {
+   "place": "ChIJSTSeLx5Hw4gRlM311_vd5Nw",
+   "name": "Joey D's Chicago Style Eatery & Pizzeria",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJUf1Pvx0Qw4gRG1cRymqab8g/of_46c04db80b3fcc2c.jpg": {
+   "place": "ChIJUf1Pvx0Qw4gRG1cRymqab8g",
+   "name": "Hometown Desserts",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJ_7LIanj6wogRubooFE1T4q4/of_e755f1796d55a5ce.jpg": {
+   "place": "ChIJ_7LIanj6wogRubooFE1T4q4",
+   "name": "Roosterfish Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJcVgVreDwwogR41jijO86mOY/of_444253cf8792ff26.jpg": {
+   "place": "ChIJcVgVreDwwogR41jijO86mOY",
+   "name": "Mana Mana Middle Eastern Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Styled flat-lay of falafel with peppercorns and scallions on dark slate, looks like stock food photography."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJk1gwhXjhwogR1B9iexia2RY/of_5a46e7a4c1575073.jpg": {
+   "place": "ChIJk1gwhXjhwogR1B9iexia2RY",
+   "name": "AHI Sushi",
+   "problem": "wrong_subject",
+   "why": "Shows pierogi with bacon bits and a sour cream dip, not sushi or anything Japanese, on a sushi restaurant card."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJl7F83j7hwogRRs4StgEqobY/of_f8e430321156caac.jpg": {
+   "place": "ChIJl7F83j7hwogRRs4StgEqobY",
+   "name": "Mangosteen",
+   "problem": "stand_in_or_stock",
+   "why": "Architectural rendering of a storefront, not a real photo of the restaurant."
+  },
+  "/place-photos/batch-2026-11-23-deep-w8/ChIJn5Z0ZePlwogR6jTE6D6G0N8/of_9aca3e6536baeac9.jpg": {
+   "place": "ChIJn5Z0ZePlwogR6jTE6D6G0N8",
+   "name": "Terra Mar Brazilian Steakhouse",
+   "problem": "stand_in_or_stock",
+   "why": "Posed group toasting while a server carves meat; the faces and lighting look AI-generated or stock rather than a real photo of this steak..."
+  },
+  "/place-photos/batch-2026-11-23-deep-w9/ChIJV5bfKlpBw4gRQt-n1sFDW1c/of_3663be1fc8c068cd.jpg": {
+   "place": "ChIJV5bfKlpBw4gRQt-n1sFDW1c",
+   "name": "The Nest Café at The Bay",
+   "problem": "wrong_place",
+   "why": "Photo shows the Sarasota Municipal Auditorium building at sunset, a nearby landmark, not The Nest Cafe itself."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJ1_4-hn_tNIgRl3wbggWysNs/of_7f3521192224479d.jpg": {
+   "place": "ChIJ1_4-hn_tNIgRl3wbggWysNs",
+   "name": "Highland Park",
+   "problem": "generic_category",
+   "why": "Photo is just a sunset over water with a dark treeline; nothing shows the park. Place is also in Pittsburgh, outside the Florida coverage."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJ55XHkYe02YgRWxU4fuVHEuA/of_621dad4a71b83411.jpg": {
+   "place": "ChIJ55XHkYe02YgRWxU4fuVHEuA",
+   "name": "CVI.CHE 105 South Beach",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJFXG0u1DH54gR5iW08-S0wTk/of_55b4fdf9ab715d36.jpg": {
+   "place": "ChIJFXG0u1DH54gR5iW08-S0wTk",
+   "name": "Coastal Del Mar - Seafood Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Raw salmon fillet with peppercorns on a board; classic stock food styling, not a dish or room at this grill."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJMYNpw7zb5YgRJDtq3ESrh1Y/of_3d518b032f0333c6.jpg": {
+   "place": "ChIJMYNpw7zb5YgRJDtq3ESrh1Y",
+   "name": "The Turmeric Kitchen",
+   "problem": "stand_in_or_stock",
+   "why": "Dark moody Indian spread looks like stock or AI food art, no venue setting."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJTWE_0BtawokRVJNGH5RS448/of_572f0642eba35f48.jpg": {
+   "place": "ChIJTWE_0BtawokRVJNGH5RS448",
+   "name": "One World Observatory",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJTWE_0BtawokRVJNGH5RS448/of_780c50bbf1727db8.jpg": {
+   "place": "ChIJTWE_0BtawokRVJNGH5RS448",
+   "name": "One World Observatory",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJVRmTZ6GP3YgR4mL61_Eyl28/of_76e43d050a8c112b.jpg": {
+   "place": "ChIJVRmTZ6GP3YgR4mL61_Eyl28",
+   "name": "Marsh Landing Adventures / Orlando Airboat Tours",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJr9jjh4qRwogRefYfVW5RABE/of_3fce84e2cc0eb635.jpg": {
+   "place": "ChIJr9jjh4qRwogRefYfVW5RABE",
+   "name": "The Social NPR",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a glossy, AI or stock looking taco plate with no setting that ties it to this restaurant."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJt-Qc7nvxwogRRta5E02FTnc/of_a2a0e8ac13ec8269.jpg": {
+   "place": "ChIJt-Qc7nvxwogRRta5E02FTnc",
+   "name": "Wet Rentals and Tours",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w39/ChIJzdu7IyCr2YgRxmghnBasci0/of_9578ef407124c92c.jpg": {
+   "place": "ChIJzdu7IyCr2YgRxmghnBasci0",
+   "name": "Federal Spa & Restaurant",
+   "problem": "stand_in_or_stock",
+   "why": "Dining room image looks AI generated (render-like empty room, soft fake lighting), not a real photo of the venue."
+  },
+  "/place-photos/batch-2026-11-30-deep-w40/ChIJA5UpYDddXz4RJXrPrEaM7vo/of_2e5e2c173d0b5e7f.jpg": {
+   "place": "ChIJA5UpYDddXz4RJXrPrEaM7vo",
+   "name": "Children City",
+   "problem": "generic_category",
+   "why": "Photo shows a generic lawn with trees that could be any park, not the Children City attraction in Dubai."
+  },
+  "/place-photos/batch-2026-11-30-deep-w40/ChIJtVeKwi3f2IgRdB3aGBks1Wc/of_32f2d6e4b79b8f77.jpg": {
+   "place": "ChIJtVeKwi3f2IgRdB3aGBks1Wc",
+   "name": "Gabriella's Modern Italian",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11-30-deep-w40/ChIJtVeKwi3f2IgRdB3aGBks1Wc/of_cfe531b60d180ab5.jpg": {
+   "place": "ChIJtVeKwi3f2IgRdB3aGBks1Wc",
+   "name": "Gabriella's Modern Italian",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJ1aPmgVFHw4gR_8eXwlNEm4o/of_e0d2c79971037520.jpg": {
+   "place": "ChIJ1aPmgVFHw4gR_8eXwlNEm4o",
+   "name": "International Market & Mediterranean Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJ4-posl2O3YgR-k0cQ2XzLTQ/of_b63376a467c81ba0.jpg": {
+   "place": "ChIJ4-posl2O3YgR-k0cQ2XzLTQ",
+   "name": "Studio Zero G",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJ4Tw9jI3twogRLcxOjRtlecM/of_5eada0235d37bb50.jpg": {
+   "place": "ChIJ4Tw9jI3twogRLcxOjRtlecM",
+   "name": "Victory Tavern and Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Burgers, wings and cocktails with steam and blurred TV screens look AI generated, not a real photo of the tavern."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJ92yDLItd3IgRT7xoHjcqgLA/of_1ebc3d08fa5c6ec2.jpg": {
+   "place": "ChIJ92yDLItd3IgRT7xoHjcqgLA",
+   "name": "TWICE BUTTER",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJG3XNvten4IgRg0TfC2F8HLQ/of_92de580ae88e85cf.jpg": {
+   "place": "ChIJG3XNvten4IgRg0TfC2F8HLQ",
+   "name": "Ellie Mae's Tiki Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJMdo0fPAD5YgR1d82dpsdyQY/of_d67949a35a3c1d0b.jpg": {
+   "place": "ChIJMdo0fPAD5YgR1d82dpsdyQY",
+   "name": "St.Marys Harbor",
+   "problem": "stand_in_or_stock",
+   "why": "Salmon plate with a perfect sunset dock behind it looks AI generated, not a real photo of the restaurant."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJSZsxZEEr5ogRCBVS4uf0T58/of_50a6826ca66f717e.jpg": {
+   "place": "ChIJSZsxZEEr5ogRCBVS4uf0T58",
+   "name": "Midtown Station",
+   "problem": "stand_in_or_stock",
+   "why": "Appears to be an architectural rendering of a pavilion at dusk rather than a real photo."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJTfw_xVA9w4gRDgIR2bAuNJ0/of_fda7810ec47d72ca.jpg": {
+   "place": "ChIJTfw_xVA9w4gRDgIR2bAuNJ0",
+   "name": "Acapulco Tropical y Mas",
+   "problem": "stand_in_or_stock",
+   "why": "Shows a stock style flat lay of vegetables on wood, not the Acapulco Tropical store."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJU7HIiOm20YgRM_I9ObgnAS8/of_587427729c7d1561.jpg": {
+   "place": "ChIJU7HIiOm20YgRM_I9ObgnAS8",
+   "name": "The Roost",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJU7HIiOm20YgRM_I9ObgnAS8/of_a531b1570afa6fb1.jpg": {
+   "place": "ChIJU7HIiOm20YgRM_I9ObgnAS8",
+   "name": "The Roost",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJVyklasTp54gRcy5gt1StHNQ/of_7738336c45697654.jpg": {
+   "place": "ChIJVyklasTp54gRcy5gt1StHNQ",
+   "name": "Victory Sports Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJdxc7YQAf2YgRMoma7akHY_s/of_6007859db2feebd3.jpg": {
+   "place": "ChIJdxc7YQAf2YgRMoma7akHY_s",
+   "name": "Boca Brasserie",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJgVXhxMtV3YgRwHIMuITETLQ/of_5ebe5ab6e0d311a9.jpg": {
+   "place": "ChIJgVXhxMtV3YgRwHIMuITETLQ",
+   "name": "The Farmhouse Market & Café",
+   "problem": "stand_in_or_stock",
+   "why": "Overhead hand-holding-latte with cake shot looks like generic stock styling, not the market or cafe."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJh1D6yKPRwogRH8s3fmKTiaU/of_532d139ba9c11da4.jpg": {
+   "place": "ChIJh1D6yKPRwogRH8s3fmKTiaU",
+   "name": "Riverview Fresh Market",
+   "problem": "stand_in_or_stock",
+   "why": "Classic stock produce aisle image; nothing shows Riverview Fresh Market."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJiaFWLyjD3ogRVZ-dYFOH0hc/of_bbac759ca9e96ed8.jpg": {
+   "place": "ChIJiaFWLyjD3ogRVZ-dYFOH0hc",
+   "name": "Casa Vincenzo Ristorante",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJkbTIGPrH2YgRGWL1_zeyCls/of_eb16a2816e348286.jpg": {
+   "place": "ChIJkbTIGPrH2YgRGWL1_zeyCls",
+   "name": "Yume Ramen & Hibachi",
+   "problem": "stand_in_or_stock",
+   "why": "Stock style outdoor salad bowls; no ramen or hibachi and no venue setting."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJoSsBGwgH2YgR0RGvoeeyKpU/of_fc285bb416f2fbde.jpg": {
+   "place": "ChIJoSsBGwgH2YgR0RGvoeeyKpU",
+   "name": "Sultan Nut House | Nuts, Coffee, Chocolates, & M",
+   "problem": "generic_category",
+   "why": "Shows a generic close up of coffee beans in a bowl with nothing identifying the store."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJzwuT633jwogRk-f-KeTnieU/of_5a66832ce2cffb6e.jpg": {
+   "place": "ChIJzwuT633jwogRk-f-KeTnieU",
+   "name": "Atelier St. Pete",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w41/ChIJzwuT633jwogRk-f-KeTnieU/of_7401b0cbcf256b8a.jpg": {
+   "place": "ChIJzwuT633jwogRk-f-KeTnieU",
+   "name": "Atelier St. Pete",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJ-2KnCdj7wogRw9TG2FlO22Q/of_69a168fb17f27c13.jpg": {
+   "place": "ChIJ-2KnCdj7wogRw9TG2FlO22Q",
+   "name": "Addicted to The Bean",
+   "problem": "stand_in_or_stock",
+   "why": "Generic white-background stock shot of an espresso cup and coffee beans; does not show the cafe."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJ67LQ1dvhwogRt_7MUdmwzRM/of_2896190bebab8db2.jpg": {
+   "place": "ChIJ67LQ1dvhwogRt_7MUdmwzRM",
+   "name": "Siren - EDM Nightclub",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJ6_k3EIBBw4gRmm8M9vFshms/of_cdd6ced063e3225e.jpg": {
+   "place": "ChIJ6_k3EIBBw4gRmm8M9vFshms",
+   "name": "Swift Lounge",
+   "problem": "stand_in_or_stock",
+   "why": "Generic AI/stock-style steak with rosemary and wine on a dark table; nothing ties it to the lounge."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJB8jiRJVGw4gRk_HiIAZQzQU/of_d43ee058d0795e13.jpg": {
+   "place": "ChIJB8jiRJVGw4gRk_HiIAZQzQU",
+   "name": "Camelot Lakes Village",
+   "problem": "generic_category",
+   "why": "Photo is a generic lake with a palm frond; the community or its homes are not shown."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJX5Se8AZBw4gR6X3tO3AidHk/of_ccc78a9417b1e928.jpg": {
+   "place": "ChIJX5Se8AZBw4gR6X3tO3AidHk",
+   "name": "Bistro Sarasota Art Museum",
+   "problem": "wrong_subject",
+   "why": "Photo is a promo graphic with text \"Bistro Pop-Up Nights\" and museum/college logos next to a plated dish, not the bistro itself."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJY47wgm7B2YgR4eWL-Iy4bn8/of_d08b9e7da08c8d61.jpg": {
+   "place": "ChIJY47wgm7B2YgR4eWL-Iy4bn8",
+   "name": "Hate Mondays Tavern",
+   "problem": "wrong_place",
+   "why": "Photo shows The Temple Bar pub in Dublin, Ireland (red facade with its name on the sign), not this Miami tavern."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJa-EnGka12YgRQ_CmGGGysCQ/of_06d34a5f2bb0d6ae.jpg": {
+   "place": "ChIJa-EnGka12YgRQ_CmGGGysCQ",
+   "name": "The Baked Bear",
+   "problem": "broken_or_missing_file",
+   "why": "Image is a cookie cut off at the edge with the rest of the frame blank white, so the card looks broken."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJb9L-w8Xn2YgRqmD4iX7qaLk/of_57519f3f2208d774.jpg": {
+   "place": "ChIJb9L-w8Xn2YgRqmD4iX7qaLk",
+   "name": "Under The Vine - Dragon Fruit Farm",
+   "problem": "stand_in_or_stock",
+   "why": "Very clean farmhouse image that looks like a rendering/AI art, no dragon fruit farm visible."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJgalo-4MH2YgRDD_Y73ZqkhE/of_c7543e10380333a2.jpg": {
+   "place": "ChIJgalo-4MH2YgRDD_Y73ZqkhE",
+   "name": "Cheffield Jamaican Cuisine by Chef Rose",
+   "problem": "wrong_subject",
+   "why": "Image is a promo flyer graphic with logo, cartoon chef and phone number over seafood, not a photo of the restaurant."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJk26ohIsP3ogRNTxeeczhlZQ/of_d214dddd01adf706.jpg": {
+   "place": "ChIJk26ohIsP3ogRNTxeeczhlZQ",
+   "name": "Wickham Park",
+   "problem": "wrong_subject",
+   "why": "Photo is a close up of a chalkboard sign for an archery club with dates and prices, not a view of the park."
+  },
+  "/place-photos/batch-2026-11-30-deep-w42/ChIJyVmwu8jHwogR5wj6QVcmoM0/of_5ac50be0c75449ed.jpg": {
+   "place": "ChIJyVmwu8jHwogR5wj6QVcmoM0",
+   "name": "Saunders Planetarium",
+   "problem": "wrong_subject",
+   "why": "Photo is an abstract macro of a green droplet on a black background; it does not show the planetarium."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJCzseLALr3ogRjq8EsLgOXaE/of_006117f5de3522c0.jpg": {
+   "place": "ChIJCzseLALr3ogRjq8EsLgOXaE",
+   "name": "Two Fat Guys Italian Gourmet Deli",
+   "problem": "stand_in_or_stock",
+   "why": "Classic stock style salami on crumpled paper with peppercorns, no sign of the deli."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJEd1OXW3j2IgR0YeC54jmS_A/of_76395d7d63d34fa2.jpg": {
+   "place": "ChIJEd1OXW3j2IgR0YeC54jmS_A",
+   "name": "Lucky Lou's Raw Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJHw-1k2DW2IgRF5PlUUpBi0k/of_8522420dd73b6d5e.jpg": {
+   "place": "ChIJHw-1k2DW2IgRF5PlUUpBi0k",
+   "name": "Taverna Opa",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJHw-1k2DW2IgRF5PlUUpBi0k/of_d6c4e8966a58bddd.jpg": {
+   "place": "ChIJHw-1k2DW2IgRF5PlUUpBi0k",
+   "name": "Taverna Opa",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJHw-1k2DW2IgRF5PlUUpBi0k/of_ee40ac9badc6c23b.jpg": {
+   "place": "ChIJHw-1k2DW2IgRF5PlUUpBi0k",
+   "name": "Taverna Opa",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJRXDqOaqXwogRwSP5MujP90U/of_2908bb367f2c42a9.jpg": {
+   "place": "ChIJRXDqOaqXwogRwSP5MujP90U",
+   "name": "WOB Bar & Kitchen Odessa",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: World of Beer. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJRXDqOaqXwogRwSP5MujP90U/of_a29d425254d6e4c3.jpg": {
+   "place": "ChIJRXDqOaqXwogRwSP5MujP90U",
+   "name": "WOB Bar & Kitchen Odessa",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: World of Beer. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJRXDqOaqXwogRwSP5MujP90U/of_aa5070a7c59f6e17.jpg": {
+   "place": "ChIJRXDqOaqXwogRwSP5MujP90U",
+   "name": "WOB Bar & Kitchen Odessa",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 4) is also used for: World of Beer. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJRXDqOaqXwogRwSP5MujP90U/of_ab36231b4f750bd2.jpg": {
+   "place": "ChIJRXDqOaqXwogRwSP5MujP90U",
+   "name": "WOB Bar & Kitchen Odessa",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 6) is also used for: World of Beer. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJRXDqOaqXwogRwSP5MujP90U/of_c17b43d7ba0aa1cf.jpg": {
+   "place": "ChIJRXDqOaqXwogRwSP5MujP90U",
+   "name": "WOB Bar & Kitchen Odessa",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: World of Beer. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJTTx9j4YD2YgR4kuJDLUSZO8/of_77e6feda59ce8b83.jpg": {
+   "place": "ChIJTTx9j4YD2YgR4kuJDLUSZO8",
+   "name": "Vaella Coffee & Tea",
+   "problem": "stand_in_or_stock",
+   "why": "Image is a 3D interior rendering (pre-opening concept), not a photo of the open cafe."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJUYwv_I0Rw4gRYocIVvAa1GM/of_1d078f811ea7a173.jpg": {
+   "place": "ChIJUYwv_I0Rw4gRYocIVvAa1GM",
+   "name": "Nautilus Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJW8YwBTPJ5YgR-pAe4GFlmRM/of_6a06f8d792dd2c58.jpg": {
+   "place": "ChIJW8YwBTPJ5YgR-pAe4GFlmRM",
+   "name": "Iso Iso Ramen & Boba",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 7 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJZY4qzjbrwogR11wMqQ8rDr4/of_ab6319ab35fcac57.jpg": {
+   "place": "ChIJZY4qzjbrwogR11wMqQ8rDr4",
+   "name": "La señora de los tacos",
+   "problem": "stand_in_or_stock",
+   "why": "Overhead spread of Mexican dishes with a hand dipping a chip; reads as a generic stock food shot rather than this taco spot."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJq6p63Zvh2ogRCClayV280Hg/of_91bcb2d29596fbd1.jpg": {
+   "place": "ChIJq6p63Zvh2ogRCClayV280Hg",
+   "name": "The Claw Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJuesW9qtbw4gRR6Q8Dj107Fs/of_7f3a093619ea3000.jpg": {
+   "place": "ChIJuesW9qtbw4gRR6Q8Dj107Fs",
+   "name": "North Jetty Grille",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Shark Tooth Beach Concessions Nokomis Be. It can only show one of these busi..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJuesW9qtbw4gRR6Q8Dj107Fs/of_8497b6934721e112.jpg": {
+   "place": "ChIJuesW9qtbw4gRR6Q8Dj107Fs",
+   "name": "North Jetty Grille",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 7) is also used for: Shark Tooth Beach Concessions Nokomis Be. It can only show one of these busi..."
+  },
+  "/place-photos/batch-2026-11-30-deep-w43/ChIJxTjVzMS32YgR8bIolvtnH8g/of_13824c36f6a1452e.jpg": {
+   "place": "ChIJxTjVzMS32YgR8bIolvtnH8g",
+   "name": "Apocalypse BBQ",
+   "problem": "generic_category",
+   "why": "Close up of a log fire in a grill, no food and no restaurant shown."
+  },
+  "/place-photos/batch-2026-11/ChIJHcu6u2BHw4gRDKuRC9sow20/site_052342e133ff7f50.jpg": {
+   "place": "ChIJHcu6u2BHw4gRDKuRC9sow20",
+   "name": "University Town Center",
+   "problem": "wrong_subject",
+   "why": "Shows a hotel style patio with a fire pit and lounge chairs, not the University Town Center mall; source says wikimedia_commons but credi..."
+  },
+  "/place-photos/batch-2026-11/ChIJ_5yVrBY13YgRwSgyH1hrRjg/site_4841912a7d52df62.jpg": {
+   "place": "ChIJ_5yVrBY13YgRwSgyH1hrRjg",
+   "name": "Keel Farms Agrarian at Keel Farms",
+   "problem": "wrong_place",
+   "why": "Vineyard and pavilion photo carries an \"Osprey View Vineyard & Events\" watermark, a different venue; source is also mislabeled wikimedia_..."
+  },
+  "/place-photos/batch-2026-11d/ChIJCyNpltSOk4gR23PpnsZZKWs/site_70989f0a13618187.jpg": {
+   "place": "ChIJCyNpltSOk4gR23PpnsZZKWs",
+   "name": "Saltwater Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 7 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11d/ChIJG32tA4W02YgRNAA3EGJTGro/site_1abb61d56f388c71.jpg": {
+   "place": "ChIJG32tA4W02YgRNAA3EGJTGro",
+   "name": "Tapelia",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11d/ChIJa2rMV0w_kYgRFLsynfeWKig/site_747e35db1966d4f5.jpg": {
+   "place": "ChIJa2rMV0w_kYgRFLsynfeWKig",
+   "name": "Gulfarium Marine Adventure Park",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-11d/ChIJg2jnUiFCw4gRiYPUEhJoxhg/site_d22a26a0a201aadc.jpg": {
+   "place": "ChIJg2jnUiFCw4gRiYPUEhJoxhg",
+   "name": "Captain Curt's Crab & Oyster Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-11r/ChIJab3yr6C22YgRdh8TY4oVu_w/pl_5e1d424c41b6a7bc.jpg": {
+   "place": "ChIJab3yr6C22YgRdh8TY4oVu_w",
+   "name": "Phillip & Patricia Frost Museum of Science",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: Museum of Miami. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-11w/ChIJxYFS48fFwogRHog4kPPOB5c/pl_2713449c54034aa8.jpg": {
+   "place": "ChIJxYFS48fFwogRHog4kPPOB5c",
+   "name": "Tampa Riverwalk",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ09BWIUgr5ogRMZDBGnk03Wo/of_51fd680ccb2b4266.jpg": {
+   "place": "ChIJ09BWIUgr5ogRMZDBGnk03Wo",
+   "name": "WAYNE'S KITCHEN",
+   "problem": "wrong_subject",
+   "why": "Photo shows a factory bottling line filling Mystik bar and chain lubricant jugs, not a restaurant or its food."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ165xJQC32YgRwfY-pPIGalE/of_00c47bcf124b5f16.jpg": {
+   "place": "ChIJ165xJQC32YgRwfY-pPIGalE",
+   "name": "La Granja Restaurant Little Havana",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Old's Havana Cuban Bar & Cocina. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ165xJQC32YgRwfY-pPIGalE/of_537a1beb4b4cfb97.jpg": {
+   "place": "ChIJ165xJQC32YgRwfY-pPIGalE",
+   "name": "La Granja Restaurant Little Havana",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 7) is also used for: Old's Havana Cuban Bar & Cocina. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ1VkmzzTh2ogRvUZ--q4Lbek/of_487b9a75f2accd1e.jpg": {
+   "place": "ChIJ1VkmzzTh2ogRvUZ--q4Lbek",
+   "name": "La Trattoria",
+   "problem": "stand_in_or_stock",
+   "why": "Margherita pizza on red check cloth with wheat stalks, a typical stock composition."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ5U2Fxslz3YgR4CzZ1gz-B5E/of_90154a74f033e4ca.jpg": {
+   "place": "ChIJ5U2Fxslz3YgR4CzZ1gz-B5E",
+   "name": "Manny's Original Chophouse- Haines City",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJ5z-zh0vzwogR-l9Ij8Fs5TE/of_b58d25ac82fd748f.jpg": {
+   "place": "ChIJ5z-zh0vzwogR-l9Ij8Fs5TE",
+   "name": "Mangos and Marley: A Coastal Cafe",
+   "problem": "wrong_subject",
+   "why": "Product shot of Mighty Kind cannabis seltzer cans, another brand's ad image, not the cafe or its food."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJAXYMZf3FkIgRRr_UYlJM4I0/of_cbc4d8b8ceec88b9.jpg": {
+   "place": "ChIJAXYMZf3FkIgRRr_UYlJM4I0",
+   "name": "Sneaky Tiki Bar",
+   "problem": "generic_category",
+   "why": "Photo is an aerial of a beach next to an RV park; the tiki bar cannot be seen."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJBTWx8nrDwogRb-Z39VY2Cs0/of_23bc2bdb08f6e6fe.jpg": {
+   "place": "ChIJBTWx8nrDwogRb-Z39VY2Cs0",
+   "name": "Caffeine Roasters",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJE5z68SP7wogR8rbCDs2RD7U/of_629098fcf155c4e6.jpg": {
+   "place": "ChIJE5z68SP7wogR8rbCDs2RD7U",
+   "name": "Bogey's Tavern",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 7 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJF9FBBUq32YgRovMHV6xzcTE/of_1d2376563910b2df.jpg": {
+   "place": "ChIJF9FBBUq32YgRovMHV6xzcTE",
+   "name": "Booby Trap On The River",
+   "problem": "wrong_subject",
+   "why": "A posed photo of celebrities at an event (people are the subject); it does not show the club itself and uses famous people's likeness on..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJG72Pz-s_24gRP-nbBKfUUXQ/of_226c800718b99bd3.jpg": {
+   "place": "ChIJG72Pz-s_24gRP-nbBKfUUXQ",
+   "name": "Mastello Ristorante & Steakhouse",
+   "problem": "stand_in_or_stock",
+   "why": "Classic stock style sliced roast beef on a board with a carving fork on dark stone; nothing ties it to this restaurant."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJKzkqt3fhwogRWYN4gRxrq9w/of_fbc1bdec2b517df1.jpg": {
+   "place": "ChIJKzkqt3fhwogRWYN4gRxrq9w",
+   "name": "Kahwa Coffee",
+   "problem": "wrong_subject",
+   "why": "Shows two retail coffee bags (holiday blend packaging) on a plain background, a product shot rather than the coffee shop."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJM56RLpBZ7IgRQDImopdcaaU/of_44ddf0e0407090df.jpg": {
+   "place": "ChIJM56RLpBZ7IgRQDImopdcaaU",
+   "name": "Ology Brewing Co [Northside]",
+   "problem": "wrong_subject",
+   "why": "Studio product shot of beer cans on a flat blue background, not the Northside taproom."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJNVIjLfC32YgRo7N9igpA3ls/of_a370499c30a3130f.jpg": {
+   "place": "ChIJNVIjLfC32YgRo7N9igpA3ls",
+   "name": "RivaReno Gelato Brickell",
+   "problem": "stand_in_or_stock",
+   "why": "Autumn still life of persimmons, leaves and pine cones; no gelato and no shop, looks like a stock seasonal image."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJOWi_913i2IgRmOtDv73wuz0/of_85d451646e257b19.jpg": {
+   "place": "ChIJOWi_913i2IgRmOtDv73wuz0",
+   "name": "JB's on the Beach",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Caribbean Sunshine Restaurant. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJS_otSfuD3YgRN01R-059o0E/of_6c5cb19a45b3cc49.jpg": {
+   "place": "ChIJS_otSfuD3YgRN01R-059o0E",
+   "name": "Coach's Corner",
+   "problem": "wrong_subject",
+   "why": "Photo is an NHL goalie (Hellebuyck #37 jersey) walking down a tunnel, a sports news shot, not the bar."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJSwm2A50B2YgR6sDMk3TpHQg/of_157489e687ca78df.jpg": {
+   "place": "ChIJSwm2A50B2YgR6sDMk3TpHQg",
+   "name": "South Moon Under",
+   "problem": "wrong_subject",
+   "why": "Studio product shot of a model in a striped sweater; shows merchandise, not the store."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJTSv8gYO32YgR9s6PDHnY944/of_0fe85c72b55293db.jpg": {
+   "place": "ChIJTSv8gYO32YgR9s6PDHnY944",
+   "name": "Radiate Miami Kombucha",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a generic stock-style close-up of colorful can tops with no branding or setting of the kombucha place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJY4SDCYdB24gROcW99TKILSI/of_2fa9aebd381eaac2.jpg": {
+   "place": "ChIJY4SDCYdB24gROcW99TKILSI",
+   "name": "Jimmie The Beef Guy - Ft. Myers",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJYyu9fdc-24gRgFaOjkH1XhI/of_4b756b6b907e7d90.jpg": {
+   "place": "ChIJYyu9fdc-24gRgFaOjkH1XhI",
+   "name": "SAVOUR RESTAURANT",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJaemZl1tk54gRj81GPBHiQ2s/of_8b307665d01ce543.jpg": {
+   "place": "ChIJaemZl1tk54gRj81GPBHiQ2s",
+   "name": "Fancy Fruit & Produce",
+   "problem": "wrong_subject",
+   "why": "Close-up of a fish tail on a black background on a fruit and produce market card."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJdUdqtSfX2IgRKG0aawmgx8c/of_9c50aa370cdffb1f.jpg": {
+   "place": "ChIJdUdqtSfX2IgRKG0aawmgx8c",
+   "name": "The Chop Shop West Palm",
+   "problem": "stand_in_or_stock",
+   "why": "Glossy spread of pizza, salad and calzones in a dark kitchen that looks AI-generated rather than a real photo of this restaurant."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJeRu3_6SwwogRfFRliIvtgC0/of_968d4aaa502eb761.jpg": {
+   "place": "ChIJeRu3_6SwwogRfFRliIvtgC0",
+   "name": "Top Shelf Sports Lounge",
+   "problem": "stand_in_or_stock",
+   "why": "Styled holiday feast spread on patterned china; reads as a stock or seasonal promo image and does not show the sports lounge."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJgUaDXOVX24gRg9I6Y3uHlw0/of_7b9b61cef008a6bd.jpg": {
+   "place": "ChIJgUaDXOVX24gRg9I6Y3uHlw0",
+   "name": "TT's Tiki Bar",
+   "problem": "generic_category",
+   "why": "High aerial view of a whole city, bay and bridges; the tiki bar itself is not visible."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJm9jvwfBt3YgRP3M6wuRisFo/of_c4b4467ca5dc03e0.jpg": {
+   "place": "ChIJm9jvwfBt3YgRP3M6wuRisFo",
+   "name": "Fancy Cakes Boutique By Jacky",
+   "problem": "broken_or_missing_file",
+   "why": "Cake photo is a bad cut-out with jagged black and pink edge artifacts around the cake."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJmU6W3ayr2YgR4vVqnt_V5hs/of_d488e815050521cb.jpg": {
+   "place": "ChIJmU6W3ayr2YgR4vVqnt_V5hs",
+   "name": "UNALTRD",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJnR0a5RO55YgRlPz80-gtlOY/of_95457c22fbd733cb.jpg": {
+   "place": "ChIJnR0a5RO55YgRlPz80-gtlOY",
+   "name": "ZEN Pho & Noodles Jacksonville",
+   "problem": "wrong_subject",
+   "why": "Shows a close up of a branded sauce bottle, a product shot rather than the restaurant or its pho."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJoc0ICxjTwogREJrp_IaCqUU/of_44fcd5dcc9bcb319.jpg": {
+   "place": "ChIJoc0ICxjTwogREJrp_IaCqUU",
+   "name": "We Play Pickleball",
+   "problem": "wrong_subject",
+   "why": "A product mockup of a printed T-shirt with a slogan; this is a merchandise graphic, not a photo of the store or courts."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJp3VZdnA-w4gRqVdKKl2hHEM/of_69a0a2c939a54afb.jpg": {
+   "place": "ChIJp3VZdnA-w4gRqVdKKl2hHEM",
+   "name": "Russo Marine & Speed",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJp3VZdnA-w4gRqVdKKl2hHEM/of_7dbb84e1fdb0316a.jpg": {
+   "place": "ChIJp3VZdnA-w4gRqVdKKl2hHEM",
+   "name": "Russo Marine & Speed",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJpy4St2v17IgRlJrnQIq42Q4/of_5ad3f0e69b7df016.jpg": {
+   "place": "ChIJpy4St2v17IgRlJrnQIq42Q4",
+   "name": "Le Point Pastry & Bakery",
+   "problem": "stand_in_or_stock",
+   "why": "Stock style hands kneading dough on a black backdrop, nothing showing the bakery."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_0761d10eed626aa6.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_1a8156518a3cd9a8.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_1ed1a672a15df2da.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_65a0f8cd43ad2b32.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 7 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_6b669d8a9fb94f1d.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_906b202d74237388.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, ",
+   "problem": "wrong_subject",
+   "why": "Photo shows three women holding an \"I made your jewellery\" sign (fair trade brand marketing), not the shop."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrUGQmfaP3YgR61zFQ1KYKvY/of_db2274da9f1e890e.jpg": {
+   "place": "ChIJrUGQmfaP3YgR61zFQ1KYKvY",
+   "name": "The Post formally The Spice & Tea Trading Post, In",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrfaDzMH92IgRv8z7bsCLbIA/of_27061e8ad871e0b3.jpg": {
+   "place": "ChIJrfaDzMH92IgRv8z7bsCLbIA",
+   "name": "Oceanic at Pompano Beach Pier",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Beach House. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJrfaDzMH92IgRv8z7bsCLbIA/of_46882a07bd40ec6f.jpg": {
+   "place": "ChIJrfaDzMH92IgRv8z7bsCLbIA",
+   "name": "Oceanic at Pompano Beach Pier",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 6) is also used for: Beach House. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJu0SEiwoz5IgRTapvvExgRX4/of_0e8c5edee168697c.jpg": {
+   "place": "ChIJu0SEiwoz5IgRTapvvExgRX4",
+   "name": "Grumpy's Restaurant",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Grumpys underground. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJu0SEiwoz5IgRTapvvExgRX4/of_355a417792bb1977.jpg": {
+   "place": "ChIJu0SEiwoz5IgRTapvvExgRX4",
+   "name": "Grumpy's Restaurant",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Grumpys underground. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJu0SEiwoz5IgRTapvvExgRX4/of_5b75f4df5ce2ff9c.jpg": {
+   "place": "ChIJu0SEiwoz5IgRTapvvExgRX4",
+   "name": "Grumpy's Restaurant",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: Grumpys underground. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJu0SEiwoz5IgRTapvvExgRX4/of_7d0e515b99fc32dd.jpg": {
+   "place": "ChIJu0SEiwoz5IgRTapvvExgRX4",
+   "name": "Grumpy's Restaurant",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Grumpys underground. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w44/ChIJxwn2E4rr3ogRyw8GjKMYe0c/of_eda74184ede61b35.jpg": {
+   "place": "ChIJxwn2E4rr3ogRyw8GjKMYe0c",
+   "name": "Chef Luca Corleone",
+   "problem": "stand_in_or_stock",
+   "why": "Glossy dark lamb chop shot looks like stock or AI-generated food art rather than the restaurant's own dish."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJ-Xf1Qlxd54gRvYrSkTugsJY/of_a1c84ab20859ef7d.jpg": {
+   "place": "ChIJ-Xf1Qlxd54gRvYrSkTugsJY",
+   "name": "The Blackhawk Social Club",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJ5XwlOQYc24gRp6X0-djhERY/of_28262af4534c085e.jpg": {
+   "place": "ChIJ5XwlOQYc24gRp6X0-djhERY",
+   "name": "House of Omelets - Naples",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJ5XwlOQYc24gRp6X0-djhERY/of_fa1fd233a0aee1cb.jpg": {
+   "place": "ChIJ5XwlOQYc24gRp6X0-djhERY",
+   "name": "House of Omelets - Naples",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJ6WmttzLd2YgRrBCHuLkzVTY/of_5b1af2f4673e3044.jpg": {
+   "place": "ChIJ6WmttzLd2YgRrBCHuLkzVTY",
+   "name": "Blazin’ Beanz",
+   "problem": "stand_in_or_stock",
+   "why": "Photo is a generic stock style coffee cup on a table with a blurred cafe background; nothing ties it to this business."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJ9f3PLSVB24gRYW4HtmKZ5Mk/of_dacffdd620468031.jpg": {
+   "place": "ChIJ9f3PLSVB24gRYW4HtmKZ5Mk",
+   "name": "Twisted Lobster",
+   "problem": "stand_in_or_stock",
+   "why": "Overloaded lobster, crab and oyster spread with smoke and glossy lighting looks AI generated, not a real photo of the restaurant."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJDTDMpmJl54gRvcdYBw6RcoE/of_32babe6522083ce6.jpg": {
+   "place": "ChIJDTDMpmJl54gRvcdYBw6RcoE",
+   "name": "Lakeview Serious Sandwiches",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJHwP21HoR3ogRdeGwzZ_cBD4/of_40b971d88cfb494d.jpg": {
+   "place": "ChIJHwP21HoR3ogRdeGwzZ_cBD4",
+   "name": "Rockies Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJHwP21HoR3ogRdeGwzZ_cBD4/of_ea6c4b39c8fedfc1.jpg": {
+   "place": "ChIJHwP21HoR3ogRdeGwzZ_cBD4",
+   "name": "Rockies Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJHwP21HoR3ogRdeGwzZ_cBD4/of_eb3843b9760e0985.jpg": {
+   "place": "ChIJHwP21HoR3ogRdeGwzZ_cBD4",
+   "name": "Rockies Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJMeVL865J5IgRY8Y-KZh9IeM/of_2eea085496922129.jpg": {
+   "place": "ChIJMeVL865J5IgRY8Y-KZh9IeM",
+   "name": "Jax Beach Brunch Haus",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJMeVL865J5IgRY8Y-KZh9IeM/of_5caadd89efecd08b.jpg": {
+   "place": "ChIJMeVL865J5IgRY8Y-KZh9IeM",
+   "name": "Jax Beach Brunch Haus",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJMeVL865J5IgRY8Y-KZh9IeM/of_5ef6f41f26ea63d3.jpg": {
+   "place": "ChIJMeVL865J5IgRY8Y-KZh9IeM",
+   "name": "Jax Beach Brunch Haus",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJMeVL865J5IgRY8Y-KZh9IeM/of_a6be12be11ac313a.jpg": {
+   "place": "ChIJMeVL865J5IgRY8Y-KZh9IeM",
+   "name": "Jax Beach Brunch Haus",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJR9dDK1EA2YgRRNCfJ1NZIB8/of_06558699378e2118.jpg": {
+   "place": "ChIJR9dDK1EA2YgRRNCfJ1NZIB8",
+   "name": "Big City Tavern",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJR9dDK1EA2YgRRNCfJ1NZIB8/of_60658f7f440fdd2b.jpg": {
+   "place": "ChIJR9dDK1EA2YgRRNCfJ1NZIB8",
+   "name": "Big City Tavern",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJnRoE-e8u2YgRDkmokzV6p4k/of_26d59bf74bd3f78b.jpg": {
+   "place": "ChIJnRoE-e8u2YgRDkmokzV6p4k",
+   "name": "Royal Palm Ice Cream",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJnRoE-e8u2YgRDkmokzV6p4k/of_c513bffa75ef4711.jpg": {
+   "place": "ChIJnRoE-e8u2YgRDkmokzV6p4k",
+   "name": "Royal Palm Ice Cream",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJpQj_NsXj2IgRfkbTU1szmz8/of_cbc3dbb5781591cc.jpg": {
+   "place": "ChIJpQj_NsXj2IgRfkbTU1szmz8",
+   "name": "Mino Omakase",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJvcUwG0c_24gRyObzypQJKuI/of_99229c75605023ee.jpg": {
+   "place": "ChIJvcUwG0c_24gRyObzypQJKuI",
+   "name": "Summerlin Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJvcUwG0c_24gRyObzypQJKuI/of_b73bff9195b04cd9.jpg": {
+   "place": "ChIJvcUwG0c_24gRyObzypQJKuI",
+   "name": "Summerlin Cafe",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzR4ETDip2YgRDgzdd8lGNog/of_2ad43b36d76b9e39.jpg": {
+   "place": "ChIJzR4ETDip2YgRDgzdd8lGNog",
+   "name": "GOGIYA Korean BBQ Restaurant (고기야)",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzR4ETDip2YgRDgzdd8lGNog/of_5e41cb248085b420.jpg": {
+   "place": "ChIJzR4ETDip2YgRDgzdd8lGNog",
+   "name": "GOGIYA Korean BBQ Restaurant (고기야)",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzR4ETDip2YgRDgzdd8lGNog/of_8b97abd8b29d6354.jpg": {
+   "place": "ChIJzR4ETDip2YgRDgzdd8lGNog",
+   "name": "GOGIYA Korean BBQ Restaurant (고기야)",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzR4ETDip2YgRDgzdd8lGNog/of_8ffee41111fd126b.jpg": {
+   "place": "ChIJzR4ETDip2YgRDgzdd8lGNog",
+   "name": "GOGIYA Korean BBQ Restaurant (고기야)",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzR4ETDip2YgRDgzdd8lGNog/of_91ea2bdbfe31e76e.jpg": {
+   "place": "ChIJzR4ETDip2YgRDgzdd8lGNog",
+   "name": "GOGIYA Korean BBQ Restaurant (고기야)",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w45/ChIJzy6hhoc_24gRY076fDl3i4c/of_cb576bb5102d32be.jpg": {
+   "place": "ChIJzy6hhoc_24gRY076fDl3i4c",
+   "name": "Masala Mantra - The Indian Bistro",
+   "problem": "stand_in_or_stock",
+   "why": "Classic stock style kebab skewers with lime on a black slate background; nothing ties it to this restaurant."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJ5SFHVuip2YgRD2_rwz5lXkQ/of_f537ebc9d3c6a89f.jpg": {
+   "place": "ChIJ5SFHVuip2YgRD2_rwz5lXkQ",
+   "name": "Jerk guy ian",
+   "problem": "wrong_subject",
+   "why": "Image is mostly a text sign listing menu items, hours and a phone number, not a photo of the food or place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJ8zJTzCV754gRq5yUrJxuwb4/of_568d37401474cece.jpg": {
+   "place": "ChIJ8zJTzCV754gRq5yUrJxuwb4",
+   "name": "Grumpys underground",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Grumpy's Restaurant. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJ8zJTzCV754gRq5yUrJxuwb4/of_86d725b2dce379d7.jpg": {
+   "place": "ChIJ8zJTzCV754gRq5yUrJxuwb4",
+   "name": "Grumpys underground",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Grumpy's Restaurant. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJ8zJTzCV754gRq5yUrJxuwb4/of_ebd6b953e7438810.jpg": {
+   "place": "ChIJ8zJTzCV754gRq5yUrJxuwb4",
+   "name": "Grumpys underground",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 6) is also used for: Grumpy's Restaurant. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJ8zJTzCV754gRq5yUrJxuwb4/of_ecc97f53ede09c57.jpg": {
+   "place": "ChIJ8zJTzCV754gRq5yUrJxuwb4",
+   "name": "Grumpys underground",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: Grumpy's Restaurant. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJId2h4DCHk4gR0a1sSvPe7gE/of_eb073f5d12885530.jpg": {
+   "place": "ChIJId2h4DCHk4gR0a1sSvPe7gE",
+   "name": "Papa Joe's Bayside",
+   "problem": "stand_in_or_stock",
+   "why": "Generic stock style still life of olive oil, tomatoes and a pepper mill on wood, not the bar or its food."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJK3LR_acc2YgRSGF8JTxhi3I/of_13191d773b133071.jpg": {
+   "place": "ChIJK3LR_acc2YgRSGF8JTxhi3I",
+   "name": "World of Beer",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: WOB Bar & Kitchen Odessa. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJK3LR_acc2YgRSGF8JTxhi3I/of_1dd490d67910850f.jpg": {
+   "place": "ChIJK3LR_acc2YgRSGF8JTxhi3I",
+   "name": "World of Beer",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: WOB Bar & Kitchen Odessa. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJK3LR_acc2YgRSGF8JTxhi3I/of_1f08695d59d5f1ca.jpg": {
+   "place": "ChIJK3LR_acc2YgRSGF8JTxhi3I",
+   "name": "World of Beer",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: WOB Bar & Kitchen Odessa. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJK3LR_acc2YgRSGF8JTxhi3I/of_8c46e810d7ff6434.jpg": {
+   "place": "ChIJK3LR_acc2YgRSGF8JTxhi3I",
+   "name": "World of Beer",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 4) is also used for: WOB Bar & Kitchen Odessa. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJK3LR_acc2YgRSGF8JTxhi3I/of_bc01694c22432954.jpg": {
+   "place": "ChIJK3LR_acc2YgRSGF8JTxhi3I",
+   "name": "World of Beer",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 5) is also used for: WOB Bar & Kitchen Odessa. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJLVgZx9yP3YgRc83Od8kiexI/of_0e9db9bcb17bfebc.jpg": {
+   "place": "ChIJLVgZx9yP3YgRc83Od8kiexI",
+   "name": "Acai N7 Palette",
+   "problem": "stand_in_or_stock",
+   "why": "An artist's paintbrush dabbing paint on a palette; nothing to do with an acai bowl shop (looks picked for the word Palette)."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJP_cYEHjD54gR0uL_P6A90rU/of_371a220fb2dbcd57.jpg": {
+   "place": "ChIJP_cYEHjD54gR0uL_P6A90rU",
+   "name": "Prima Italian Steakhouse",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: The Legacy Restaurant at Nancy Lopez Cou. It can only show one of these busi..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJSeE1l9uz2YgRxZY0cKBMT9c/of_043260e9483bedb5.jpg": {
+   "place": "ChIJSeE1l9uz2YgRxZY0cKBMT9c",
+   "name": "Maison Ostrow",
+   "problem": "wrong_place",
+   "why": "Photo shows a large airport terminal hall with flight boards and a round fountain, not the Maison Ostrow bakery."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJTf3KQMC_2YgRDUtfiXHWzHU/of_a9812dc210d344ea.jpg": {
+   "place": "ChIJTf3KQMC_2YgRDUtfiXHWzHU",
+   "name": "LandShark Bar & Grill by Margaritaville",
+   "problem": "wrong_subject",
+   "why": "Website promo banner (two branded drinks on sand with big THIRSTY text and a cut-off button), a text graphic rather than a photo of the r..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJXZRVVivf2IgR5H0QRToOLTA/of_02b12c3a3b947946.jpg": {
+   "place": "ChIJXZRVVivf2IgR5H0QRToOLTA",
+   "name": "Tin Roof",
+   "problem": "wrong_subject",
+   "why": "Marketing graphic with big \"Where Everybody is Somebody\" text over a crowd, not a photo of this Tin Roof."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJfSfpRxiE54gRY9R2NLmJflw/of_892e154db03ea61e.jpg": {
+   "place": "ChIJfSfpRxiE54gRY9R2NLmJflw",
+   "name": "Caribbean Sunshine Restaurant",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: JB's on the Beach. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJg6KqF37BkIgRS6FwZf_c1jU/of_36be0c62644aad2b.jpg": {
+   "place": "ChIJg6KqF37BkIgRS6FwZf_c1jU",
+   "name": "Fannie Lou's Ice Cream",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJg6KqF37BkIgRS6FwZf_c1jU/of_8be66ab9039ac841.jpg": {
+   "place": "ChIJg6KqF37BkIgRS6FwZf_c1jU",
+   "name": "Fannie Lou's Ice Cream",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-01-deep-w46/ChIJnacATYyr2YgR2eH1XEZIOTQ/of_6de31a279af925ef.jpg": {
+   "place": "ChIJnacATYyr2YgR2eH1XEZIOTQ",
+   "name": "Common Room Hollywood",
+   "problem": "stand_in_or_stock",
+   "why": "Moody dining room with light rays that looks AI-generated or a render rather than a real photo of the venue."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ09ZYeUniwogR9KQcVuRsBLs/of_9b7f89fa99ff581e.jpg": {
+   "place": "ChIJ09ZYeUniwogR9KQcVuRsBLs",
+   "name": "Steep Station Kava Bar",
+   "problem": "generic_category",
+   "why": "Photo is a macro close-up of kava powder in a shell with no view of the bar."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_6e4e015ddea4e2ba.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 4 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_8ff126ef8125046d.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_d60ae1bdbc9d3081.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 5 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_f45834f9f206d731.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_f70393391e52f63a.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJ5Va7nwi62YgRx3LW01iD8XE/of_fc862fbba60b3f87.jpg": {
+   "place": "ChIJ5Va7nwi62YgRx3LW01iD8XE",
+   "name": "Burritoville",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJAe7NoQnV54gRK6HQkmB28yw/of_1d627a8d86c8dc76.jpg": {
+   "place": "ChIJAe7NoQnV54gRK6HQkmB28yw",
+   "name": "Gator's Dockside Ocala",
+   "problem": "generic_category",
+   "why": "Blurred close up of beer taps, could be any bar; does not show the dockside venue."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJLzmVoQys2YgRfuOQlI7YcZI/of_8fd88d78b8607ad4.jpg": {
+   "place": "ChIJLzmVoQys2YgRfuOQlI7YcZI",
+   "name": "Scarlett's Cabaret Miami",
+   "problem": "wrong_place",
+   "why": "Plates in front of menus branded \"Rick's\" (a sister club brand), not Scarlett's Cabaret."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJN3DIZgcK54gRMqXaoB5ateU/of_bd29bccdc4a118f1.jpg": {
+   "place": "ChIJN3DIZgcK54gRMqXaoB5ateU",
+   "name": "Santa’s Farm & Christmas Tree Forest",
+   "problem": "stand_in_or_stock",
+   "why": "Close-up of boots on a log next to pumpkins; looks like a generic stock shot and does not show the Christmas tree farm itself."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJS4HLTyjR0IgRbjfGmJzxA14/of_8792edd3d63c955b.jpg": {
+   "place": "ChIJS4HLTyjR0IgRbjfGmJzxA14",
+   "name": "Bongo's Botanical Beer Garden and Cafe",
+   "problem": "wrong_subject",
+   "why": "Photo is a product style shot of a blue inflatable water park floating on a lake, not the beer garden or cafe."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJa99GR3a52YgRvTKugwAvEtk/of_ba5f39818448b51d.jpg": {
+   "place": "ChIJa99GR3a52YgRvTKugwAvEtk",
+   "name": "Doral Billiards & Sports Bar",
+   "problem": "wrong_subject",
+   "why": "Photo is a sushi roll with a sake set, which does not fit a billiards and sports bar; no tables or bar shown."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJb-g09FOxwogRQ8i57L8DiMs/of_3329b249fd92c1e0.jpg": {
+   "place": "ChIJb-g09FOxwogRQ8i57L8DiMs",
+   "name": "Krate at the Grove",
+   "problem": "wrong_subject",
+   "why": "A posed portrait of a musician holding a guitar is the main subject; it does not show the Krate shopping village."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJm48YjoNp54gRHQKCArhs4Mg/of_87928eee5cfc1ce4.jpg": {
+   "place": "ChIJm48YjoNp54gRHQKCArhs4Mg",
+   "name": "Oviedo on the Park",
+   "problem": "wrong_subject",
+   "why": "A chef plating a fine-dining dish indoors; the card is the Oviedo on the Park park and town center, so this shows a restaurant, not the p..."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJqSHGDGJp3YgRl94I2GcUit8/of_0c0b7c6c252defff.jpg": {
+   "place": "ChIJqSHGDGJp3YgRl94I2GcUit8",
+   "name": "Castro's Café",
+   "problem": "stand_in_or_stock",
+   "why": "Classic stock image of milk being poured into a latte held in a hand, no setting from the cafe."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJrRwYRQ3BwogRBuLDsE37BPQ/of_b91acad3360c797c.jpg": {
+   "place": "ChIJrRwYRQ3BwogRBuLDsE37BPQ",
+   "name": "LeVisa Massage Spa & Wellness",
+   "problem": "stand_in_or_stock",
+   "why": "Close-up of hands massaging a bare back on a dark background; a generic stock massage image that shows nothing of this spa."
+  },
+  "/place-photos/batch-2026-12-03-deep-w47/ChIJyRdC4jR_3YgR2SkMjg-Ffz0/of_4c8250caf70a8fd9.jpg": {
+   "place": "ChIJyRdC4jR_3YgR2SkMjg-Ffz0",
+   "name": "Farmers Market",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-04-w48/ChIJM-khx3Tc5IgRUSy9eHM3ga0/cm_1d7403d8473a55ae.jpg": {
+   "place": "ChIJM-khx3Tc5IgRUSy9eHM3ga0",
+   "name": "Jekyll Island Oceanview Beach Park",
+   "problem": "generic_category",
+   "why": "Generic palm tree sunset; its file title says it is from an inn on Jekyll Island, Georgia, and it does not show this beach park."
+  },
+  "/place-photos/batch-2026-12-04-w48/ChIJR5ADXQQd5YgRtLpVuLx3sLg/cm_fdb3ffb9e6db8418.jpg": {
+   "place": "ChIJR5ADXQQd5YgRtLpVuLx3sLg",
+   "name": "Crooked River State Park",
+   "problem": "wrong_place",
+   "why": "Aerial of Laurel Island marshes (file title \"Laurel Island aus der Vogelperspektive\"), a different place from Crooked River State Park."
+  },
+  "/place-photos/batch-2026-12-04-w49/ChIJhW6JF_MWw4gRUxIRevnpN4k/gv_d05f39293f1287f3.jpg": {
+   "place": "ChIJhW6JF_MWw4gRUxIRevnpN4k",
+   "name": "G.T. Bray Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Lakewood Ranch Park. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-04-w50/ChIJRVNAQJbwwogR8FgRIog3AaE/gv_b648aff941e8a3f2.jpg": {
+   "place": "ChIJRVNAQJbwwogR8FgRIog3AaE",
+   "name": "Daily News Restaurant - Belleair",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 2 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-04-w50/ChIJfT70YhvFwogRNqjb5cpp4sc/gv_70b7581cf499efde.jpg": {
+   "place": "ChIJfT70YhvFwogRNqjb5cpp4sc",
+   "name": "Ybor City Coffee and Tea Co",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-05-w105/ChIJb3PKNwxw54gRSBJXaw6n8aw/gm_c209c43e314ee4c2.jpg": {
+   "place": "ChIJb3PKNwxw54gRSBJXaw6n8aw",
+   "name": "Uncle Tony's Donut Shoppe",
+   "problem": "wrong_subject",
+   "why": "Shows the inside of a record store (long shelves of LPs), not a donut shop."
+  },
+  "/place-photos/batch-2026-12-05-w120/ChIJJ4_Y8ngB2YgRFH2oKwxyO2Y/gm_6db8be61a442d1d4.jpg": {
+   "place": "ChIJJ4_Y8ngB2YgRFH2oKwxyO2Y",
+   "name": "Oakland Coffee & Juice Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Mojito glass with mint and lime wedges on weathered wood; classic stock styling that does not show this coffee and juice bar."
+  },
+  "/place-photos/batch-2026-12-05-w122/ChIJyXStrLfX2IgR_OTSl5aIoNw/gm_af3885694559b255.jpg": {
+   "place": "ChIJyXStrLfX2IgR_OTSl5aIoNw",
+   "name": "Palm Beach Vinyl | We Buy Records | Shop Online",
+   "problem": "wrong_subject",
+   "why": "Photo is a Pink Floyd album cover (third party artwork) as the subject rather than the record store."
+  },
+  "/place-photos/batch-2026-12-05-w52/ChIJAQAQzNrf2IgR02cVYNuGa9w/gv_7dc5254263e2795e.jpg": {
+   "place": "ChIJAQAQzNrf2IgR02cVYNuGa9w",
+   "name": "Taki Omakase",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12-05-w52/ChIJk7NUTQQt5ogR8eL8gFuxZvM/gv_2509433232e39081.jpg": {
+   "place": "ChIJk7NUTQQt5ogR8eL8gFuxZvM",
+   "name": "The Remedy Dog Bar",
+   "problem": "stand_in_or_stock",
+   "why": "Dogs-at-a-bar scene looks AI generated (odd dog anatomy, generic crowd), not clearly the real venue."
+  },
+  "/place-photos/batch-2026-12-05-w52/ChIJqUcoeHm32YgRfRLoAY7gjH8/gv_cb2e5b7a57918b5a.jpg": {
+   "place": "ChIJqUcoeHm32YgRfRLoAY7gjH8",
+   "name": "Hereford Grill",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-05-w54/ChIJiYHNYshM54gRLfNszvkj_jo/gv_f1eead00fc8939ec.jpg": {
+   "place": "ChIJiYHNYshM54gRLfNszvkj_jo",
+   "name": "Dixie Crossroads",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12-05-w54/ChIJpXlSJ7iz2YgRVQQ72jiJbeg/gv_14a2a45090af8480.jpg": {
+   "place": "ChIJpXlSJ7iz2YgRVQQ72jiJbeg",
+   "name": "Viva D’light",
+   "problem": "stand_in_or_stock",
+   "why": "Generic salmon bowl being served with stock style lighting, no sign of the actual venue; looks stock or AI."
+  },
+  "/place-photos/batch-2026-12-05-w78/ChIJD9-FOtUzw4gRUHyJorxDf9w/gm_ad27afe68e52d6b6.jpg": {
+   "place": "ChIJD9-FOtUzw4gRUHyJorxDf9w",
+   "name": "Lake Manatee Fish Camp",
+   "problem": "generic_category",
+   "why": "Photo is a generic lake sunset that does not show the fish camp."
+  },
+  "/place-photos/batch-2026-12-05-w93/ChIJ4WZcoVHEwogRTVNPeuM_0sY/gm_ae02725a4e71e2cb.jpg": {
+   "place": "ChIJ4WZcoVHEwogRTVNPeuM_0sY",
+   "name": "Luna Lounge",
+   "problem": "generic_category",
+   "why": "Rocks and a small water feature; no lounge visible (also a Google Maps photo)."
+  },
+  "/place-photos/batch-2026-12-13-w152/ChIJT9IS_XXhwogRomO2KqVQ9S8/gv_fc0580b57ee07f34.jpg": {
+   "place": "ChIJT9IS_XXhwogRomO2KqVQ9S8",
+   "name": "Birchwood Canopy",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Birch & Vine. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12-13-w154/ChIJ1YnOR9c9w4gRxe_1KdXRgMU/gv_37fa1742b03af1b4.jpg": {
+   "place": "ChIJ1YnOR9c9w4gRxe_1KdXRgMU",
+   "name": "The Stu",
+   "problem": "generic_category",
+   "why": "Photo is an unclear blurry close-up of wavy textured objects; it does not show what The Stu is."
+  },
+  "/place-photos/batch-2026-12-13-w157/ChIJh6zAqvOpxIgR7HIb1lfEWyo/gv_fd145be5afc77f25.jpg": {
+   "place": "ChIJh6zAqvOpxIgR7HIb1lfEWyo",
+   "name": "Danny’s Cream Pies",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 1 comes from a stock library file on the business site (Wix stock / stock agency name in the file), so it is not a photo of..."
+  },
+  "/place-photos/batch-2026-12b/ChIJM6wbMhQd3ogRLps3g2Kspcg/pl_eed9a767c45db7f3.jpg": {
+   "place": "ChIJM6wbMhQd3ogRLps3g2Kspcg",
+   "name": "Cocoa Beach",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 6 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/place-photos/batch-2026-12c/ChIJCWCYxvC22YgRNWU2W-fZgn4/pl_57b09f9db0c2b7b3.jpg": {
+   "place": "ChIJCWCYxvC22YgRNWU2W-fZgn4",
+   "name": "Old's Havana Cuban Bar & Cocina",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 6) is also used for: La Granja Restaurant Little Havana. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12c/ChIJCWCYxvC22YgRNWU2W-fZgn4/pl_792337ae6cb52372.jpg": {
+   "place": "ChIJCWCYxvC22YgRNWU2W-fZgn4",
+   "name": "Old's Havana Cuban Bar & Cocina",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 7) is also used for: La Granja Restaurant Little Havana. It can only show one of these businesses."
+  },
+  "/place-photos/batch-2026-12c/wfadd_rooted_coffeehouse_evans/pl_74ad756ccaa2f3ef.jpg": {
+   "place": "wfadd_rooted_coffeehouse_evans",
+   "name": "Rooted Coffeehouse",
+   "problem": "stand_in_or_stock",
+   "why": "Gallery photo 3 comes from a stock library file (stock agency or free-stock name in the source file), so it is not a photo of this place."
+  },
+  "/storage/v1/object/public/place-photos/ChIJ-0qgNoF_3YgRg3Lh7xHDooU/896": {
+   "place": "ChIJ-0qgNoF_3YgRg3Lh7xHDooU",
+   "name": "Disney Springs",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Disney's Hollywood Studios. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJL_dfJozEwogRF_55TezQpYo/068": {
+   "place": "ChIJL_dfJozEwogRF_55TezQpYo",
+   "name": "Tampa Riverwalk",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Curtis Hixon Waterfront Park. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJOcKapod_3YgR90H_S_UKiMA/c4b": {
+   "place": "ChIJOcKapod_3YgR90H_S_UKiMA",
+   "name": "Raglan Road Irish Pub",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Town Center - Disney Springs. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJRx6CYyd83YgRD_HjNqPO_7s/896": {
+   "place": "ChIJRx6CYyd83YgRD_HjNqPO_7s",
+   "name": "Disney's Hollywood Studios",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Disney Springs. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJdSO-6RIxw4gR8mqEBQELC84/80168001c05ad3e5838aa826.jpg": {
+   "place": "ChIJdSO-6RIxw4gR8mqEBQELC84",
+   "name": "Freedom Factory",
+   "problem": "wrong_subject",
+   "why": "Credit is the National Agriculture Imagery Program, which is aerial or satellite imagery (a map view), not a photo of the venue."
+  },
+  "/storage/v1/object/public/place-photos/ChIJfbGFlZ6y2YgR7CYFiAeb9QE/cb0": {
+   "place": "ChIJfbGFlZ6y2YgR7CYFiAeb9QE",
+   "name": "Bal Harbour Shops",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 3) is also used for: Haulover Park. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJg8qVGJq22YgRgnRfn3-HvOY/039": {
+   "place": "ChIJg8qVGJq22YgRgnRfn3-HvOY",
+   "name": "Museum of Miami",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Phillip & Patricia Frost Museum of Scien. It can only show one of these busi...",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJndCi02ut2YgRgQiu2Kn9irk/cb0": {
+   "place": "ChIJndCi02ut2YgRgQiu2Kn9irk",
+   "name": "Haulover Park",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 2) is also used for: Bal Harbour Shops. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJxYFS48fFwogRHog4kPPOB5c/8fd": {
+   "place": "ChIJxYFS48fFwogRHog4kPPOB5c",
+   "name": "Tampa Riverwalk",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Henry B. Plant Museum. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/storage/v1/object/public/place-photos/ChIJxYFS48fFwogRHog4kPPOB5c/8fd7b28af579e38898d9232f.jpg": {
+   "place": "ChIJxYFS48fFwogRHog4kPPOB5c",
+   "name": "Tampa Riverwalk",
+   "problem": "wrong_place",
+   "why": "Uses the exact same stored image (same file hash, same Ken Lund credit) as the Henry B. Plant Museum card, so it is likely the museum, no..."
+  },
+  "/storage/v1/object/public/place-photos/ChIJyYFNNb1754gRne97uHl5JSs/bfe": {
+   "place": "ChIJyYFNNb1754gRne97uHl5JSs",
+   "name": "Downtown Orlando",
+   "problem": "reused_across_places",
+   "why": "The same source photo (gallery position 1) is also used for: Lake Eola Park. It can only show one of these businesses.",
+   "prefix": true
+  },
+  "/wp-content/uploads/2019/04/FMTFM-Website-Landing-Page-Banner.png": {
+   "name": "Theatre Conspiracy",
+   "problem": "wrong_subject",
+   "why": "Image is a \"Website Landing Page Banner\" PNG hotlinked from another arts group site (artinlee.org), likely a text banner, with no source...",
+   "places": [
+    "ChIJ3brv0kZA24gRhwgiWUHrGTo"
+   ]
+  },
+  "/wp-content/uploads/elementor/thumbs/titusville-ghost-tours-flavor-2-qu22jo2ih6lj8x8gkmyded7kz0on3wm2pbzzny8v3k.jpg": {
+   "name": "Past & Presence Ghost Tours (Cocoa Village)",
+   "problem": "wrong_place",
+   "why": "Cocoa Village card reuses the company's Titusville ghost tour image (file name titusville-ghost-tours).",
+   "places": [
+    "ChIJ0TsIkCsB3ogRqTzJiydIeDw",
+    "ChIJE0XnHBQR3ogRUUpl02aZb2E"
+   ]
+  }
+ }
+}

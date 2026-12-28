@@ -1059,7 +1059,6 @@
 .miniFigure figcaption {
   padding: 10px 12px 0;
 }
-.rankBadge,
 .rankBadgeStatic {
   display: grid;
   width: 34px;
@@ -1071,12 +1070,6 @@
   font-size: 15px;
   font-weight: 950;
   box-shadow: 0 7px 20px rgba(0,0,0,.35);
-}
-.rankBadge {
-  position: absolute;
-  z-index: 3;
-  top: 10px;
-  left: 10px;
 }
 .rankBadgeStatic {
   margin: 14px 14px 0;

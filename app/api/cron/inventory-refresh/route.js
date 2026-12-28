@@ -39,6 +39,8 @@ import { classifyProviderFailure, breakerOpen, tripBreaker, breakerCooldownMs, G
 import { recordPulse, budgetGateNote, budgetLimitNote, budgetDailyReserveNote } from "../../../../lib/jobPulse";
 import { jobCannotRun, jobFailed } from "../../../../lib/jobFail";
 import { rankHoursRefreshQueue } from "../../../../lib/hoursFreshnessQueue.js";
+import { readUnratedNearEvents, UNRATED_SHARE } from "../../../../lib/unratedNearEvents.js";
+import { siteTodayStr } from "../../../../lib/siteTime.js";
 
 // Check anything not checked in this many days. Below the 30-day ceiling on
 // purpose: rows are renewed BEFORE they expire.
@@ -55,6 +57,7 @@ const SKIP_FRESH = Symbol("skip-fresh");
 // daily counter (lib/spendGate.js) refuses C before B, and every grant inside checkOne inherits this rank.
 const rowPriority = (row) => (neverChecked(row) ? BACKGROUND_PRIORITY.NEW_OR_CHANGED : BACKGROUND_PRIORITY.SCHEDULED);
 const BREAKER = "google_places_refresh";
+const ROW_COLUMNS = "place_id, metro, category, primary_type, refreshed_at, locked, status, lat, lng, anchor, signals, independent_coords";
 
 // Traffic class (lib/spendGate.js human traffic reserve): REFRESH, not BACKGROUND. The refresh has its own refresh_* counters and the owner's half-and-half split (REFRESH_SUBCAPS), so the human reserve does not apply to it.
 export async function GET(req) {
@@ -143,7 +146,7 @@ async function runInventoryRefresh(req) {
   // Within the window never-checked rows (new inventory) are ordered ahead of re-checks.
   let windowQuery = db
     .from("wf_inventory")
-    .select("place_id, metro, category, primary_type, refreshed_at, locked, status, lat, lng, anchor, signals, independent_coords")
+    .select(ROW_COLUMNS)
     .lt("refreshed_at", cutoff)
     .or("excluded.is.null,excluded.eq.false")
     .or("status.is.null,status.neq.CLOSED_PERMANENTLY")
@@ -177,7 +180,15 @@ async function runInventoryRefresh(req) {
   // through its own window (refreshSlice) so a row that cannot be written does not wedge the head of its queue.
   const slot = Math.floor(Date.now() / 3600000);
   const newRows = refreshSlice(rankedNeverChecked, limit, slot);
-  const rows = newRows.concat(newRows.length < limit ? refreshSlice(rankedScheduled, limit - newRows.length, slot) : []);
+  const queued = newRows.concat(newRows.length < limit ? refreshSlice(rankedScheduled, limit - newRows.length, slot) : []);
+  // UNRATED PLACES BESIDE THIN EVENT PAGES (owner "FIX IT", 2026-12-24, lib/unratedNearEvents.js). Only the
+  // enterprise tier returns a rating, so this takes up to half of the run while enterprise is affordable and
+  // nothing otherwise. Same free grants, same caps; the other half stays with the most viewed places.
+  const near = tierAvail.enterprise
+    ? await readUnratedNearEvents(db, { columns: ROW_COLUMNS, today: siteTodayStr(nowD), limit: Math.floor(limit * UNRATED_SHARE), now: nowD.getTime() })
+    : { rows: [], error: null };
+  const nearIds = new Set(near.rows.map((r) => r.place_id));
+  const rows = near.rows.concat(queued.filter((r) => !nearIds.has(r.place_id)).slice(0, limit - near.rows.length));
   if (!rows || !rows.length) {
     await recordPulse("inventory-refresh", { attempted: 0, succeeded: 0, note: "nothing unchecked for " + REFRESH_AFTER_DAYS + "d" });
     return Response.json({ ok: true, checked: 0, note: "nothing unchecked for " + REFRESH_AFTER_DAYS + "d" });
@@ -264,7 +275,7 @@ async function runInventoryRefresh(req) {
   await Promise.all(Array.from({ length: PARALLEL }, worker));
 
   const spent = tally.enterprise + tally.pro + tally.essentials;
-  const note = `checked ${spent} (enterprise ${tally.enterprise}, pro ${tally.pro}, essentials ${tally.essentials}); written ${applied}; conflicts ${conflicts}; not-found flagged ${notFound}; no grant ${noGrant}; skipped (fresh) ${skippedFresh}; nothing deleted or blanked`;
+  const note = `checked ${spent} (enterprise ${tally.enterprise}, pro ${tally.pro}, essentials ${tally.essentials}); written ${applied}; conflicts ${conflicts}; not-found flagged ${notFound}; no grant ${noGrant}; skipped (fresh) ${skippedFresh}; unrated near events ${near.rows.length}${near.error ? " (" + near.error + ")" : ""}; nothing deleted or blanked`;
   if (denied) {
     const kind = denied.kind || "denied";
     return jobFailed("inventory-refresh", `${denied.kind ? denied.kind + ": " : ""}google ${denied.status} on place details, run stopped (${kind})`, { attempted: rows.length, succeeded: applied });

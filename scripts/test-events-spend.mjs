@@ -30,7 +30,10 @@ async function routeWith({ cacheValue = null, spendAllowed = false }) {
   // and kept; every other import is still replaced by the fixtures below.
   const refreshHref = pathToFileURL(join(process.cwd(), "lib/eventStartRefresh.js")).href;
   source = source.replace('from "../../../lib/eventStartRefresh.js"', "from " + JSON.stringify(refreshHref));
-  source = source.replace(/^import[^;]+;\n/gm, (line) => line.includes("eventStartRefresh.js") ? line : "");
+  // The feed key builder is pure and shared with the readers (lib/eventsFeedKey.js); keep it real too.
+  const feedKeyHref = pathToFileURL(join(process.cwd(), "lib/eventsFeedKey.js")).href;
+  source = source.replace('from "../../../lib/eventsFeedKey.js"', "from " + JSON.stringify(feedKeyHref));
+  source = source.replace(/^import[^;]+;\n/gm, (line) => line.includes("eventStartRefresh.js") || line.includes("eventsFeedKey.js") ? line : "");
   const prelude = `
     // Validation has its own real-pipeline guard. Keep this fixture focused on spend,
     // while allowing the new free owned-refresh pass to preserve cached rows.
@@ -39,6 +42,7 @@ async function routeWith({ cacheValue = null, spendAllowed = false }) {
     const lastEventDay = globalThis.__lastEventDay;
     const siteAnchorDate = (d) => d;
     const localStaplesFor = () => [];
+    const isNoRunStaple = () => false; // no-run staple dates are covered by test-events-contract
     const parseLibCalICS = () => [];
     const parseICSDate = () => null;
     const libcalId = () => "libcal";

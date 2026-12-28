@@ -500,9 +500,10 @@ function mkVisitReq(body, { ua = UA.mobileSafari, extra = {} } = {}) {
     hotelLoc.hostname === "www.stay22.com" &&
     hotelLoc.searchParams.getAll("campaign").includes("event_stays") &&
     hotelLoc.searchParams.getAll("campaign").includes("wf_hotel_nye_1234") &&
-    innerBooking.searchParams.get("checkin") === "2026-12-31" &&
-    innerBooking.searchParams.get("checkout") === "2027-01-01" &&
-    innerBooking.searchParams.get("group_adults") === "2",
+    innerBooking.pathname === "/hotel/us/days-inn-bradenton-near-the-gulf.html" &&
+    hotelLoc.searchParams.get("checkin") === "2026-12-31" &&
+    hotelLoc.searchParams.get("checkout") === "2027-01-01" &&
+    hotelLoc.searchParams.get("adults") === "2",
     `/api/hotels/go forwards event dates and surface into Stay22 -> Booking.com handoff (loc=${hotelLoc.toString().slice(0, 140)})`,
   );
 

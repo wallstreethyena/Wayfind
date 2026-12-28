@@ -29,7 +29,8 @@ const ATTR = {
   selby: P("ChIJPTvxtmpAw4gReToYD5mTNwE", "Marie Selby Botanical Gardens Downtown Sarasota", "attractions", "botanical_garden", ["botanical_garden", "tourist_attraction", "museum", "point_of_interest", "establishment"]),
   chronos: P("ChIJ6x03AQB_54gRcGfGXDnqv9E", "Chronos Tower", "attractions", "tourist_attraction", ["tourist_attraction", "point_of_interest", "establishment"]),
 };
-const singer = P("ChIJ7_YlkOzU2IgRI_h_VJyHP2o", "The Singer Oceanfront Resort, Curio Collection by Hilton", "hotels", "hotel", ["hotel", "resort_hotel", "lodging", "point_of_interest", "establishment"], { address: "3800 N Ocean Dr, Singer Island, FL 33404, USA", lat: 26.79, lng: -80.03 });
+// The Singer itself earned an exact hotel page on 2026-12-22, so the control is a made-up hotel.
+const singer = P("ChIJneverVerifiedPlaceId00000", "Unverified Oceanfront Resort", "hotels", "hotel", ["hotel", "resort_hotel", "lodging", "point_of_interest", "establishment"], { address: "3800 N Ocean Dr, Singer Island, FL 33404, USA", lat: 26.79, lng: -80.03 });
 const FOOD = {
   onSwann: P("ChIJ5crCip3EwogRQnhkbw_Ir6U", "On Swann", "food", "american_restaurant", ["american_restaurant", "restaurant", "food", "point_of_interest", "establishment"]),
   blueGiraffe: P("ChIJ0USuYfYw24gRsMQjHPYIz7o", "Blue Giraffe Island Bar and Grill", "food", "restaurant", ["restaurant", "bar_and_grill", "breakfast_restaurant", "bar", "point_of_interest", "food", "establishment"]),
@@ -69,8 +70,8 @@ for (const [k, kind] of [["snowcat", "entertainment"], ["jungle", "wildlife"], [
 // ── 2. Hotel: the fail-closed gate stays. Unverified hotel -> Directions + lodging_booking_unverified.
 {
   const r = run(singer, "hotel");
-  ok(r.cta.type === DETAIL_CTA_TYPES.directions && r.cta.monetized === false, "Singer Oceanfront: no stored Stay22 verification, no Check rates (owner rule 2026-09-23)");
-  ok(r.gap === CTA_GAP_REASONS.lodgingUnverified, `Singer Oceanfront: the gap names WHY (${r.gap})`);
+  ok(r.cta.type === DETAIL_CTA_TYPES.directions && r.cta.monetized === false, "Unverified hotel: no stored Stay22 verification, no Check rates (owner rule 2026-09-23)");
+  ok(r.gap === CTA_GAP_REASONS.lodgingUnverified, `Unverified hotel: the gap names WHY (${r.gap})`);
   const rec = hotelBookingRecords().find((x) => x.placeId);
   const verified = P(rec.placeId, "Verified Control Hotel", "hotels", "hotel", ["hotel", "lodging", "point_of_interest", "establishment"], { address: "1 Main St, Sarasota, FL 34236, USA", lat: 27.3, lng: -82.5 });
   const v = run(verified, "hotel");

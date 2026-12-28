@@ -2,14 +2,14 @@
 // scripts/check-photo-credit-under-headline.mjs
 //
 // Owner rule (Gabe, 2026-12-12, GLOBAL): match the Holidays at UTC credit.
-// Place details wrap under the name. Overlays sit at the bottom. White at
+// Every page photo carries its credit at the bottom of the picture (2026-12-22). White at
 // about 60%, soft shadow, no pill, badge, or background. The Google Maps
 // attribution stays a link. The lightbox and full photo viewer keep a readable
 // static line, and a caller cannot pin THAT line or put a box behind it.
 //
 // RENDER: compiles the REAL app/components/PhotoCredit.js. The viewer path
 // drops absolute/background. The onPhoto path is the bottom-left line.
-// SOURCE: the place detail sheet keeps the credit in its hero, below the name.
+// SOURCE: the place detail sheet and header draw the credit on the photo.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -30,7 +30,10 @@ const code = ts.transpileModule(readFileSync(abs("app/components/PhotoCredit.js"
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
 }).outputText;
 const mod = { exports: {} };
-vm.runInNewContext(code, { module: mod, exports: mod.exports, require }, { filename: abs("app/components/PhotoCredit.js") });
+// PhotoCredit's own relative imports (lib/publicPhotoLicense.js) resolve from its folder.
+const componentRequire = createRequire(abs("app/components/PhotoCredit.js"));
+const vmRequire = (id) => (id.startsWith(".") ? componentRequire(id) : require(id));
+vm.runInNewContext(code, { module: mod, exports: mod.exports, require: vmRequire }, { filename: abs("app/components/PhotoCredit.js") });
 const PhotoCredit = mod.exports.default;
 
 const credit = { source: "google", name: "Sarasota Fairgrounds", uri: "https://maps.google.com/contrib/1", mapsUri: "https://maps.google.com/?cid=1" };
@@ -63,7 +66,7 @@ ok(!/position|background|border-radius|nowrap/.test(inline), "inline credit carr
 // Lock the reference itself as well as both shared render paths. A parent
 // (e.g. the larger commission sentence) must never size the attribution.
 const eventCSS = readFileSync(abs("app/components/EventExperienceStyles.js"), "utf8");
-const reference = eventCSS.match(/\.wf-event-photo-credit\{([^}]+)\}/)?.[1];
+const reference = eventCSS.match(/\.wf-event-photo-credit,\.wf-event-media \[data-event-hero-credit\]\{([^}]+)\}/)?.[1];
 ok(reference?.includes("text-shadow:") && reference.includes("background:transparent"), "UTC gallery credit is unboxed with a soft shadow");
 for (const [label, markup] of [["UTC gallery", reference], ["overlay", onPhoto], ["below name", inline]]) {
   ok(markup.includes("font-size:9.5px") && markup.includes("font-weight:500") && markup.includes("line-height:12px"), label + " matches the 9.5px / 12px medium reference");
@@ -115,22 +118,19 @@ const detail = detailRaw.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.
 const uses = detail.split("<PhotoCredit").length - 1;
 ok(uses === 1, "the place detail sheet renders exactly one photo credit (found " + uses + ")");
 ok(!/creditStyle/.test(detail), "the old over-the-photo creditStyle is gone");
-ok(/<PhotoCredit inline credit=\{heroCredit\}/.test(detail), "the detail credit is the inline credit inside the combined line");
+ok(/<PhotoCredit onPhoto credit=\{heroCredit\}/.test(detail), "the detail credit is the short line at the bottom of the picture (owner, 2026-12-22, global)");
 const media = detail.indexOf("data-detail-photo-media");
 const lineAt = detail.indexOf("data-detail-credit-line");
 const headline = detail.indexOf("data-detail-headline");
 const body = detail.indexOf("data-detail-body");
 const at = detail.indexOf("<PhotoCredit");
-ok(media > 0 && headline > media && body > headline, "detail sheet still has its hero photo, then the headline, then the text column");
-ok(detail.split("data-detail-credit-line").length - 1 === 1, "the detail sheet has exactly one combined credit line");
-const nameEnd = detail.indexOf("{detail.name}</div>", headline);
-const feedback = detail.indexOf("<FeedbackSlot", headline);
-ok(nameEnd > headline && lineAt > nameEnd && lineAt < feedback && feedback < body, "the combined line follows the name inside the hero, before feedback");
-ok(at > lineAt && at < feedback && detail.indexOf("{creditCommission}", lineAt) > at && detail.indexOf("{creditCommission}", lineAt) < feedback, "photo credit and commission sentence render inside that one line");
-ok(!detail.slice(body).includes("<PhotoCredit"), "the text column under the headline has no photo credit");
+ok(media > 0 && at > media && headline > at && body > headline, "detail sheet: the photo with its credit on it, then the headline, then the text column");
+ok(detail.split("data-detail-credit-line").length - 1 === 1 && detail.indexOf("{creditCommission}", lineAt) > lineAt, "the commission sentence keeps its one line under the name");
+const header = source("components/PlaceDetailPhotoHeader.js");
+ok(/<PhotoCredit onPhoto credit=\{heroCredit\}/.test(header) && header.indexOf("<PhotoCredit onPhoto") < header.indexOf("data-place-detail-text") && !/<PhotoCredit inline/.test(header), "the place page header puts the credit on the picture too");
 ok(/const creditCommission = ftcNearPrimary \? detailCreditCommissionLine\(primaryCta\.provider\) : null;/.test(detail), "the commission sentence reads the same predicate as the near-button disclosure and this sheet's own provider");
 ok(/\{ftcNearPrimary && !\(expandedHero && creditCommission\) && <FTCDisclosure \/>\}/.test(detail), "one disclosure per sheet: the near-button line shows only when the credit line is not carrying it (no photo)");
 const lineTag = detail.slice(detail.lastIndexOf("<div", lineAt), detail.indexOf(">", lineAt));
 ok(!/position|background|borderRadius|nowrap|ellipsis/.test(lineTag) && /fontSize: 12\b/.test(lineTag), "the combined line is plain readable in-flow text: no pin, pill, or truncation");
 
-console.log(`check-photo-credit-under-headline: OK — ${pass} assertions; viewer credit stays plain text, onPhoto credit is the tiny bottom-left line, detail sheet has one credit + commission line under the name`);
+console.log(`check-photo-credit-under-headline: OK — ${pass} assertions; viewer credit stays plain text, onPhoto credit is the tiny bottom-left line, place pages put it on the picture`);

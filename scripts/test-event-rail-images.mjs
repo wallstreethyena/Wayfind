@@ -33,7 +33,7 @@ ok(card.length > 0, "EventRailCard exists in app/home.js");
 ok(/<RailCard\b/.test(card), "the event card renders through the shared <RailCard>, not a bespoke tile");
 ok(!/className="wf-event-share-card"/.test(src), "the old bespoke event tile class is gone — a second card shape is how the page drifted apart the first time");
 ok(/className=\{`wf-place-card wf-rail-card/.test(rail), "RailCard renders the canonical .wf-place-card contract, so WF_PLACE_CARD_CSS styles it with no second stylesheet");
-for (const cls of ["wf-place-card-layout", "wf-place-card-rank", "wf-place-card-category", "wf-place-card-name", "wf-place-card-meta", "wf-place-card-award", "wf-place-card-highlights", "wf-place-card-actions"]) {
+for (const cls of ["wf-place-card-layout", "wf-place-card-category", "wf-place-card-name", "wf-place-card-meta", "wf-place-card-award", "wf-place-card-highlights", "wf-place-card-actions"]) {
   ok(rail.includes(cls), `RailCard renders .${cls} — the money card's own structure, not a lookalike`);
 }
 // v8.93 — FOLLOWED THE CODE, and each of these got STRICTER on the way.

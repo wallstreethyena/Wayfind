@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.gowayfind/wayfind",
+  "title": "Wayfind Florida",
+  "description": "Florida events, ranked places, local guides and booking links from gowayfind.com.",
+  "websiteUrl": "https://www.gowayfind.com/connect",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.gowayfind.com/api/mcp"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import { christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { eventPlaceholder } from "../lib/eventPlaceholder.js";
 import { christmasRailGuide, withChristmasGuides } from "../lib/christmasGuides.js";
 import { GUIDES } from "../lib/guides.js";
-import { DAYPART_IDS, orderFor, christmasLeads } from "../lib/dayparts.js";
+import { DAYPART_IDS, orderFor, christmasLeads, newYearLeads } from "../lib/dayparts.js";
 import { RAILS, railById } from "../lib/rails.js";
 import { deckProblems } from "../lib/railDeckCopy.js";
 
@@ -113,6 +113,13 @@ ok(christmasEventRail(ev("x-spooky", "Halloween Trail", "2026-12-01", "2026-12-0
 ok(CHRISTMAS_EVENT_RAIL["mvmcp-2026"] === "theme-parks" && CHRISTMAS_EVENT_RAIL["jollywood-nights-2026"] === "theme-parks" && !Object.values(CHRISTMAS_EVENT_RAIL).filter((r) => r === "parties").length && CHRISTMAS_EVENT_RAIL["cocoa-beach-holiday-boat-parade-2026"] === "boat-parades" && CHRISTMAS_EVENT_RAIL["winter-park-christmas-parade-2026"] === "parades", "existing wf_events rows carry an explicit rail");
 ok(CHRISTMAS_EVENT_RAIL["snowcat-ridge-2026"] === "theme-parks" && CHRISTMAS_EVENT_RAIL["christmas-town-2026"] === "theme-parks", "Snowcat Ridge shares the theme parks rail with Busch Gardens Christmas Town");
 ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "every mapped rail is one of the nine");
+{
+  // Twelve Nights of Wonder (supabase/migrations/20261226230000_...): its name has no
+  // Christmas word, so the explicit entry is what lists it. Control: the same row
+  // under another id is not Christmas.
+  const twelve = (id) => ({ event_id: id, event_name: "Twelve Nights of Wonder", start_date: "2026-12-20", end_date: "2026-12-31", tags: ["christmas", "holiday", "winter-village", "carousel", "fireworks", "family"] });
+  ok(christmasEventRail(twelve("twelve-nights-of-wonder-orlando-2026")) === "towns-markets" && christmasEventRail(twelve("x-unmapped-twelve-nights")) === null, "Twelve Nights of Wonder is routed by its explicit rail, and the same name unmapped is not Christmas");
+}
 ok(classify("sarasota-boat-parade-2026") === "boat-parades" && classify("lighted-regatta-2026") === "boat-parades", "an unmapped boat parade or regatta falls back to boat-parades");
 ok(classify("both-words-2026") === "boat-parades", "an event matching boat parade AND lights is claimed once, by boat-parades");
 ok(classify("town-parade-2026") === "parades", "an unmapped Christmas parade falls back to parades");
@@ -302,22 +309,23 @@ ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.l
 // ── 6. Poster position ──────────────────────────────────────────────────────
 const ids = RAILS.map((r) => r.id);
 // October keeps its owner-approved slots behind Fall and Halloween.
-// Owner, 2026-11-01: Christmas leads all day Nov 1 through Jan 1 annually.
+// Owner, 2026-11-01: Christmas leads all day Nov 1 through Dec 25 annually.
 const LIVE_SLOT = { morning: 2, lunch: 2, afternoon: 3, night: 2 };
 for (const band of DAYPART_IDS) {
   const live = orderFor(band, ids, "2026-10-08");
   ok(live[0] === "augtober" && live.indexOf("christmas") === LIVE_SLOT[band], `${band}: while fall is live, christmas is poster ${LIVE_SLOT[band] + 1} (got ${live.slice(0, 4).join(", ")})`);
   const noDate = orderFor(band, ids);
   ok(noDate.indexOf("christmas") === LIVE_SLOT[band], `${band}: with no date the static order keeps the same slot`);
-  for (const d of ["2026-11-01", "2026-11-27", "2026-12-25", "2027-01-01"]) {
+  for (const d of ["2026-11-01", "2026-11-27", "2026-12-12", "2026-12-25"]) {
     const after = orderFor(band, ids, d);
     ok(after[0] === "christmas", `${band} ${d}: christmas is the first poster (got ${after.slice(0, 3).join(", ")})`);
     ok(new Set(after).size === ids.length && after.length === ids.length, `${band} ${d}: nothing is dropped or duplicated`);
   }
+  for (const d of ["2026-12-26", "2026-12-31"]) { const after = orderFor(band, ids, d); ok(after[0] === "newyear" && new Set(after).size === ids.length && after.length === ids.length, `${band} ${d}: NYE leads without dropping any rail`); }
   const thanksgiving = orderFor(band, ids, "2026-11-26");
   ok(thanksgiving[0] === "christmas", `${band}: Christmas stays first on Thanksgiving Day`);
 }
-ok(christmasLeads("2026-11-01") && christmasLeads("2026-11-26") && !christmasLeads("2026-10-31") && !christmasLeads("2026-07-15") && christmasLeads("2026-12-31") && christmasLeads("2027-01-01") && !christmasLeads("2027-01-02") && !christmasLeads("2027-01-06") && christmasLeads("2025-11-01") && !christmasLeads("2025-10-31"), "christmasLeads runs Nov 1 through Jan 1 every year");
+ok(christmasLeads("2026-11-01") && christmasLeads("2026-11-26") && !christmasLeads("2026-10-31") && !christmasLeads("2026-07-15") && christmasLeads("2026-12-25") && !christmasLeads("2026-12-26") && !christmasLeads("2026-12-31") && !christmasLeads("2027-01-01") && newYearLeads("2026-12-26") && newYearLeads("2026-12-31") && !newYearLeads("2027-01-01") && !christmasLeads("2027-01-02") && !christmasLeads("2027-01-06") && christmasLeads("2025-11-01") && !christmasLeads("2025-10-31"), "Christmas leads Nov 1–Dec25, NYE Dec26–31 every year");
 
 // ── 6b. Revenue: ticketed events carry the affiliate CTA (EXECUTED) ────────
 // Healthy wf_deals rows for every UT entry, as the route would read them (a missing row means "not servable", exactly as in Fall).

@@ -3,7 +3,7 @@
 // isolation, count integrity on a mixed fixture, and the timezone
 // pass-through guarantee, all against lib/eventsPipeline.js directly.
 import { processEvents, validateEvent, dedupeAcrossProviders, resolveDestination, isFabricatedSearchUrl } from "../lib/eventsPipeline.js";
-import { cachedTicketmasterEventFromRows, generateStaples, idFromSlug, resolveEventById } from "../lib/eventResolve.js";
+import { cachedTicketmasterEventFromRows, generateStaples, idFromSlug, resolveEventById, stapleDoesNotRun, isNoRunStaple } from "../lib/eventResolve.js";
 import { eventStoryFallback, validateEventStory } from "../lib/eventStory.js";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -147,6 +147,27 @@ const run = (events, provider = "Ticketmaster") => processEvents([{ provider, co
   if (missing !== null) fail("unknown staple id should resolve to null");
   const junk = await resolveEventById("zz_bogus");
   if (junk !== null) fail("unknown provider prefix should resolve to null");
+}
+
+// 8a. A staple never emits a dated, bookable card on a day its organizer's
+// booking calendar has no runs (Florida Railroad Museum, Dec 2026 to Jan 8 2027),
+// and the first confirmed runs after the gap (Sat Jan 9, Sun Jan 10) stay.
+{
+  const ids = new Set(generateStaples(new Date("2026-12-24T17:00:00Z")).map((e) => e.id));
+  for (const gone of ["ls_frm_sat_2026-12-26", "ls_frm_sun_2026-12-27", "ls_frm_sat_2027-01-02", "ls_frm_sun_2027-01-03"]) {
+    if (ids.has(gone)) fail("staple emitted a date with no museum runs: " + gone);
+  }
+  for (const kept of ["ls_frm_sat_2027-01-09", "ls_frm_sun_2027-01-10"]) {
+    if (!ids.has(kept)) fail("staple dropped a confirmed museum run: " + kept);
+  }
+  if (!ids.has("ls_waterside_market_2026-12-27")) fail("no-run dates leaked onto an unrelated staple");
+  if (!stapleDoesNotRun("ls_frm_sat", "2026-12-26") || stapleDoesNotRun("ls_frm_sat", "2027-01-09")) fail("stapleDoesNotRun range bounds are wrong");
+  // A 21-day cached feed already holds the expanded rows, so serve time drops them too.
+  if (!isNoRunStaple({ id: "ls_frm_sun_2026-12-27", source: "Local staples" })) fail("cached no-run staple row was not recognised");
+  if (isNoRunStaple({ id: "ls_frm_sat_2027-01-09", source: "Local staples" })) fail("cached confirmed run was treated as a no-run day");
+  if (isNoRunStaple({ id: "ls_frm_sun_2026-12-27", source: "Ticketmaster" })) fail("no-run filter touched a non-staple row");
+  const route = readFileSync(new URL("../app/api/events/route.js", import.meta.url), "utf8");
+  if (!/const upcoming = [^\n]*!isNoRunStaple\(e\)/.test(route)) fail("the cached feed's upcoming() does not drop no-run staple rows");
 }
 
 // 8b. A Ticketmaster detail may reuse only the exact, still-current event from

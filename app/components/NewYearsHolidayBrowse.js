@@ -3,11 +3,13 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard";
+import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import NewYearsFilter from "./NewYearsFilter";
 import NewYearsPlan from "./NewYearsPlan";
 import useChristmasLocation from "./useChristmasLocation";
 import { matchesNyeWhen, nyeDaypartCounts } from "../../lib/newYearsEveExtras";
 import { exactFloridaPin, nyeNearOrder } from "../../lib/newYearsEveNear";
+import { townPins } from "../../lib/floridaTownPoints";
 import styles from "./NewYearsHolidayBrowse.module.css";
 
 const AppleExplorerMap = dynamic(() => import("./AppleExplorerMap"), {
@@ -40,7 +42,7 @@ const URL_KEYS = ["type", "area", "when", "sort"];
 // Christmas hub (holiday page standard).
 const SIGNUP_AFTER = 4;
 
-export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18, signup = null }) {
+export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18, signup = null, sharePath = "/new-years-in-florida" }) {
   const pageSize = Number.isInteger(initialLimit) && initialLimit > 0 ? initialLimit : 18;
   const [filter, setFilter] = useState(FILTERS[0]);
   const [area, setArea] = useState("");
@@ -74,7 +76,12 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const timed = scoped.filter((row) => matchesNyeWhen(row, daypart));
   const matches = located ? nyeNearOrder(timed, nearLoc) : timed;
   const visible = matches.slice(0, limit);
-  const pins = matches.map(exactFloridaPin).filter(Boolean);
+  const slots = ticketCardSlots(visible);
+  // A plan with an exact spot has its own pin; the rest share one pin per town.
+  const exact = matches.map((row) => [row, exactFloridaPin(row)]);
+  const towns = townPins(exact.filter(([, pin]) => !pin).map(([row]) => row));
+  const pins = [...exact.map(([, pin]) => pin).filter(Boolean), ...towns];
+  const mapped = pins.length - towns.length + towns.reduce((sum, town) => sum + town.plans.length, 0);
   const picked = pins.find((pin) => pin.id === pickedId);
   const areas = regions.filter((region) => region.count > 0);
   const hasFilters = area || filter.id !== "all" || daypart;
@@ -264,9 +271,13 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
                   selectedId={pickedId} onSelectEvent={(event) => setPickedId(event?.id ?? null)} />
               </div>
               <p className={styles.mapNote} role="status">
-                {pins.length} {pins.length === 1 ? "plan" : "plans"} on the map. Plans without an exact location are in the list below.
+                {mapped} {mapped === 1 ? "plan" : "plans"} on the map.{towns.length ? " Plans without an exact address share one pin at the center of their town." : ""}{mapped < matches.length ? " The rest are in the list below." : ""}
               </p>
-              {picked ? (
+              {picked?.town ? (
+                <p className={styles.mapNote}>
+                  <strong>Around {picked.city}:</strong> {picked.plans.slice(0, 6).map((plan, i) => <span key={plan.id}>{i ? ", " : ""}<a href={"#nye-" + plan.id} style={{ color: "inherit" }}>{plan.name}</a></span>)}{picked.plans.length > 6 ? ` and ${picked.plans.length - 6} more in the list below` : ""}
+                </p>
+              ) : picked ? (
                 <div className={styles.mapPick}>
                   <div><strong>{picked.name}</strong><p>{[picked.venue, picked.city].filter(Boolean).join(" · ")}</p></div>
                   {picked.href ? (
@@ -277,7 +288,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
                 </div>
               ) : null}
             </>
-          ) : <p className={styles.mapNote} role="status">No plans in this filter have an exact map location.</p>}
+          ) : <p className={styles.mapNote} role="status">No plans in this filter have a map location.</p>}
         </div>
       ) : null}
 
@@ -288,7 +299,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
               <Fragment key={row.id}>
                 <li className={styles.item} tabIndex={-1} data-nye-item="">
                   <TicketCard row={row} chrome={CARD_CHROME} idPrefix="nye-" headingLevel={3}
-                    surface="nye_hub" sharePath="/new-years-in-florida" priority={index === 0} />
+                    surface="nye_hub" sharePath={sharePath} priority={index === 0} slots={slots} />
                 </li>
                 {signup && index === Math.min(SIGNUP_AFTER, visible.length) - 1 ? <li className={styles.signupSlot} data-signup-slot="">{signup}</li> : null}
               </Fragment>

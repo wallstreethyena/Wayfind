@@ -280,8 +280,8 @@ await withDom("https://www.gowayfind.com/?app=1", async (dom) => {
     const root = createRoot(host);
     flushSync(() => root.render(e(CardPhoto, { src: taSmall, alt: "Kayak tour", optimizePartner: true })));
     const img1 = host.querySelector("img");
-    ok(img1 && img1.getAttribute("src") === `/_next/image?url=${encodeURIComponent(expectedUpgraded)}&w=384&q=70`,
-      `CardPhoto(optimizePartner) serves upgraded TripAdvisor thumb via /_next/image w=384 (got ${img1?.getAttribute("src")})`);
+    ok(img1 && img1.getAttribute("src") === `/_next/image?url=${encodeURIComponent(expectedUpgraded)}&w=1200&q=75`,
+      `CardPhoto(optimizePartner) serves upgraded TripAdvisor thumb via /_next/image w=1200 (got ${img1?.getAttribute("src")})`);
 
     flushSync(() => { img1.dispatchEvent(new dom.window.Event("error", { bubbles: false })); });
     const img2 = host.querySelector("img");

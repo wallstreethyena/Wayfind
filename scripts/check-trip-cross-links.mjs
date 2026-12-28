@@ -82,6 +82,18 @@ if (!Array.isArray(busch) || busch.length !== 3) bad(`tripCrossLinksFor(busch ga
 const none = tripCrossLinksFor("/places/nope");
 if (!Array.isArray(none) || none.length !== 0) bad(`tripCrossLinksFor("/places/nope") returned ${JSON.stringify(none)}, expected []`);
 
+// CALL check: the four owner requested links (2026-12-26) come back from tripCrossLinksFor.
+const OWNER_LINKS = [
+  ["/guides/tampa-riverwalk-guide", "/places/the-tampa-riverwalk"],
+  ["/compare/disney-world-vs-universal-orlando", "/places/universal-epic-universe"],
+  ["/places/the-dali-museum", "/places/the-ringling-sarasota"],
+  ["/guides/sarasota-rainy-day", "/places/mote-science-education-aquarium-mote-sea-sarasota"],
+];
+for (const [from, to] of OWNER_LINKS) {
+  const got = tripCrossLinksFor(from);
+  if (!Array.isArray(got) || !got.some((l) => l.to === to && l.anchor && l.reason)) bad(`tripCrossLinksFor("${from}") does not return the owner requested link to ${to} (got ${JSON.stringify((got || []).map((l) => l.to))})`);
+}
+
 // CALL check through the real place assembly: featuredInFor({id}) must carry the 3 links for
 // the busch gardens place id, and nothing for a place with no curated links.
 const idOf = (slug) => { const line = String(PLACE_SLUGS_RAW).split("\n").find((l) => l.startsWith(slug + "|")); return line ? line.split("|")[1] : null; };
@@ -91,6 +103,13 @@ if (!buschId) bad("busch gardens place id not found in PLACE_SLUGS_RAW");
 else {
   const f = featuredInFor({ id: buschId, name: "Busch Gardens Tampa Bay" }, { city: null });
   if (!f || !Array.isArray(f.trip) || f.trip.length !== 3) bad(`featuredInFor(busch gardens).trip is ${JSON.stringify(f && f.trip && f.trip.length)}, expected 3 links`);
+}
+// The dali place carries its owner requested trip link through the same assembly.
+const daliId = idOf("the-dali-museum");
+if (!daliId) bad("dali museum place id not found in PLACE_SLUGS_RAW");
+else {
+  const fd = featuredInFor({ id: daliId, name: "The Dali Museum" }, { city: null });
+  if (!fd || !Array.isArray(fd.trip) || !fd.trip.some((l) => l.to === "/places/the-ringling-sarasota")) bad(`featuredInFor(the dali museum).trip does not carry the Ringling link: ${JSON.stringify(fd && fd.trip && fd.trip.map((l) => l.to))}`);
 }
 const plainId = idOf("jaleo");
 const g = plainId ? featuredInFor({ id: plainId, name: "Jaleo" }, { city: null }) : undefined;

@@ -103,7 +103,7 @@ try {
   const sports = { id: 'live-sports', title: 'Florida Hockey', livePosterType: 'sports', livePosterSrc: '/hockey.jpg', href: '/events' };
   let seasonalRenders = 0;
   for (const year of [2026, 2027, 2028]) {
-    for (const md of ['11-01', '11-10', '11-11', '11-15', '12-11', '12-12', '12-31', '01-01', '01-02', '10-31']) {
+    for (const md of ['11-01', '11-10', '11-11', '11-15', '12-11', '12-12', '12-25', '12-26', '12-31', '01-01', '01-02', '10-31']) {
       const day = `${year}-${md}`;
       globalThis.Date = class extends NativeDate {
         constructor(...args) { super(...(args.length ? args : [`${day}T16:00:00Z`])); }
@@ -115,9 +115,11 @@ try {
             initialDaypart, rails: RAILS, places: {}, thin: [], ...promotions,
           }));
           const ids = [...JSDOM.fragment(html).querySelectorAll('.wf8-track > .wf8-tile')].map(t => t.dataset.id);
-          const expected = md === '01-01' || md.startsWith('11-') || md.startsWith('12-');
-          const newYearBesideChristmas = md >= '12-12' && md <= '12-31';
-          assert.equal(ids[1] === 'newyear', newYearBesideChristmas, `${day} ${initialDaypart}: New Year's is beside Christmas Dec 12–31 (sponsor: ${!!promotions.sponsor}, live: ${!!promotions.livePosters})`);
+          const expected = md.startsWith('11-') || (md.startsWith('12-') && md <= '12-25');
+          const newYearBesideChristmas = md >= '12-12' && md <= '12-25';
+          assert.equal(ids[1] === 'newyear', newYearBesideChristmas, `${day} ${initialDaypart}: New Year's is beside Christmas Dec 12–25 (sponsor: ${!!promotions.sponsor}, live: ${!!promotions.livePosters})`);
+          const nyeLeads = md >= '12-26' && md <= '12-31';
+          assert.equal(ids[0] === 'newyear', nyeLeads, `${day}: NYE leads even with sponsor and live tiles`);
           assert.equal(ids.includes('newyear'), md.startsWith('12-'), `${day}: New Year's remains visible before the move and disappears on Jan 1`);
           assert.equal(ids[0] === 'christmas', expected, `${day} ${initialDaypart}: Christmas first exactly in its annual priority window, including synthetic promotions`);
           assert.equal(new Set(ids).size, ids.length, `${day} ${initialDaypart}: every tile appears once`);
@@ -127,10 +129,10 @@ try {
             assert.equal(ids.includes('augtober'), md <= '11-10', `${day}: Fall retires starting November 11`);
             assert.equal(ids.includes('halloween'), false, 'Halloween stays hidden in November');
           }
-          if (md === '01-02') assert.equal(ids.includes('christmas'), false, 'Christmas stays hidden after Jan 1');
-          if (!expected && promotions.sponsor) assert.equal(ids[0], sponsor.id, 'sponsor keeps existing priority outside Christmas window');
+          if (nyeLeads || md === '01-01' || md === '01-02') assert.equal(ids.includes('christmas'), false, 'Christmas stays hidden after Dec 25');
+          if (!expected && !nyeLeads && promotions.sponsor) assert.equal(ids[0], sponsor.id, 'sponsor keeps existing priority outside Christmas window');
           if (promotions.livePosters) assert.equal(ids[ids.indexOf(sports.id) - 1], 'trending', `${day} ${initialDaypart}: live sports sits directly after Trending Now`);
-          if (expected && promotions.sponsor) assert.equal(ids[newYearBesideChristmas ? 2 : 1], sponsor.id, 'sponsor follows the lead holiday poster or pair');
+          if ((expected || nyeLeads) && promotions.sponsor) assert.equal(ids[newYearBesideChristmas ? 2 : 1], sponsor.id, 'sponsor follows the lead holiday poster or pair');
           seasonalRenders++;
         }
       }
@@ -167,6 +169,6 @@ try {
       assert.deepEqual(ids.slice(0, 6), ['christmas', RAYS_POSTER.id, sponsor.id, 'augtober', 'trending', sports.id], 'Christmas still leads during a Rays overlap, and live sports follows Trending Now');
     } else assert.notEqual(ids[0], 'christmas', `${mutation}: the real-render first-poster assertion detects this regression`);
   }
-  assert.equal(seasonalRenders, 480, 'all year, date, band and synthetic-promotion combinations rendered');
+  assert.equal(seasonalRenders, 576, 'all year, date, band and synthetic-promotion combinations rendered');
 } finally { globalThis.Date = NativeDate; }
-console.log('Rays campaign: status positive/negative controls, date boundaries, real 4-band render, duplicate suppression, first-load artwork, guide link, 480 seasonal promotion renders, 2 detected mutations and forced Rays overlap passed');
+console.log('Rays campaign: status positive/negative controls, date boundaries, real 4-band render, duplicate suppression, first-load artwork, guide link, 576 seasonal promotion renders, 2 detected mutations and forced Rays overlap passed');

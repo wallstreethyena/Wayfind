@@ -73,7 +73,33 @@ const feedbackAt = layout.indexOf("<Suspense fallback={null}><SiteFeedback /></S
 assert.ok(scrollAt !== -1 && feedbackAt > scrollAt, "#wf-scroll exists and the feedback control follows it");
 const scrollRegion = layout.slice(scrollAt, feedbackAt);
 assert.equal((scrollRegion.match(/<div\b/g) || []).length, (scrollRegion.match(/<\/div>/g) || []).length, "the feedback control is a sibling after #wf-scroll, so a phone dock can sit outside the scroller");
-assert.match(source, /body:has\(\.wf-site-feedback-doc\)\{display:flex;flex-direction:column;height:100dvh/, "phone document routes lock the body and scroll inside #wf-scroll");
-assert.match(source, /body:has\(\.wf-site-feedback-doc\) \.wf-site-feedback-trigger\{position:static/, "the phone trigger leaves the overlay and sits in the dock");
+// The dock CSS lives in siteFeedbackDock.js (2026-12-26) so the layout can
+// server-render it; the control imports that same string.
+const dockPath = path.join(root, "app/components/siteFeedbackDock.js");
+const dockSource = readFileSync(dockPath, "utf8");
+assert.match(source, /import \{ SITE_FEEDBACK_CSS as CSS, feedbackPathname, feedbackReservesSpace \} from "\.\/siteFeedbackDock\.js"/, "the control uses the shared dock CSS and route rules");
+assert.match(dockSource, /body:has\(\.wf-site-feedback-doc\)\{display:flex;flex-direction:column;height:100dvh/, "phone document routes lock the body and scroll inside #wf-scroll");
+assert.match(dockSource, /body:has\(\.wf-site-feedback-doc\) \.wf-site-feedback-trigger\{position:static/, "the phone trigger leaves the overlay and sits in the dock");
+
+// The phone column layout must be in the FIRST paint (Dec 26 phone lab: when it
+// arrived with the lazy control ~5 s in, the scroll container switched, every
+// title was laid out again and LCP was re-timed from ~1.0 s to 5-6 s). The
+// entry's server render (= its first client render) carries the inert shell on
+// public document routes, and nothing on the home routes (no #418).
+const { default: SiteFeedbackEntry } = await loadComponent(path.join(root, "app/components/SiteFeedbackEntry.js"), root);
+const renderEntry = (pathname) => renderToStaticMarkup(createElement(PathnameContext.Provider, { value: pathname }, createElement(SiteFeedbackEntry)));
+for (const route of ["/florida-events/light-up-the-bayou-tarpon-springs-2026", "/guides/orlando-date", "/places/cafe"]) {
+  const shellHtml = renderEntry(route);
+  assert.match(shellHtml, /data-feedback-shell=""/, route + " server-renders the dock shell");
+  assert.match(shellHtml, /class="wf-site-feedback-trigger wf-site-feedback-doc"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*class="wf-site-feedback-trigger wf-site-feedback-doc"/, route + " shell carries the doc marker, hidden from screen readers");
+  assert.match(shellHtml, /body:has\(\.wf-site-feedback-doc\)\{display:flex/, route + " shell carries the phone column CSS in the first paint");
+  assert.doesNotMatch(shellHtml, /<button/, route + " shell has no control that does nothing yet");
+}
+{
+  const pShell = renderEntry("/p/ChIJ_place");
+  assert.match(pShell, /class="wf-site-feedback-trigger"/, "control: /p renders the shell trigger");
+  assert.doesNotMatch(pShell, /class="[^"]*\bwf-site-feedback-doc(?:"|\s)/, "the app shell (/p) keeps the floating control, no column layout");
+}
+for (const route of ["/", "/start", "/index", "/command-center", "/account"]) assert.equal(renderEntry(route), "", route + " renders nothing on the server (no shell, no #418)");
 assert.doesNotMatch(source, /beforeunload|popstate|history\.(push|replace)State/, "feedback does not intercept exits or browser navigation");
 console.log("test-site-feedback: OK — real public-route rendering, reusable open form, private route exclusions, path-only context, route reset and close focus");

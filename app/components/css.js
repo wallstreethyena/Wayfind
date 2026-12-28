@@ -205,8 +205,7 @@ ${WF_SKELETON_CSS}
 .wf-place-card-monogram:after{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border:1px solid rgba(255,142,61,.3);border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);}
 .wf-place-card-content{padding:13px 13px 11px!important;display:flex;min-width:0;flex-direction:column}
 .wf-place-card-title-row{display:flex!important;align-items:flex-start;gap:7px!important}
-.wf-place-card-rank{position:absolute!important;z-index:4;top:11px;left:10px;display:flex!important;width:34px!important;height:34px!important;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-radius:11px!important;background:rgba(4,8,15,.78)!important;color:#FFF!important;font-size:12px!important;box-shadow:0 8px 20px rgba(0,0,0,.28);backdrop-filter:blur(10px);}
-@media(hover:none),(pointer:coarse){.wf-place-card-rank{backdrop-filter:none;-webkit-backdrop-filter:none}}` +
+` +
 // #1188, restyled 2026-11-04 — the free permanent photo lane's CC credit.
 // Owner rule: one tiny line pinned to the bottom left of the photo itself,
 // white at about 60% with a soft shadow, no pill, badge, or background.
@@ -259,7 +258,6 @@ ${XMAS("", ":not(:has(.wf-rail-card-cta)):not(:has(.wf-place-card-book)):not(:ha
 @media(min-resolution:1.5dppx){${XMAS()}{background-image:url(/christmas/card-bg-top-1100.webp?v=3)!important}${XMAS("", ":not(:has(.wf-rail-card-cta)):not(:has(.wf-place-card-book)):not(:has(.wf-place-card-cta:not(:empty)))")}{background-image:url(/christmas/card-bg-1100.webp?v=3)!important}}
 ${XMAS("", ":not(.is-liked):not(.is-disliked)")}{border:1px solid rgba(232,180,138,.9)!important}
 ${XMAS(".wf-place-card-media")}{background:#3A0510;border-right:1px solid rgba(232,180,138,.85)}
-${XMAS(".wf-place-card-rank")}{background:rgba(42,3,10,.86)!important;border:1px solid ${XMAS_ROSE}!important;color:#FFF4EE!important}
 ${XMAS(".wf-place-card-category")}{display:block;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 6px;padding:3px 6px 3px 3px;border:1px solid ${XMAS_ROSE};border-radius:999px;background:linear-gradient(180deg,#4A0610,#33040B);color:#FFE9DC!important;font-weight:900!important;letter-spacing:.01em!important;font-size:8px!important;line-height:14px;text-shadow:0 1px 1px rgba(30,0,4,.5)}
 ${XMAS(".wf-place-card-category:before")}{content:"\\1F384";display:inline-block;vertical-align:top;width:13px;height:13px;margin-right:4px;border-radius:50%;background:rgba(232,180,138,.2);font-size:8px;line-height:13px;text-align:center}
 ${XMAS(".wf-place-card-name")}{color:#FFF6F0!important;text-shadow:0 1px 3px rgba(40,0,6,.7)}
@@ -307,7 +305,6 @@ ${XMAS(".wayfind-score-badge>span:last-child>span:last-child")},${XMAS(".wf-rail
 .wf-place-card-award.is-wayfind-award .wf-award-detail{grid-column:1/-1;font-size:9.5px;font-weight:650;color:#F6C76B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wf-award-sticker{position:absolute;z-index:5;left:5px;top:5px;display:block;width:min(84px,calc(100% - 10px));aspect-ratio:1;box-sizing:border-box;padding:3px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.35) 70%,transparent);filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));pointer-events:none}
 .wf-awards-rail-scroll::-webkit-scrollbar{display:none}
-.wf-place-card.is-award-winner .wf-place-card-rank{display:none!important}
 .wf-place-card.is-award-winner .wf-place-card-category{display:inline-flex;vertical-align:middle}
 .wf-award-listrank{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 3px 5px;padding:0 6px;border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#C9D1DC;font-size:9px;font-weight:700;line-height:1.35;white-space:nowrap}
 .wf-award-sticker>svg{display:block;width:100%;height:100%}

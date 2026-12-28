@@ -67,7 +67,8 @@ try{
   state=[];cursor=0;fallStateCalls=0;
   const mixed=renderToStaticMarkup(React.createElement(FallIntentRails,{center:{lat:27.95,lng:-82.46}}));
   ok(mixed.includes('Active rail')&&mixed.includes('Future event')&&!mixed.includes('Ended event'),'mixed retained payload preserves legitimate future event');
-  ok(mixed.includes('aria-label="Rank 1"')&&!mixed.includes('aria-label="Rank 2"'),'expiry recomputes visible rank, not a hole');
+  ok(!/aria-label="Rank \d+"/.test(mixed),'no rank number is drawn on the photo (owner 2026-12-22)');
+  ok(mixed.includes('data-rank="1"')&&!mixed.includes('data-rank="2"'),'expiry recomputes visible rank, not a hole');
 
   payload={today:'2026-10-03',phase:'opening',rails:[{id:'farms',title:'Yesterday generation',cards:Array.from({length:11},(_,i)=>({id:`old-${i}`,kind:'event',name:i===10?'Later survivor':'Expired event',start_date:i===10?'2026-10-10':'2026-10-03',end_date:i===10?'2026-10-11':null,image:'/event.webp'}))}]};
   state=[];cursor=0;fallStateCalls=0;

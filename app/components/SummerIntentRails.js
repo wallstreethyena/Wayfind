@@ -18,7 +18,7 @@ import VisitorAreaNotice from "./VisitorAreaNotice.js";
 
 export const SUMMER_LOAD_TIMEOUT_MS = 10000;
 
-const photoSrc = (place) => place?.photo || place?.photoUrl || place?.photo_url || cardImageSrc(place, 640);
+const photoSrc = (place) => place?.photo || place?.photoUrl || place?.photo_url || cardImageSrc(place, 1200);
 
 export default function SummerIntentRails({ active = true, center = null, city = "", onTrack = null, onOpenPlace = null, eventsSlot = null }) {
   const [rails, setRails] = useState(null);

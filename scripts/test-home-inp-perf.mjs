@@ -39,8 +39,8 @@ const ok = (c, m) => { if (c) pass++; else fail.push(m); };
     "WF_LAYOUT_CSS enables content-visibility:auto on offscreen .wf-col-main>section blocks");
   ok(layoutBlock.includes(".wf-col-main .wf-place-card-list>.wf-place-card:not(.is-trending){contain:layout paint style;content-visibility:auto;contain-intrinsic-size:auto ${PLACE_CARD_HEIGHT_PX}px}"),
     "WF_LAYOUT_CSS skips layout on offscreen fixed-height 268px stacked list place cards");
-  ok(cardBlock.includes("@media(hover:none),(pointer:coarse){.wf-place-card-rank{backdrop-filter:none;-webkit-backdrop-filter:none}}"),
-    "WF_PLACE_CARD_CSS drops GPU backdrop-filter blur on touch/coarse devices");
+  ok(!cardBlock.includes("wf-place-card-rank"),
+    "WF_PLACE_CARD_CSS has no blurred number badge to paint over photos");
   ok(cardBlock.includes(".wf-rail>.wf-place-card:not(.is-trending),.wf-rail-guide-slot>.wf-place-card:not(.is-trending){contain:layout paint style}"),
     "WF_PLACE_CARD_CSS uses layout/paint containment on horizontal rail cards without content-visibility:auto");
   ok(!/\.wf8-menusec\s+\.wf8-in\s*>\s*section\{[^}]*content-visibility:\s*auto/.test(menuCss),

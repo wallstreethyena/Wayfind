@@ -128,7 +128,7 @@ const ROUTE = read("app/api/photo/route.js");
 // Testing only data-fallback={resolvedPhotoFallback} would reject its one-shot
 // guard and reward the old rerender bug that rearmed an exhausted fallback.
 function railRecoveryContract(src) {
-  return /const samePlacePhoto = place\?\.id \? photoSrcFilter\(ownedPlacePhotoSrc\(place\.id, 640\)\) : "";/.test(src)
+  return /const samePlacePhoto = place\?\.id \? photoSrcFilter\(ownedPlacePhotoSrc\(place\.id, 1200\)\) : "";/.test(src)
     && /const resolvedPhotoFallback = photoSrcFilter\(photoFallback\) \|\| \(samePlacePhoto && samePlacePhoto !== shownPhoto \? samePlacePhoto : ""\);/.test(src)
     && /data-fallback=\{usingFallback \? "" : resolvedPhotoFallback\}/.test(src)
     && /const handleImageError = \(ev\) => \{\s*const fallback = ev\.currentTarget\.dataset\.fallback;\s*if \(fallback\) \{\s*ev\.currentTarget\.dataset\.fallback = "";\s*setFallbackPhoto\(\{ primary: shownPhoto, src: fallback \}\);\s*\} else setImgFailed\(shownPhoto\);\s*\};/.test(src)
@@ -147,7 +147,7 @@ function railRecoveryContract(src) {
     "IconicPlaceCard resolves one primary source and its img-vs-monogram gate reads keyed error state");
   // 2026-09-30: the optional third arg is the evergreen no-spend flag
   // (lib/evergreenCities.js) — still THIS place's own id, only never spending.
-  ok(/ownedPlacePhotoSrc\(place\.place_id \|\| place\.id, 640(?:, !!place\.photoNoSpend)?\)/.test(ICONIC)
+  ok(/ownedPlacePhotoSrc\(place\.place_id \|\| place\.id, 1200(?:, !!place\.photoNoSpend)?\)/.test(ICONIC)
     && /samePlacePhotoFallback/.test(ICONIC),
     "IconicPlaceCard prepares an identity-safe same-place retry, never a neighbour image");
   // Scoped to the media block specifically (check-drop-photo-window.mjs's own
@@ -217,8 +217,8 @@ const RED = [
 for (const [label, fn] of RED) ok(fn() === true, "RED PROOF failed to fail: " + label);
 for (const [label, from, to] of [
   ["an unfiltered caller fallback", "photoSrcFilter(photoFallback) ||", "photoFallback ||"],
-  ["an unfiltered same-place fallback", "photoSrcFilter(ownedPlacePhotoSrc(place.id, 640))", "ownedPlacePhotoSrc(place.id, 640)"],
-  ["a neighbouring place retry", "ownedPlacePhotoSrc(place.id, 640)", "ownedPlacePhotoSrc(place.neighbourId, 640)"],
+  ["an unfiltered same-place fallback", "photoSrcFilter(ownedPlacePhotoSrc(place.id, 1200))", "ownedPlacePhotoSrc(place.id, 1200)"],
+  ["a neighbouring place retry", "ownedPlacePhotoSrc(place.id, 1200)", "ownedPlacePhotoSrc(place.neighbourId, 1200)"],
   ["rearming an exhausted fallback", 'data-fallback={usingFallback ? "" : resolvedPhotoFallback}', "data-fallback={resolvedPhotoFallback}"],
   ["a retry that assigns an uncredited URL to the image", "setFallbackPhoto({ primary: shownPhoto, src: fallback });", "ev.currentTarget.src = fallback; setFallbackPhoto({ primary: shownPhoto, src: fallback });"],
   ["a retry without consuming its dataset", 'ev.currentTarget.dataset.fallback = "";', 'ev.currentTarget.dataset.fallback = fallback;'],

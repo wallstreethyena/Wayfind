@@ -41,7 +41,7 @@ for (const b of ["concerts", "comedy", "theater", "sports", "community", "busine
 // The approved card look (owner #1639, locked in check-place-card-standard and
 // test-fall-visit-facts) carries no venue caption on cards, so the
 // distinction lives in data (wf_events.hero_image_kind) and on the event page,
-// which prints "Venue photo · <event> is not pictured" for any venue image.
+// whose credit line starts "Venue photo" for any venue image (short form: owner, 2026-12-22).
 const grande = { hero_image: "https://mds-assets.marriott.com/x.jpg", hero_image_kind: "venue" };
 ok(eventImageIsVenue(grande) === true, "the Grande Lakes resort image (hero_image_kind venue) is known to be a venue photo");
 ok(eventImageIsVenue({ hero_image: "https://img.evbuc.com/x", hero_image_kind: "event" }) === false, "an organizer event image is not called a venue photo");
@@ -50,7 +50,7 @@ const g = eventPhotoCredit({ venue: "Krush Brau Park", place_id: "ChIJx" }, "/ap
 ok(g && g.label === "Google Maps", "a Google venue photo keeps its Google Maps credit");
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 const heroCredit = readFileSync(new URL("../app/components/EventHeroPhotoContext.js", import.meta.url), "utf8");
-ok(/isVenue=\{eventImageIsVenue\(e, heroSrc\)\}/.test(page) && /if \(!isVenue\) return null;[\s\S]*Venue photo · \{eventName\} is not pictured\./.test(heroCredit), "the event page says a venue photo is the venue and the event is not pictured (EventHeroCredit, only once a photo is visible)");
+ok(/isVenue=\{eventImageIsVenue\(e, heroSrc\)\}/.test(page) && /data-event-hero-credit>Venue photo\{body/.test(heroCredit), "the event page says a venue photo is a venue photo (EventHeroCredit, only once a photo is visible)");
 
 // Fix the event clock: these photo assertions must not expire with the fixture.
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-10-11T16:00:00Z") });

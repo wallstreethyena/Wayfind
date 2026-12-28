@@ -33,7 +33,11 @@ const unfold = (t) => t.replace(/\r\n[ \t]/g, "");
 // A research only event: no wf_events row, so the page falls back to the research data
 // (24 verified select nights, 6 PM to 10 PM).
 const REAL = "sunset-walk-holiday-nights-2026";
-const realLookup = async (slug) => christmasEventPageRow(null, slug);
+// December 25, 2026: this listing folded into its wf_events page (duplicate
+// sweep), so the page no longer falls back to it. The route is tested on the
+// same research row, shaped as the fallback builds it.
+const realRow = christmasPageRow(mergeChristmasResearch([]).find((r) => r.slug === REAL));
+const realLookup = async (slug) => (slug === REAL ? realRow : null);
 // An event with a partner ticket route (Undercover Tourist) and a night list.
 const jolly = christmasPageRow(mergeChristmasResearch([]).find((r) => r.slug === "jollywood-nights-2026"));
 const jollyLookup = async (slug) => (slug === jolly.slug ? jolly : null);

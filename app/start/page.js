@@ -17,6 +17,7 @@ import { HOME_TITLE, HOME_DESCRIPTION } from "../../lib/homeSeo";
 import SiteQuickNav from "../components/SiteQuickNav";
 import { quickNavItems } from "../../lib/siteQuickNav.js";
 import { siteTodayStr } from "../../lib/siteTime";
+import SnowmanVisitLoader from "../components/SnowmanVisitLoader";
 
 // Same reasoning as app/page.js: the Supabase reads behind the loaders use
 // no-store fetches, which would silently make this route dynamic; it is
@@ -39,5 +40,7 @@ export default async function StartPage() {
   return <>
     <SiteQuickNav items={quickNavItems(siteTodayStr())} always />
     <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />
+    {/* The snowman (owner 2026-12-22): this is the homepage a new visitor sees at "/". */}
+    <SnowmanVisitLoader />
   </>;
 }

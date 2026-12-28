@@ -52,6 +52,14 @@ const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.error("F
   const unknown = buildEventFaq({ name: "Mystery Fest", cost: "See the organiser for admission details", parking: "", verdict: "" }, []);
   ok(unknown.length === 0, "unknown cost, empty parking and no verdict produce no questions (never guessed)");
   ok(buildEventFaq({ name: "" }, []).length === 0, "no name, no FAQ");
+  // No "best" in a generated question (owner, 2026-12-24: ZooTampa and Busch
+  // Gardens asked "What's the best night to go to ..."). The timing topic stays.
+  for (const kind of ["lights", "market", "event", "show"]) {
+    const timing = buildEventFaq({ name: "Christmas in the Wild", kind, insiderTip: "Go on a weeknight early in the run; the last ten days before Christmas are the busiest nights." }, []);
+    const q = timing.find((x) => x.topic === "best_time");
+    ok(q && !/\bbest\b/i.test(q.q || q.question || "") && /Christmas in the Wild/.test(q.q || q.question || ""), `${kind}: the timing question exists and says no "best" (got ${JSON.stringify(q)})`);
+    ok(timing.every((x) => !/\bbest\b/i.test(x.q || x.question || "")), `${kind}: no generated FAQ question says "best"`);
+  }
 
   const sold = buildEventFaq({ name: "Gala", verdict: "Worth it", soldOut: true }, []);
   ok(!sold.some((f) => f.topic === "worth_it"), "a sold out page never answers 'is it worth it'");

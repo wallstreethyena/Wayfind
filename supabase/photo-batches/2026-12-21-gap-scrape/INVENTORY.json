@@ -1,0 +1,98 @@
+{
+  "measured_at": "2026-12-22",
+  "method": "Live HTML on www.gowayfind.com and blog.gowayfind.com, plus read-only SELECTs on wf_events, wf_inventory, wf_place_photo, and wf_google_photo_store. Nothing was written to Supabase.",
+  "definitions": {
+    "live_photo_status": "What a reader sees on the live site today, before this branch is deployed and before any SQL is applied.",
+    "staged_fix": "What this branch adds in the repo. Null means this branch does not change that item.",
+    "servable_place": "OPERATIONAL, not excluded, and at least one of: a non-empty signals.photos array, a non-empty signals.photo_gallery array, a non-empty signals.photo_url, an active wf_place_photo row with a license, attribution, and a file, or a wf_google_photo_store row with state ready and a storage_path. photo_ref is not a photo.",
+    "no_photo_source": "OPERATIONAL, not excluded, and none of the servable lanes above. photo_url is empty."
+  },
+  "counts": {
+    "operational_places": 26926,
+    "no_photo_source": 12257,
+    "no_photo_ref_and_no_other_lane": 108,
+    "upcoming_events_with_empty_hero_image": 383,
+    "note": "12257 is the refreshed no-photo-source count under the definition above. An older note of 117 was not reproduced. Empty hero_image is not the same as an initials page: many of those 383 events already draw a static gallery or a licensed cover."
+  },
+  "surfaces": [
+    {
+      "surface": "Citrus Bowl 2027 event page",
+      "url": "https://www.gowayfind.com/florida-events/citrus-bowl-orlando-2027",
+      "live_photo_status": "Initials. The hero is the fallback panel labeled Citrus Bowl, no photo available yet. hero_image is empty and place_id is null.",
+      "staged_fix": "Licensed venue cover of the Feb 2026 aerial (Camping World lettering visible), credit Quintin Soloviev, CC BY 4.0. hero_image is left empty so the credit stays attached. Main later added a separate hosted exterior for event cards in #3642. The event page hero still reads hero_image, which this cover fills without writing the column."
+    },
+    {
+      "surface": "Pop-Tarts Bowl 2026 event page",
+      "url": "https://www.gowayfind.com/florida-events/pop-tarts-bowl-orlando-2026",
+      "live_photo_status": "Initials. The hero is the fallback panel labeled Pop-Tarts Bowl, no photo available yet. Same empty hero_image and null place_id.",
+      "staged_fix": "A different Commons angle, the 2011 ground-level exterior of the same stadium, credit Ebyabe, CC BY-SA 3.0. Not the aerial, so the two bowl pages are not the same frame. The event page hero still reads hero_image, which this cover fills without writing the column."
+    },
+    {
+      "surface": "Orlando holiday date-night blog, Messiah",
+      "url": "https://blog.gowayfind.com/holiday-date-night-orlando-2026#first-united-methodist-church-of-orlando",
+      "live_photo_status": "Photo unavailable. The blog resolved placeId null for First United Methodist Church of Orlando. That name is not in wf_inventory.",
+      "staged_fix": null,
+      "reason": "No Commons file of this church. The church site shows stock stained glass and a Christmas flyer, not the building. The Philharmonic's own Messiah.jpg is a close photograph of identifiable performers and was not hosted. A 2026-11-04 review already rejected a steeple-only crop."
+    },
+    {
+      "surface": "Florida events grids, this weekend",
+      "urls": [
+        "https://www.gowayfind.com/events/tampa/this-weekend",
+        "https://www.gowayfind.com/events/sarasota/this-weekend",
+        "https://www.gowayfind.com/events/orlando/this-weekend",
+        "https://www.gowayfind.com/events/miami/this-weekend"
+      ],
+      "live_photo_status": "Server HTML on 2026-12-22 had 5 real illustration tiles: Tampa 1 (Holiday lights), Sarasota 2 (Christmas event), Orlando 1 (Holiday lights), Miami 1 (Event). The rest of each grid is photographs. CSS repeats the placeholder class, so a raw class count overstates the empties.",
+      "staged_fix": null,
+      "reason": "Those tiles are the designed event placeholder. The surrounding markup did not name a single event id that was safe to pair with a new venue photo except links that already have their own covers."
+    },
+    {
+      "surface": "Florida home",
+      "url": "https://www.gowayfind.com/",
+      "live_photo_status": "The server HTML had no monogram and no Photo unavailable. Home shelves are drawn in the browser after a location is known, so this pass did not recount a 15-card shelf.",
+      "staged_fix": null
+    },
+    {
+      "surface": "Grand Openings",
+      "url": "https://www.gowayfind.com/grand-openings",
+      "live_photo_status": "When this audit started, all 73 openings that still showed had photo null, so the hub painted the chalkboard. #3638 has since merged and added hosted files and the brand-photo label.",
+      "staged_fix": null,
+      "reason": "This branch does not add another opening photo. The Grand Openings files came in with the merge of #3638."
+    },
+    {
+      "surface": "Greenville",
+      "url": "https://www.gowayfind.com/greenville-sc",
+      "live_photo_status": "Server HTML had no monogram and no Photo unavailable.",
+      "staged_fix": null,
+      "reason": "Greenville card photos landed on main in #3621, including Greer City Park and Hatcher Garden. Charlotte bar photos were still in open pull request 3641 when this inventory was written. This branch does not add another Greenville or Charlotte photo."
+    },
+    {
+      "surface": "Charlotte",
+      "live_photo_status": "No Charlotte market route in this repo. The metro key charlotte has three operational rows: Banditos already has a photos key, Blue Heron Pizza Pub has a ready stored Google photo, Shipwreck Saloon has no servable lane.",
+      "staged_fix": null,
+      "reason": "Charlotte bar photos are already in open pull request 3641, which records written skips for two bars that only published portraits and graphics."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "subject": "Camping World Stadium construction and upper deck",
+      "files": [
+        "File:Citrus Bowl, Construction progress.jpg",
+        "File:Citrus Bowl - Upper Deck.jpg"
+      ],
+      "reason": "Both show the stadium mid-rebuild, with an unfinished field or open structure. Not the bowl a 2026 or 2027 game is played in."
+    },
+    {
+      "subject": "Citrusbowlmiddle.JPG",
+      "reason": "A real game, but the chain-link fence fills the foreground and the seating is the pre-renovation bowl."
+    },
+    {
+      "subject": "First United Methodist Church of Orlando site graphics",
+      "reason": "Stock stained-glass, a welcome graphic, and a Christmas Eve flyer. None is a photograph of this church."
+    },
+    {
+      "subject": "Orlando Philharmonic Messiah.jpg",
+      "reason": "Official event image, but it is a close photograph of identifiable performers. Not hosted."
+    }
+  ]
+}

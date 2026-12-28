@@ -180,27 +180,14 @@
       "verification": "Flickr title 'Duval Street Key West'; shows a lit street of shops and palms matching Duval. Not a festival photo; caption says so. Live Flickr licence checked: CC BY-SA 2.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
-    },
-    "The Reserve, the new bank takeover": {
-      "src": "/guides/picks/things-to-do-key-west-summer-2026/the-reserve-the-new-bank-takeover.webp",
-      "width": 1024,
-      "height": 684,
-      "alt": "A white two storey Key West house with wraparound verandas and palm trees on Duval Street",
-      "caption": "A historic house on Duval Street in Old Town Key West, the neighbourhood where The Reserve opened at 510 Southard. The Reserve building itself is not shown.",
-      "credit": "RB Photo",
-      "creditHref": "https://www.flickr.com/photos/92082510@N04/32055283845",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/92082510@N04/32055283845",
-      "author": "RB Photo",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP.",
-      "sourceKind": "flickr",
-      "placeId": null,
-      "verification": "Flickr title 'Duval Street, Key West'; shows an Old Town Key West house. Not a photo of The Reserve (no licensed photo of it exists); caption says so. Live Flickr licence checked: CC BY 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
-  "gaps": {}
+  "gaps": {
+    "The Reserve, the new bank takeover": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "The Reserve",
+      "note": "Photo audit 2026-12-24: the committed photo showed an unrelated historic house on Duval Street, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of The Reserve at 510 Southard to fill this gap. Removed file: /guides/picks/things-to-do-key-west-summer-2026/the-reserve-the-new-bank-takeover.webp."
+    }
+  }
 }

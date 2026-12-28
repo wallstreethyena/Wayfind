@@ -22,7 +22,7 @@ const LOCAL_THUMB_RASTER_RX = /^\/(?:guides|events)\/[^?#]+\.(?:jpe?g|png|webp)(
 
 function ThisWeekPhoto({ src, position }) {
   const isLocalThumbRaster = typeof src === "string" && LOCAL_THUMB_RASTER_RX.test(src);
-  const optSrc = isLocalThumbRaster ? optimizeLocalPhotoSrc(src, { width: 384, quality: 72 }) : src;
+  const optSrc = isLocalThumbRaster ? optimizeLocalPhotoSrc(src, { width: 1200, quality: 75 }) : src;
   const [fallbackRaw, setFallbackRaw] = useState(false);
   const activeSrc = isLocalThumbRaster && !fallbackRaw ? optSrc : src;
   const style = { width: "100%", height: "100%", objectFit: "cover", objectPosition: position || undefined, display: "block" };

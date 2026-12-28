@@ -181,6 +181,8 @@ const atlasLines = atlasLinesFor(rawCards, [
 const bookingAudit = JSON.parse(
   fs.readFileSync(path.join(root, "lib/hotelBookingVerification.json"), "utf8"),
 );
+// 2026-12-22: a hotel with its exact page on file is verified by that list.
+const exactHotelIds = new Set((await import("../lib/hotelBookingLinksData.js")).HOTEL_BOOKING_LINKS.map((r) => r.placeId));
 const bookingAuditById = new Map(bookingAudit.map((row) => [row.placeId, row]));
 for (const id of hotelIds) {
   const raw = eventHotelEditorialById(id);
@@ -203,7 +205,7 @@ for (const id of hotelIds) {
   // Only audited, exact-property-verified Batch C hotels receive a booking button; failed/unverified stay fail-closed
   const auditRow = bookingAuditById.get(id);
   ok(
-    Boolean(auditRow) && isHotelBookingVerified({ id }) === (auditRow.allowed === true),
+    Boolean(auditRow) && isHotelBookingVerified({ id }) === (auditRow.allowed === true || exactHotelIds.has(id)),
     `Hotel ${id} booking button state must match its audited Stay22 verification verdict`,
   );
   // Hotel copy is keyed by property_id (not by event) and must not make unsupported commute/timing or event-specific claims

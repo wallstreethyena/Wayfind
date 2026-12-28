@@ -73,6 +73,23 @@
   }
 }
 
+.holiday {
+  --nl-bg: var(--hp-deep);
+  --nl-glow: transparent;
+  --nl-line: var(--hp-line);
+  --nl-title: var(--cream);
+  --nl-body: var(--muted);
+  --nl-muted: var(--soft);
+  --nl-accent: var(--hp-accent);
+  --nl-field: var(--bg);
+  --nl-field-line: var(--hp-line);
+  --nl-field-text: var(--cream);
+  --nl-btn: var(--wf-holiday-action-bg);
+  --nl-btn-text: var(--wf-holiday-action-text);
+  --nl-btn-line: var(--hp-accent);
+  --nl-check: var(--hp-accent);
+}
+
 .nye {
   --nl-bg: #0f1740;
   --nl-glow: rgba(240, 202, 131, 0.18);

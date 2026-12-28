@@ -587,11 +587,11 @@
   {
     "key": "wfh-biltmore-hotel-miami-coral-gables-25741",
     "placeId": "ChIJn-er0I-32YgR4K99ZMfBxiQ",
-    "resolved": "Biltmore Hotel Miami Coral Gables",
+    "resolved": "Retail Shop",
     "google": "Biltmore Hotel Miami Coral Gables",
-    "allowed": true,
-    "reason": "exact-verified:name-identity",
-    "at": "2026-10-31T03:48:00+00:00"
+    "allowed": false,
+    "reason": "wrong-property:resolves-to-retail-shop",
+    "at": "2026-12-22T20:30:00+00:00"
   },
   {
     "key": "wfh-bimini-bay-front-home-by-redawning-27514",

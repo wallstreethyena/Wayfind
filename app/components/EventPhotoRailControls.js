@@ -47,6 +47,12 @@ export default function EventPhotoRailControls() {
     try { track("photo_gallery_swipe", { surface: "event_page", photo_count: count, path: window.location.pathname }); } catch {}
   }, [index, count]);
 
+  useEffect(() => {
+    // The hero credit names photo 1 only, so it leaves with photo 1.
+    const media = root.current?.closest(".wf-event-media");
+    media?.toggleAttribute("data-past-first-photo", index > 0);
+  }, [index]);
+
   const openAt = useCallback((slide) => {
     if (!rail) return;
     const photos = collectRailPhotos(rail, root.current?.closest(".wf-event-media") || root.current?.parentElement);

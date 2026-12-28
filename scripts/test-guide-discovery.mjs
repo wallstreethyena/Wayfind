@@ -41,7 +41,7 @@ assert(component.includes("from './RailCard'") && component.includes('<RailCard'
 assert(!/GuideFigure|Illustrative|unsplash|module\.css/i.test(component),'no illustrative hero, credit or private stylesheet');
 assert(!existsSync(new URL('../app/components/GuideDiscoveryCard.module.css',import.meta.url)),'old guide card stylesheet is gone');
 const ladder=readFileSync(new URL('../lib/guideCardPhoto.js',import.meta.url),'utf8');
-assert(component.includes("guideCardPhoto(guide, matched)") && ladder.includes('ownedPlacePhotoSrc(placeId, 640, true)'),'photo ladder ends at the matched pick, no-spend (lib/guideCardPhoto.js)');
+assert(component.includes("guideCardPhoto(guide, matched)") && ladder.includes('ownedPlacePhotoSrc(placeId, 1200, true)'),'photo ladder ends at the matched pick, no-spend (lib/guideCardPhoto.js)');
 assert(candidate.topics?.length>=1 && candidate.pickCount>=1,'index carries deterministic topics and pick count');
 console.log(`test-guide-discovery: OK — ${guides.length} active guide images, stable relevant inserts, source list immutability, archive exclusion, attribution and subject negative controls`);
 

@@ -113,12 +113,13 @@ export default function EventWhere({ venue, address, drivingDestination, directi
   const pins = eventNearbyPlaces(picks, hasPoint);
   // The area hotel link (lib/stayNearby.js): null when no point and no written
   // place exist, and then no box at all rather than a link to nowhere.
-  const stayInput = stay ? { ...stay, lat: hasPoint ? lat : null, lng: hasPoint ? lng : null, address: [venue, address].filter(Boolean).join(", "), approximate } : null;
+  const stayInput = stay ? { ...stay, lat: hasPoint ? lat : null, lng: hasPoint ? lng : null, near: venue || address, address: [venue, address].filter(Boolean).join(", "), approximate } : null;
   const stayLink = stayInput ? stayNearbyLink(stayInput) : null;
   // Vrbo whole homes beside the hotels (owner 2026-12-16), only where a
   // verified market covers the venue (lib/stayNearby.vacationHomesLink).
   const homesSurface = stay ? homesSurfaceFor(stay.surface) : null;
-  const homesLink = stayLink ? vacationHomesLink({ lat: stayInput.lat, lng: stayInput.lng, city: nearbyQuery.city || location.city, approximate, surface: homesSurface, content: stay.content }) : null;
+  const homesLink = stayLink ? vacationHomesLink({ lat: stayInput.lat, lng: stayInput.lng, city: nearbyQuery.city || location.city, approximate, surface: homesSurface, content: stay.content, dates: stayLink.dates }) : null;
+  const stayBox = stayLink ? { href: stayLink.href, venue: venue || address, nights: stayNightLabel(stayLink.dates), surface: stay.surface, contentId: stay.content || null, homes: homesLink, homesSurface } : null;
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
       <style dangerouslySetInnerHTML={styleHtml(CSS + (skipPlaceCardCss ? "" : `${WF_PLACE_CARD_CSS}`))} />
@@ -176,8 +177,15 @@ export default function EventWhere({ venue, address, drivingDestination, directi
             (curated rows, staples, place pages) never mount it. */}
         {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} endDate={nearbyQuery.endDate} endTime={nearbyQuery.endTime} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
         <ScheduledEventStay input={stayLink && stayInput.eligibleDates?.length ? stayInput : null}>
-          {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} homes={homesLink} homesSurface={homesSurface} /> : null}
-          {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} skipPlaceCardCss /></Suspense> : null}
+          {/* ONE stay section (owner 2026-12-24, docs/event-detail-page-standard.md):
+              the hotel cards render INSIDE the stay box, never as a second
+              block beside it. No point means no cards, just the box. */}
+          {stayLink && hasPoint ? (
+            <Suspense fallback={<StayNearbyBox {...stayBox} sectionId="event-stays" sectionName="Nearby stays" />}>
+              <EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink.dates || null} skipPlaceCardCss box={stayBox} />
+            </Suspense>
+          ) : stayLink ? <StayNearbyBox {...stayBox} sectionId="event-stays" sectionName="Nearby stays" />
+            : hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={null} skipPlaceCardCss /></Suspense> : null}
         </ScheduledEventStay>
         {/* Flying in? (owner 2026-12-16): event pages only (they pass `stay`),
             the nearest airports to the venue point, car rental and rides. */}

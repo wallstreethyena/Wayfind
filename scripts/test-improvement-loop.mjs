@@ -67,6 +67,7 @@ const listed = `
   <a href="/florida-events/badge-old"><span>Dec 2</span>Badge Old</a>
   <a href="/florida-events/epcot-international-flower-and-garden-festival-2027">Flower Festival</a> in Orlando, May 31, 2026
   <a href="/florida-events/luminosa-jungle-island-miami-2026">Luminosa</a> returns Nov 25 and runs nightly through Jan 10.
+  <a href="/florida-events/now-snowing-celebration-2026">Now Snowing Nightly in Celebration</a> starts Nov 28 and the weekend card says Fri, Dec 25.
 `;
 const past = pastListedEvents(listed, TODAY);
 ok(past.some((row) => row.href.endsWith("/old-show")), "POSITIVE CONTROL: a finished directory row is found");
@@ -74,6 +75,7 @@ ok(past.some((row) => row.href.endsWith("/badge-old")), "a finished date inside 
 ok(!past.some((row) => row.href.endsWith("/still-on")), "a run that continues into January stays listed");
 ok(!past.some((row) => row.href.includes("flower-and-garden-festival-2027")), "a 2027 edition is not marked over because May already passed this year");
 ok(!past.some((row) => row.href.includes("luminosa")), "a show that runs through January is still current");
+ok(!past.some((row) => row.href.includes("now-snowing-celebration-2026")), "a run whose later day is still ahead is not marked over from its start day");
 
 const detail = analyzePage({
   url: "https://www.gowayfind.com/florida-events/old-show",

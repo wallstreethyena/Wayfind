@@ -188,7 +188,12 @@ export async function GET(req) {
   }
   const campaign = provider === "viator" ? viatorCampaign({ page: pageHint, surface, offerId }) : null;
   const evalNow = process.env.WF_COMMERCE_TEST_NOW ? new Date(process.env.WF_COMMERCE_TEST_NOW) : new Date();
-  const { dest, sourceUrl, error } = await resolveOffer(provider, offerId, { subId: surface, campaign, now: evalNow, clickId });
+  // Vrbo only: the night the page already showed for its hotel link. The
+  // resolver re-checks both days and falls back to the verified market page.
+  const stay = provider === "vrbo" && sp.get("checkin") && sp.get("checkout")
+    ? { checkin: String(sp.get("checkin")).slice(0, 10), checkout: String(sp.get("checkout")).slice(0, 10) }
+    : null;
+  const { dest, sourceUrl, error } = await resolveOffer(provider, offerId, { subId: surface, campaign, now: evalNow, clickId, ...(stay ? { stay } : {}) });
   if (error || !dest) return fail(error || "unresolved");
 
   let finalDest = dest;

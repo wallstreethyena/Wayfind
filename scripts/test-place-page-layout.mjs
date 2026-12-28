@@ -30,10 +30,27 @@ ok(!/right now|real time/i.test(page), "place page layout source has no right no
 ok(page.includes("hourLines.length > 0") && page.includes("p.phone || site"), "hours and contact render only when the record has them");
 ok(page.includes("{p.seasonalClosure &&"), "a seasonal notice renders only when the record carries one");
 
-ok(guideChromeLabel("Best Hotels Near Magic Kingdom") === "the guide", "a best guide title is not used as card chrome");
-ok(guideChromeLabel("10 Best Things to Do in Orlando") === "the guide", "a best list title is not used as card chrome");
+// A banned title becomes a descriptive "the <topic> guide" (owner 2026-12-24,
+// Columbia Restaurant printed "the guide" three times in a row).
+ok(guideChromeLabel("Best Hotels Near Magic Kingdom") === "the Hotels Near Magic Kingdom guide", "a best guide title becomes its topic, without best");
+ok(guideChromeLabel("10 Best Things to Do in Orlando") === "the Things to Do in Orlando guide", "a best list title becomes its topic, without the count or best");
 ok(guideChromeLabel("12 Things to Do in Orlando That Aren't Theme Parks") === "12 Things to Do in Orlando That Aren't Theme Parks", "a neutral guide title stays");
-ok(guideChromeLabel("Open right now") === "the guide", "right now is not a layout label");
+ok(guideChromeLabel("Open right now", "open-now-orlando") === "the Open Now Orlando guide", "right now is not a layout label; a one-word leftover yields to the slug");
+ok(guideChromeLabel("", "") === "the Wayfind guide" && guideChromeLabel("Best", "best") === "the Wayfind guide", "nothing usable: a neutral named label, never a bare 'the guide'");
+ok(guideChromeLabel("The Best") === "the Wayfind guide" && guideChromeLabel("Best of the Best") === "the Wayfind guide", "a title of only small words after cleanup is not a topic (no 'the The guide')");
+{
+  const columbia = [
+    ["The Best Cuban Sandwich in Tampa: Where the Original Still Lives", "best-cuban-sandwich-tampa", "the Cuban Sandwich in Tampa guide"],
+    ["Ybor City: Cigars, Roosters, and the Best Afternoon in Tampa", "ybor-city-tampa-guide", "the Ybor City guide"],
+    ["Best Restaurants in Tampa: 10 Places Worth the Drive", "tampa-restaurants", "the Restaurants in Tampa guide"],
+    ["22 Best Things to Do in Tampa, Florida (2026 Local Guide)", "things-to-do-in-tampa-florida", "the Things to Do in Tampa, Florida guide"],
+  ];
+  const labels = columbia.map(([t, s]) => guideChromeLabel(t, s));
+  columbia.forEach(([t, , want], i) => ok(labels[i] === want, `Columbia guide link "${t}" reads "${want}" (got "${labels[i]}")`));
+  ok(new Set(labels).size === labels.length, "the four Columbia Restaurant guide links have four distinct labels");
+  ok(labels.every((l) => l !== "the guide" && !/\bbest\b/i.test(l) && !/[—–]/.test(l)), "no label is bare 'the guide', says best or carries a dash");
+}
+ok(page.includes("guideChromeLabel(p.guide.title, p.guide.slug)") && page.includes("guideChromeLabel(g.title, g.slug)"), "both place-page guide links pass the slug for a descriptive label");
 
 const hours = displayHourLines([
   "Monday: 9:00 AM – 5:00 PM",
@@ -82,7 +99,7 @@ const floridian = idx.get("ChIJlayoutfl");
 const merged = mergePlacePage("ChIJlayoutfl", { skel: null, details: null, atlas: null, guide: floridian });
 ok(merged.address === "4401 Floridian Way, Lake Buena Vista, FL 32830", "the pick's own street reaches the page");
 ok(placeCity(merged) === "Lake Buena Vista", "the street's city wins over the guide market: " + placeCity(merged));
-ok(merged.guide && guideChromeLabel(merged.guide.title) === "the guide", "the best guide title is not the link label");
+ok(merged.guide && /^the .+ guide$/.test(guideChromeLabel(merged.guide.title, merged.guide.slug)) && !/\bbest\b/i.test(guideChromeLabel(merged.guide.title, merged.guide.slug)), "the best guide title becomes a descriptive label without best: " + guideChromeLabel(merged.guide.title, merged.guide.slug));
 
 const fromSignals = mergePlacePage("ChIJlayoutsignals", {
   skel: {

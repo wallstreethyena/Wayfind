@@ -11,6 +11,7 @@
 import { subscribeToEventAlerts } from "../../../../lib/eventAlertsServer.js";
 import { safeReturnPath } from "../../../../lib/newsletter.js";
 import { isSyntheticRequest } from "../../../../lib/productionWriteFirewall.js";
+import { recordSignup, SIGNUP_EVENTS } from "../../../../lib/signupEvents.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,5 +52,6 @@ export async function POST(req) {
       ? Response.json({ ok: false, error: reason }, { status: reason === "unavailable" ? 503 : 400 })
       : redirect(req, landing({ error: reason }));
   }
+  recordSignup(SIGNUP_EVENTS.eventAlert, req, { source: data.source || "event_page", region: data.region, page: back, created: res.created, weekly: !!res.weeklyJoined });
   return json ? Response.json({ ok: true, weekly: !!res.weeklyJoined }) : redirect(req, landing({ ok: "1", w: res.weeklyJoined ? "1" : "0" }));
 }

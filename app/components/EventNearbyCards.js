@@ -43,7 +43,7 @@ export default function EventNearbyCards({ places = [] }) {
         <IconicPlaceCard
           key={place.id}
           place={place}
-          rank={index + 1}
+          rank={index + 1} mapNumbered
           href={place.href}
           editorial={hooks[place.id] || place.editorial || null}
           editorialTier={(hooks.tiers && hooks.tiers[place.id]) || "known"}

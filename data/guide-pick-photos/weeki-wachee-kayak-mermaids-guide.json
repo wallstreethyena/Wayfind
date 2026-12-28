@@ -80,27 +80,14 @@
       "verification": "Commons title Weeki Wachee River; viewed on candidate sheet, shows the clear river between wooded banks Live Commons licence checked: CC BY-SA 3.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
-    },
-    "Buccaneer Bay, the spring-fed water park": {
-      "src": "/guides/picks/weeki-wachee-kayak-mermaids-guide/buccaneer-bay-the-spring-fed-water-park.webp",
-      "width": 800,
-      "height": 600,
-      "alt": "A fountain with a white statue column in front of a low building on the grounds of Weeki Wachee Springs",
-      "caption": "A fountain and building on the grounds of Weeki Wachee Springs, the park that holds Buccaneer Bay. Photo does not show the water park itself.",
-      "credit": "eutrophication&hypoxia",
-      "creditHref": "https://www.flickr.com/photos/48722974@N07/4584923946",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-      "sourceUrl": "https://www.flickr.com/photos/48722974@N07/4584923946",
-      "author": "eutrophication&hypoxia",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP.",
-      "sourceKind": "flickr",
-      "placeId": "ChIJz3OOrDIg6IgRMKjzAPsV3NI",
-      "verification": "Flickr photo titled Weeki Wachee Springs, Florida; viewed, shows park grounds with fountain. Fallback, no licensed photo of current Buccaneer Bay exists Live Flickr licence checked: CC BY 2.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
     }
   },
-  "gaps": {}
+  "gaps": {
+    "Buccaneer Bay, the spring-fed water park": {
+      "reason": "no-verified-source",
+      "placeId": "ChIJz3OOrDIg6IgRMKjzAPsV3NI",
+      "needsPermissionFrom": "Weeki Wachee Springs State Park",
+      "note": "Photo audit 2026-12-24: the committed photo showed a fountain and building elsewhere on the Weeki Wachee grounds, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Buccaneer Bay to fill this gap. Removed file: /guides/picks/weeki-wachee-kayak-mermaids-guide/buccaneer-bay-the-spring-fed-water-park.webp."
+    }
+  }
 }

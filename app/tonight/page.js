@@ -15,15 +15,17 @@ import { SITE_URL } from "../../lib/site";
 import { grokBuzzEnabled, sameTown, railReady, citationUrl, BUZZ_MIN_ITEMS } from "../../lib/grokBuzz.js";
 import { readBuzzForPage } from "../../lib/grokBuzzRead.js";
 import { localBuzzShelf } from "../../lib/trendingRails.js";
+import { resolveFloridaCity, tonightPageTitle, tonightPageDescription } from "../../lib/tonightLocation.js";
 
 export async function generateMetadata({ searchParams }) {
   searchParams = await searchParams;
-  const city = String((searchParams && searchParams.city) || "").slice(0, 32);
+  const resolved = resolveFloridaCity(searchParams && searchParams.city);
+  const city = resolved ? resolved.name : "";
   const ref = String((searchParams && searchParams.img) || "");
   const refOk = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(ref);
   const og = SITE_URL + "/api/og/intent?intent=tonight" + (city ? "&city=" + encodeURIComponent(city) : "") + (refOk ? "&img=" + encodeURIComponent(ref) : "");
-  const title = "Perfect for tonight" + (city ? " in " + city : "") + " | Wayfind";
-  const description = "The highest-scoring places in " + (city || "your town") + " within a short drive, ranked by the Wayfind Score.";
+  const title = tonightPageTitle(city);
+  const description = tonightPageDescription(city);
   return {
     title, description,
     alternates: { canonical: SITE_URL + "/tonight" },
@@ -35,7 +37,8 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function Page({ searchParams }) {
   const params = (await searchParams) || {};
-  const city = String(params.city || "").slice(0, 40);
+  const resolved = resolveFloridaCity(params.city);
+  const city = resolved ? resolved.name : "";
   let shelf = [];
   if (grokBuzzEnabled() && city) {
     try {

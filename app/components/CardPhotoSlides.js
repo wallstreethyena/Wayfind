@@ -26,7 +26,7 @@ export default function CardPhotoSlides({ slides, name = "", layout = "card", ea
       <div ref={setRail} data-card-photo-rail="" role="region" aria-label={(name || "Place") + " photos"} tabIndex={0} style={scroller}>
         {list.map((item, i) => (
           <div key={item.src} style={{ position: "relative", flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always" }}>
-            <img src={optimizeLocalPhotoSrc(item.src, page ? { width: 828, quality: 60 } : { width: 384, quality: 60 })}
+            <img src={optimizeLocalPhotoSrc(item.src, page ? { width: 1200, quality: 75 } : { width: 1200, quality: 75 })}
               data-fallback={item.src} alt={page && i === 0 ? name : ""} draggable={false}
               width={page ? 828 : 96} height={page ? 552 : 268}
               loading={eager && i === 0 ? "eager" : "lazy"} decoding="async"

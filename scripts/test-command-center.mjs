@@ -268,6 +268,21 @@ const fetchOwner = (id, status = 200) => async () => ({ ok: status === 200, stat
   const fewFarm = classifySessions(new Map(Object.entries(Object.groupBy(Array.from({ length: REPEAT_MIN - 1 }, (_, n) => farmSession(n)).flat(), (row) => row.session_id))));
   ok(fewFarm.summary.automated_sessions === 0, `traffic quality: below ${REPEAT_MIN} repeats an empty desktop visit is not called a bot`);
   ok(!tq.bySession.get("noidtap")?.automated, "traffic quality: a visitor whose UA failed to parse but who TAPPED is kept");
+  // 2026-12-25: the Dec 13-14 wave left headless desktop tabs open: one page,
+  // no tap, page_active_time flushes but NEVER a page_exit, often with our own
+  // domain as the referrer. Repeated, that is automated; once, it is a person.
+  const leftOpen = (n, extra = {}) => [
+    at("page_visit", `open${n}`, `ov${n}`, `2026-12-13T03:${String(n).padStart(2, "0")}:00Z`, { page_path: `/florida-events/e${n}`, ...id, country: n % 2 ? "US" : "SG", referrer_domain: n % 3 ? null : "www.gowayfind.com", ...extra }),
+    at("page_active_time", `open${n}`, `ov${n}`, `2026-12-13T03:${String(n).padStart(2, "0")}:59Z`, { page_path: `/florida-events/e${n}`, ...id, active_ms: 70000, ...extra }),
+  ];
+  const openWave = classifySessions(new Map(Object.entries(Object.groupBy(Array.from({ length: REPEAT_MIN + 1 }, (_, n) => leftOpen(n)).flat(), (row) => row.session_id))));
+  ok(openWave.summary.automated_sessions === REPEAT_MIN + 1 && [...openWave.bySession.values()].every((row) => row.reasons.includes("repeated_no_engagement")), "traffic quality: repeated desktop tabs left open with no exit and no tap are automated, own-domain referrer included");
+  const oneOpen = classifySessions(new Map(Object.entries(Object.groupBy(leftOpen(0), (row) => row.session_id))));
+  ok(oneOpen.summary.automated_sessions === 0, "traffic quality: a single desktop tab left open is still a person");
+  const phoneOpen = classifySessions(new Map(Object.entries(Object.groupBy(Array.from({ length: REPEAT_MIN + 1 }, (_, n) => leftOpen(n, { device: "Mobile", browser: "Mobile Safari", os: "iOS" })).flat(), (row) => row.session_id))));
+  ok(phoneOpen.summary.automated_sessions === 0, "traffic quality: phones left open are never excluded by the repeat tier");
+  const outsideRef = classifySessions(new Map(Object.entries(Object.groupBy(Array.from({ length: REPEAT_MIN + 1 }, (_, n) => leftOpen(n, { referrer_domain: "www.google.com" })).flat(), (row) => row.session_id))));
+  ok(outsideRef.summary.automated_sessions === 0, "traffic quality: desktop visits that arrived from an outside site are kept");
   ok(tq.summary.raw_sessions === 18 && tq.summary.automated_sessions === 9 && tq.summary.people_sessions === 9, "traffic quality: raw = people + automated, nothing silently dropped");
 
   const story = buildVisitorReport([...farm, ...phoneBounce, ...reader, ...oddities], {
@@ -634,6 +649,18 @@ const histDays = (n, devices = 40, extra = {}) => Array.from({ length: n }, (_, 
       "revenue heartbeat: current window and baseline both count commerce_impression/commerce_cta_clicked AND human provider_redirect_started (got " + hb.length + " heartbeat queries)");
   }
   ok(allQueries.length === 19, `posthog scope: all 19 query helpers executed against the fake Query API (got ${allQueries.length})`);
+  // 2026-12-25: the visitor headline, the daily chart and the channel table count real
+  // people only (the Dec 13-14 desktop wave tripled "visitors"); raw counts ride along.
+  {
+    const autoRe = /NOT IN \(SELECT sid FROM \(SELECT sid, count\(\) OVER \(PARTITION BY fp\) AS fp_n/;
+    const ov = allQueries.find((body) => /AS raw_visitors/.test(body.query?.query || ""));
+    const daily = allQueries.find((body) => /toStartOfDay\(timestamp, 'America\/New_York'\) AS day, uniq\(person_id\) AS visitors/.test(body.query?.query || ""));
+    const chan = allQueries.find((body) => /AS channel, uniq\(session_id\) AS sessions/.test(body.query?.query || ""));
+    ok(ov && autoRe.test(ov.query.query) && /uniqIf\(pid, is_person\) AS visitors/.test(ov.query.query) && /uniq\(pid\) AS raw_visitors/.test(ov.query.query), "posthog people: overview counts people (automated sessions out) and still reports raw visitors");
+    ok(daily && autoRe.test(daily.query.query) && chan && autoRe.test(chan.query.query), "posthog people: daily traffic and channels leave out the same automated sessions");
+    const sub = posthogModule.automatedSessionIdsSql(qFrom, qTo);
+    ok(/= 'Desktop'/.test(sub) && /element_click'\) = 0/.test(sub) && /fp_n >= 5/.test(sub) && !/geoip/.test(sub), "posthog people: the automated rule is behaviour only (desktop, no tap, repeated fingerprint) and never reads the country");
+  }
   ok(allQueries.every((body) => body.query?.filters?.filterTestAccounts === true && /\$virt_is_bot/.test(body.query?.query || "") && /person_distinct_ids/.test(body.query?.query || "")), "posthog scope: every query applies project test filters plus bot/internal/linked-account exclusion at runtime");
   ok(allQueries.filter((body) => /FROM sessions/.test(body.query?.query || "")).every((body) => /\{filters\}/.test(body.query?.query || "")), "posthog scope: session helpers apply PostHog's project test-account predicate inside their bounded eligible-event subquery");
   const exclusionFailure = await posthogModule.overviewCounts(new Date("2026-11-01T00:00:00Z"), new Date("2026-11-02T00:00:00Z"), {

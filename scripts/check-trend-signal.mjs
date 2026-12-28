@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  computeTrendSignal, nearbyEventScore, attachTrendSignals,
+  computeTrendSignal, nearbyEventScore, attachTrendSignals, fetchPopularityByIds,
   TREND_THRESHOLD, TREND_SOURCE_WEIGHTS, TREND_REASONS, EVENT_NEARBY_MI,
 } from "../lib/trendSignal.js";
 import { diversifyHeadScoreStable } from "../lib/diversify.js";
@@ -102,6 +102,32 @@ ok(computeTrendSignal({ popularity: 0.95 }).trendReason === TREND_REASONS.popula
   ok(untouched[0].trending == null || untouched[0].trending === false, "no signal → no trending flag");
   await attachTrendSignals(undefined, {}); // must not throw
   pass += 1;
+}
+
+// ── popularity read is cacheable, so landing ranks do not force dynamic HTML ─
+{
+  const prevFetch = globalThis.fetch;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://sb.trend-pop.invalid";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "guard-anon-key-not-real";
+  const seen = [];
+  globalThis.fetch = async (input, init = {}) => {
+    seen.push({ url: String(input), cache: init.cache, revalidate: init.next && init.next.revalidate });
+    return new Response(JSON.stringify([{ place_id: "trend-cache-place", tier2_popularity: 0.91 }]), {
+      status: 200, headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const pop = await fetchPopularityByIds(["trend-cache-place"]);
+    ok(pop["trend-cache-place"] === 0.91, "POSITIVE CONTROL: fetchPopularityByIds returns the scored row");
+    ok(seen.length === 1 && /wf_place_popularity_scored/.test(seen[0].url),
+      "POSITIVE CONTROL: the popularity read hit wf_place_popularity_scored");
+    ok(seen[0].revalidate === 3600 && seen[0].cache !== "no-store",
+      "popularity reads use next.revalidate 3600 and never cache:no-store");
+  } finally {
+    globalThis.fetch = prevFetch;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  }
 }
 
 // ── 5. the shared diversity rule (lib/diversify.js) ─────────────────────────

@@ -79,7 +79,7 @@ export function guideFigureCaptionParts(media) {
   return { caption: full.replace(pattern, "").trim(), notice };
 }
 
-export function GuideFigureCredit({ image, as: As = "div", className, part = "all" }) {
+export function GuideFigureCredit({ image, as: As = "div", className, part = "all", ...rest }) {
   const media = guideFigureMedia(image);
   if (!media) return null;
   const license = compactGuideLicense(media.license);
@@ -101,7 +101,7 @@ export function GuideFigureCredit({ image, as: As = "div", className, part = "al
       {media.providerHref ? <><span aria-hidden="true"> · </span><PhotoCreditLink href={media.providerHref}>Google Maps</PhotoCreditLink></> : null}
     </span>
   ) : null;
-  if (part === "credit") return <As className={className}>{creditNode}</As>;
+  if (part === "credit") return <As className={className} {...rest}>{creditNode}</As>;
   return (
     <As className={className}>
       {part !== "credit" && caption.caption ? (

@@ -450,7 +450,7 @@ function _viatorCityParams(cityQ, center) {
 // and v8.x because check-version.mjs only asserts VERSION == BUILD_ID, not
 // that either moved — and the owner used the footer label to judge whether
 // production was stale. A version label that never changes is disinformation.
-const BUILD_ID = "v8.66.15";
+const BUILD_ID = "v8.66.22";
 // v6.27 killswitch: set NEXT_PUBLIC_SCORE_BADGE="off" in Vercel to restore the
 // pre-badge card layout. Inlined at build time.
 const SCORE_BADGE_OFF = process.env.NEXT_PUBLIC_SCORE_BADGE === "off";
@@ -2040,7 +2040,7 @@ function confidenceOf(reviews) {
 // The house media column is `.wf-place-card-layout > .wf-place-card-media`.
 // This helper fills that column — pass `wf-place-card-photo`, never a 96×96
 // inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false }) {
+function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false }) {
   // An unrelated fallback update must not hide an already decoded primary.
   // Keep outcomes attached to the URL that actually emitted the event.
   const [outcomes, setOutcomes] = useState(() => new Map());
@@ -2154,7 +2154,7 @@ function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, 
     };
   }, [activeSrc, state]);
   if (defer && !armed) return <div ref={holdRef} data-detail-photo-deferred="" style={style} />;
-  if (cardPhotoRequest(activeSrc)) return <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}><CardPhoto src={activeSrc} alt={alt || ""} fallbackIcon={icon} fallbackCategory={category} placeholder={placeFallback} onClick={onClick} compact={typeof style?.width === "number" && style.width < 120} style={{ width: "100%", height: "100%", objectFit: fit, display: "block" }} /></div>;
+  if (cardPhotoRequest(activeSrc)) return <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}><CardPhoto src={activeSrc} alt={alt || ""} fallbackIcon={icon} fallbackCategory={category} placeholder={placeFallback} onClick={onClick} hideCredit={hideCredit} compact={typeof style?.width === "number" && style.width < 120} style={{ width: "100%", height: "100%", objectFit: fit, display: "block" }} /></div>;
   if (state === "fallback") return placeFallback || <BrandedImageFallback className={className} style={style} name={alt} icon={icon} category={category} />;
   return (
     <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}>
@@ -2281,6 +2281,8 @@ function SortControl({ sortBy, onSort, mi, onMi, where, dealsAvailable, dealsOnl
 // behind it; the auth dialog auto-opens. Reuses the one auth source of truth
 // (setAuthOpen) — no second auth system.
 const AUTH_SCREENS = new Set(["saved", "itinerary"]);
+// Disable with NEXT_PUBLIC_WAYFIND_GUEST_PLANNER=0 at build time to restore the previous entry.
+const GUEST_PLANNER_ENTRY = process.env.NEXT_PUBLIC_WAYFIND_GUEST_PLANNER !== "0";
 function AuthWall({ label, onSignIn, detail, onBuildTrip }) {
   return (
     <div style={{ textAlign: "center", padding: "56px 24px", color: C.muted }}>
@@ -5283,7 +5285,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     Object.values(trips || {}).some((t) => t && Array.isArray(t.items) && t.items.length > 0)
   );
   useEffect(() => {
-    if (authReady && !user && AUTH_SCREENS.has(screen) && !(screen === "itinerary" && hasLocalGuestTrip)) setAuthOpen(true, "screen_gate");
+    const skipItineraryPrompt = screen === "itinerary" && (hasLocalGuestTrip || GUEST_PLANNER_ENTRY);
+    if (authReady && !user && AUTH_SCREENS.has(screen) && !skipItineraryPrompt) setAuthOpen(true, "screen_gate");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, authReady, user, hasLocalGuestTrip]);
 
@@ -9168,7 +9171,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // proxy (built into a URL through OUR OWN /api/photo route).
   function photoUrlFor(ph) {
     if (!ph) return null;
-    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=640";
+    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=1200";
     return ph._directUri || null;
   }
 
@@ -12123,7 +12126,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             It stays usable before sign-in; the screen offers sign-in only as
             optional cloud sync. Itinerary remains account-backed. */}
         {screen === "saved" && <SavedScreen ctx={ctx} />}
-        {screen === "itinerary" && (authReady && !user && !hasLocalGuestTrip ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true, "auth_wall")} onBuildTrip={() => { setAuthOpen(false); try { const detail = { surface: "itinerary_auth_wall" }; window.__wfPendingPlannerOpen = detail; window.dispatchEvent(new CustomEvent("wf:planner-open", { detail })); } catch {} }} detail={itineraryFlags.sync ? "Sign in to plan trips. Your trips sync across your devices." : "Sign in to plan trips and build itineraries."} /> : <ItineraryScreen ctx={ctx} />)}
+        {screen === "itinerary" && (authReady && !user && !hasLocalGuestTrip ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true, "auth_wall")} onBuildTrip={() => { if (GUEST_PLANNER_ENTRY) { window.location.assign("/plan-my-day"); return; } setAuthOpen(false); try { const detail = { surface: "itinerary_auth_wall" }; window.__wfPendingPlannerOpen = detail; window.dispatchEvent(new CustomEvent("wf:planner-open", { detail })); } catch {} }} detail={GUEST_PLANNER_ENTRY ? "Build a plan without an account. Sign in to see and sync your saved trips." : itineraryFlags.sync ? "Sign in to plan trips. Your trips sync across your devices." : "Sign in to plan trips and build itineraries."} /> : <ItineraryScreen ctx={ctx} />)}
 
         {screen === "shared" && sharedList && <SharedScreen ctx={ctx} />}
         {screen === "shared" && sharedItinerary && !sharedList && <SharedItineraryScreen ctx={ctx} />}
@@ -12722,14 +12725,15 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
     <>
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} data-rank={rank || undefined} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
           CARD, anchored to its top-right corner by the shared
           .wf-place-card-score rule in css.js — it never rides the photo
           (#965/#958 superseded) and never crowds the title row (v6.34
-          superseded). Rank stays on the photo. The ✦ PICK seal (v8.17)
+          superseded). No number sits on the photo
+          (owner, 2026-12-22). The ✦ PICK seal (v8.17)
           stays gone; check-pick-medallion.mjs still bans it. */}
       {dispScore != null && <div className="wf-place-card-score"><WayfindScoreBadge score={dispScore} /></div>}
       <div className="wf-place-card-layout" style={{ position: "relative", zIndex: 1, pointerEvents: "none" }}>
@@ -12737,7 +12741,6 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
             photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
             placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={cardAward} />
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

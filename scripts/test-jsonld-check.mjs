@@ -74,14 +74,18 @@ ok("New Year's Eve ItemList (real listings) is clean", () => {
 ok("every seasonal region emits separate context-bearing JSON-LD documents", () => {
   // Some browser readers expect a scalar @context on each script's root.
   // Keep ItemList/BreadcrumbList independently readable; do not drop either.
-  for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
+  // Spring break and Valentine's hand theirs to <HolidaySchema>, which prints one
+  // script per document (rendered in scripts/test-holiday-page.mjs).
+  for (const route of ["spring-break-in-florida", "valentines-day-in-florida"]) {
     const source = readFileSync(new URL(`../app/${route}/[region]/page.js`, import.meta.url), "utf8");
-    const blocks = source.split("\n").filter((line) => line.includes('type="application/ld+json"'));
-    assert.ok(blocks.length >= 2, route);
-    assert.ok(blocks.some((line) => line.includes("JSON.stringify(breadcrumbs)")), route);
-    assert.ok(blocks.some((line) => line.includes("JSON.stringify(itemList)")), route);
-    assert.ok(blocks.every((line) => !line.includes("JSON.stringify([")), route);
+    assert.match(source, /<HolidaySchema data=\{\[(?=[^\n]*\bbreadcrumbs\b)(?=[^\n]*\bitemList\b)/, route);
+    assert.ok(!source.includes("JSON.stringify(["), route);
   }
+  const schema = readFileSync(new URL("../app/components/HolidayPage.js", import.meta.url), "utf8");
+  assert.match(schema, /data\.map\(\(block, i\) => <script key=\{i\} type="application\/ld\+json"/);
+  // A New Year's area page is the hub's own page, which prints the list and the trail.
+  const blocks = readFileSync(new URL("../app/new-years-in-florida/page.js", import.meta.url), "utf8").split("\n").filter((line) => line.includes('type="application/ld+json"'));
+  assert.ok(blocks.some((line) => line.includes("JSON.stringify(breadcrumbs)")) && blocks.some((line) => line.includes("JSON.stringify(itemList)")) && blocks.every((line) => !line.includes("JSON.stringify([")), "new-years");
 });
 ok("every movie page's Movie block is clean", () => {
   const rows = allMovieRows();

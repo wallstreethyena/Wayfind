@@ -76,7 +76,7 @@ ok(HERO_CARD.minTextTop > HERO_CARD.markY + HERO_CARD.markSize, "the headline bl
   });
   ok(!!withSrc && withSrc.url !== EVIL,
      `an extra src param must never reach the resolved url, got url="${withSrc && withSrc.url}"`);
-  ok(!!withSrc && /images\.unsplash\.com/.test(withSrc.url),
+  ok(!!withSrc && /\/guides\/florida-fall-festivals-2026\/davie-pumpkins\.jpg/.test(withSrc.url),
      `resolveHeroSource must still resolve florida-fall-festivals-2026's own DEDICATED_GUIDE_HEROES entry when called with an (ignored) src, got url="${withSrc && withSrc.url}"`);
   const noRegistrySrc = await resolveHeroSource({
     origin: "https://www.gowayfind.com", kind: "guide", id: "does-not-exist-2026-audit-probe", src: EVIL,

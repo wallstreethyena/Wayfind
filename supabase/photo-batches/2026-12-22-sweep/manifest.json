@@ -1,0 +1,330 @@
+{
+  "batch": "batch-2026-12-22-sweep",
+  "note": "Daily picture intent sweep Dec 22 2026. Official venue or organizer photos only. No Google photos, no stock, no AI images. Every kept photo was inspected and saved as a 1280x853 JPEG at or under 200KB. Cards without a verified photo were left out.",
+  "skipped": {
+    "ChIJEaBnTO7hwogR8mp6kpbmujM": "Oakdale Christmas Display: official site photos are far below 1280 pixels, so they were not upscaled.",
+    "ChIJLyolWmLH54gRoO5edLxvAjU": "Cottom Farm Christmas Village: no official website photo large enough without text.",
+    "ChIJD2C3aitbw4gRjRTzozNht-w": "Enander Winter Wonderland: no official website photo large enough without text or people as the subject.",
+    "ChIJh0GShKjBwogR3lbtfCsljzE": "Hunters Lake Christmas Display: no official organizer website or Commons photo of the neighborhood display.",
+    "ChIJO4wiQV3hwogRNncNJo43D5U": "Gallagher pumpkin and Christmas tree patch: official photos showed people as the subject or readable signs.",
+    "ChIJ12ZU6B1-3YgRfwF7u7mNvag": "Enchanted Rose: official Disney photo host is off limits, and Commons has no photo of the lounge itself.",
+    "ChIJ58Vnne1-54gRcSe6pl_DmGg": "Vault 5421: official photos are under 1280 pixels wide, so they were not upscaled.",
+    "ChIJhwc43bZ754gR-1SqjoUIOUI": "Bakery 1908: official site photos were square or smaller than 1280 pixels.",
+    "ChIJWVIqSVl754gRjZdBUPNwc38": "French Cafe: official site published no usable photograph.",
+    "ChIJmQIIs8N654gRCRnE0N-lLfk": "Shin Jung Korean Restaurant: official site published no usable photograph.",
+    "ChIJ68feOtF_54gRG2PaWcu6g7U": "The Bureau Escape Rooms: official photos carried readable venue text or people as the subject."
+  },
+  "places": {
+    "ChIJM-qx4cwn5IgRXXHxsXlzmCo": {
+      "name": "Nights of Lights",
+      "category": "attractions",
+      "locality": "St. Augustine",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJM-qx4cwn5IgRXXHxsXlzmCo/of_ebc8e52d31a3fa48.jpg",
+          "bytes": 188027,
+          "phash": "ffcf5777fbb3093d",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.visitstaugustine.com/event/nights-lights",
+          "author": "Visit St. Augustine",
+          "title": "Plaza fountain and Flagler College during Nights of Lights",
+          "attribution_url": "https://www.visitstaugustine.com/event/nights-lights",
+          "attribution_text": "Photo: Visit St. Augustine",
+          "original_url": "https://www.visitstaugustine.com/sites/default/files/2022-09/Nights-of-Lights-HirdJ-Adj-25x15.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJM-qx4cwn5IgRXXHxsXlzmCo/of_1ef223dcc3e00e84.jpg",
+          "bytes": 188255,
+          "phash": "d3c38ece4d4ccc8d",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.visitstaugustine.com/event/nights-lights",
+          "author": "Visit St. Augustine",
+          "title": "Plaza snowman and Christmas tree during Nights of Lights",
+          "attribution_url": "https://www.visitstaugustine.com/event/nights-lights",
+          "attribution_text": "Photo: Visit St. Augustine",
+          "original_url": "https://www.visitstaugustine.com/sites/default/files/2025-11/plaza-snowman-25X15-WEB.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJM-qx4cwn5IgRXXHxsXlzmCo/of_18460ef6d94aab38.jpg",
+          "bytes": 190643,
+          "phash": "d0c0c44cedec0fcf",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.visitstaugustine.com/event/nights-lights",
+          "author": "Visit St. Augustine",
+          "title": "Nutcracker figure and ornament wall during Nights of Lights",
+          "attribution_url": "https://www.visitstaugustine.com/event/nights-lights",
+          "attribution_text": "Photo: Visit St. Augustine",
+          "original_url": "https://www.visitstaugustine.com/sites/default/files/2023-12/hilton-bugle-close-25x15-WEB.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJM-qx4cwn5IgRXXHxsXlzmCo/of_09cecdb5738fce3e.jpg",
+          "bytes": 151784,
+          "phash": "fffff75f5377730e",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.visitstaugustine.com/event/nights-lights",
+          "author": "Visit St. Augustine",
+          "title": "Nights of Lights along the St. Augustine waterfront",
+          "attribution_url": "https://www.visitstaugustine.com/event/nights-lights",
+          "attribution_text": "Photo: Visit St. Augustine",
+          "original_url": "https://www.visitstaugustine.com/sites/default/files/nol-waterfront-15x9-adj.jpg"
+        }
+      ]
+    },
+    "ChIJj7u1zf1654gRlOTNe7y12Jo": {
+      "name": "Mathers Social Gathering",
+      "category": "nightlife",
+      "locality": "Orlando",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJj7u1zf1654gRlOTNe7y12Jo/of_0f0512334147c55d.jpg",
+          "bytes": 195800,
+          "phash": "e1a6accccdeecf87",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.mathersorlando.com/",
+          "author": "Mathers Social Gathering",
+          "title": "Lounge room at Mathers Social Gathering",
+          "attribution_url": "https://www.mathersorlando.com/",
+          "attribution_text": "Photo: Mathers Social Gathering",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/61d34fa20a990136390beded/182a5e5b-8096-4220-bafd-4f8303bf885e/E43A0325.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJj7u1zf1654gRlOTNe7y12Jo/of_3de01c94e15573d7.jpg",
+          "bytes": 174489,
+          "phash": "7b4347f78fcdedb6",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.mathersorlando.com/",
+          "author": "Mathers Social Gathering",
+          "title": "Cocktails on the bar at Mathers Social Gathering",
+          "attribution_url": "https://www.mathersorlando.com/",
+          "attribution_text": "Photo: Mathers Social Gathering",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/61d34fa20a990136390beded/582fea08-b89a-426a-a340-1d16586b5ea1/PL_Skate.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJj7u1zf1654gRlOTNe7y12Jo/of_e7b7c7975bc699cb.jpg",
+          "bytes": 174949,
+          "phash": "9c164e0f1733216d",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.mathersorlando.com/",
+          "author": "Mathers Social Gathering",
+          "title": "Chandelier inside Mathers Social Gathering",
+          "attribution_url": "https://www.mathersorlando.com/",
+          "attribution_text": "Photo: Mathers Social Gathering",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/61d34fa20a990136390beded/a4515018-9fb4-4c5c-b38c-c4f261610736/PL_Skate-2.jpg"
+        }
+      ]
+    },
+    "ChIJ_3U61ZRu54gRHOI0MB_bY0g": {
+      "name": "Agave Azul Winter Springs",
+      "category": "food",
+      "locality": "Winter Springs",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJ_3U61ZRu54gRHOI0MB_bY0g/of_47bf40338bc1a74a.jpg",
+          "bytes": 195767,
+          "phash": "5a6862d2c68e0e66",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.agaveazulcocinamex.com/wintersprings",
+          "author": "Agave Azul Cocina Mexicana",
+          "title": "Woven baskets and lanterns at Agave Azul Winter Springs",
+          "attribution_url": "https://www.agaveazulcocinamex.com/wintersprings",
+          "attribution_text": "Photo: Agave Azul Cocina Mexicana",
+          "original_url": "https://static.wixstatic.com/media/7c8820_bfdb047cd5c746bd8bdbdb634f4e2d46~mv2.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJ_3U61ZRu54gRHOI0MB_bY0g/of_37577eb0b00e7fa5.jpg",
+          "bytes": 141389,
+          "phash": "c163820b6f1cc096",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.agaveazulcocinamex.com/wintersprings",
+          "author": "Agave Azul Cocina Mexicana",
+          "title": "Booth table at Agave Azul Winter Springs",
+          "attribution_url": "https://www.agaveazulcocinamex.com/wintersprings",
+          "attribution_text": "Photo: Agave Azul Cocina Mexicana",
+          "original_url": "https://static.wixstatic.com/media/7c8820_aff8c7810c874a10ba1133c815f1048d~mv2.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJ_3U61ZRu54gRHOI0MB_bY0g/of_cb001a40872374bc.jpg",
+          "bytes": 137105,
+          "phash": "adfc79134bcbf13d",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://www.agaveazulcocinamex.com/wintersprings",
+          "author": "Agave Azul Cocina Mexicana",
+          "title": "Set booth at Agave Azul Winter Springs",
+          "attribution_url": "https://www.agaveazulcocinamex.com/wintersprings",
+          "attribution_text": "Photo: Agave Azul Cocina Mexicana",
+          "original_url": "https://static.wixstatic.com/media/7c8820_40f7dc8832794eca8c71af55a3fda397~mv2.jpg"
+        }
+      ]
+    },
+    "ChIJUWhz8aB_54gRN1BN4vdr9iM": {
+      "name": "El Inka Grill",
+      "category": "food",
+      "locality": "Orlando",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJUWhz8aB_54gRN1BN4vdr9iM/of_4ec3285db7e55a10.jpg",
+          "bytes": 149708,
+          "phash": "1a1b3378d0d0d871",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://elinkagrill.com/",
+          "author": "El Inka Grill",
+          "title": "Lobster and seafood stew at El Inka Grill",
+          "attribution_url": "https://elinkagrill.com/",
+          "attribution_text": "Photo: El Inka Grill",
+          "original_url": "https://elinkagrill.com/wp-content/uploads/2021/09/main22-1.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJUWhz8aB_54gRN1BN4vdr9iM/of_cac99349a3bf7a09.jpg",
+          "bytes": 104183,
+          "phash": "e1c48b9941d59b8f",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://elinkagrill.com/",
+          "author": "El Inka Grill",
+          "title": "Avocado with octopus at El Inka Grill",
+          "attribution_url": "https://elinkagrill.com/",
+          "attribution_text": "Photo: El Inka Grill",
+          "original_url": "https://elinkagrill.com/wp-content/uploads/2020/03/fmf_104248-scaled.jpg"
+        }
+      ]
+    },
+    "ChIJRS111EGH3YgRw96zEnMa9Uw": {
+      "name": "Nexus Pizza",
+      "category": "food",
+      "locality": "Orlando",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJRS111EGH3YgRw96zEnMa9Uw/of_583dd2579efd0370.jpg",
+          "bytes": 190899,
+          "phash": "ad7c7fcbe34f7c73",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://mynexuspizza.com/",
+          "author": "Nexus Pizza",
+          "title": "Pizza display case at Nexus Pizza",
+          "attribution_url": "https://mynexuspizza.com/",
+          "attribution_text": "Photo: Nexus Pizza",
+          "original_url": "https://d1w7312wesee68.cloudfront.net/sk23K2M_GM4PzB3GZhsROiINr88xDA6JSz5ZuJDXPe4/ext:webp/quality:85/plain/s3://toast-sites-resources-prod/restaurantImages/87d6ef16-4be7-4011-bd96-c987f3767d99/slicedisplay3.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-22-sweep/ChIJRS111EGH3YgRw96zEnMa9Uw/of_39697a99fe291aca.jpg",
+          "bytes": 198555,
+          "phash": "f0985c9ec3811991",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "venue or organizer photo, used to promote the place",
+          "license_url": null,
+          "storage_path": null,
+          "content_type": "image/jpeg",
+          "source_ref": "https://mynexuspizza.com/",
+          "author": "Nexus Pizza",
+          "title": "Pizza, wings and garlic knots in the Nexus Pizza case",
+          "attribution_url": "https://mynexuspizza.com/",
+          "attribution_text": "Photo: Nexus Pizza",
+          "original_url": "https://d1w7312wesee68.cloudfront.net/bdwrLjq0f7giCUf3ip7Wxx3gGBcStIqWBV_XbapSEcU/ext:webp/quality:85/plain/s3://toast-sites-resources-prod/restaurantImages/87d6ef16-4be7-4011-bd96-c987f3767d99/slicedisplay4.jpg"
+        }
+      ]
+    }
+  },
+  "guide_fixes": {
+    "florida_fall_festivals_hero": {
+      "file": "/guides/florida-fall-festivals-2026/davie-pumpkins.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Davie,_FL,_USA_-_panoramio.jpg",
+      "credit": "Photo: William Patrick Ma via Wikimedia Commons",
+      "license": "CC BY-SA 3.0"
+    },
+    "nutcracker": [
+      {
+        "file": "of_8da1c724c0891687.jpg",
+        "bytes": 198103,
+        "phash": "8f0e44702e070f0b",
+        "original": "https://res.cloudinary.com/miami-city-ballet/image/upload/v1709234825/mcb_nut_22-1248_by_Iziliaev.jpg",
+        "title": "Snow scene from George Balanchine The Nutcracker"
+      },
+      {
+        "file": "of_db27561cb220a6f9.jpg",
+        "bytes": 197186,
+        "phash": "292b13968e8e8d8c",
+        "original": "https://res.cloudinary.com/miami-city-ballet/image/upload/v1734023340/mcb_nut_23-3213_by_iziliaev.jpg",
+        "title": "Land of Sweets from George Balanchine The Nutcracker"
+      }
+    ]
+  }
+}

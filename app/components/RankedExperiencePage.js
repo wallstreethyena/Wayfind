@@ -78,7 +78,7 @@ export default function RankedExperiencePage({
 }) {
   const title = titleBottom ? <>{titleTop} {titleBottom}</> : titleTop;
   return (
-    <article style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
+    <article className="wf-xmas-canvas" style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
       <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-intent-editorial") + WF_PLACE_CARD_CSS)} />
       <EditorialLandingHero
         prefix="wf-intent-editorial"

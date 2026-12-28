@@ -113,7 +113,7 @@ const Iconic = (await loadComponent(path.join(ROOT, "app/components/IconicPlaceC
 const credited = applyThemeParkPhotoCredits([card(USF, "Universal Studios Florida")], themeParkPhotoCredits([credUSF], { supabaseUrl: SB, vaultUrl: vault, renditionUrl: () => "" }))[0];
 {
   const html = renderToStaticMarkup(h(Iconic, { place: credited, photoAttr: credited.photoAttr, photoAttrHref: credited.photoAttrHref }));
-  ok(/class="wf-place-card-photo-attr"[^>]*href="https:\/\/commons\.wikimedia\.org\/wiki\/File:USF_Entrance\.jpg"/.test(html) && html.includes(">NBCUniversal — CC BY-SA 3.0, via Wikimedia Commons<"), "IconicPlaceCard prints the credit as visible text, linked to the file page");
+  ok(/class="wf-place-card-photo-attr"[^>]*href="https:\/\/commons\.wikimedia\.org\/wiki\/File:USF_Entrance\.jpg"/.test(html) && html.includes(">NBCUniversal · CC BY-SA 3.0<"), "IconicPlaceCard prints the credit as visible text, linked to the file page");
   ok(/<img[^>]+src="[^"]*place-photos\/ChIJdd8VlMN-54gRoaU0d_zYhfk\/a\.jpg/.test(html), "…on the credited image itself");
   const withheld = renderToStaticMarkup(h(Iconic, { place: applyThemeParkPhotoCredits([card(USF, "Universal Studios Florida")], null)[0] }));
   // CardPhoto defers an /api/photo src to a client JSON request (data-card-photo-request).
@@ -128,7 +128,7 @@ const credited = applyThemeParkPhotoCredits([card(USF, "Universal Studios Florid
   const Rail = (await loadComponent(path.join(ROOT, "app/components/ThemeParkRail.js"), ROOT)).default;
   const html = renderToStaticMarkup(h(Rail, { mode: "flagship", initialItems: [credited] }));
   ok(html.includes("Universal Studios Florida"), "positive control: the rail rendered the seeded park card");
-  ok(/class="wf-place-card-photo-attr"[^>]*>NBCUniversal — CC BY-SA 3\.0, via Wikimedia Commons</.test(html), "ThemeParkRail passes the credit through to the card it renders");
+  ok(/class="wf-place-card-photo-attr"[^>]*>NBCUniversal · CC BY-SA 3\.0</.test(html), "ThemeParkRail passes the credit through to the card it renders");
 }
 
 // ── 6. HookDetail (theme-park search results) — STRUCTURAL: a real render needs the full home ctx ──

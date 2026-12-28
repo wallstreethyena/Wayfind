@@ -57,6 +57,12 @@ const organic = read("app/things-to-do/[city]/page.js");
   ok(comp.indexOf("card-lake-eola-kayaking.jpg") >= 0, "Lake Eola uses the supplied kayaking photograph");
   ok(comp.indexOf("card-harry-p-leu-gardens.jpg") >= 0, "Harry P Leu Gardens uses the supplied garden photograph");
   ok(comp.indexOf("card-great-escape-room.jpg") >= 0, "The Great Escape Room uses the supplied escape-room photograph");
+  // Photo audit 2026-12-24: a venue with no photo of its own shows the shared
+  // no-photo tile, never stock scene art standing in for the venue.
+  for (const stock of ["date-night-adobestock-190984224", "family-adobestock-794890098", "hidden-gems-adobestock-321810820", "/cards/outdoors.jpg"]) {
+    ok(comp.indexOf(stock) < 0, "no stock fallback stands in for a venue's missing photo: " + stock);
+  }
+  ok(/<PhotoFallbackTile name=\{place\?\.name\}/.test(comp) && /fallbackCategory=\{category\}/.test(comp) && !/missSrc=/.test(comp), "a missing or failed venue photo shows the no-photo tile");
   ok(comp.indexOf("const CURATED_WHY") >= 0, "verified venue facts are explicitly curated");
   ok(comp.indexOf("if (curated) return curated[language] || curated.en") >= 0, "curated facts are used only for known venues");
   ok(/Unknown places keep the quantitative fallback/.test(comp), "unknown venues retain the non-invented quantitative explanation");

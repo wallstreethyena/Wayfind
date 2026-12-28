@@ -38,9 +38,10 @@ while (hasMore && page <= 100) {
 const by_rights_class = Object.fromEntries(CLASSES.map((c) => [c, 0]));
 let withPhoto = 0, blank = 0, missingClass = 0;
 const covered = [];
+const blanks = []; // the photo to do list: ticketed cards first, soonest first
 for (const card of cards) {
   const p = firstPhoto(card);
-  if (!p) { blank++; continue; }
+  if (!p) { blank++; blanks.push({ id: card.id, title: card.title, city: card.city, next: card.start_date || null, tickets: !!(card.ticket || card.ticketRow) }); continue; }
   withPhoto++;
   covered.push(p);
   if (CLASSES.includes(p.rights)) by_rights_class[p.rights]++; else missingClass++;
@@ -65,6 +66,7 @@ console.log(JSON.stringify({
   total_cards: cards.length,
   with_photo: withPhoto,
   blank,
+  blank_cards: blanks.sort((x, y) => Number(y.tickets) - Number(x.tickets) || String(x.next || "9").localeCompare(String(y.next || "9"))),
   by_rights_class,
   rights_class_missing: missingClass,
   broken: { sampled: sample.length, broken, samples: brokenSamples.slice(0, 10) },

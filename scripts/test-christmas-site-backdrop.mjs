@@ -7,7 +7,7 @@
 // bulb count and the shared gradient are what the page emits, not a regex
 // over a comment.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
@@ -157,6 +157,23 @@ ok(html.includes(".wf-xmas-bg .xm-snow{position:fixed;inset:0;"), "the site snow
   const bulbTop = Number((CHRISTMAS_LIGHTS_CSS.match(/\.xm-bulb\{\s*position:absolute;left:-8px;top:(\d+)px/) || [])[1]);
   const phoneH = Number((CHRISTMAS_LIGHTS_CSS.match(/@media\(max-width:600px\)\{\.xm-bulb\{left:-9px;width:\d+px;height:(\d+)px/) || [])[1]);
   ok(swayTop + bulbTop + phoneH * 1.06 > 36, "guard premise: a twinkling phone bulb does reach past the 36px band (" + (swayTop + bulbTop + phoneH * 1.06).toFixed(1) + "px), so the band must not clip it");
+}
+
+// Owner 2026-12-22 ("I see a dark area, why?"): the opened home poster rows and
+// several whole pages painted their own dark canvas over the red field.
+for (const sel of [".wf8.is-open .wf8-menusec", ".wf8.is-open .wf8-mbar", ".it-page", ".gp-shell", ".wf-qnav", ".wf-xmas-canvas", ".wf-page-canvas"]) {
+  const list = CHRISTMAS_SITE_CSS.slice(0, CHRISTMAS_SITE_CSS.indexOf("{background-color:transparent !important;background-image:none !important}")).split("}").pop();
+  ok(list.split(",\n").some((s) => s.trim().endsWith(" " + sel)), sel + " clears for the red field while the season is on");
+}
+// Any inline full-height dark page root must opt in, or own its theme.
+{
+  const EXEMPT = new Set(["app/layout.js", "app/home.js", "app/components/RecoveryScreen.js", "app/lunch-challenge/LunchChallengeOpen.js", "app/reserve/test/TestCard.js"]);
+  const files = readdirSync(path.join(root, "app"), { recursive: true }).map((f) => "app/" + String(f).split(path.sep).join("/")).filter((f) => f.endsWith(".js") && !f.startsWith("app/api/"));
+  const paints = (src) => /minHeight:\s*["'](?:100[ds]?vh|[67]0vh)["']/.test(src) && src.split("\n").some((l) => /minHeight:\s*["'](?:100[ds]?vh|[67]0vh)["']/.test(l) && /background:/.test(l));
+  const optsIn = (src) => /wf-(?:xmas|page)-canvas|data-wf-own-theme/.test(src);
+  ok(paints('<main style={{ background: C.bg, minHeight: "100vh" }}>') && !optsIn('<main style={{ background: C.bg, minHeight: "100vh" }}>'), "positive control: a dark page root without the class is caught");
+  const bad = files.filter((f) => !EXEMPT.has(f) && paints(read(f)) && !optsIn(read(f)));
+  ok(files.length > 300 && bad.length === 0, "full page dark roots hide the red field; add wf-xmas-canvas: " + bad.join(", "));
 }
 
 console.log("test-christmas-site-backdrop: " + checks + " checks ok");

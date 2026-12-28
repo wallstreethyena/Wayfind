@@ -373,8 +373,13 @@ one production chunk was swept.
   every future one). A holiday page changes its theme only (background, colors, its own art and
   animation) and reuses the Christmas page's shared pieces: header, opening with Tickets /
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
-  never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
-  `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+  never give phones a smaller card. Since 2026-12-24 (owner: "we will simply change the theme and
+  recommendation but appearance and function it should leverage" the Christmas page) every holiday
+  page and every area page under one also has the Christmas menu, Filters, Map, AI chat and Group
+  Vote. Build one with `app/components/HolidayPage.js`: pass a theme (`lib/holidayThemes.js`), the
+  words and the picks, nothing else. Rules and page list: `lib/holidayPageStandard.js`; locked by
+  `scripts/check-holiday-page-standard.mjs` and `scripts/test-holiday-page.mjs`. The home page is
+  not a holiday page.
 - **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
   (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
   `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
@@ -387,6 +392,18 @@ one production chunk was swept.
   `/things-to-do/[city]` pages carry "Where to stay in <city>", and the statewide holiday pages carry
   trip-base picks: Christmas through `app/components/StayCityPicks.js` (`lib/stayCities.js`), New Year's
   through its own booking box (`app/components/NewYearsBookNight.js`, Dec 31 hotels plus Vrbo homes).
+  Since 2026-12-22 (owner: "Can we do that in more places?") Florida place pages for attractions,
+  beaches and parks carry "Where to stay near <place>" (`lib/placeStay.js`; never on a hotel, food,
+  nightlife, closed or out-of-state place), every `/christmas-in-florida/<topic>` page carries trip-base
+  picks (region pages use their own towns, `lib/stayCities.christmasTopicStayBases`), and guide stay
+  sections add Vrbo homes beside hotels (`lib/guideStays.js`).
+  Since 2026-12-22 (owner: "i want the place card on Wayfind with deep links ... globally") a hotel
+  button never leaves Wayfind first: `stayNearbyLink().href` opens `/hotels-nearby`, our own hotel
+  cards for that point and night, and each card's Check rates opens THAT hotel's page
+  (`lib/hotelBookingLinksData.js`, by Google place id). The partner area search is `partnerHref`,
+  offered last on that page, and goes to Booking.com, never Stay22 roam (it can pick Expedia's human
+  check). Add a hotel only with proof it is the same property, then run
+  `node scripts/gen-hotel-link-keys.mjs`. Locked by `scripts/test-hotel-exact-links.mjs`.
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
@@ -399,6 +416,20 @@ one production chunk was swept.
   unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
   New events get both automatically; the event coverage routines add researched FAQ rows for new
   events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Event pages give first, ask last (owner standard 2026-12-23, global)**: "we're asking them to do
+  things too soon ... adding as much value as you can possibly provide." Every event template reads:
+  the event (photos, tickets, facts, why go), planning tips, more to do near here with tickets, the
+  map with places and stays, the FAQ, then `<EventNextSteps>`, the only place for an ask (Group Vote,
+  Get alerts, weekly email, log a visit, the closing share). Never put a signup above it. Nearby
+  shelves are full, not three cards: `fillOutingSlots(..., { topUp: true })` fills the map shelf up
+  to 12 from what is nearby, and a partner shelf under `EVENT_SHELF_MIN` shows the wider list.
+  Order: `lib/eventPageFlow.js`. Locked by `scripts/test-event-page-flow.mjs`.
+- **Event detail page standard (owner 2026-12-24, global)**: "this details page feels crowded ...
+  it is valuable." One block per purpose: the hotel cards render INSIDE the stay box (one heading,
+  one `id="event-stays"`), never as a second block beside it. One way home per event header (no
+  logo next to "Back to Wayfind", no second back pill). Photo, name, dates and the ticket button own
+  the first phone screen. Rules: `docs/event-detail-page-standard.md`. Locked by
+  `scripts/test-event-detail-standard.mjs`.
 - **Still happening near you (owner rule 2026-12-16, global)**: a page people find for an event
   that has ended, been cancelled or postponed (event truth system), or sold out (confirmed by the
   authoritative source only; missing partner inventory is never "sold out") is never a dead end.
@@ -416,7 +447,7 @@ one production chunk was swept.
   row above `<main>`: "This weekend" first (opens `/this-weekend`, the same selling page a fresh
   visitor gets at "/", canonical "/"), then each holiday ticket page until its day has passed
   (`lib/siteQuickNav.js`). Add a new season there, never a second menu. A live event page whose
-  partner shelf is empty shows "More to do near here, with tickets" from the same builder as Still
+  partner shelf is thin shows "More to do near here, with tickets" from the same builder as Still
   happening near you, with its own surface `event_more_nearby`. Measure taps by `element_click` on
   `data-wf-quick-nav` and by that surface. Locked by `scripts/test-site-quick-nav.mjs`.
 - **Best-paying partner wins a duplicate (owner rule 2026-12-18, global)**: "As long as it's not
@@ -437,6 +468,17 @@ one production chunk was swept.
   dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
   never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
   out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **No stand in photo on any card (owner rule 2026-10-08, restated 2026-12-24 after #3803, global)**:
+  a place or event card shows a real, rights cleared photo of that exact place or event, or the
+  designed tile (`lib/eventPlaceholder.js`, the holiday card tile). Never a stock "Illustrative
+  photo", a picture chosen by kind of outing, a city "Area photo" standing in for an event, or a
+  photo of another place. "No blank photo box" is met by the tile, never by a stand in. Locked by
+  `scripts/check-no-stand-in-photos.mjs`. Guide pages keep their own disclosed policy.
+- **Nothing but a short credit on a photo (owner rule 2026-12-22, global)**: no rank or list number
+  is drawn on a picture; a card listed beside a numbered map keeps its pin number in the heading
+  (`mapNumbered`). A photo credit is one short line at the bottom of the picture, author and licence
+  only, through `lib/shortPhotoCredit.js` ("DanTD · CC BY-SA 4.0"), never a paragraph under it.
+  Locked by `scripts/check-house-card.mjs` and `scripts/check-photo-credit-under-headline.mjs`.
 - **No commission line on cards (owner rule 2026-12-05, global)**: place and event cards print
   no "Wayfind may earn a commission" sentence under the buy button ("Remove it fully"). Never add
   a per-card commission line back; the footer disclosure in `app/layout.js` and `/privacy` stay.

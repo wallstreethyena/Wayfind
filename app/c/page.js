@@ -55,7 +55,7 @@ export default function CouponSharePage({ searchParams }) {
   return (
     <>
       <ShareRedirect to={to} />
-      <div style={{ minHeight: "100vh", background: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--wf-sans)", padding: "24px" }}>
+      <div className="wf-xmas-canvas" style={{ minHeight: "100vh", background: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--wf-sans)", padding: "24px" }}>
         <div style={{ maxWidth: 440, width: "100%", textAlign: "center" }}>
           <WayfindWordmark width={122} style={{ margin: "0 auto" }} />
           <div style={{ display: "inline-flex", marginTop: 20, background: ORANGE, color: INK, fontWeight: 800, fontSize: 14, padding: "8px 16px", borderRadius: 999 }}>🎟️ Coupon inside</div>

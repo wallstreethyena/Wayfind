@@ -17,10 +17,12 @@
 //   3. embedSrc() gives a player to exactly the verified posts (calls, not greps);
 //   4. playback surfaces gate their controls using the shared eligibility rule,
 //      and the Disney food posts carry no link out to Instagram.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { collectShortcodes, verdictFromEmbedHtml } from "./classify-instagram-embeds.mjs";
 import { creatorPostActionLabel, creatorPostKind, embedSrc, isCreatorVideoPost, isEmbeddable, instagramPlaysInWayfind } from "../lib/videoEmbed.js";
 import { INSTAGRAM_INLINE, INSTAGRAM_HANDOFF } from "../lib/instagramEmbedVerdicts.js";
+import { OWNED_REEL_FILES, ownedReelSrc } from "../lib/ownedReelFiles.js";
+import { __CURATED_FOR_CODEGEN__ } from "../lib/creatorVideos.js";
 
 let pass = 0;
 const fails = [];
@@ -56,6 +58,7 @@ for (const c of inline) {
       creatorPostActionLabel("instagram", post) !== "View post") wrong.push(c);
 }
 for (const c of handoff) {
+  if (ownedReelSrc("instagram", `https://www.instagram.com/reel/${c}/`)) continue; // 3b below
   for (const type of ["reel", "p"]) {
     const url = `https://www.instagram.com/${type}/${c}/`;
     if (embedSrc("instagram", url) !== null || isEmbeddable("instagram", url) ||
@@ -66,6 +69,19 @@ ok(wrong.length === 0, `embed and action kind match every verdict (${inline.size
 ok(!instagramPlaysInWayfind("NOTCHECKED1") && embedSrc("instagram", "https://www.instagram.com/reel/NOTCHECKED1/") === null, "an unchecked post gets no player (fail closed)");
 ok(handoff.has("DfN3Hxph0jD") && embedSrc("instagram", "https://www.instagram.com/reel/DfN3Hxph0jD/") === null, "the owner's reported Robert's Christmas Wonderland reel gets no player");
 ok(Boolean(embedSrc("tiktok", "https://www.tiktok.com/@a/video/6718335390845095173")), "TikTok still plays (control)");
+
+// 3b. A Reel Wayfind made may play from our own file, and only one we made.
+const ownedCodes = Object.keys(OWNED_REEL_FILES);
+for (const c of ownedCodes) {
+  const url = `https://www.instagram.com/reel/${c}/`;
+  const file = new URL("../public" + OWNED_REEL_FILES[c], import.meta.url);
+  const posts = __CURATED_FOR_CODEGEN__.flatMap((e) => e.videos || []).filter((v) => String(v.url).includes(c));
+  ok(/^\/videos\/[\w-]+\.mp4$/.test(OWNED_REEL_FILES[c]) && existsSync(file) && statSync(file).size > 100000, `${c}: its own file is in public/videos`);
+  ok(posts.length > 0 && posts.every((v) => v.creator === "gowayfind.app"), `${c}: only a @gowayfind.app Reel may play from our file`);
+  ok(isEmbeddable("instagram", url) && creatorPostKind("instagram", url) === "video" && creatorPostActionLabel("instagram", url) === "Watch in Wayfind" && embedSrc("instagram", url) === null, `${c}: offers Watch in Wayfind without Instagram's embed`);
+}
+ok(ownedCodes.length > 0 && ownedReelSrc("instagram", "https://www.instagram.com/reel/DfN3Hxph0jD/") === null && ownedReelSrc("tiktok", `https://x/reel/${ownedCodes[0]}/`) === null, "a creator's handoff Reel gets no copied file (control)");
+ok(/<video src=\{ownedSrc\}[^>]*controls[^>]*playsInline/.test(read("app/components/CreatorVideoPlayer.js")), "the player shows our file in a video element with controls");
 
 // 4. Playback surfaces filter, and the Disney guide never links out.
 const surfaces = {

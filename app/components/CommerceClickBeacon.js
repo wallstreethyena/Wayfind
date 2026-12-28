@@ -174,6 +174,10 @@ function handleDocumentClick(ev) {
     }
     if (plan.rewriteHref) {
       try { a.setAttribute("href", plan.rewriteHref); } catch (e) {}
+    } else if (plan.pageHref) {
+      // Owned link: only the page is added; the owner's onClick, which runs
+      // after this capture listener, still mints and stamps its own click_id.
+      try { a.setAttribute("href", plan.pageHref); } catch (e) {}
     }
     if (plan.emitPostHog) {
       try {

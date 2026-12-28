@@ -82,7 +82,8 @@ ok(feedbackHtml.includes("Feedback"), "compact feedback renders a visible in-flo
 // site pill). The in-sheet control renders the word once, and the floating dock
 // steps aside whenever the sheet's own [data-detail-feedback] block is mounted.
 ok((feedbackHtml.replace(/<[^>]+>/g, " ").match(/Feedback/g) || []).length === 1, "in-sheet feedback shows the word Feedback exactly once");
-const siteFbSrc = readFileSync(new URL("../app/components/SiteFeedback.js", import.meta.url), "utf8");
+// The dock CSS moved to siteFeedbackDock.js (2026-12-26) so the layout can server-render it.
+const siteFbSrc = readFileSync(new URL("../app/components/siteFeedbackDock.js", import.meta.url), "utf8");
 ok(/body:has\(\[data-detail-feedback\]\)\s*\.wf-site-feedback-dock\{display:none\}/.test(siteFbSrc), "floating Feedback pill hides when the place sheet mounts its own trigger");
 ok(detailSheetMod.detailFeedbackPath({ id: "ChIJ/id?secret=1" }) === "/p/ChIJ%2Fid%3Fsecret%3D1", "detail feedback path encodes the stable place ID as one path segment");
 ok(hookSheetMod.discoverFeedbackPath("Best of Orlando? q=private") === "/discover/best-of-orlando-q-private", "list feedback path is a bounded public discovery slug without a query string");

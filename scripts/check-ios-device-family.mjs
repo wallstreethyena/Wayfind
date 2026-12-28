@@ -83,6 +83,19 @@ for (const c of configs) {
 }
 ok(declared === configs.length, `every one of the ${configs.length} configurations was checked, not just the first`);
 
+// Every other target (the Home Screen widget, 2026-12-24) ships inside the same
+// app, so it carries the same decision: iPhone only, set in every configuration.
+for (const t of targets.filter((x) => x !== appTarget)) {
+  const own = (objects[t.buildConfigurationList]?.buildConfigurations || []).map((id) => objects[id]).filter(Boolean);
+  ok(own.length >= 2, `${t.name}: has its Debug and Release configurations (got ${own.length})`);
+  for (const c of own) {
+    const v = c.buildSettings && c.buildSettings.TARGETED_DEVICE_FAMILY;
+    ok(String(v) === "1", `${t.name} ${c.name}: TARGETED_DEVICE_FAMILY is "1" (iPhone only), got ${JSON.stringify(v)}`);
+    ok(!c.buildSettings.PROVISIONING_PROFILE_SPECIFIER && c.buildSettings.CODE_SIGN_STYLE === "Automatic", `${t.name} ${c.name}: automatic signing, no pinned profile`);
+    declared += 1;
+  }
+}
+
 // And the raw-text count, as a second, independent read. If the object-graph walk
 // ever silently resolved fewer configurations than exist, this catches it.
 const raw = readFileSync(PBXPROJ, "utf8");

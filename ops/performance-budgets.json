@@ -12,6 +12,7 @@
     "/guides": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
     "/guides/[slug]": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
     "/florida-events/[slug]": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
-    "/map": { "initialJsLimitKiB": null, "initialJsTargetKiB": 425 }
+    "/map": { "initialJsLimitKiB": null, "initialJsTargetKiB": 425 },
+    "/how-it-works": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 }
   }
 }

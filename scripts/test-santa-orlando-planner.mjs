@@ -68,7 +68,7 @@ const route = await loadComponent(file("app/api/planner/route.js"), repo, {
   sourceOverrides: new Map([
     [file("lib/openaiKey.js"), 'export const openaiKey = () => "";'],
     [file("lib/grokBuzzCatalog.js"), 'export const buzzCatalogForCity = async () => [];'],
-    [file("lib/plannerLocalInventory.js"), 'export const getFirstPartyAtlasPlaces = () => []; export const getPublishedChristmasResearchRows = () => [];'],
+    [file("lib/plannerLocalInventory.js"), 'export const getFirstPartyAtlasPlaces = () => []; export const firstPartyCall = () => null; export const getPublishedChristmasResearchRows = () => [];'],
     [file("lib/plannerLatePlaces.js"), 'export const latePlaces = () => [];'],
     [file("app/api/search/route.js"), 'export async function GET() { return Response.json(globalThis.orlandoPlannerFixture); }'],
     [file("app/api/christmas/browse/route.js"), 'export async function GET() { return Response.json({cards: []}); }'],

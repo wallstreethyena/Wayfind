@@ -106,14 +106,16 @@ export function EditorialHeroMedia({ image }) {
         decoding="sync"
         style={media.position ? { objectPosition: media.position } : undefined}
       />
+      <GuideFigureCredit image={media} part="credit" className="wf-event-photo-credit" data-editorial-credit="" />
     </div>
   );
 }
 
+// The credit itself sits on the photo (EditorialHeroMedia). This is only the
+// guide's own caption and any change notice a licence requires.
 export function EditorialHeroCredit({ image }) {
   const media = heroRecord(image);
-  if (!media) return null;
-  return <div data-editorial-credit="" data-event-hero-credit=""><GuideFigureCredit image={media} /></div>;
+  return media ? <GuideFigureCredit image={media} part="caption" className="wf-event-photo-caption" /> : null;
 }
 
 export default function EditorialStandard({
@@ -130,6 +132,10 @@ export default function EditorialStandard({
   jumpHref = null,
   jumpLabel = "Explore the guide",
   homeLink = undefined,
+  // Event pages pass brandLink={false} (owner 2026-12-24: the logo and "Back to
+  // Wayfind" sat side by side and both went home). One way home per header:
+  // docs/event-detail-page-standard.md. Guides keep the logo.
+  brandLink = true,
   heroSrc = null,
   overview = null,
   title = null,
@@ -173,8 +179,8 @@ export default function EditorialStandard({
       {beacon}
       <div className="wf-event-wrap">
         {leading}
-        <div className="wf-event-brand">
-          <a href="/" aria-label="Wayfind home"><BrandMark mark={wordmark} /></a>
+        <div className="wf-event-brand" data-wf-brand-link={brandLink ? undefined : "none"}>
+          {brandLink ? <a href="/" aria-label="Wayfind home"><BrandMark mark={wordmark} /></a> : null}
           <div style={headerRowStyle || { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <nav aria-label="Breadcrumb" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               {homeLink !== undefined ? homeLink : <ReturnToWayfind style={BACK} />}

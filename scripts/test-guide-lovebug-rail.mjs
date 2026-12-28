@@ -229,10 +229,27 @@ const NO_BOOK = Object.freeze([
   { name: "The Bishop Museum of Science and Nature", id: "ChIJr7ec9tEXw4gRwicCx3wfH2w" },
   { name: "Sarasota Art Museum", id: "ChIJx1DBNl1Aw4gR6Zi9XjSh7r4" },
   { name: "Mote Science Education Aquarium (SEA)", id: "ChIJRyOEfAo5w4gR664aD_YYBLU" },
-  { name: "Tampa Bay History Center", id: "ChIJJboiAY3EwogRJCLbox7T-70" },
-  { name: "Orlando Science Center", id: "ChIJo2bql5B654gR_ITN9PGhBbU" },
   { name: "Museum of Illusions Orlando", id: "ChIJc1x01Xl_54gR3yyWFYterI4" },
 ]);
+// 2026-12-23: the History Center and the Science Center now sell their OWN
+// admission on Viator (product page "Supplied by" names each venue). They
+// moved out of NO_BOOK; each is pinned by its locked placeId to that exact
+// Viator code and never to a search or another venue's product.
+const OWN_VIATOR = Object.freeze([
+  { name: "Tampa Bay History Center", id: "ChIJJboiAY3EwogRJCLbox7T-70", offerId: "354544P1" },
+  { name: "Orlando Science Center", id: "ChIJo2bql5B654gR_ITN9PGhBbU", offerId: "5637256P1" },
+]);
+for (const venue of OWN_VIATOR) {
+  const pin = placePartnerPick({ id: venue.id, name: venue.name });
+  ok(pin && pin.provider === "viator" && pin.offerId === venue.offerId,
+    `${venue.name} Book opens the venue's own Viator admission ${venue.offerId}`);
+  ok(placePartnerPick({ id: venue.id, name: "Indoor venue" })?.offerId === venue.offerId,
+    `${venue.name} Book stays on the locked placeId when the display name drifts`);
+  const href = commerceHref({ provider: pin.provider, offerId: pin.offerId, surface: "iconic_place_card", contentId: venue.id });
+  ok(typeof href === "string" && href.startsWith("/api/commerce/go?") && !/viator\.com/.test(href),
+    `${venue.name} Book goes through /api/commerce/go`);
+}
+
 for (const venue of NO_BOOK) {
   ok(!placePartnerPick({ id: venue.id, name: venue.name }),
     `${venue.name} has no verified product, so Book/Tickets stays empty`);

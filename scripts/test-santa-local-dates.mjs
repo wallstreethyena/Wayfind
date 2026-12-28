@@ -92,8 +92,9 @@ const NEAR_TAMPA = { lat: 27.96, lng: -82.45, loc: "Ybor City", ts: NOW - 60_000
   }
   const sheet = read("app/components/WayfindPlannerSheet.js");
   ok(/area\.source === "unknown"[\s\S]{0,260}awaitingAreaRef\.current = intent;[\s\S]{0,80}text: p\.askCity/.test(sheet), "unknown area: the legacy host asks for the city and holds the request");
-  ok(/role: "picks", k: Date\.now\(\), intent, area \}/.test(sheet), "known area: the picks entry carries the resolved area");
-  ok(/if \(area && area\.source !== "unknown"\) \{\s*pendingPicksRef\.current = \{[^}]*\}, area \};/.test(sheet), "reserve picks are queued only with a known area");
+  // The entries also carry the chat's held allergies and refusals (`avoid`, 2026-12-26); the area check is unchanged.
+  ok(/role: "picks", k: Date\.now\(\), intent, area(?:, avoid: heldNow\(text\))? \}/.test(sheet), "known area: the picks entry carries the resolved area");
+  ok(/if \(area && area\.source !== "unknown"\) \{\s*pendingPicksRef\.current = \{[^}]*\}, area(?:, avoid: held)? \};/.test(sheet), "reserve picks are queued only with a known area");
   ok(/if \(!ticketRequest && awaitingAreaRef\.current\) \{[\s\S]{0,900}area\.source === "message_city"[\s\S]{0,300}role: "picks", k: Date\.now\(\), intent: held, area \}/.test(sheet), "the city answer to the restaurant search shows restaurant picks in that city");
   ok(/answer\.kind === "none" && !TRIP_WORDS\.test\(text\) && text\.split\(\/\\s\+\/\)\.length <= 5 \? parsePlannerCity\(text\)/.test(sheet), "only a short city answer counts; 'Plan my Tampa weekend' stays a trip request");
   const { TRIP_WORDS } = await import("../lib/santaIntent.js");

@@ -36,7 +36,7 @@ ${VENUE_MAP_SHELL_CSS}
 @media (max-width:700px){.wfev-legend{display:none}}
 `;
 
-const thumb = (p) => p.photo || (p.photoRef ? "/api/photo?ref=" + encodeURIComponent(p.photoRef) + "&g=2&w=640" : "/api/photo?place=" + encodeURIComponent(p.id) + "&g=2&w=640");
+const thumb = (p) => p.photo || (p.photoRef ? "/api/photo?ref=" + encodeURIComponent(p.photoRef) + "&g=2&w=1200" : "/api/photo?place=" + encodeURIComponent(p.id) + "&g=2&w=1200");
 
 export default function EventVenueMap({ venue, picks = [], onSelect, onMapReady, venueKind = "event", parkingEnabled = true, nearbyStatus, deviceLoc = null }) {
   const hostRef = useRef(null);

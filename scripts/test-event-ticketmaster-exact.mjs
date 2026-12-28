@@ -13,7 +13,10 @@ for (const [id, nights] of Object.entries(EVENT_TICKETMASTER_EXACT)) {
   for (const n of nights) {
     ok(/^\d{4}-\d{2}-\d{2}$/.test(n.date), `${id}: date ${n.date}`);
     ok(/^https:\/\/www\.ticketmaster\.com\/(?:[a-z0-9-]+\/)?event\/[A-Za-z0-9_-]+$/.test(n.url), `${id}: exact Ticketmaster event page, no query`);
-    ok(!/parking|club-pass|vip-upgrade|standing-room|intermezzo/i.test(n.url), `${id}: the game or show, not an add-on listing`);
+    ok(!/parking|club-pass|vip-upgrade|standing-room|intermezzo|pit-pass|pit-party|green-room|lounge|fanfest/i.test(n.url), `${id}: the game or show, not an add-on listing`);
+    // LESSONS 2026-12-12: a Z7r9j catalog id is a venue's own ticketing system listed on
+    // Ticketmaster, not Ticketmaster selling the seat, so it earns nothing through Impact.
+    ok(!/\/event\/Z7r9j/.test(n.url), `${id}: Ticketmaster sells it (not a Z7r9j catalog listing)`);
   }
 }
 
@@ -41,6 +44,21 @@ for (const [id, day, want] of [
   ["trans-siberian-orchestra-orlando-2026", "2026-12-12", "2200650DC5CE36DD"],
   ["trans-siberian-orchestra-jacksonville-2026", "2026-12-12", "2200651CB8B35463"],
   ["maroon-5-hollywood-2026", "2026-12-29", "0D006532A41B91DA"],
+  // 2026-12-22 global pass
+  ["jim-gaffigan-new-years-eve-orlando-2026", "2026-12-22", "22006490B377812E"],
+  ["monster-jam-tampa-2027", "2026-12-22", "0D006503A65E57EA"],
+  ["monster-jam-tampa-2027", "2027-02-14", "0D006503A66257F2"],
+  ["ufc-337-orlando-2027", "2026-12-22", "22006587A8DD2698"],
+  ["delray-beach-open-2027", "2027-02-17", "0D0064F7768223CC"],
+  ["miami-open-2027", "2027-03-20", "0D00651AD3A8B44D"],
+  ["slavas-snowshow-fort-lauderdale-2026", "2027-01-02", "0D00652F8D07480E"],
+  // 2026-12-24 sweep
+  ["cinderella-united-european-ballet-fort-lauderdale-2026", "2026-12-26", "0D006494EA25FBBA"],
+  ["cirque-musica-holiday-wonderland-fort-lauderdale-2026", "2026-12-27", "0D0064E2C31186D7"],
+  ["jen-kramer-magical-holiday-show-fort-lauderdale-2026", "2026-12-28", "0D0064D9B4F89933"],
+  ["christmas-family-ball-fort-lauderdale-2026", "2026-12-29", "0D00654DCBF79DE4"],
+  ["grahame-lesh-and-friends-fort-lauderdale-2026", "2026-12-31", "0D006506C0B0796D"],
+  ["jim-gaffigan-everything-is-wonderful-estero-2026", "2026-12-30", "0D0064948D346648"],
 ]) {
   const r = { event_id: id, start_date: day, end_date: null, official_ticket_url: "https://www.example-venue.com/tickets", link_ok: true };
   const t = eventDetailTicketAction(r, { today: day });

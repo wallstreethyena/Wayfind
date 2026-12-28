@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import { join } from "path";
+import { createRequire } from "module";
 const page = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
 const cfg = readFileSync(new URL("../next.config.js", import.meta.url), "utf8");
 const lay = readFileSync(new URL("../app/layout.js", import.meta.url), "utf8");
@@ -67,6 +68,25 @@ if (!productionRedirects.some((r) => isVercelHostRedirect(r) && r.destination ==
 // follows redirects, so without this exclusion every cron job silently never
 // runs (this is exactly what happened: 7 jobs, 0 runs, ever). Lock it in place.
 if (!cfg.includes("api/cron") || !cfg.includes("api/hooks")) fail("cron/hooks exclusion missing from the *.vercel.app redirect -- this silently breaks every cron job again");
+// 2026-12-22: the bounce must also leave static image files alone. Vercel's
+// image optimizer fetches the source photo from the deployment's own
+// *.vercel.app host; with the bounce in its way every /_next/image answered a
+// 308 to the full-size file and no photo on the site was resized. Match the
+// achieved production rule the way Next matches it (path-to-regexp, strict,
+// case-insensitive), on positive and negative controls.
+{
+  const { pathToRegexp } = createRequire(import.meta.url)("next/dist/compiled/path-to-regexp");
+  const bounce = productionRedirects.find((r) => isVercelHostRedirect(r) && r.destination === "https://www.gowayfind.com/:path");
+  if (!bounce) fail("production *.vercel.app bounce not found");
+  const rx = pathToRegexp(bounce.source, [], { delimiter: "/", sensitive: false, strict: true });
+  const bounced = (p) => rx.test(p);
+  for (const p of ["/christmas-in-florida", "/places/lummus-park-miami-beach", "/florida-events/x-2026", "/api/search", "/guides/a.jpg-tips", "/x.jpgx"]) {
+    if (!bounced(p)) fail("stale *.vercel.app page no longer bounces to the canonical domain: " + p);
+  }
+  for (const p of ["/place-photos/batch-2026-12g/ChIJ001Ra3p754gRq1bFeHUUxXY/pl_f12eb2e09b76c51b.jpg", "/events/christmas/a.webp", "/guides/b.png", "/brand/wayfind/logo.svg", "/cards/c.jpeg", "/x/y.avif", "/favicon.ico", "/api/cron/place-photos", "/api/hooks"]) {
+    if (bounced(p)) fail("the *.vercel.app bounce catches " + p + " -- Vercel's image optimizer fetches source photos from that host, so every resized photo turns into a 308 to the full-size file");
+  }
+}
 const walk = (dir, out = []) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) walk(p, out); else if (/\.(js|mjs|jsx)$/.test(f)) out.push(p); } return out; };
 for (const base of ["app", "lib"]) {
   for (const file of walk(new URL("../" + base, import.meta.url).pathname)) {

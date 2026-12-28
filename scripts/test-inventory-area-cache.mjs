@@ -30,6 +30,7 @@ function world() {
     if (url.endsWith("/rpc/wf_inventory_list_version")) {
       versionCalls++;
       check(i.method === "POST" && i.headers.Authorization === "Bearer k", "version read is an authorized RPC");
+      check(i.cache !== "no-store" && i.next && i.next.revalidate === 60, "version read stays cacheable so a landing page is not forced dynamic");
       return versionOk ? new Response(String(version), { status: 200 }) : new Response("{}", { status: 404 });
     }
     areaCalls++;

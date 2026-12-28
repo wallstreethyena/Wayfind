@@ -43,6 +43,7 @@ import { railMenuData } from "../lib/railsData";
 import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
 import styles from "./homeHeading.module.css";
 import PlanWithFriends from "./components/PlanWithFriends";
+import SnowmanVisitLoader from "./components/SnowmanVisitLoader";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
@@ -218,6 +219,9 @@ export default async function Page() {
           wrapper. The veil still preserves the proof DOM for crawlers while
           hiding it from the interactive view after mount. */}
       <Suspense fallback={null}><HomeProof /></Suspense>
+      {/* The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"):
+          fixed, nothing in the page flow, loads after the page, in season only. */}
+      <SnowmanVisitLoader />
     </>
   );
 }

@@ -21,6 +21,7 @@ export default function PoweredByStrip({ compact = false } = {}) {
   return (
     <section
       aria-label="Companies and technology powering Wayfind"
+      data-nosnippet=""
       style={{
         marginTop: compact ? 18 : 24,
         paddingTop: compact ? 14 : 20,

@@ -183,6 +183,32 @@ assert.equal(millsVisit("2027-01-24", "18:00", { ...mills, id: "different-place"
 const sundayHtml = renderToStaticMarkup(React.createElement(EventWhere, { venue: "Orlando fixture", lat: 28.57, lng: -81.36, picks: [sundayDinner] }));
 assert.ok(sundayHtml.includes("Nearby place") && sundayHtml.includes("Photo by fixture"));
 assert.equal(nearbyPins.find(p => p.id === mills.id)?.outing.slotLabel, "Nearby place");
+// West Palm Beach. Preserve viable stops and unrelated branches. A role
+// for the full Great Gatsby run must also fit its Sunday matinee.
+const avocado = row(103, 89, {
+  id: "ChIJ4-cccYnW2IgRQiHPJgplErs", name: "Avocado Grill",
+  outing: { slotKey: "breakfast_before", slotLabel: "Breakfast before", timing: "before" },
+  rankingNote: "Breakfast before · Photo by fixture",
+});
+const hive = { ...avocado, id: "ChIJcYOzoIXX2IgRkPVZD20BQwA", name: "HIVE Bakery & Cafe" };
+const saturdayShow = { start_date: "2027-01-09", start_time: "13:00" };
+const morningStop = timeEventPairings(saturdayShow, [avocado, hive]);
+assert.deepEqual(morningStop.map(p => p.id), [avocado.id, hive.id]);
+assert.equal(morningStop[0].outing.slotLabel, "Nearby place");
+assert.equal(morningStop[0].rankingNote, "Nearby place · Photo by fixture");
+assert.equal(morningStop[1].outing.slotLabel, "Breakfast before");
+assert.equal(timeEventPairings({ ...saturdayShow, end_date: "2027-01-10" }, [hive])[0].outing.timing, null);
+assert.equal(timeEventPairings(saturdayShow, [{ ...avocado, id: "different-branch" }])[0].outing.timing, "before");
+const lunchAtAvocado = { ...avocado, outing: { slotKey: "lunch_before", slotLabel: "Lunch before", timing: "before" } };
+assert.equal(timeEventPairings(saturdayShow, [lunchAtAvocado])[0].outing.slotLabel, "Lunch before");
+// Monday night at Dazzling Nights. Keep the role on a valid Tuesday.
+const grape = row(104, 89, {
+  id: "ChIJEwDtLpl754gR0qE-zUCv6PQ", name: "Grape and the Grain Wine Bar",
+  outing: { slotKey: "nightcap", slotLabel: "Nightcap", timing: "after" },
+});
+const lights = { start_date: "2026-12-28", start_time: "17:30", end_time: "20:00" };
+assert.equal(timeEventPairings(lights, [grape])[0].outing.timing, null);
+assert.equal(timeEventPairings({ ...lights, start_date: "2026-12-29" }, [grape])[0].outing.slotLabel, "Nightcap");
 const unknownCafe = { ...fosko, id: "unverified-cafe" };
 assert.equal(timeEventPairings(show, [unknownCafe])[0].outing.timing, null, "an unverified cafe is not a promised evening stop");
 assert.equal(timeEventPairings(matinee, [unknownCafe])[0], unknownCafe, "unknown hours do not prove closure");

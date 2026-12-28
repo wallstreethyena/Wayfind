@@ -42,3 +42,19 @@ The restaurant photos show named menu items, with photography from other branche
 | `editorial/longhorn.webp` | [LongHorn Steakhouse](https://commons.wikimedia.org/wiki/File:Longhorn_Texas_Tonion_.jpg) | Bonnachoven | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `editorial/wawa.webp` | [Wawa](https://commons.wikimedia.org/wiki/File:Wawa_classic_chicken_salad_hoagie.jpeg) | Dough4872 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `editorial/outback.webp` | [Outback Steakhouse](https://commons.wikimedia.org/wiki/File:Bloomin%27_Onion_%40_OUTBACK_STEAKHOUSE_%28Umeda%29_%285630415785%29.jpg) | Hideyuki KAMON from Takarazuka / 宝塚市, Hyogo / 兵庫県, Japan / 日本 | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+
+## Event venue photos (iPhone widget)
+
+Each photo shows the named venue. Resized to 960px wide and converted to WebP; the widget crops it and darkens it behind the date. Adapted photos are shared under their original licenses.
+
+| File | Subject and source | Photographer | License |
+|---|---|---|---|
+| `venues/van-wezel.webp` | [Van Wezel Performing Arts Hall](https://commons.wikimedia.org/wiki/File:Van_Wezel_Performing_Arts_Hall.jpg) | Murphy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `venues/florida-theatre.webp` | [Florida Theatre, Jacksonville](https://commons.wikimedia.org/wiki/File:Florida_Theatre,_Jacksonville,_FL,_U.S..jpg) | bubba73 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `venues/camping-world-stadium.webp` | [Camping World Stadium, Orlando](https://commons.wikimedia.org/wiki/File:Camping_World_Stadium.jpg) | Quintin Soloviev | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `venues/kravis-center.webp` | [Kravis Center, West Palm Beach](https://commons.wikimedia.org/wiki/File:Kravis_Center_for_the_Performing_Arts,_West_Palm_Beach.jpg) | Mjrmtg | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `venues/raymond-james-stadium.webp` | [Raymond James Stadium, Tampa](https://commons.wikimedia.org/wiki/File:Raymond_James_Stadium_Aerial.jpg) | Devin Morris | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `venues/hard-rock-stadium.webp` | [Hard Rock Stadium, Miami Gardens](https://commons.wikimedia.org/wiki/File:Hard_Rock_Stadium.jpg) | A.J. Lipp | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `venues/pier-60.webp` | [Clearwater Beach at Pier 60](https://commons.wikimedia.org/wiki/File:Beautiful_Crystal_clear_Surf_at_Pier_60_in_April_2013.jpg) | Jec8992 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `venues/saenger-pensacola.webp` | [Saenger Theatre, Pensacola](https://commons.wikimedia.org/wiki/File:Pensacola_Saenger_Thtr01.jpg) | Ebyabe | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `venues/arsht-center.webp` | [Adrienne Arsht Center, Miami](https://commons.wikimedia.org/wiki/File:Adrienne_Arsht_Center,_March_31,_2023.jpg) | D. Benjamin Miller | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

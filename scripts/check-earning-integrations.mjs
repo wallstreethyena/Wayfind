@@ -25,8 +25,8 @@ globalThis.fetch = async () => { throw new Error("Static earning routes must not
 try {
   const expected = { ticketsmarter: "15735296", epicpass: "17171490", vrbo: "10697641" };
   ok(Object.keys(CJ_PARTNERS).length === 3, "all three verified CJ advertisers registered");
-  // 40 through 2026-12-15; +21 Vrbo Florida markets verified 2026-12-16.
-  ok(Object.keys(CJ_PARTNER_OFFERS).length === 61, "all sixty-one verified CJ offers exercised");
+  // 40 through 2026-12-15; +21 Vrbo Florida markets verified 2026-12-16; +17 on 2026-12-22.
+  ok(Object.keys(CJ_PARTNER_OFFERS).length === 78, "all seventy-eight verified CJ offers exercised");
   ok(CJ_PARTNER_OFFERS["enchant-stpete-ticketsmarter"]?.destination === "https://www.ticketsmarter.com/venues/tropicana-field",
     "Enchant resale browse points to the verified St Petersburg venue, not a fabricated ticket/date URL");
   const performances = {

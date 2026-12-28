@@ -108,10 +108,12 @@ ok(railOpen.length > 0, "DaypartRail: rail_open event found");
 ok(/city: shown\.citySlug/.test(railOpen) && /header_city: honestCityLabel\x28locName\x29 \|\| null/.test(railOpen),
   "rail_open reports BOTH the rail's slug and the header's city, so a disagreement is queryable after the fact");
 const openDependencies = (RAIL.match(/const open = useCallback\([\s\S]*?\}, \[([^\]]+)\]\x29;/) || [])[1]?.split(",").map((name) => name.trim()) || [];
-const requiredOpenDependencies = ["railById", "daypart", "shown", "order", "locName", "selected", "fallPosterLive"];
+const requiredOpenDependencies = ["railById", "daypart", "shown", "order", "locName", "selected", "siteDay"];
 const hasRequiredOpenDependencies = (dependencies) => requiredOpenDependencies.every((name) => dependencies.includes(name));
-ok(hasRequiredOpenDependencies(openDependencies), "open() re-binds on its original dependencies and the Fall window, preserving fresh header telemetry");
+ok(hasRequiredOpenDependencies(openDependencies), "open() re-binds on its original dependencies and the site day, preserving current seasonal windows and fresh header telemetry");
 ok(!hasRequiredOpenDependencies(openDependencies.filter((name) => name !== "locName")), "negative control: removing locName from open() dependencies fails the stale-header protection");
+
+ok(!hasRequiredOpenDependencies(openDependencies.filter((name) => name !== "siteDay")), "negative control: removing siteDay from open() dependencies would revive stale seasonal selections");
 
 if (fails) { console.error(`\n${fails} assertion(s) failed`); process.exit(1); }
 console.log("  all green");

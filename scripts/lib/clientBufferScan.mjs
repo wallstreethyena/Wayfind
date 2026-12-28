@@ -17,6 +17,11 @@ const USE = /(?<![\w$.])Buffer\b/g;
 // outside a browser.
 const GUARDS = ["typeof Buffer", "typeof atob", "typeof TextEncoder", "typeof window"];
 const WINDOW = 400;
+// The word inside a sentence, not the global: "Buffer size too small" in
+// three.js's warning text (2026-12-23, /how-it-works). An identifier followed
+// by whitespace and a lowercase word is a syntax error in JavaScript unless
+// that word is an operator keyword, so this can only be text in a string.
+const PROSE_AFTER = /^\s+(?!in\b|instanceof\b)[a-z]/;
 
 function chunkFiles(dir) {
   const out = [];
@@ -38,6 +43,7 @@ export function unguardedBufferUsesIn(code) {
     const at = m.index;
     const before = code.slice(Math.max(0, at - WINDOW), at + 6);
     if (code.slice(Math.max(0, at - 7), at) === "typeof ") continue; // the guard itself
+    if (PROSE_AFTER.test(code.slice(at + 6, at + 20))) continue; // a word in a message, not code
     if (GUARDS.some((g) => before.includes(g))) continue;
     hits.push({ at, snippet: code.slice(Math.max(0, at - 40), at + 40) });
   }

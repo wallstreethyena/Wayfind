@@ -87,7 +87,15 @@ const zooRows = mergeChristmasResearch([{ event_id: "zootampa-christmas-wild-202
 const publicZoo = zooRows.find((row) => row.event_id === "zootampa-christmas-wild-2026");
 ok(publicZoo && !publicZoo.christmas_excluded && JSON.stringify(publicZoo.occurrence_dates) === JSON.stringify(publicNights) && ticketDateShort(publicZoo, "2026-12-07") === "Next Fri, Dec 11", "the merged live alias retains every verified public night and the right next date");
 ok(composeChristmasIntentRails(zooRows, [], { lat: 28.014, lng: -82.469, today: "2026-12-07" }).rails.flatMap((rail) => rail.cards).some((row) => row.event_id === publicZoo.event_id || row.event_id === zoo.id), "real Christmas compose carries the card before the next public night");
-const concourse = christmasResearchEventBySlug("celebration-of-lights-concourse-2026");
+// December 25, 2026: the research listing folded into its wf_events page
+// (duplicate sweep). The kept page, merged from the row as stored, must carry
+// the same verified gate price, address and nights.
+const concourseId = "pasco-celebration-of-lights-shady-hills-2026";
+const concourse = mergeChristmasResearch([{
+  event_id: concourseId, slug: concourseId, event_name: "Pasco Celebration of Lights", city: "Shady Hills", state: "FL",
+  venue: "The Concourse", address: "11919 Alric Pottberg Road, Shady Hills, FL 34610", event_status: "scheduled",
+  start_date: "2026-11-27", end_date: "2026-12-27",
+}]).find((row) => row.event_id === concourseId);
 // The live database record owns the longer public slug, not the hidden research alias.
 const edisonId = "edison-and-ford-holiday-nights-2026";
 const edison = mergeChristmasResearch([{

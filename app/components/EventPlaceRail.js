@@ -15,6 +15,8 @@ export default function EventPlaceRail({ title, description, label, count, railC
       .wf-event-place-rail{min-width:0}
       .wf-event-place-rail>.wf-rail{list-style:none;margin:0;padding:4px 0 8px}
       .wf-event-stay-card{list-style:none;margin:0;padding:0}
+      .wf-event-stay-card a[href^="/api/hotels/go"]{background:#F97316!important;border-color:#F97316!important;color:#0D1117!important}
+      .wf-event-stay-card a[href^="/api/hotels/go"] span{color:#0D1117!important}
     `)} />
     <RailHeading title={title} description={description}>
       {headingAction}

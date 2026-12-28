@@ -54,6 +54,17 @@ for (const other of [
 assert.equal(archive({ event_name: "Light Up Sistrunk", city: "Fort Lauderdale", year: 2026 }),
   fitSeoTitle(["Light Up Sistrunk 2026 (Ended): Next Dates & Nearby Events", "Light Up Sistrunk 2026 (Ended)"]));
 
+for (const event_name of ["Sunshine Market at Midtown", "Sunday Market at Westshore Marina District"]) {
+  const row = { ...market, event_name };
+  const first = archive({ ...row, start_date: "2026-09-06" });
+  const next = archive({ ...row, start_date: "2026-10-04" });
+  assert.match(first, /Sep 6/);
+  assert.match(next, /Oct 4/);
+  assert.notEqual(first, next);
+  assert.match(first, /Ended/);
+  assert.doesNotMatch(archive({ ...row, start_date: "2026-09-06" }, "Cancelled"), /Ended/);
+}
+
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 assert.ok(page.includes("eventTitleContext(ended, baseName, word)"));
 assert.ok(page.includes("eventTitleContext(e, ordinary)"));

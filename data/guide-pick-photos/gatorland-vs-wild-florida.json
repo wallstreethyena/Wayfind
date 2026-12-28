@@ -21,26 +21,6 @@
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-23"
     },
-    "Wild Florida: the airboat experience": {
-      "src": "/guides/picks/gatorland-vs-wild-florida/wild-florida-the-airboat-experience.webp",
-      "width": 1024,
-      "height": 683,
-      "alt": "An empty airboat with its caged propeller fan parked on a grassy shore beside open lake and marsh",
-      "caption": "An airboat of the kind used on Central Florida lake and marsh rides, here at Boggy Creek Airboat Adventures near Kissimmee. This is a different operator, not Wild Florida.",
-      "credit": "Anthony Clark",
-      "creditHref": "https://commons.wikimedia.org/wiki/File:Boggy_Creek_Airboat_-_April_2010_-_panoramio.jpg",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boggy_Creek_Airboat_-_April_2010_-_panoramio.jpg",
-      "author": "Anthony Clark",
-      "position": "50% 50%",
-      "modificationNotice": "Resized, cropped for display and converted to WebP.",
-      "sourceKind": "commons",
-      "placeId": null,
-      "verification": "Commons title Boggy Creek Airboat April 2010 (panoramio); Kissimmee operator; illustrative only, no licensed photo of Wild Florida (Kenansville) found after Commons and Openverse searches Live Commons licence checked: CC BY 3.0.",
-      "sameAsCardPhoto": false,
-      "reviewedAt": "2026-10-07"
-    },
     "The verdict": {
       "src": "/guides/picks/gatorland-vs-wild-florida/the-verdict.webp",
       "width": 1024,
@@ -62,5 +42,12 @@
       "reviewedAt": "2026-10-07"
     }
   },
-  "gaps": {}
+  "gaps": {
+    "Wild Florida: the airboat experience": {
+      "reason": "no-verified-source",
+      "placeId": null,
+      "needsPermissionFrom": "Wild Florida",
+      "note": "Photo audit 2026-12-24: the committed photo showed an airboat at Boggy Creek Airboat Adventures, a different operator, not this pick, under a caption that said so. Owner rule (2026-12-24): a card shows a rights-cleared photo of the exact place or event, or the no-photo design; a disclaimer does not make another place's photo a venue image. Removed; source a licensed photo of Wild Florida Airboats & Wildlife Park to fill this gap. Removed file: /guides/picks/gatorland-vs-wild-florida/wild-florida-the-airboat-experience.webp."
+    }
+  }
 }

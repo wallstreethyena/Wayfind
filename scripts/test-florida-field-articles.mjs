@@ -3,7 +3,7 @@
 // No network or credentials are used.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
@@ -12,6 +12,7 @@ import { JSDOM } from "jsdom";
 import { GUIDES } from "../lib/guides.js";
 import { FIELD_ARTICLES, STRAWBERRY_FESTIVAL_ARTICLE } from "../lib/floridaFieldArticles.js";
 import { FIELD_IMAGES } from "../lib/fieldGuideImages.js";
+import { resolveInternalHref } from "../lib/internalHref.js";
 import { guideHero, GUIDE_IMAGE_BRIEFS } from "../lib/guideHero.js";
 import { guideImageProblems } from "../lib/guideImagePolicy.js";
 import { guideRegions } from "../lib/guideIndex.js";
@@ -73,8 +74,14 @@ function verifyArticle(document, article) {
     const fact = [...document.querySelectorAll("dt")].find((dt) => dt.textContent === name);
     assert.equal(fact?.nextElementSibling?.textContent, value);
   }
+  const seenFinal = new Set();
   for (const [label, href] of [...article.sources, ...article.related, ["Find the starting point on a map", article.directions]]) {
-    assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === href && a.textContent === label), label);
+    // Internal data hrefs render at their FINAL address (a raw /places/<id> is a 308 hop), and two
+    // entries that resolve to the same address render once (the first label wins).
+    const final = resolveInternalHref(href);
+    const repeat = seenFinal.has(final);
+    seenFinal.add(final);
+    assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === final && (repeat || a.textContent === label)), label);
   }
   if (article.byline) {
     assert.ok([...document.querySelectorAll('a[href="/editorial-policy"]')].some((a) => a.textContent === article.byline));
@@ -157,6 +164,67 @@ assert.equal(eventDom.querySelectorAll('h1,script[type="application/ld+json"]').
 assert.ok(eventDom.body.textContent.includes("$54 with one official parking space"));
 verifyArticle(eventDom, event);
 verifyPhoto(eventDom, FIELD_IMAGES[event.slug]);
+
+// 2026-12-26: the 2027 headline lineup from the organizer's page renders whole,
+// each show with its day, time, organizer price and the organizer's own Etix link,
+// plus one "Concert tickets" button to the organizer's seller. No past on-sale
+// wording, and nothing is ever labelled sold out from here.
+{
+  const c = event.concerts;
+  assert.equal(c.shows.length, 21);
+  assert.equal(c.action.label, "Concert tickets");
+  assert.equal(c.action.href, "https://www.etix.com/ticket/v/5701/florida-strawberry-festival");
+  const section = eventDom.querySelector("#visit-concerts");
+  assert.ok(section, "concert section renders");
+  assert.equal(section.querySelector("h3").textContent, "2027 headline concerts");
+  const button = section.querySelector('a[href="' + c.action.href + '"]');
+  assert.equal(button?.textContent, "Concert tickets ↗");
+  assert.equal(button?.getAttribute("data-wf-outbound-ticket"), "organizer");
+  const rows = [...section.querySelectorAll("ol > li")];
+  assert.equal(rows.length, c.shows.length);
+  let last = "";
+  c.shows.forEach((show, i) => {
+    assert.ok(show.date >= "2027-03-04" && show.date <= "2027-03-14", show.act + " inside festival dates");
+    assert.ok(show.date >= last, "shows in date order");
+    last = show.date;
+    assert.match(show.href, /^https:\/\/www\.etix\.com\/ticket\/p\/\d+\/[a-z0-9-]+-plant-city-florida-strawberry-festival$/);
+    const row = rows[i];
+    assert.equal(row.querySelector("strong").textContent, show.act);
+    assert.equal(row.querySelector("time").getAttribute("datetime"), show.date);
+    assert.equal(row.querySelector("time").textContent, show.day + " · " + show.time);
+    assert.equal(row.querySelector("strong").nextElementSibling.textContent, components.concertPriceLabel(show.price));
+    // 2026-12-27: a real licensed photo of that act with its credit, or the shared no-photo tile.
+    if (show.photo) {
+      const img = row.querySelector("figure img");
+      assert.equal(img?.getAttribute("src"), show.photo.src, show.act + " photo renders");
+      assert.ok(existsSync(path.join(root, "public", show.photo.src)), show.act + " photo file exists");
+      assert.ok(show.photo.alt && img.getAttribute("alt") === show.photo.alt);
+      assert.match(show.photo.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      assert.ok(/^(CC BY(-SA)? [0-9.]+|Public domain)$/.test(show.photo.license), show.act + " licence is free");
+      const credit = row.querySelector("figcaption[data-photo-credit]");
+      assert.ok(credit?.textContent.includes("Photo: " + show.photo.credit) && credit.textContent.includes(show.photo.license));
+      assert.equal(credit.querySelector("a").getAttribute("href"), show.photo.source);
+    } else {
+      assert.ok(row.querySelector("[data-photo-fallback]"), show.act + " shows the no-photo tile");
+      assert.equal(row.querySelector("img"), null);
+    }
+    const link = [...row.querySelectorAll("a")].at(-1);
+    assert.equal(link.getAttribute("href"), show.href);
+    assert.equal(link.getAttribute("data-wf-outbound-ticket"), "organizer");
+    if (show.price) assert.ok(show.price[0] <= show.price[1]);
+    else assert.match(show.href, /gate-admission/);
+  });
+  assert.equal(components.concertPriceLabel([55, 80]), "$55 to $80");
+  assert.equal(components.concertPriceLabel(null), "Free with paid gate admission");
+  for (const act of ["Styx", "Shaboozey", "Train"]) assert.ok(c.shows.some((s) => s.act === act), act);
+  assert.deepEqual(c.shows.filter((s) => !s.photo).map((s) => s.act), ["Max McNown", "Grand Funk Railroad"]);
+  // The page's ".event figure" rule adds a 1.5rem margin; concert photos must sit flush in their card.
+  const fieldCss = readFileSync(path.join(root, "app/components/FloridaFieldArticle.module.css"), "utf8");
+  assert.match(fieldCss, /\.event \.concerts \.showPhoto[^{]*\{[^}]*margin: 0;[^}]*max-width: none;/, "concert photo cards override the .event figure margin");
+  assert.ok(!/go on sale|sold out/i.test(eventDom.body.textContent), "no past on-sale line or sold out label");
+  assert.ok(eventDom.body.textContent.includes("does not include festival gate admission"));
+  assert.ok(eventDom.querySelector('time[datetime="2026-12-26"]'), "byline shows the update date");
+}
 const daytona = FIELD_IMAGES[places[0][0]];
 assert.equal(createHash("sha256").update(readFileSync(path.join(root, "public", daytona.src))).digest("hex"), "92b083c3a44fb681e762b2f59a2eee6c4d0a282d1b534c70313dbe7825f0656c");
 assert.equal(daytona.source, "https://www.flickr.com/photos/scubabix/5207589937/");

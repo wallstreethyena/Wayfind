@@ -1,10 +1,15 @@
 import { SITE_URL } from "../../../lib/site";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import ShareButton from "../../components/ShareButton";
+import NewYearsNextStrip from "../../components/NewYearsNextStrip";
+import { loadNyeTicketPicks } from "../../../lib/nyeNextPicks.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
-import { ChristmasBrowseCard } from "../../components/ChristmasBrowse";
+import { ChristmasBrowseCardGroup } from "../../components/ChristmasBrowse";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
+import StayCityPicks from "../../components/StayCityPicks.js";
+import { cityStayPicks, christmasTopicStayBases } from "../../../lib/stayCities.js";
+import { homesSurfaceFor } from "../../../lib/stayNearby.js";
 import { christmasTopPicks } from "../../../lib/christmasTickets.js";
 import { christmasTopicPageData } from "../../../lib/christmasTopicData.js";
 import {
@@ -116,6 +121,8 @@ function TopicMap({ map, label }) {
   </figure>;
 }
 
+const STAY_SURFACE = "christmas_topic_stay";
+
 export default async function ChristmasTopicPage({ params }) {
   const topic = christmasTopicPage(params.topic);
   // dynamicParams = false: an unknown topic is a 404 before this runs.
@@ -138,9 +145,16 @@ export default async function ChristmasTopicPage({ params }) {
   const shareUrl = SITE_URL + christmasTopicPath(topic.slug);
   const share = <ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} />;
   const updated = christmasTopicLongDate(today);
+  // 2026-12-22 (owner: hotel and Vrbo picks "in more places"): a region page
+  // offers its own towns as trip bases, every other topic the statewide list.
+  const regionName = isRegion ? (topic.h1.match(/^Christmas Events in (.+) \d{4}$/) || [])[1] || null : null;
+  const stayPicks = cityStayPicks({ surface: STAY_SURFACE, bases: christmasTopicStayBases(topic.slug), today });
+  const nyePicks = await loadNyeTicketPicks({ today, max: 3 });
   const listings = <div id="christmas-topic-listings" className="xt" data-christmas-topic={topic.slug}>
     <style dangerouslySetInnerHTML={styleHtml(CSS)} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+    {/* New Year's Eve is next (owner 2026-12-22): Dec 20 to Dec 31 only. */}
+    <NewYearsNextStrip picks={nyePicks} surface="christmas_topic_nye_next" />
     {cards.length ? <>
       {map ? <p className="xt-count" data-topic-stats>{topic.slug === "boat-parades"
           ? <>{map.total} {label(map.total, "boat parade")} in {map.cities} Florida {map.cities === 1 ? "town" : "towns"}.</>
@@ -156,11 +170,14 @@ export default async function ChristmasTopicPage({ params }) {
       {groups.map((g) => <section key={g.id} id={g.id} className="xt-region" aria-label={topic.label + " in " + g.region}>
         <h2>{topic.label} in {g.region}</h2>
         <div className="xm-grid">
-          {g.cards.map((card) => <div key={card.id} data-topic-card="" style={{ display: "contents" }}><ChristmasBrowseCard card={card} today={today} /></div>)}
+          <ChristmasBrowseCardGroup cards={g.cards} today={today} />
         </div>
       </section>)}
       {hasPartner ? <div className="xm-foot"><GuideCommissionLine /></div> : null}
     </> : <p className="xt-empty">No {topic.label.toLowerCase()} are listed right now. See <a href="/christmas-in-florida">everything on for Christmas in Florida</a>.</p>}
+    {stayPicks.length ? <StayCityPicks picks={stayPicks} surface={STAY_SURFACE} homesSurface={homesSurfaceFor(STAY_SURFACE)}
+      title={regionName ? `Where to stay in ${regionName} for Christmas` : "Where to stay for a Christmas trip"}
+      sub={regionName ? "Coming from out of town? Pick a base and book a hotel or a whole home close to the events." : "Seeing these in another town? Pick a base and book a hotel or a whole home close by."} /> : null}
     <nav className="xt-panel" aria-label="More Christmas in Florida">
       <h2>More Christmas in Florida</h2>
       <ul className="xt-pills">

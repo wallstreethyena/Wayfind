@@ -58,7 +58,7 @@ ok(cardImageSrc({ photo_url: "/owned.jpg" }) === "/owned.jpg",
   "rung 1: an owned photo URL on the row wins");
 ok(cardImageSrc({ id: ID, photoRef: `places/${ID}/photos/AB123456` }).startsWith("/api/photo?ref="),
   "rung 2: the row's own Google ref is proxied");
-ok(cardImageSrc({ place_id: ID }) === `/api/photo?place=${ID}&g=2&w=640`,
+ok(cardImageSrc({ place_id: ID }) === `/api/photo?place=${ID}&g=2&w=1200`,
   "rung 3: a bare place id still yields a picture — this is the rung that makes a blank card impossible");
 ok(cardImageSrc({ name: "no id at all" }) === "",
   "rung 4: a row with no identity yields empty, so a renderer can show branded art (empty is a fact, not a hole)");
@@ -172,7 +172,7 @@ for (const e of RON_DUPRAT_TOP7.entries) {
 
 // And the shared place card must climb the whole ladder, not its top two rungs.
 const iconic = readFileSync(new URL("../app/components/IconicPlaceCard.js", import.meta.url), "utf8");
-ok(/ownedPlacePhotoSrc\(p && \(p\.place_id \|\| p\.id\), 640\)/.test(iconic),
+ok(/ownedPlacePhotoSrc\(p && \(p\.place_id \|\| p\.id\), 1200\)/.test(iconic),
   "IconicPlaceCard falls through to ownedPlacePhotoSrc — stopping at `own ref or nothing` is what drew seven empty boxes");
 ok(!/^import[^\n]*\bcardImageSrc\b/m.test(iconic),
   "…and it must NOT import cardImageSrc: rung 1 drags the stock blocklist into the homepage client bundle (0.7KB gz against 1.1KB of headroom)");

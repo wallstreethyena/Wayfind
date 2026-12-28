@@ -11,6 +11,7 @@
 import { subscribeToNewsletter } from "../../../../lib/newsletterServer.js";
 import { safeReturnPath } from "../../../../lib/newsletter.js";
 import { isSyntheticRequest } from "../../../../lib/productionWriteFirewall.js";
+import { recordSignup, SIGNUP_EVENTS } from "../../../../lib/signupEvents.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,5 +52,6 @@ export async function POST(req) {
       ? Response.json({ ok: false, error: reason }, { status: reason === "unavailable" ? 503 : 400 })
       : redirect(req, thanks({ error: reason }));
   }
+  recordSignup(SIGNUP_EVENTS.newsletter, req, { source: data.source || "site", region: data.region, page: back, created: res.created });
   return json ? Response.json({ ok: true }) : redirect(req, thanks({ ok: "1", r: String(data.region || "") }));
 }

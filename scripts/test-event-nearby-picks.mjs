@@ -66,7 +66,7 @@ const milesBetween = (a, b) => {
 const TAMPA = { lat: 27.9476, lng: -82.4616 };
 const parade = { id: "test-tampa-parade-2026", slug: "test-tampa-parade-2026", start_date: "2026-12-12", end_date: "2026-12-12" };
 const picks = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById });
-ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to 3 picks (" + picks.length + ")");
+ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to " + EVENT_NEARBY_MAX + " picks (" + picks.length + ")");
 ok(picks.every((p) => p.cta && p.cta.kind === "affiliate" && GO.test(p.cta.href)), "every pick books through one of our own /go routes (an approved partner)");
 ok(picks.every((p) => surfaceOf(p.cta.href) === EVENT_NEARBY_SURFACE), "every pick carries the event page surface, so its taps count apart from the Christmas page");
 ok(picks.every((p) => !/https?:\/\//.test(p.cta.href)), "no partner URL reaches the page");
@@ -94,8 +94,8 @@ ok(picks.filter((p) => p.id.startsWith("viator-tour-")).length <= 2 && picks.som
 // A far ticket never jumps ahead of tours that start in town (St. Augustine:
 // the only dated partner ticket is about 37 mi away).
 const STAUG = { lat: 29.8921, lng: -81.3110 };
-const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById });
-ok(staug.length === EVENT_NEARBY_MAX && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
+const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById, max: 3 });
+ok(staug.length === 3 && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
 
 // Tampa Bay: straight-line miles alone put both St. Petersburg tours on
 // Palma Sola's page. A dated Tampa ticket must not fill the gap, either.
@@ -118,8 +118,12 @@ const riverview = bayPicks({ lat: 27.8661, lng: -82.3265 });
 ok(riverview.length === 3 && riverview.some((p) => p.id === zoo?.id) && riverview.every((p) => p.city.startsWith("Tampa ·")),
   "Riverview keeps Tampa tours and dated tickets without the Pinellas detour");
 const manatee = listings.find((c) => c.id === "manatee-pac-ibf-nutcracker-2026");
-const bradenton = eventNearbyPicks(listings, { event: manatee, at: manatee, today: TODAY, dealsById });
-ok(bradenton.some((p) => p.id === "van-wezel-nutcracker-magical-christmas-ballet-2026") && bradenton.every((p) => !bayIds.includes(p.id)),
+// The Sarasota ballet listing folded into its wf_events page on Dec 25 (duplicate
+// sweep): the browse carries it through that row, as stored that day.
+const vanWezelNut = { event_id: "nutcracker-magical-christmas-ballet-sarasota-2026", slug: "nutcracker-magical-christmas-ballet-sarasota-2026", event_name: "NUTCRACKER! Magical Christmas Ballet (Sarasota)", city: "Sarasota", state: "FL", venue: "Van Wezel Performing Arts Hall", address: "777 N Tamiami Trl, Sarasota, FL 34236", start_date: "2026-12-29", end_date: "2026-12-29", start_time: "15:00:00", event_status: "scheduled", is_free: false, official_ticket_url: "https://www.vanwezel.org/events/detail/nutcracker-magical-christmas-ballet-1", official_event_url: "https://www.vanwezel.org/events/detail/nutcracker-magical-christmas-ballet-1", source_tier: 2, verification_confidence: "high", lat: 27.3427563, lng: -82.5504342 };
+const withKept = withChristmasTourListings(christmasBrowseListings([vanWezelNut], TODAY), tours);
+const bradenton = eventNearbyPicks(withKept, { event: manatee, at: manatee, today: TODAY, dealsById });
+ok(bradenton.some((p) => p.id === vanWezelNut.event_id) && bradenton.every((p) => !bayIds.includes(p.id)),
   "Bradenton keeps the Sarasota ballet and never backfills across the bay");
 
 // Cross-destination tickets and tours can both be inside the old 45-mile
@@ -217,6 +221,15 @@ try {
   ok(/Things to book nearby/.test(html) && /is free to attend/.test(html), "rendered heading and free line");
   ok(!/data-event-tile/.test(html) && (html.match(/data-photo-strip/g) || []).length === picks.length, "every rendered card has a photo strip, no placeholder tile");
   ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
+  // LCP (2026-12-23): on an ended page the first card is on screen and its CSS background is the
+  // largest paint, so that page preloads the background at high priority and loads photo 1 eagerly.
+  // Lower placements keep the defaults so they never compete with the page's own hero photo.
+  const eagerCount = (h) => (h.match(/loading="eager"/g) || []).length;
+  const bgPreload = (h) => /<link rel="preload" as="image"[^>]*imageSrcSet="\/christmas\/card-bg-640\.webp\?v=3 1x, \/christmas\/card-bg-1100\.webp\?v=3 1\.5x"[^>]*fetchPriority="high"/i.test(h);
+  const endedHtml = renderToStaticMarkup(createElement(EventNearbyPicks, { picks, eventName: "Tampa Boat Parade", placement: "ended_top" }));
+  ok(bgPreload(endedHtml), "ended page: the first card background is preloaded at high priority with the card CSS's own two files");
+  ok(eagerCount(endedHtml) === 1 && /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i.test(endedHtml), "ended page: only the first card's first photo loads eagerly at high priority");
+  ok(!bgPreload(html) && eagerCount(html) === 0, "control: the normal (lower) placement preloads nothing and keeps every card photo lazy");
 } catch (err) {
   ok(false, "the section renders: " + (err && err.message));
 }

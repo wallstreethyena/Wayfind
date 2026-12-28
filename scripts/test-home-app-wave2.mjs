@@ -90,7 +90,11 @@ const ok = (cond, msg) => {
 
     globalThis.__wfW2Pathname = "/guides/siesta-key";
     const ssrGuideHtml = renderToString(e(SiteFeedbackEntry));
-    ok(ssrGuideHtml === "", `SSR of SiteFeedbackEntry on '/guides/siesta-key' emits empty markup before mount (got ${JSON.stringify(ssrGuideHtml)})`);
+    // 2026-12-26: public document routes server-render the inert dock shell, so the
+    // phone column layout is in the first paint instead of switching ~5 s in
+    // (app/components/siteFeedbackDock.js). Still no CSR bailout element, and the
+    // hydration below must still report 0 errors.
+    ok(/data-feedback-shell=""/.test(ssrGuideHtml) && !/data-csr-bailout/.test(ssrGuideHtml), `SSR of SiteFeedbackEntry on '/guides/siesta-key' emits only the inert dock shell before mount (got ${JSON.stringify(ssrGuideHtml.slice(-200))})`);
 
     const dom = new JSDOM('<!doctype html><html><body><div id="h1"></div><div id="h2"></div></body></html>', { url: "https://www.gowayfind.com/?app=1" });
     globalThis.window = dom.window;
@@ -288,8 +292,8 @@ const ok = (cond, msg) => {
     ok(twImgs.length === 2, `ThisWeekEvents rendered 2 card images (got ${twImgs.length})`);
     const gSrc = twImgs[0]?.getAttribute("src") || "";
     const pSrc = twImgs[1]?.getAttribute("src") || "";
-    ok(gSrc === `/_next/image?url=${encodeURIComponent(guideImgRaw)}&w=384&q=72`, `ThisWeekEvents routes /guides/ hub photo through /_next/image w=384 (got ${gSrc})`);
-    ok(pSrc === `/_next/image?url=${encodeURIComponent(placeImgRaw)}&w=384&q=75`, `ThisWeekEvents routes /place-photos/ card through compact /_next/image w=384 (got ${pSrc})`);
+    ok(gSrc === `/_next/image?url=${encodeURIComponent(guideImgRaw)}&w=1200&q=75`, `ThisWeekEvents routes /guides/ hub photo through /_next/image w=1200 (got ${gSrc})`);
+    ok(pSrc === `/_next/image?url=${encodeURIComponent(placeImgRaw)}&w=1200&q=75`, `ThisWeekEvents routes /place-photos/ card through compact /_next/image w=1200 (got ${pSrc})`);
     flushSync(() => { twImgs[0].dispatchEvent(new dom.window.Event("error", { bubbles: false })); });
     const gFallbackSrc = hostB.querySelectorAll("img")[0]?.getAttribute("src") || "";
     ok(gFallbackSrc === guideImgRaw, `ThisWeekEvents /guides/ photo falls back to raw src on optimizer error (got ${gFallbackSrc})`);

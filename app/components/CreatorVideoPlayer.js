@@ -1,15 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { creatorPostKind, embedSrc } from "../../lib/videoEmbed";
+import { creatorPostKind, embedSrc, ownedReelSrc } from "../../lib/videoEmbed";
 
 // Used by both inline facades and the modal. Mount only after a reader's tap.
 // Loading an iframe is not evidence of playback; providers own availability.
 export default function CreatorVideoPlayer({ platform, url, label, onLoad, showRetry = true }) {
+  const ownedSrc = ownedReelSrc(platform, url);
   const src = embedSrc(platform, url);
   const isPost = creatorPostKind(platform, url) === "post";
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
+  // Our own Reel: a plain video element with its own controls and sound.
+  if (ownedSrc) return <div data-creator-player="owned" style={{ width: "100%", color: "#CBD5E1" }}>
+    {!failed ? <video src={ownedSrc} aria-label={label} controls autoPlay playsInline preload="metadata" onLoadedMetadata={onLoad} onError={() => setFailed(true)} style={{ display: "block", width: "100%", aspectRatio: "9 / 16", maxHeight: "78dvh", background: "#000" }} />
+      : <p role="status" style={{ padding: 20, lineHeight: 1.5 }}>This video did not load. You can close it and keep exploring Wayfind.</p>}
+  </div>;
   const retry = () => { setFailed(false); setAttempt((n) => n + 1); };
   return <div data-creator-player="" style={{ width: "100%", color: "#CBD5E1" }}>
     {src && !failed ? <div style={{ position: "relative", aspectRatio: platform === "youtube" ? "16 / 9" : "9 / 16", background: "#000" }}>

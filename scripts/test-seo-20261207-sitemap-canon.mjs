@@ -192,7 +192,7 @@ try {
     for (const slug of ["plantation-baptist-christmas-lights-acres-2026", "wec-winter-wonderland-2026", "holiday-light-display-dorothy-b-oven-park-2026"]) {
       ok(xmas.includes(`href: "/florida-events/${slug}"`), `/christmas-in-florida links /florida-events/${slug}`);
     }
-    ok(/wec-winter-wonderland-2026", label: "WEC Winter Wonderland \(Ocala\)", note: "[^"]*", last: "2026-12-23"/.test(xmas), "the WEC link stops on its verified last day (Dec 23), never linking a finished listing");
+    ok(/wec-winter-wonderland-2026", label: "WEC Winter Wonderland \(Ocala\)", note: "[^"]*", last: "2026-12-27"/.test(xmas), "the WEC link stops on its verified last bonus night (Dec 27), never linking a finished listing");
     ok(!xmas.includes("/florida-events/tallahassee-oven-park-lights-2026"), "/christmas-in-florida never links the redirected Oven Park research id");
     for (const slug of ["fellsmere-frog-leg-festival-2027", "clewiston-sugar-festival-2027"]) {
       ok(hub.includes(`href: "/florida-events/${slug}"`), `/florida-events links /florida-events/${slug}`);

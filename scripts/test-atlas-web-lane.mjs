@@ -49,7 +49,7 @@ const fetchedGood = [{ url: URL1, text: PAGE }];
 
 // ---- request body -----------------------------------------------------------------------
 {
-  const b = W.laneRequestBody(food, "claude-sonnet-5-5", [{ type: "text", text: "sys" }], "Tampa");
+  const b = W.laneRequestBody(food, "claude-sonnet-5-6", [{ type: "text", text: "sys" }], "Tampa");
   const ws = (b.tools || []).find((t) => t.type === "web_search_20250305" && t.name === "web_search");
   const wf = (b.tools || []).find((t) => t.type === "web_fetch_20250910" && t.name === "web_fetch");
   ok(ws && ws.max_uses === 3 && ws.user_location && ws.user_location.city === "Tampa" && ws.user_location.region === "Florida" && ws.user_location.country === "US", "web_search tool: max_uses 3 and Tampa/Florida/US user_location");
@@ -58,7 +58,9 @@ const fetchedGood = [{ url: URL1, text: PAGE }];
     const d = (t && t.blocked_domains) || [];
     ok(["disney.com", "disneyworld.com", "disney.go.com", "yelp.com", "tripadvisor.com", "facebook.com", "instagram.com", "google.com"].every((x) => d.includes(x)), `${t && t.name}: Disney hosts + yelp/tripadvisor/facebook/instagram/google must be blocked`);
   }
-  ok(b.max_tokens === 2000 && b.model === "claude-sonnet-5-5", "lane body: max_tokens 2000 and the lane model");
+  ok(b.max_tokens === 4000 && b.model === "claude-sonnet-5-6", "lane body: max_tokens 4000 (thinking room) and the lane model");
+  ok(!("temperature" in b) && !("top_p" in b) && !("top_k" in b), "lane body: no sampling params (HTTP 400 on every Claude 5 model)");
+  ok(b.output_config && b.output_config.effort === "medium" && !("thinking" in b), "lane body: explicit medium effort, thinking left adaptive (it can't be turned off on Sonnet 5.6)");
   const u = b.messages[0].content;
   ok(/found_address/.test(u) && /found_city/.test(u) && /\{"pending":true\}/.test(u) && /Bayside Smokehouse/.test(u) && /27\.95/.test(u), "user message names the place, asks for found_address/found_city and the pending escape");
 }
@@ -172,7 +174,7 @@ try {
   ok(!A.rec.urls.some((u) => /googleapis\.com|maps\.google/.test(u)), "ZERO Google calls: " + A.rec.urls.filter((u) => /google/.test(u)).join());
   ok(A.rec.writes === 0, "dry mode wrote nothing to wf_editorial");
   const body = A.rec.anthropicBodies[0] || {};
-  ok(body.model === "claude-sonnet-5-5" && (body.tools || []).length === 2, "lane model defaults to claude-sonnet-5-5 when ATLAS_MODEL is unset; both tools sent");
+  ok(body.model === "claude-sonnet-5-6" && (body.tools || []).length === 2 && !("temperature" in body), "lane model defaults to claude-sonnet-5-6 when ATLAS_MODEL is unset; both tools sent, no temperature");
   const row = A.body && A.body.rows && A.body.rows[0];
   ok(row && row.verified === true && row.issues === null && row.name === "Bayside Smokehouse" && row.hook && row.why_here, "good fixture publishes in the dry response");
   ok(row && Array.isArray(row.sources) && row.sources[0] === URL1 && row.found_address === GOOD.found_address && typeof row.distance_km === "number" && row.distance_km < 1 && row.searches === 2, "dry row carries sources, found_address, distance_km, searches");

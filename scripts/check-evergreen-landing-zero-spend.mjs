@@ -210,7 +210,7 @@ const render = async (c, s, city) => {
     const city = landing.landingPair(c, s).city;
     calls = [];
     const html = await render(c, s, city);
-    const cards = (html.match(/class="wf-place-card-rank"/g) || []).length;
+    const cards = (html.match(/data-iconic-place-card/g) || []).length;
     totalCards += cards;
     ok(cards >= 8, `${k}: fixture renders >= 8 ranked cards (got ${cards}) — the photo assertions below need real cards to mean anything`);
     ok(paid().length === 0, `${k}: full page render made ${paid().length} googleapis/ledger call(s): ${paid().map((x) => x.kind + ":" + (x.sku || x.u)).join(", ")}`);
@@ -220,7 +220,7 @@ const render = async (c, s, city) => {
     ok(pu.length >= cards, `${k}: every card carries a photo URL or a no-spend fallback (${pu.length} URLs, ${cards} cards)`);
     ok(!pu.some((u) => /[?&]s=detail(&|$)/.test(u)), `${k}: no card photo URL asks for the credited s=detail surface (only the detail hero may buy a live Google photo)`);
     ok(spendable.length === 0, `${k}: ${spendable.length} /api/photo URL(s) without nospend=1 — a reader view could buy a photo: ${spendable.slice(0, 3).join(" | ")}`);
-    ok(!/\/api\/photo\?ref=[^"]*"[^>]*data-fallback="\/api\/photo\?place=[^"&]*&amp;g=2&amp;w=640"/.test(html), `${k}: the onError fallback is never a spend-capable place URL`);
+    ok(!/\/api\/photo\?ref=[^"]*"[^>]*data-fallback="\/api\/photo\?place=[^"&]*&amp;g=2&amp;w=1200"/.test(html), `${k}: the onError fallback is never a spend-capable place URL`);
     for (const w of WITHHELD) ok(!html.includes(`href="/${w}"`), `${k}: page links nowhere withheld (/${w})`);
     ok(!TOWNS.some((t) => html.includes(`href="/events/${t}`)), `${k}: page links to no evergreen /events window`);
   }
@@ -442,7 +442,9 @@ const render = async (c, s, city) => {
   // (Google refused inside it), the fixture eligibility test, and the
   // covered-markets lock (reads the table to prove a covered-only market is
   // never published; 2026-10-01).
-  const ALLOWED = ["lib/landing.js", "lib/landingPage.js", "scripts/audit-evergreen-evidence.mjs", "scripts/check-evergreen-landing-zero-spend.mjs", "scripts/test-city-weekend-seo.mjs", "scripts/test-covered-markets.mjs", "scripts/test-evergreen-eligibility.mjs", "scripts/test-evergreen-photo-only.mjs"];
+  // + lib/landingTown.js (2026-12-24): landing-only, reads the town NAMES to
+  // tell a city's own places from a neighbor's; it ranks nothing and spends nothing.
+  const ALLOWED = ["lib/landing.js", "lib/landingPage.js", "lib/landingTown.js", "scripts/audit-evergreen-evidence.mjs", "scripts/check-evergreen-landing-zero-spend.mjs", "scripts/test-city-weekend-seo.mjs", "scripts/test-covered-markets.mjs", "scripts/test-evergreen-eligibility.mjs", "scripts/test-evergreen-photo-only.mjs"];
   ok(importers.includes("lib/landing.js"), "PROBE: the importer scan finds the known importer lib/landing.js");
   ok(JSON.stringify(importers) === JSON.stringify(ALLOWED), `only the landing layer imports lib/evergreenCities.js — a cron or rail that adopts it would start spending on these towns (importers: ${importers.join(", ")})`);
   console.log(`  scanned ${files.length} files for evergreenCities importers`);

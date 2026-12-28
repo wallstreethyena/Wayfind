@@ -59,17 +59,17 @@ for (const f of SCORE_MODULES) {
     ok(!re.test(code), `${f} must NOT import lib/${m}.js — Exploding Topics may reorder results, it may never feed the displayed Wayfind Score (AGENTS.md §8)`);
   }
 }
-// Prove the import-path probe can find a REAL positive (AGENTS.md §4d) after
-// Supabase moved behind the homepage's dynamic boundary. The trend module must
-// still reach the same real client for venue-demand reads, just not eagerly.
+// Prove the import-path probe can find a REAL positive (AGENTS.md §4d).
+// Venue-demand reads now go through fetchDeadline with an hourly data cache,
+// so a landing rank does not opt the city page into dynamic rendering. The
+// probe follows that real read, not a leftover unused import.
 const trendCode = codeOf(read("lib/trendSignal.js"));
 const trendIdents = identOf(read("lib/trendSignal.js"));
-const lazyCode = codeOf(read("lib/lazySupabase.js"));
-const lazyProbeRe = new RegExp(`(?:import|require)[^\\n;]*['"\`][^'"\`]*lazySupabase(?:\\.js)?['"\`]`);
-const probeRe = new RegExp(`(?:import|require)[^\\n;]*['"\`][^'"\`]*supabase(?:\\.js)?['"\`]`);
+const deadlineCode = codeOf(read("lib/fetchDeadline.js"));
+const deadlineProbeRe = new RegExp(`(?:import|require)[^\\n;]*['"\`][^'"\`]*fetchDeadline(?:\\.js)?['"\`]`);
 ok(
-  lazyProbeRe.test(trendCode) && /\bgetSupabase\s*\(\s*\)/.test(trendIdents) && probeRe.test(lazyCode),
-  "the import probe follows trendSignal -> getSupabase() -> lazySupabase's real dynamic supabase import — so the score-boundary absences are evidence, not a broken probe"
+  deadlineProbeRe.test(trendCode) && /\bfetchDeadline\s*\(/.test(trendIdents) && /wf_place_popularity_scored/.test(trendCode) && /export function fetchDeadline/.test(deadlineCode),
+  "the import probe follows trendSignal -> fetchDeadline -> wf_place_popularity_scored — so the score-boundary absences are evidence, not a broken probe"
 );
 
 // The inverse direction: the trend modules must not read or write a score field.

@@ -103,7 +103,7 @@ reset();
 routes["POST /api/reserve/concierge"] = async () => [200, { ok: true, say: "Sure.", state: { placeId: "ot-1" }, card: { type: "handoff", url: "/api/reserve/go?placeId=ot-1&date=" + DAY + "&time=19%3A30&party=4", label: "Open Ulele on OpenTable" } }];
 await open({ id: "ot-1", name: "Ulele" }, { prefill: { date: DAY, time: "19:30", partySize: 4 } });
 ok(!!dlg().querySelector("[data-reserve-concierge]") && /Ulele/.test(text()), "the sheet opens the concierge for the place");
-{ const go = dlg().querySelector("[data-reserve-go]"); ok(!!go && go.getAttribute("href").startsWith("/api/reserve/go?") && !/Booked/.test(text()) && !/opentable\.com/i.test(dlg().innerHTML), "handoff: a /api/reserve/go link, no OpenTable address built here, never 'Booked'"); }
+{ const go = dlg().querySelector("[data-reserve-open-form]"); ok(!!go && !dlg().querySelector("iframe") && !/Booked/.test(text()) && !/opentable\.com/i.test(dlg().innerHTML), "handoff: one button that opens the form here, no OpenTable address built here, never 'Booked'"); }
 ok(smallTargets().length === 0 && noSideways(), "concierge in the sheet: 44px tap targets, no sideways scroll (small: " + smallTargets().join() + ")");
 await closeAll();
 for (let i = 0; i < 25; i++) rc.addHandoff({ placeId: "p" + i, name: "P" + i, date: DAY, time: "19:00", party: 2 });

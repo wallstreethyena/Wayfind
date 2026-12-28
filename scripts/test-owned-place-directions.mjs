@@ -31,9 +31,11 @@ function detailMapper(source, fixture = row) {
     );
 }
 function listMapper(source) {
-  return new Function("existingTypeSignals", "mapCoordVerdict", "PRICE_ENUM", "toDiscoveryRef",
+  // withoutDeniedPhotos (lib/photoDenylist.js) only drops reviewed wrong
+  // photos; this fixture has none, so it passes the row through.
+  return new Function("existingTypeSignals", "mapCoordVerdict", "PRICE_ENUM", "toDiscoveryRef", "withoutDeniedPhotos",
     "return (" + functionBody(source, "export function invRowToPlace") + "\n);")(
-      (r) => r.google_types || [], () => null, {}, (v) => v,
+      (r) => r.google_types || [], () => null, {}, (v) => v, (r) => r,
     );
 }
 const detail = await detailMapper(routeSource)(row.place_id);

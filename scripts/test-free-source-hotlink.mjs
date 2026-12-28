@@ -86,7 +86,7 @@ for (const [label, rows] of [["with ref", [epcot({ photo_url: COMMONS }, REF)]],
   ok(typeof photo === "string" && photo.startsWith("/api/photo?"), `D (${label}): EPCOT renders through /api/photo (got ${photo})`);
   ok(!/wikimedia/.test(JSON.stringify(out)), `D (${label}): no Commons URL reaches the card`);
 }
-ok(themeParkRows([epcot({ photo_url: COMMONS }, null)], "flagship")[0]?.photo === `/api/photo?place=${PID}&g=2&w=640`, "D3: a place-only EPCOT uses the ?place= vault path");
+ok(themeParkRows([epcot({ photo_url: COMMONS }, null)], "flagship")[0]?.photo === `/api/photo?place=${PID}&g=2&w=1200`, "D3: a place-only EPCOT uses the ?place= vault path");
 ok(themeParkRows([epcot({ photo_url: VAULT }, REF)], "flagship")[0]?.photo === VAULT, "D4: an owned vault URL still renders directly (control)");
 ok(themeParkRows([epcot({}, null)], "flagship").length === 0, "D5: an EPCOT row with no image source at all is never admitted blank");
 
@@ -111,7 +111,7 @@ try {
 // browsers fetch a fresh redirect. A builder without it fails here.
 {
   const { cardImageSrc } = await import("../lib/placePhoto.js");
-  ok(/[?&]g=2&w=640$/.test(cardImageSrc({ place_id: PID, photo_ref: REF })), "F1: cardImageSrc carries the cache generation");
+  ok(/[?&]g=2&w=1200$/.test(cardImageSrc({ place_id: PID, photo_ref: REF })), "F1: cardImageSrc carries the cache generation");
   ok(/[?&]g=2&/.test(themeParkRows([epcot({ photo_url: COMMONS }, REF)], "flagship")[0]?.photo || ""), "F2: the theme park card carries the cache generation");
   const { execSync } = await import("node:child_process");
   const root = new URL("..", import.meta.url).pathname;

@@ -19,6 +19,7 @@ Rows come from `wf_owned_social` (read 2026-11-14). Place IDs are live `wf_inven
 | reel/DdEkeo9Bkhk | Clear kayak, Shell Key Preserve | ChIJk04qcKEdw4gRHykY4WhCYBI (Get Up and Go Kayaking, Shell Key) | none |
 | reel/DfsjmNMycZd | Rreal Tacos Christmas decor, Downtown Tampa (ingested 2026-11-14) | rreal-tacos-downtown-tampa (existing entry, name + city) | none |
 | reel/DfuuG8_hPy5 | Christmas Town at Busch Gardens after dark (ingested 2026-11-14; added 2026-11-16 after owned-social-reconcile missing=1) | ChIJhRo4DU_GwogRUgjhMAj-pag (Busch Gardens Tampa Bay) | christmas-town-2026 |
+| reel/DhZTi6quv4Z | Bern's Steak House history, Tampa (posted and added 2026-12-25) | ChIJKQXHdmfDwogRJFCLuT7eJ6I (Bern's Steak House, existing entry). Instagram's embed gives no player, so it plays from our own file (lib/ownedReelFiles.js) | none |
 
 Live posts that feature one business but sit on no card, with the reason (lib/ownedSocialCards.js):
 

@@ -122,6 +122,34 @@ const ok = (cond, msg) => {
   ok(xmasImgs.every((img) => img.getAttribute("loading") === "lazy"), "every below-the-fold Christmas TicketCard image on /start is loading=lazy (never preloaded ahead of LCP)");
   const tipImg = doc.querySelector("img.it-photo");
   ok(!!tipImg && tipImg.getAttribute("src").startsWith("/_next/image?url=") && tipImg.getAttribute("loading") === "lazy", "TipCard photo is optimized and lazy-loaded");
+  // No New Year's Eve row above it: no ticket card background preload either.
+  ok(!/rel="preload"[^>]*card-bg-1100/.test(html), "no card background preload when the weekend row leads /start");
+  ok(sellImgs.every((img) => /\s384w/.test(img.getAttribute("srcset") || "") && /\s1080w/.test(img.getAttribute("srcset") || "") && img.getAttribute("sizes") === "(max-width: 373px) 76vw, 284px"),
+    "every SellTile ships a 384-1080w srcset sized to its min(76vw, 284px) tile");
+
+  // Dec 20 to 31: New Year's Eve ticket cards lead /start, so the weekend row
+  // sits below the fold (live phone lab Dec 25: its two eager 1200px tiles were
+  // preloaded ahead of the first NYE card and LCP waited ~1.95 s for that
+  // card's CSS background). Every weekend tile goes lazy + low, and the card
+  // background (the LCP) is preloaded at high priority.
+  const nyeHtml = renderToStaticMarkup(e(InsiderTipsClient, {
+    initial: { intro: "Florida picks", metroLabel: "Florida", cards: [] },
+    quickPicks: ["Sarasota"], tipCount: 10, appLink: "/",
+    sell: {
+      window: ["2026-12-26", "2026-12-28"],
+      nye: [makeXmasRow(7), makeXmasRow(8)],
+      weekend: [makeTile(0), makeTile(1), makeTile(2)],
+      christmas: [],
+    },
+  }));
+  const nyeDoc = new JSDOM(nyeHtml).window.document;
+  const belowTiles = [...nyeDoc.querySelectorAll("img.it-tphoto")];
+  ok(belowTiles.length === 3, `rendered 3 SellTile images under the NYE row (got ${belowTiles.length})`);
+  ok(belowTiles.every((img) => img.getAttribute("loading") === "lazy" && (img.getAttribute("fetchpriority") || "").toLowerCase() === "low"),
+    "with New Year's Eve tickets above it, every weekend tile is loading=lazy + fetchPriority=low (never preloaded ahead of LCP)");
+  const bgPreload = [...nyeDoc.querySelectorAll('link[rel="preload"][as="image"]')].filter((l) => /card-bg-1100\.webp\?v=3 1\.5x/.test(l.getAttribute("imagesrcset") || ""));
+  ok(bgPreload.length === 1 && (bgPreload[0].getAttribute("fetchpriority") || "").toLowerCase() === "high",
+    `the first NYE card's CSS background is preloaded once at high priority (got ${bgPreload.length})`);
 }
 
 // ── 3. #219 events primer in app/layout.js (EXECUTED IN VM) ──────────────────

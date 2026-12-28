@@ -1,5 +1,6 @@
 "use client";
 
+import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
 import { useEffect } from "react";
 import { SOCIAL_AD_ATTR, SOCIAL_AD_FEATURE_ATTR, isSocialAdLanding, socialAdFeature } from "../../lib/socialAdLanding.js";
 import { christmasPickMeasurement } from "../../lib/christmasPickMeasurement.js";
@@ -8,6 +9,7 @@ import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { useCommerceImpression } from "./useCommerceImpression.js";
 import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS } from "../../lib/christmasBackdrop.js";
 import ChristmasElves from "./ChristmasElves.js";
+import SnowmanVisitLoader from "./SnowmanVisitLoader.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
@@ -16,6 +18,7 @@ import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER
 import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks.js";
+import { HOLIDAY_CONTROLS_CSS } from "../../lib/holidayBrowseCss.js";
 import { RESALE_NOTE_CSS } from "../../lib/resaleNote.js";
 
 const SURFACE = "christmas_tickets";
@@ -46,16 +49,7 @@ ${RESALE_NOTE_CSS}.xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color
 .xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 
 ${HOLIDAY_TOP_PICKS_CSS}#xm-tickets{margin-top:16px;scroll-margin-top:12px}
-.xm-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;padding-bottom:16px;border-bottom:1px solid rgba(232,180,138,.22)}
-/* Owner 2026-11-26 (mobile clutter): on a phone the first listing card reaches
-   the fold. Tighter title, a two line intro (the full text stays in the page),
-   and tighter spacing around the picks, actions, time strip and count. */
-@media(max-width:600px){.xm-controls{gap:8px;margin-top:2px;padding-bottom:10px}.xm-picks{margin:8px 0 2px}.xm-pick-photo{height:112px}.xm-count{margin-top:8px;font-size:13px}.xm-temporal-bar{padding-bottom:8px}}
-.xm-sort-note{font-size:13px;color:#E1C6B6;line-height:1.4}.xm-clear{min-height:44px;margin-left:auto;padding:8px 4px;border:0;background:transparent;color:#E8B48A;cursor:pointer;font:inherit;font-size:13px}.xm-clear:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}.xm-see-all{display:flex;align-items:center;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border:1px solid #E8B48A;border-radius:12px;background:#2a1a14;color:#FFE9C8;cursor:pointer;font:inherit;font-size:15px;font-weight:700;text-align:left}.xm-see-all:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
-.xm-count{margin:14px 0 0;font-size:14px;color:var(--muted)}
-.xm-more{margin-top:16px;min-height:48px;padding:0 22px;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#FFE9B8,#F5C451);color:#4A0610;border:2px solid #E8B48A;font-size:15px;font-weight:800}
-.xm-more:disabled{opacity:.7;cursor:default}
-.xm-foot{margin-top:18px}
+${HOLIDAY_CONTROLS_CSS}.xm-foot{margin-top:18px}
 .xm-foot .wf-guide-commission{font-size:12px !important;color:var(--soft) !important;margin:0 !important}
 .xm-empty{margin:16px 0 0;color:var(--muted);font-size:14px}
 `;
@@ -120,7 +114,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}
-        {photo && photo.credit ? <p className="xm-pick-credit">{photo.credit}</p> : null}
+        {photo && photo.credit ? <p className="xm-pick-credit">{shortPhotoCredit(photo.credit)}</p> : null}
       </div>
       <div className="xm-pick-body">
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}
@@ -195,6 +189,8 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
       <ChristmasElves />
+      {/* The snowman (owner 2026-12-22): visits in season, never over words or buttons. */}
+      <SnowmanVisitLoader />
       <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">

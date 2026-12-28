@@ -116,7 +116,7 @@ async function runFreshness(s, h, now) {
     }
     const since = new Date(now.getTime() - 7 * 86400_000).toISOString();
     const pulses = (await readJson(
-      `${s.url}/rest/v1/wf_job_pulse?select=id,job,ran_at,attempted,succeeded,failed&job=eq.${TRUTH_JOB}&ran_at=gte.${since}&order=ran_at.desc,id.desc&limit=100`, h,
+      `${s.url}/rest/v1/wf_job_pulse?select=id,job,ran_at,attempted,succeeded,failed,note&job=eq.${TRUTH_JOB}&ran_at=gte.${since}&order=ran_at.desc,id.desc&limit=100`, h,
     )).rows;
     // Re-read the ended set AFTER rollover: anything still here is displayable
     // and over, i.e. the rollover did not land.

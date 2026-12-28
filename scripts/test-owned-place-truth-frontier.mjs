@@ -439,7 +439,7 @@ function eq(a, b, msg) {
     image: robertsPseudoRefUrl,
     imageIsVenue: true,
   };
-  const cover = { ...legacy, image: `/api/photo?place=${robertsId}&g=2&w=640`, placeholder: { label: "Christmas market" } };
+  const cover = { ...legacy, image: `/api/photo?place=${robertsId}&g=2&w=1200`, placeholder: { label: "Christmas market" } };
   const deps = {
     servable: {
       noMemo: true,

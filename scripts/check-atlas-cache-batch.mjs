@@ -128,6 +128,8 @@ const reqA = batch.buildBatchRequestParams(rowA, "claude-sonnet-5", sonnetInfo.b
 const reqB = batch.buildBatchRequestParams(rowB, "claude-sonnet-5", sonnetInfo.blocks);
 ok(JSON.stringify(reqA.params.system) === JSON.stringify(reqB.params.system),
   "POSITIVE CONTROL: two different places' built requests carry a byte-identical `system` field");
+ok(!("temperature" in reqA.params) && reqA.params.output_config?.effort === "low" && reqA.params.max_tokens === 2000,
+  "batch params: no temperature (HTTP 400 on Claude 5 models), explicit low effort, room for thinking");
 ok(reqA.params.messages[0].content !== reqB.params.messages[0].content,
   "…while their user messages (the per-place ctx) genuinely differ — the identity is real, not two empty strings matching");
 ok(!JSON.stringify(sonnetInfo.blocks).includes(rowA.name) && !JSON.stringify(sonnetInfo.blocks).includes(rowB.name),
@@ -286,11 +288,12 @@ ok(gateIdx !== -1 && returnAfterGateIdx !== -1 && submitCallIdx !== -1 && gateId
 {
   const spec = VALUE_OVERRIDES.find((o) => o.key === "ATLAS_BATCH_MODEL");
   ok(!!spec, "ATLAS_BATCH_MODEL is declared as an audited value override");
-  ok(spec && spec.fallback === "claude-sonnet-5", "…defaulting to claude-sonnet-5 (clears the cache minimum), separate from ATLAS_MODEL's claude-haiku-4-5 default");
+  ok(spec && spec.fallback === "claude-sonnet-5-6", "…defaulting to claude-sonnet-5-6 (clears the cache minimum), separate from ATLAS_MODEL's default");
+  ok(cacheMinimumFor("claude-sonnet-5-6") === 512, "table: claude-sonnet-5-6 minimum is the documented 512");
   const saved = process.env.ATLAS_BATCH_MODEL;
   try {
     delete process.env.ATLAS_BATCH_MODEL;
-    ok(resolveAtlasBatchModel() === "claude-sonnet-5", "unset ATLAS_BATCH_MODEL -> the documented default");
+    ok(resolveAtlasBatchModel() === "claude-sonnet-5-6", "unset ATLAS_BATCH_MODEL -> the documented default");
     process.env.ATLAS_BATCH_MODEL = "claude-haiku-9-9";
     const { result: v, lines } = captureConsole(() => resolveAtlasBatchModel());
     ok(v === "claude-haiku-9-9" && lines.length > 0, "an unrecognised-but-model-shaped override is passed through AND logged loud, never silently substituted");

@@ -72,14 +72,20 @@ eq(url.searchParams.getAll("lat").length, 1, "C8 lat is replaced, never duplicat
 const code = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const pages = [
-  ["app/components/DateNightIntentPage.js", "date-night"],
-  ["app/components/NightOutIntentPage.js", "tonight"],
-  ["app/components/FamilyDayPage.js", "family"],
+  ["app/components/DateNightIntentPage.js", "date-night", true],
+  // /tonight is picker-first on cold load: no background /api/geo lookup before user choice.
+  ["app/components/NightOutIntentPage.js", "tonight", false],
+  ["app/components/FamilyDayPage.js", "family", true],
 ];
-for (const [path, intent] of pages) {
+for (const [path, intent, ipFallback] of pages) {
   const src = code(path);
-  ok(/import\s*\{[^}]*\bfetchIpCenter\b[^}]*\}\s*from\s*"\.\.\/\.\.\/lib\/intentLocationFallback\.js"/.test(src), `D1 ${path} imports fetchIpCenter`);
-  ok(/\bfetchIpCenter\(\)\.then\(/.test(src), `D2 ${path} calls fetchIpCenter when the URL and storage have no point`);
+  if (ipFallback) {
+    ok(/import\s*\{[^}]*\bfetchIpCenter\b[^}]*\}\s*from\s*"\.\.\/\.\.\/lib\/intentLocationFallback\.js"/.test(src), `D1 ${path} imports fetchIpCenter`);
+    ok(/\bfetchIpCenter\(\)\.then\(/.test(src), `D2 ${path} calls fetchIpCenter when the URL and storage have no point`);
+  } else {
+    ok(/import\s*\{[^}]*\breadStoredCenter\b[^}]*\}\s*from\s*"\.\.\/\.\.\/lib\/intentLocationFallback\.js"/.test(src), `D1 ${path} imports readStoredCenter from intentLocationFallback`);
+    ok(!/\bfetchIpCenter\b/.test(src), `D2 ${path} stays picker-first without calling fetchIpCenter`);
+  }
   ok(/\breadStoredCenter\(\)/.test(src), `D3 ${path} reads the saved location through readStoredCenter`);
   ok(new RegExp(`<IntentLocationChooser\\s+intent="${intent}"\\s+locating=\\{locating\\}`).test(src), `D4 ${path} renders the chooser for "${intent}"`);
   ok(!/localStorage\.getItem\("wf_center"\)/.test(src), `D5 ${path} has no second hand-rolled wf_center reader`);

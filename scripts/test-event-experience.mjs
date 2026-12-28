@@ -16,7 +16,7 @@ import { ticketPrice } from '../lib/christmasTickets.js';
 import { christmasEventPageRow } from '../lib/christmasEventPage.js';
 import * as stayNearby from '../lib/stayNearby.js';
 import { siteTodayStr } from '../lib/siteTime.js';
-import { eventStaySchedule } from '../lib/eventStaySchedule.js';
+import { eventStaySchedule, upcomingListedDays } from '../lib/eventStaySchedule.js';
 import { FALL_EVENT_IMAGE_HOLDS } from '../lib/fallEventImage.js';
 import { FALL_DISCOVERIES_2026 } from '../lib/fallDiscoveries2026.js';
 import { orderPlaceRecommendations } from '../lib/placeRecommendationOrder.js';
@@ -86,7 +86,7 @@ function page(file) {
   if(spec.includes('StayNearbyBox'))return stayBox;
   if(spec.endsWith('lib/stayNearby.js'))return {...stayNearby,stayNearbyLink:input=>stayNearby.stayNearbyLink({today,...input})};
   if(spec.endsWith('lib/siteTime.js'))return {siteTodayStr:()=>today};
-  if(spec.endsWith('lib/eventStaySchedule.js'))return {eventStaySchedule};
+  if(spec.endsWith('lib/eventStaySchedule.js'))return {eventStaySchedule,upcomingListedDays};
   if(spec.includes('forrestFrank2027'))return {
    forrestFrankShow:e=>forrestFrank.forrestFrankShow(e,today),
    forrestFrankSaleWeekShows:()=>forrestFrank.forrestFrankSaleWeekShows(today),
@@ -237,11 +237,10 @@ today='2026-12-05';
  };
  const verify=(html,id,start,end)=>{
   const href=html.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
-  assert.ok(href?.startsWith('/api/hotels/go?'),id+' has a local area link');
+  assert.ok(href?.startsWith('/hotels-nearby?'),id+' opens our hotel cards');
   const q=new URL(href,'https://www.gowayfind.com').searchParams;
-  assert.equal(q.get('mode'),'area');
-  assert.equal(q.get('surface'),'florida_event_stay');
-  assert.equal(q.get('content'),id);
+  assert.equal(q.get('from'),'florida_event_stay');
+  assert.ok(q.get('near'),'the hotel cards page names the town');
   assert.equal(q.has('click_id'),false);
   assert.equal(q.get('checkin'),start);
   assert.equal(q.get('checkout'),end);
@@ -277,16 +276,36 @@ today='2026-12-05';
   const link=stayNearby.selectedEventStayLink(top,url,day);
   assert.ok(link,'the upper hotel strip accepts the same event schedule');
   assert.deepEqual(link.dates,stayNearby.selectedEventStayLink(stay,url,day).dates);
+  const homes=stayNearby.vacationHomesLink({city:'Orlando',surface:'florida_event_stay_top_homes',content:slug,dates:{checkin:'2026-12-22',checkout:'2026-12-23'}});
+  assert.ok(homes?.href);
   const markup=renderToStaticMarkup(React.createElement(strip.default,{
+   homesHref:homes.href,
    hotelsHref:initial,stayInput:{...top,testLink:link},surface:top.surface,contentId:slug,
   }));
   const href=markup.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
   assert.equal(href,link.href);
   const q=new URL(href,location.origin).searchParams;
-  assert.equal(q.get('surface'),top.surface);
-  assert.equal(q.get('content'),slug);
+  assert.equal(new URL(href,location.origin).pathname,'/hotels-nearby');
+  assert.equal(q.get('from'),top.surface);
+  assert.ok(q.get('near'),'the upper strip keeps the named area');
+  const fallback=new URL(link.partnerHref,location.origin);
+  assert.equal(fallback.pathname,'/api/hotels/go');
+  assert.equal(fallback.searchParams.get('surface'),top.surface);
+  assert.equal(fallback.searchParams.get('content'),slug);
+  assert.equal(fallback.searchParams.get('checkin'),want);
+  assert.equal(fallback.searchParams.get('checkout'),q.get('checkout'));
+  assert.equal(q.get('checkout'),want?new Date(Date.parse(want)+86400000).toISOString().slice(0,10):null);
   assert.equal(q.get('checkin'),want);
   assert.equal(q.has('click_id'),false);
+  const second=[...markup.matchAll(/<a [^>]*href="([^"]+)"/g)][1];
+  const homeUrl=new URL(second[1].replaceAll('&amp;','&'),location.origin);
+  assert.equal(homeUrl.pathname,'/api/commerce/go');
+  for(const key of ['content','surface','offer','provider']) {
+   assert.equal(homeUrl.searchParams.get(key),new URL(homes.href,location.origin).searchParams.get(key));
+  }
+  assert.equal(homeUrl.searchParams.get('checkin'),want);
+  assert.equal(homeUrl.searchParams.get('checkout'),q.get('checkout'));
+  assert.equal(homeUrl.searchParams.has('click_id'),false);
  };
  testTop('?date=2026-12-24','2026-12-22','2026-12-24');
  testTop('?date=2026-12-16','2026-12-22','2026-12-22');
@@ -420,7 +439,7 @@ assert.equal(photoCount(html),1);assert.match(html,/class="wf-event-photo wf-eve
 // it opened showed initials. A row with no hero_image but an exact place_id
 // must render the card's exact URL, not the monogram.
 const ANANDA='ChIJScJ5bQAZw4gRjNIj9iS5bus';
-const cardUrl='/api/photo?place='+ANANDA+'&g=2&w=640';
+const cardUrl='/api/photo?place='+ANANDA+'&g=2&w=1200';
 curated={...curated,event_id:'ananda-farm-fall-festival-2026',place_id:ANANDA,hero_image:null};
 html=renderToStaticMarkup(await local({params:{slug:'fixture'}}));
 assert.ok(html.includes('src="'+cardUrl.replaceAll('&','&amp;')+'"'),'venue-photo rung: page renders the same /api/photo?place= URL the rail card shows');
