@@ -1041,6 +1041,13 @@ const eq = (a, b, msg) => {
   }
 }
 
+// The parent health and redirect checks below need their own empty evidence
+// store. Otherwise a production build reads shared offer state into fixed-date
+// fixtures. Cold-start subprocesses continue to supply their own store paths.
+const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "wf-offer-health-"));
+process.once("exit", () => fs.rmSync(fixtureDir, { recursive: true, force: true }));
+process.env.WF_CLIPP_EVIDENCE_STORE_PATH = path.join(fixtureDir, "evidence.json");
+
 // ── 9. C3 Activation Readiness: Schedule, Expiry Parity, Stale/Fixture/Challenge Safety & Host Locks ──
 {
   const { isClippAuditExpiredEt } = await import("../lib/commerceHealth.js");
