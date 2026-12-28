@@ -9,7 +9,8 @@ import { getPlacePhoto, resetPhotoAnswers, RETRY_DELAY_MS, MAX_ATTEMPTS } from "
 import { hasRealPlacePhoto, detailHeroLayout } from "../lib/detailHero.js";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../lib/placeDetailPhotoStandard.js";
 
-const source = readFileSync(process.argv[2] || new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
+const fixturePath = process.argv.slice(2).find(arg => arg !== "--require-browser");
+const source = readFileSync(fixturePath || new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Detail.jsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
 let hero;
 function locate(node) {
@@ -228,7 +229,7 @@ try {
   resetPhotoAnswers();
 }
 
-if (process.env.GITHUB_ACTIONS === "true" || process.env.WF_DETAIL_BROWSER === "1") {
+if (process.argv.includes("--require-browser")) {
   const { checkDetailFrames } = await import("./lib/detailPhotoBrowser.mjs");
   await checkDetailFrames(heroText);
 }
