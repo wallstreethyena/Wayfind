@@ -80,7 +80,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, p
               cta={{ label: soon ? "See the opening plan" : "Read the opening story", href }}
               href={href}
               ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
-              actionItem={{ id: "opening:" + entry.slug, placeId: placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !photoSrc }}
+              actionItem={{ id: "opening:" + entry.slug, placeId: placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !photo }}
               eagerMedia={index < 2}
               onOpen={() => {
                 if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
