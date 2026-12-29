@@ -1908,3 +1908,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the stand-in, denylist and saved-Google guards police wrong photos, not missing ones. The Christmas coverage report needs the network and only reads `/api/christmas/browse`.
 - Rule or check that prevents it: `scripts/report-upcoming-ticketed-missing-photos.mjs` names every upcoming ticketed card with no photo (id, title, date, city, ticket). Default exit is 0. `--strict` fails. Locked by `scripts/test-upcoming-ticketed-missing-photos.mjs`.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · verified Commons photo replacement
+- What happened: drafts #3782, #3784, #3787 and #3798 mixed a few rights-cleared Commons photos with unlicensed venue shots. A replacement draft keeps only the verified files that still fit main.
+- Real cause: the earlier waves treated a venue website credit as a license, and they did not check `lib/eventGridVenuePhoto.js` before adding another Hard Rock Stadium cover.
+- Rule or check that prevents it: carry forward only a Commons file whose Artist and LicenseShortName were read on the file page; skip a card already covered by the hosted venue photo; keep event covers labeled `kind: "venue"`; leave `photo_url` empty and do not apply the SQL.
+- Status: NEW

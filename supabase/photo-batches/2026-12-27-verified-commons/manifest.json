@@ -1,0 +1,34 @@
+{
+  "batch": "batch-2026-12-27-verified-commons",
+  "note": "Clean replacement for the verified Kaseya Center photo from draft PR 3787. Wikimedia Commons only. photo_url is not written. SQL is staged and not applied.",
+  "skipped": {
+    "chargers-at-dolphins-miami-gardens-2026": "Already covered on main by lib/eventGridVenuePhoto.js: Hard Rock Stadium, Miami Gardens hosts the same Commons file by Gatorfan252525, CC BY-SA 4.0."
+  },
+  "places": {
+    "ChIJlZFyCaC22YgRbFtPKFIFrRM": {
+      "name": "Kaseya Center",
+      "category": "attractions",
+      "locality": "Miami",
+      "photos": [
+        {
+          "source": "wikimedia",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+          "author": "Phillip Pessar",
+          "title": "Kaseya Center in downtown Miami",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+          "attribution_text": "Photo: Phillip Pessar",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Kaseya_Center_Downtown_Miami_FL%2C_5_April_2024.jpg",
+          "rights_note": "Wikimedia Commons photograph of Kaseya Center in downtown Miami, 5 April 2024. CC BY 2.0.",
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-27-verified-commons/ChIJlZFyCaC22YgRbFtPKFIFrRM/w_7c5a8f995a9e7132.jpg",
+          "bytes": 198263,
+          "phash": "709cf3f373da07c7",
+          "width": 1280,
+          "height": 853,
+          "storage_path": null
+        }
+      ]
+    }
+  }
+}
