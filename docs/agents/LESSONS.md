@@ -1897,4 +1897,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Natural-language outing queries needed an entry into the planner from ordinary search.
 - Real cause: Search and the planner handled separate flows with no private handoff.
 - Rule or check that prevents it: Only offer the planner for outing-shaped requests; keep normal search intact and carry the editable request once, not in a URL.
+### 2026-12-18 · codex · Florida airport guide editorial
+- What happened: A traveler already past TSA needed the best nearby meal and drink, but an airport-wide venue list would have sent them to the wrong checkpoint.
+- Real cause: Airport brand, terminal, and security area are different from a concession’s specific location; location-level menus are not interchangeable. Old lounge or curb advice can outlive its benefit.
+- Rule or check that prevents it: Lead with the boarding-pass zone, check menus at that airport, require independent repeat reports before elevating an issue, verify remedies against the operator, and keep travel CTAs in canonical tracked routes. Give smaller airports official rental and hotel options where tracked offers are not verified.
 - Status: NEW
