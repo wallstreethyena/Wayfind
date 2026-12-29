@@ -345,6 +345,12 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
 
     ok(net.openai.length === 1 && net.openai[0].model === "gpt-5.4-mini" && net.openai[0].reasoning_effort === "none",
       "Verified one-day options use one fast OpenAI selection");
+    const format = net.openai[0].response_format;
+    const schema = format.json_schema?.schema;
+    ok(format.type === "json_schema" && format.json_schema.strict && schema.additionalProperties === false
+      && schema.properties.codes.minItems === 1 && schema.properties.codes.maxItems === 1
+      && JSON.stringify(schema.properties.codes.items.enum) === JSON.stringify(Object.keys(JSON.parse(net.openai[0].messages[1].content).options[0].slots)),
+      "Only real, verified time codes are permitted on the wire, even for a single eligible place");
     const { bindDaySelection } = await import("../lib/plannerNext.js");
     const lookup = new Map([["A0", { id: valid.id, slotLabel: "12:00 PM" }]]);
     for (const codes of [["ZZ"], ["A0","A0"], ["A0","A1"]]) {
@@ -394,6 +400,26 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       "Late Delray Beach returns a verified local time, never an untimed park (" + late.json.mode + " " + late.json.reply + ")");
     const explicit = await post({ voice: "santa", message: "Show me two beaches tonight in Delray Beach" }, isolatedRoute);
     ok(!explicit.json.picks?.some(p => p.id === "beach-without-hours"), "An explicit beach request cannot revive an unverified park");
+    Date.now = () => Date.parse("2026-12-14T13:37:00Z");
+    writeFileSync(fixture, "[]");
+    process.env.WAYFIND_GATE = "open";
+    for (const [city, venue] of [["Fort Myers", "Downtown House of Pizza"], ["Ocala", "Mutiny Bar Ocala"]]) {
+      resetCalls();
+      net.openaiReply = () => {
+        const request = net.openai.at(-1);
+        const option = JSON.parse(request.messages[1].content).options.find(o => o.name === venue);
+        return openAiReply(JSON.stringify({ id: option.id, focus: "indoors" }))();
+      };
+      const result = await post({ voice: "santa", message: "What can we do tonight in " + city + "?" }, isolatedRoute);
+      const first = result.json.proposedPlan?.days[0]?.stops[0];
+      const allowed = net.openai[0]?.response_format?.json_schema?.schema.properties.id?.enum || [];
+      ok(net.openai.length === 1 && allowed.includes("A") && result.json.source === "openai" && first?.name === venue
+        && first.slotLabel === "5:00 PM", city + " can plan a verified evening before 8pm: " + result.json.reply);
+    }
+    process.env.WAYFIND_GATE = "shut";
+    const family = await post({ voice: "santa", message: "What can we do with kids tonight in Ocala?" }, isolatedRoute);
+    ok(family.json.proposedPlan?.days[0]?.stops[0]?.name?.startsWith("Waffle House"),
+      "The Ocala evening supplement offers food to families, never a bar: " + family.json.reply);
   } finally {
     process.env.WAYFIND_GATE = "open";
     Date.now = clock;

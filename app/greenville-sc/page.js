@@ -6,13 +6,15 @@ import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry
 import { styleHtml } from "../../lib/styleHtml";
 import { WF_PLACE_CARD_CSS } from "../components/css";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks } from "../../lib/greenvilleMarket";
+import { greenvilleTrips } from "../../lib/greenvilleTrips";
+import { greenvilleTripPhotos } from "../../lib/greenvilleTripPhotos";
 import { GreenvilleRails } from "../components/GreenvilleHomePicks";
 import styles from "./market.module.css";
 
 export const revalidate = 3600;
 export const metadata = {
   title: { absolute: "Things to Do in Greenville, SC | Wayfind" },
-  description: "Explore Greenville and nearby towns within 30 miles. Find Christmas events, restaurants, cafés, live music, parks, family outings, shopping and stays.",
+  description: "Plan a day in Greenville, SC, from Liberty Bridge to Main Street. Find local restaurants, family outings, parks, events and seasonal road trips.",
   alternates: { canonical: GREENVILLE_HREF },
   ...socialMeta({
     title: "Things to Do in Greenville, SC",
@@ -28,6 +30,15 @@ export default function GreenvilleMarket() {
     const picks = id === "christmas" ? holiday : GREENVILLE_PLACES.filter((pick) => pick.categories.includes(id));
     return { id, title, summary, holiday: id === "christmas", picks };
   }).filter((section) => section.picks.length);
+  // North Carolina road trips: editorial side trips beyond the 30 mile area,
+  // each retired by its own end date (lib/greenvilleTrips.js).
+  const trips = greenvilleTrips(today).map((trip) => ({
+    ...trip, state: "NC", eyebrow: trip.town + ", NC", photos: greenvilleTripPhotos(trip.id),
+  }));
+  if (trips.length) sections.push({
+    id: "nc-trips", title: "Christmas road trips from Greenville", holiday: true, picks: trips,
+    summary: "North Carolina, beyond " + GREENVILLE_RADIUS_MI + " miles. Pick one outing per trip and check the route, return drive and ticket calendar before you leave.",
+  });
   return (
     <main className={`${styles.root} wf-xmas-canvas`}>
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />

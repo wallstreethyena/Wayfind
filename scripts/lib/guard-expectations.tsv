@@ -924,7 +924,11 @@ scripts/test-google-photo-prefetch-pause.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	
 scripts/test-google-photo-store.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	41	0	0	49e05a598c791766200140284d65c79a0015db28dcee29ac573b933b8b6a74b8
 scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	120	0	0	53d16bfc8977ec6c44c8528425dd7e1e4c51525c36e7606557ec0bca583d871c
 scripts/test-greenville-market.mjs	0	CALL	blocks-ci-and-deploy	1	-	83	0	0	8eb95548d2a37d23b4a98c4d25a8b9ef1c35fc3dcf2cb2034ca677ec770a71ad
+scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	a9e6f4b13de7ffbc00e4218f75210f98244f390b35c289999cf578dda899c344
+scripts/test-greenville-market.mjs	0	CALL	blocks-ci-and-deploy	1	-	102	0	0	1530eae8453d22b32e5162fb250a36a76c6d27d429a18561c4286aa476bb6a84
 scripts/test-greenville-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6689ee7576bc80dedddd60f98849ed3cf8601c3b56b4965085b91c8d6a609a91
+scripts/test-greenville-poster-rails.mjs	0	CALL	blocks-ci-and-deploy	1	-	72	0	0	c83a612f108139f41e1f2d45cf09d89f219a4784e1b6afee122dd3c3f9fea040
+scripts/test-greenville-trip-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	c4ba94feecc8fc6870db5f956e01b568ea5bb83cbbc132d4b74d7240eb8f6478
 scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66cd0395f4afd0cd957e5f075fcfa0827348119880606583b597e5
 scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	131	0	0	462695636042892dd1c218f652c336a8dd4f48e964a498322d18f6762347b158
 scripts/test-grok-intel.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	b0a93ce0a2e8fa795d9159162566f4c6bef0e5db5bccea64e369a5dbfe6b9cbb
@@ -935,7 +939,7 @@ scripts/test-group-plan-notifications.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0
 scripts/test-group-plan-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	7bb7c952b106870ee40ed001cc1bd3ebf70f295c837e4561f1abf4407addcc1c
 scripts/test-group-plan-service.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	7177e168ebf2792e08828f7869c671e9ebeb214c5fb5e02e72fe738a6b59d625
 scripts/test-group-plan-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	b6937b9293bd382fc23966a12012e9dc39bedb27b585cc5e25ab5ba57c068b38
-scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	271	0	0	37921921cb10cd62555962b45d75d6cfea4d4aa40c406ae58934636bc0d78bbe
+scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	282	0	0	73678219a90822caf624f2f5ba3d6ee4fcb5f969ed76b16fcd8db52a72addb68
 scripts/test-group-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	141	0	0	db8920554c0862bafff61d0e113c6df3256e712fd8a3834a8140dd4545fbad20
 scripts/test-group-vote-ballot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	168	0	0	e8c0165a04d6ff818e3d10f6c4e89c23c0967acec8a1db8fd4328194bf54477a
 scripts/test-group-vote-deck-fit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	0	0	1678221a5fcc55defbca50fdbc81cfbb182a8f8bcdb28d6784f2778685ed301b
@@ -944,6 +948,8 @@ scripts/test-group-vote-distinct-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	
 scripts/test-group-vote-frame.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	0	0	6656a6b7662600b0037bd5cc4bb8b1a34ba7b70aecf2620e495ac48051a84367
 scripts/test-group-vote-from-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	2a3b17cff51771cbe45f25a6d0cb3626452f9a4afc7aed101a77eeae2a6b8bbc
 scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	107	0	0	b993c9a55ec2908b7529e0b0ff1ac17f5058b8d8b9db682d34e1df536c1d74ce
+scripts/test-group-vote-from-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	79	0	0	896eff4a69f6138bfb789f81f097c5370814850ebdea4eca7687cea1659cabb2
+scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	106	0	0	1fe7b44a7ea1d8ce9a096b382b5b5164c9e28d4445063647271eb59924b2bc7b
 scripts/test-group-vote-organizer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	229	0	0	606ff0d0a3db94cf6a7f1aa43eb4ed78b824bdc015321ff3f2c6f380008d214a
 scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	81	0	0	081b6313604354ca7a395463a24ba5fce242a8e1dace29bc99b73a6073100e7d
 scripts/test-group-vote-quick.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	120cefcec20eb55c4f2b9eba6876bb3b356104255aa7d3dc468b111db3ba3b4f
@@ -1264,7 +1270,7 @@ scripts/test-plan-with-friends.mjs	0	RENDER	blocks-ci-and-deploy	1	-	17	0	0	4210
 scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	0e38590eed61bd7efcf2e8061a645a46a2cf5bb2c33b081868b5c6e2e74f2e72
 scripts/test-planner-book-actions.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	314a0930884178db2f89356aadd0e4f152b9edd4c7191b3f1ab1f9672c4e1322
 scripts/test-planner-conversation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	07da6bcdf28f09f2690b0771b0a7de8e8fb2b65d4b307343439b54f54f64263f
-scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	96	0	0	09559422b1cfa3a813adc07b44d56ac8fea1a8f74e5c5ac50a89b740864bc10a
+scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	99	0	0	07a04dc12a1004ac580d603fbf3e611b847dcb9940c523bbb0b2f5d172b2c3c0
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3bfe6319682300b5648ebf19f36e02b300dc8247e3eeccf02396e4386488017d
 scripts/test-planner-picks-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	153	0	0	f399de2a3f1caaec6a535ca8c444db75d1cf3bdb1b20b1be49e9b5d992653836
 scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	160	0	0	0dcd9d121fc3887437030fce1898742daa819288a6dcad4760b0d977a44ec897
@@ -1372,7 +1378,7 @@ scripts/test-santa-openai-failover.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	60
 scripts/test-santa-orlando-planner.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	2c082c302a903d464a69c41df98b24578652f1d8b08b0d462a4a969206825dda
 scripts/test-santa-pick-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	40	0	0	b6bdbbcc7aae194168e097cd130bc213555f3e2e7cedcfaeb7162e1e1f276ff8
 scripts/test-santa-right-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	4b7ee07ea710cdd651bc4644e6b3dbb469881cad5a936478cc84d34bbb76b4a6
-scripts/test-santa-smart-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	118	0	0	702a4e0230e14e208ee97fe0b1f37f28e1779427b38200283d6ff4a0c2e3caa3
+scripts/test-santa-smart-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	130	0	0	f55e1907bf750effa7ecfd8d512d61a1421232ea3f056da41257e917b3a0fe9d
 scripts/test-santa-talks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	27	0	0	403822dc887743da3e9319ed167a58afbe78c74ad9976da7d662500726898dae
 scripts/test-save-single-emitter.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0	1ab6e3d6acd7791070c30b79f5763811b231c7abf1eafb3b63aa88c9fd5b1909
 scripts/test-saved-items.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	80b413bed0d1ff93e69541e5e1d91d0e6590745d2f0565967b09ef392b885010

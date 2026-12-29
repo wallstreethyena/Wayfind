@@ -455,6 +455,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: NEW
 
 
+### 2026-12-13 · codex · South Carolina activities
+- What happened: The trip stops were missing from the experience catalog, even where a venue already had a place page.
+- Real cause: Venue identity and dated admission are separate from nearby tour inventory.
+- Rule or check that prevents it: Check the actual tour meeting point, use the exact affiliate product, and keep the organizer calendar separate.
+- Status: NEW
+
 ### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
 - What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
 - Real cause: A stored list could outrank the rechecked organizer dates.
@@ -671,6 +677,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
+
+### 2026-12-14 · codex · Check tonight even before the evening starts
+- What happened: An early request missed verified evening options in Fort Myers and Ocala. Other stops had disputed hours, event access or an early closure.
+- Real cause: An 8 pm threshold hid valid earlier visits. A general opening window also did not prove a scheduled experience. Free-form JSON allowed unknown selection codes.
+- Rule or check that prevents it: Test morning requests for tonight, family eligibility, branch-specific exceptions and the exact selection schema. Keep local fallback when a model or schedule cannot be verified.
+- Status: NEW
 
 ### 2026-12-14 · codex · Recheck the published performer and date window
 - What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
@@ -2017,4 +2029,56 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Main shipped hosted opening photos and a live Google photo ladder while this branch still asked only for a stored photo.
 - Real cause: Both changes rewrote the same rail photo line, so a plain merge kept neither rule intact.
 - Rule or check that prevents it: A hosted file stays on the shelf rendition. A card with no hosted file asks the photo route with no spend and a repair queue flag, and the chalkboard tile stays when nothing is stored. scripts/test-grand-openings.mjs locks both.
+### 2026-12-15 · cursor · Greenville rails and Christmas poster
+- What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
+- Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
+- Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
+- Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails
+- What happened: Choosing Greenville opened one mixed list under every poster, while Florida cities open a named set of rails.
+- Real cause: The Greenville homepage short circuit never called the poster rail definitions, and several of those definitions say Florida.
+- Rule or check that prevents it: Keep the rail names in lib/greenvillePosterRails.js locked to the canonical defs, hold any rail whose title or deck says Florida, and do not show a card until it has a place photos vault file.
+- Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails registry
+- What happened: The new Greenville poster rail guard was in scripts/guards.txt and still failed CI.
+- Real cause: scripts/lib/guard-expectations.tsv is a second registry. A guard with no row there fails check-guard-registry even when guards.txt lists it.
+- Rule or check that prevents it: Add the suggested expectation row in the same commit as a new guard, then run node scripts/check-guard-registry.mjs.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a: Greenville North Carolina road trips
+- What happened: PR #3585 and its photo PR #3641 were written for the old Greenville card grid two weeks before the page moved to the shared rails. Two trips and the five Charlotte bars had already ended, and nine of the fourteen card photos came from organizer or blog sites with only a credit line.
+- Real cause: a held PR keeps its dated content and its page layout frozen while main moves on; a photo credit was treated as permission.
+- Rule or check that prevents it: when reviving a held seasonal PR, drop every item whose end date has passed, render it through the layout main uses now, and keep only photos with a license and a verified location. `scripts/test-greenville-trip-photos.mjs` allows Unsplash or Wikimedia Commons sources with a named license, else a written no-photo reason. Creator Reels stay off as plain outbound links.
+- Status: NEW
+
+### 2026-12-13 · codex · Group Vote alternatives
+- What happened: A nearby theater appeared as a substitute for a parade cruise.
+- Real cause: A broad category filled the candidate list before the event or organizer could influence it.
+- Rule or check that prevents it: Test which rows reach the model, allow zero choices and replay a manual edit during a refresh.
+- Status: NEW
+
+### 2026-12-14 · cursor · rebase #3478 #3483 #3585 #3587
+- What happened: Four open pull requests conflicted with current main, and guards shard 3 failed on the Greenville Reels and the Group Vote advisor.
+- Real cause: The Greenville work lived inside merge commits, two new Instagram posts had no embed verdict, and the deck layout guard still required the old AI note markup.
+- Rule or check that prevents it: Replay the net change onto current main, run the Instagram classifier for every new shortcode, and update the deck guard to the advisor panel without dropping the layout checks.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Christmas storm status notice (from #3617, closed as expired in Sweep 5a)
+- What happened: A requested noon end for the Tampa Bay tornado watch did not match the National Weather Service update or the Bay News 9 story checked the same afternoon.
+- Real cause: The brief was ahead of the sources. The watch was updated at 12:16 p.m. Eastern to last until 7 p.m., and Bay News 9 still said 6 p.m.
+- Rule or check that prevents it: Put only sentences that are on the cited page into a notice, and lock the Eastern hide date plus a town and a source on every item.
+- Status: NEW
+
+### 2026-12-14 · cursor · Christmas Day dining 2026 (from #3620, closed as expired in Sweep 5a)
+- What happened: A Christmas menu page and a Christmas brunch page did not say the dining room was open on December 25, 2026. Six confirmed rooms also had an empty card hook.
+- Real cause: A holiday menu, a take home pickup date, or a season title is not the same fact as open on that day; the open-on-that-day page is not a source for a card hook.
+- Rule or check that prevents it: List a restaurant as open on a holiday only when its own page names that date, keep the drop reason next to the source URL, and fill a hook only from the restaurant's own site or a named press credit. The page was dated to Dec. 25, 2026 and was not merged after the day passed.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a merge of nine held Dec 13 to 15 PRs
+- What happened: South Carolina, Greenville poster and poster rails, Group Vote AI alternatives, Santa selection fixes and two lessons PRs were folded into one branch on current main. The planner route conflicted in five places and LESSONS.md in every merge; three union resolutions left an entry without its Status line.
+- Real cause: every held PR appends to the same LESSONS.md tail and edits the same planner functions main kept changing.
+- Rule or check that prevents it: resolve function conflicts by keeping both sides' parameters and behaviour, then read the merged LESSONS.md tail and confirm every new entry still ends with its own Status line.
 - Status: NEW

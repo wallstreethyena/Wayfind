@@ -1,0 +1,105 @@
+{
+  "Charleston": [
+    {
+      "name": "Historic Charleston walking tour",
+      "code": "64269P2",
+      "url": "https://www.viator.com/tours/Charleston/Charleston-City-Walking-Tour/d4384-64269P2",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Charleston, SC"
+    },
+    {
+      "name": "Self-guided GPS walk through the Battery and Rainbow Row",
+      "code": "222222P93",
+      "url": "https://www.viator.com/tours/Charleston/Historic-Downtown-Battery-Rainbow-Row-Smartphone-GPS-Walk-Tour/d4384-222222P93",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Charleston, SC"
+    },
+    {
+      "name": "Charleston Harbor history cruise aboard the Carolina Belle",
+      "code": "41498P1",
+      "url": "https://www.viator.com/tours/Charleston/Charleston-Harbor-Cruise/d4384-41498P1",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Charleston, SC"
+    },
+    {
+      "name": "Downtown Charleston food walk with tastings",
+      "code": "17255P1",
+      "url": "https://www.viator.com/tours/Charleston/Downtown-Charleston-Food-Tour/d4384-17255P1",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Charleston, SC"
+    }
+  ],
+  "Murrells Inlet": [
+    {
+      "name": "Daytime dolphin cruise from Murrells Inlet",
+      "code": "416589P2",
+      "url": "https://www.viator.com/tours/Myrtle-Beach/Myrtle-Beach-Dolphin-Cruise-Murrells-Inlet/d5217-416589P2",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Murrells Inlet, SC"
+    },
+    {
+      "name": "Sunset dolphin cruise from Murrells Inlet",
+      "code": "416589P3",
+      "url": "https://www.viator.com/tours/Myrtle-Beach/Myrtle-Beach-Sunset-Dolphin-Cruise-Murrells-Inlet/d5217-416589P3",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Murrells Inlet, SC"
+    }
+  ],
+  "Columbia": [
+    {
+      "name": "Capital City Heritage Walk",
+      "code": "5489042P1",
+      "url": "https://www.viator.com/tours/South-Carolina/Columbia-Historic-Guided-Walking-Tour/d294-5489042P1",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Columbia, SC"
+    }
+  ],
+  "Greenville": [
+    {
+      "name": "Morning electric bike tour",
+      "code": "299402P3",
+      "url": "https://www.viator.com/tours/Greenville/Good-Morning-Greenville-Pedego-Electric-Bike-Tour/d24778-299402P3",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Greenville, SC"
+    },
+    {
+      "name": "Guided electric bike ride with brunch",
+      "code": "299402P2",
+      "url": "https://www.viator.com/tours/Greenville/Bike-and-Brunch-Guided-Group-E-Bike-Ride/d24778-299402P2",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Greenville, SC"
+    },
+    {
+      "name": "Downtown ghost walk and paranormal investigation",
+      "code": "368460P1",
+      "url": "https://www.viator.com/tours/Greenville/Greenville-Ghost-Tours-Downtown-Paranormal-Walking-Tour/d24778-368460P1",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Greenville, SC"
+    }
+  ],
+  "Myrtle Beach": [
+    {
+      "name": "Polynesian Fire dinner show",
+      "code": "37177P1",
+      "url": "https://www.viator.com/tours/Myrtle-Beach/Polynesian-Fire-Luau-and-Dinner-Show-in-Myrtle-Beach/d5217-37177P1",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Myrtle Beach, SC"
+    }
+  ],
+  "Hilton Head Island": [
+    {
+      "name": "Guided dolphin and wildlife cruise",
+      "code": "49854P2",
+      "url": "https://www.viator.com/tours/Hilton-Head-Island/Hilton-Head-Island-Dolphin-Tour/d31480-49854P2",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Hilton Head Island, SC"
+    },
+    {
+      "name": "Dolphin tour with a disappearing island stop",
+      "code": "49854P13",
+      "url": "https://www.viator.com/tours/Hilton-Head-Island/Vanishing-Island-Dolphin-Tour/d31480-49854P13",
+      "verifiedOn": "2026-12-13",
+      "meetingCity": "Hilton Head Island, SC"
+    }
+  ]
+}
