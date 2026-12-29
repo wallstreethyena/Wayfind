@@ -1801,6 +1801,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · FREE ENTRY on a free drink
+- What happened: the owner saw Gecko's 19th Hole on Sarasota Coupons with a FREE ENTRY seal. The offer is a free drink with an appetizer or entree and a same day golf scorecard. Bar Bingo ("free to play") and Ringling Museums for All (free admission with SNAP, WIC or EBT) wore the same seal.
+- Real cause: `dealSeal` gave every remaining "free" row the ENTRY label, so the seal promised free admission for anything with the word free in it.
+- Rule or check that prevents it: ENTRY only when the copy is about getting in (admission, entry, entrance); otherwise the seal names what is free (DRINK, TO PLAY, WITH ORDER, WITH EBT, OFFER). `scripts/check-deal-sheet.mjs` checks every registered coupon for FREE ENTRY on copy that never mentions getting in, with real free entry rows as the positive control.
+- Status: NEW
+
 ### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
 - What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
 - Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
