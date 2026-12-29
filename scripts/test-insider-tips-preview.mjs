@@ -165,6 +165,8 @@ ok(plainAt > 0 && aiAt > plainAt && /plainAnswerFrom\(await loadInsiderTips\(\)/
 const client = strip(readFileSync(new URL("../app/preview/insider-tips/InsiderTipsClient.js", import.meta.url), "utf8"));
 ok(!/earn a commission/i.test(client) && client.includes("Official sellers and ticket partners"), "no per-card commission line (owner rule 2026-12-05; the footer disclosure covers it) and the trust bar names ticket partners");
 ok(/<SellTile /.test(client) && /Get tickets/.test(client) && client.indexOf("data-sell-weekend") < client.indexOf("Where are you headed?</h2>"), "bookable weekend picks come before the insider tips search");
+ok(client.includes('href="#it-find"') && client.includes("Find tips for your town") && client.includes('id="it-find"'), "the first screen offers a jump to the town search");
+ok(client.indexOf("Find tips for your town") < client.indexOf("data-sell-nye") || client.indexOf("Find tips for your town") < client.indexOf("data-sell-weekend"), "the town jump sits in the hero, above the ticket sections");
 ok(/&plain=1/.test(client) && /Said simply by \{modelName\(answer\.model\)\}/.test(client) && !/color:transparent/.test(client), "a new town shows its verified tips first (readable, never hidden), and the AI line names the model");
 const lib = strip(readFileSync(new URL("../lib/insiderTipsPreview.js", import.meta.url), "utf8"));
 ok(!/generativelanguage\.googleapis\.com/.test(lib), "no direct Gemini endpoint outside lib/paidGemini.js");
