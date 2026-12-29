@@ -189,7 +189,13 @@ function paintBurst(ctx, sprite, shell, time, x, y, scale, step, fadeOut) {
   }
 }
 
-export default function NewYearsFireworks({ className = "nye-fireworks" }) {
+// replayAfter (seconds, optional): wait that long after a show ends, then fire
+// a fresh one. The New Year's page plays one opening show (no replayAfter); the
+// home page background (app/components/HomeSeasonBackdrop.js) replays it so the
+// sky keeps going off now and then. Every show still lasts SHOW_DURATION, a
+// hidden tab or reduced motion still stops it, and a replay that comes due in a
+// hidden tab waits for the tab to come back.
+export default function NewYearsFireworks({ className = "nye-fireworks", replayAfter = 0 }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -204,6 +210,8 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
     let elapsed = 0;
     let lastFrame = null;
     let frameId = null;
+    let replayTimer = null;
+    const replayMs = Number(replayAfter) > 0 ? Number(replayAfter) * 1000 : 0;
     const sprites = new Map();
     let shells;
 
@@ -219,7 +227,10 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
       if (lastFrame !== null) elapsed += (now - lastFrame) / 1000;
       lastFrame = now;
       clear();
-      if (elapsed >= SHOW_DURATION) return;
+      if (elapsed >= SHOW_DURATION) {
+        scheduleReplay();
+        return;
+      }
 
       const compact = width <= MOBILE_WIDTH;
       const scale = Math.max(0.56, Math.min(1.32, Math.min(width, height) / 425));
@@ -236,6 +247,17 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
         if (age > shell.climb) paintBurst(ctx, sprite, shell, age - shell.climb, x, y, shellScale, compact ? 2 : 1, fadeOut);
       }
       frameId = window.requestAnimationFrame(frame);
+    }
+
+    function scheduleReplay() {
+      if (!replayMs || replayTimer !== null) return;
+      replayTimer = window.setTimeout(() => {
+        replayTimer = null;
+        elapsed = 0;
+        lastFrame = null;
+        shells = SHOW.map(makeShell);
+        resize();
+      }, replayMs);
     }
 
     function syncPlayback() {
@@ -282,12 +304,13 @@ export default function NewYearsFireworks({ className = "nye-fireworks" }) {
     document.addEventListener("visibilitychange", syncPlayback);
     return () => {
       if (frameId !== null) window.cancelAnimationFrame(frameId);
+      if (replayTimer !== null) window.clearTimeout(replayTimer);
       observer.disconnect();
       window.removeEventListener("resize", resize);
       motion.removeEventListener("change", resize);
       document.removeEventListener("visibilitychange", syncPlayback);
     };
-  }, []);
+  }, [replayAfter]);
 
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

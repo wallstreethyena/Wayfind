@@ -82,6 +82,8 @@ const deps = {
   "./components/PlanWithFriends": { default: function PlanWithFriends() { return null; } },
   // The snowman (2026-12-22): client-only, renders nothing on the server.
   "./components/SnowmanVisitLoader": { default: function SnowmanVisitLoader() { return null; } },
+  // The seasonal sky (2026-12-29): client-only, decides in the browser after load, renders nothing on the server.
+  "./components/HomeSeasonBackdropLoader": { default: function HomeSeasonBackdropLoader() { return null; } },
   "../lib/floridaWeekend.js": { FLORIDA_WEEKEND_PATH: "/florida/this-weekend" },
   "../lib/siteTime": siteTime,
   "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),
