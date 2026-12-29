@@ -1908,3 +1908,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
 - Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · shared best labels
+- What happened: /things-to-do/sarasota and /things-to-do/orlando still showed "best" in shared rail titles and Wayfind award names after the earlier Orlando copy fix.
+- Real cause: the first copy pass changed page prose and left the shared sources in lib/rails.js, lib/wayfindAwards.js, lib/breakfastRails.js and lib/todayDiscoveryRails.js.
+- Rule or check that prevents it: scripts/test-copy-best-shared-labels.mjs locks the visitor titles. The today poster stays on the track because its pixels say Do something better. The breakfast poster stays artStale while its pixels still say BEST BREAKFAST PICKS.
+- Status: NEW
