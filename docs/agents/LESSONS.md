@@ -1890,3 +1890,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the 2026-11-04w photo batch copied the Ybor Commons files onto both Columbia branches, matching by restaurant name. The Snowcat poster was accepted in 2026-11-18 as "official website" before the Dec 24 rights rule. `check-creator-video-rules` still required that Snowcat poster as its cover-lookup control.
 - Rule or check that prevents it: denylist paths include the place folder, so the same file name on Tampa Ybor stays served. `check-photo-denylist` now asserts the four Sarasota files are denied and the Tampa copies are not. Creator cover lookup is locked on Robert's licensed poster, and Snowcat Ridge is locked to no poster.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Ticketmaster /dam/c/ fallbacks on city event cards
+- What happened: 59 live cards on 42 city event pages showed 12 generic Ticketmaster `/dam/c/` classification images. The poster path already refused those URLs; the list feed and detail resolve did not.
+- Real cause: `fromTicketmaster` and `resolveTicketmaster` picked the first sized image with no `/dam/c/` check, and the 21-day feed cache kept serving those URLs.
+- Rule or check that prevents it: `lib/ticketmasterEventImage.js` drops `/dam/c/` at ingest, pipeline output, cache serve and detail lookup, so the card paints the designed tile. Locked by `scripts/test-ticketmaster-placeholder-images.mjs`. Broken Christmas `/api/photo` refs are staged, not applied, in `docs/data-changes/christmas-broken-api-photo-2026-12-27.sql`.
+- Status: NEW
