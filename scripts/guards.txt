@@ -3302,3 +3302,5 @@ node scripts/test-nye-after-season.mjs
 node scripts/test-santa-neighborhood-area.mjs
 # Ticketmaster /dam/c/ classification fallbacks never reach an event card (2026-12-27).
 node scripts/test-ticketmaster-placeholder-images.mjs
+# Upcoming ticketed cards with no photo are named (id, title, date, city, ticket). Report mode: designed tiles stay allowed (2026-12-27).
+node scripts/test-upcoming-ticketed-missing-photos.mjs

@@ -1902,3 +1902,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `ownedSignalPhotos` missed `owned_photos` after inventory mapping. The live place sheet is `Detail.js`, not only `PlaceDetailPhotoHeader`: a late photo kept the compact strip and 64px gutters, and CardPhoto drew a second Google Maps label beside PhotoCredit. Event heroes printed initials.
 - Rule or check that prevents it: owned lists survive mapping; a visible detail photo uses the full cover frame with one credit; fallbacks use the designed tile. Locked by `scripts/test-shared-image-pipeline.mjs`, `scripts/test-detail-hero.mjs`, and `scripts/test-landing-card-photo.mjs`.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · upcoming ticketed missing-photo report
+- What happened: after the Dec 24–26 photo cleanup, blank ticketed cards were only named by a Christmas live coverage crawl. Nothing listed every upcoming ticketed holiday card with no photo before release, and a hard fail would have banned the designed tile the owner requires when no rights cleared photo exists.
+- Real cause: the stand-in, denylist and saved-Google guards police wrong photos, not missing ones. The Christmas coverage report needs the network and only reads `/api/christmas/browse`.
+- Rule or check that prevents it: `scripts/report-upcoming-ticketed-missing-photos.mjs` names every upcoming ticketed card with no photo (id, title, date, city, ticket). Default exit is 0. `--strict` fails. Locked by `scripts/test-upcoming-ticketed-missing-photos.mjs`.
+- Status: NEW

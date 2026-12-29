@@ -201,6 +201,12 @@ jobs:
       - name: Required rendered map pin standard
         if: always()
         run: node scripts/test-map-pin-standard.mjs --require-browser
+      # Report only: names upcoming ticketed cards with no photo. Designed
+      # tiles stay allowed, so a finding does not fail the merge. A crash
+      # (catalogs failed to load) still fails this step.
+      - name: Upcoming ticketed cards missing a photo
+        if: always()
+        run: node scripts/report-upcoming-ticketed-missing-photos.mjs
 
   build:
     name: guards-build
