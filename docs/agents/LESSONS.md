@@ -1895,6 +1895,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
+- Status: NEW
 
 ### 2026-12-15 · cursor · Greenville rails and Christmas poster
 - What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
@@ -1918,14 +1919,34 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: PR #3585 and its photo PR #3641 were written for the old Greenville card grid two weeks before the page moved to the shared rails. Two trips and the five Charlotte bars had already ended, and nine of the fourteen card photos came from organizer or blog sites with only a credit line.
 - Real cause: a held PR keeps its dated content and its page layout frozen while main moves on; a photo credit was treated as permission.
 - Rule or check that prevents it: when reviving a held seasonal PR, drop every item whose end date has passed, render it through the layout main uses now, and keep only photos with a license and a verified location. `scripts/test-greenville-trip-photos.mjs` allows Unsplash or Wikimedia Commons sources with a named license, else a written no-photo reason. Creator Reels stay off as plain outbound links.
+- Status: NEW
 
 ### 2026-12-13 · codex · Group Vote alternatives
 - What happened: A nearby theater appeared as a substitute for a parade cruise.
 - Real cause: A broad category filled the candidate list before the event or organizer could influence it.
 - Rule or check that prevents it: Test which rows reach the model, allow zero choices and replay a manual edit during a refresh.
+- Status: NEW
 
 ### 2026-12-14 · cursor · rebase #3478 #3483 #3585 #3587
 - What happened: Four open pull requests conflicted with current main, and guards shard 3 failed on the Greenville Reels and the Group Vote advisor.
 - Real cause: The Greenville work lived inside merge commits, two new Instagram posts had no embed verdict, and the deck layout guard still required the old AI note markup.
 - Rule or check that prevents it: Replay the net change onto current main, run the Instagram classifier for every new shortcode, and update the deck guard to the advisor panel without dropping the layout checks.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Christmas storm status notice (from #3617, closed as expired in Sweep 5a)
+- What happened: A requested noon end for the Tampa Bay tornado watch did not match the National Weather Service update or the Bay News 9 story checked the same afternoon.
+- Real cause: The brief was ahead of the sources. The watch was updated at 12:16 p.m. Eastern to last until 7 p.m., and Bay News 9 still said 6 p.m.
+- Rule or check that prevents it: Put only sentences that are on the cited page into a notice, and lock the Eastern hide date plus a town and a source on every item.
+- Status: NEW
+
+### 2026-12-14 · cursor · Christmas Day dining 2026 (from #3620, closed as expired in Sweep 5a)
+- What happened: A Christmas menu page and a Christmas brunch page did not say the dining room was open on December 25, 2026. Six confirmed rooms also had an empty card hook.
+- Real cause: A holiday menu, a take home pickup date, or a season title is not the same fact as open on that day; the open-on-that-day page is not a source for a card hook.
+- Rule or check that prevents it: List a restaurant as open on a holiday only when its own page names that date, keep the drop reason next to the source URL, and fill a hook only from the restaurant's own site or a named press credit. The page was dated to Dec. 25, 2026 and was not merged after the day passed.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a merge of nine held Dec 13 to 15 PRs
+- What happened: South Carolina, Greenville poster and poster rails, Group Vote AI alternatives, Santa selection fixes and two lessons PRs were folded into one branch on current main. The planner route conflicted in five places and LESSONS.md in every merge; three union resolutions left an entry without its Status line.
+- Real cause: every held PR appends to the same LESSONS.md tail and edits the same planner functions main kept changing.
+- Rule or check that prevents it: resolve function conflicts by keeping both sides' parameters and behaviour, then read the merged LESSONS.md tail and confirm every new entry still ends with its own Status line.
 - Status: NEW
