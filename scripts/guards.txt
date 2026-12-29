@@ -3301,3 +3301,5 @@ node scripts/test-event-detail-list-agreement.mjs
 node scripts/test-nye-after-season.mjs
 # Santa searches a named neighborhood around its own point, widening in rings (St. Armands, Ybor, 2026-12-26).
 node scripts/test-santa-neighborhood-area.mjs
+# December 28 Florida Trends overlay: Dec 31 gaps, Dover/Shen Yun towns, ended Christmas URLs kept (2026-12-28).
+node scripts/test-florida-pulse-20261228.mjs
