@@ -28,7 +28,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
@@ -121,9 +121,14 @@ const storedResult = { type: "redirect", location: STORED, reason: "google-store
 }
 
 // ═══ Part B — the shipped components, rendered on the server ═══
-const photoMod = await loadComponent(path.join(REPO, "app/components/EventPlacePhoto.js"), REPO);
+// The provider must be the SAME module instance EventPlacePhoto reads its context
+// from, so it is taken from the photo's own executed module graph.
+let graph;
+const photoMod = await loadComponent(path.join(REPO, "app/components/EventPlacePhoto.js"), REPO, { onGraph(g) { graph = g; } });
 const EventPlacePhoto = photoMod.default;
-const credMod = await loadComponent(path.join(REPO, "app/components/EventHeroPhotoContext.js"), REPO);
+const ctxFile = graph && graph.get(path.join(REPO, "app/components/EventHeroPhotoContext.js"));
+ok(!!ctxFile, "control: the photo's executed graph includes its hero context module");
+const credMod = await import(pathToFileURL(ctxFile).href);
 const { EventHeroPhotoProvider, EventHeroCredit } = credMod;
 const answer = { src: STORED, source: "google", placeId: GID, credit: CREDIT };
 const render = (props, kids) => renderToStaticMarkup(h(EventHeroPhotoProvider, props, ...kids));
