@@ -776,6 +776,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
 
+### 2026-12-15 · cursor (Wayfind lane) · Just opened vault photos
+- What happened: The Just opened rail drew the chalkboard tile on almost every card even when a vault photo already existed for that place.
+- Real cause: The card asks the photo route only when the entry already stores a place id, and a no spend request is treated as a probe so a miss is never queued for Picture Scrapper.
+- Rule or check that prevents it: Match a place id by the stored id or by one safe name and town hit, then ask the existing photo route. scripts/test-grand-openings.mjs locks the match and the repair flag.
+- Status: NEW
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
 - What happened: The Seminole Heights carol was taken off the Christmas image hold because a daytime church file existed. Enchant stayed off the hold.
 - Real cause: A hosted venue file was treated as owner clearance. The carol was already held on main, and the owner had not cleared it. Enchant was cleared because the owner approved that photo.
@@ -1920,3 +1926,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a listing with no place id could not be matched to its venue's photo, and the photo search stopped at each site's home page. `lib/photoRights.js` also recorded any file under /events/ as Wayfind's own, even with someone else's credit.
 - Rule or check that prevents it: before looking outside, search the repo's own credited photos by venue; then the venue's rental, wedding and visit pages. Link an event to its venue photo in `eventVenues` (`data/season-official-photos.json`). `scripts/check-no-stand-in-photos.mjs` checks every link and that rights are recorded honestly.
 - Status: PROMOTED → scripts/check-no-stand-in-photos.mjs
+
+### 2026-12-22 · cursor (Wayfind lane) · Just opened vault photos rebase
+- What happened: Main shipped hosted opening photos and a live Google photo ladder while this branch still asked only for a stored photo.
+- Real cause: Both changes rewrote the same rail photo line, so a plain merge kept neither rule intact.
+- Rule or check that prevents it: A hosted file stays on the shelf rendition. A card with no hosted file asks the photo route with no spend and a repair queue flag, and the chalkboard tile stays when nothing is stored. scripts/test-grand-openings.mjs locks both.
+- Status: NEW
