@@ -1926,3 +1926,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the selling homepage order puts bookable weekend picks before the search, and that order is locked. The hero had no control that jumps to the search.
 - Rule or check that prevents it: the hero now links to #it-find. scripts/test-insider-tips-preview.mjs locks the jump and keeps weekend picks before the search.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · improvement loop bookkeeping
+- What happened: nine shipped fixes had too little traffic to measure, and the scan finished with exit 0.
+- Real cause: the measured pages get almost no visits, and holiday week traffic confounds the few that do.
+- Rule or check that prevents it: measure copy fixes by rule compliance when a page has almost no traffic, and pick pages with real visits for a 3 to 7 day window.
+- Status: NEW
