@@ -1888,3 +1888,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The planner needs separate results for proven fit and useful local context.
 - Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
 - Status: NEW
+### 2026-12-18 · OpenAI Codex (Wayfind lane) · Label unverified itinerary budgets
+- What happened: the planner could select a free stop without knowing the cost of lunch, parking, and other required stops.
+- Real cause: display prices are not dated, itemized quotes for the whole party.
+- Rule or check that prevents it: apply the server-side budget check to both fresh and cached notes results, separately from optional cards. No hard budget means no warning; incomplete total costs never earn a verified fit. Locked by scripts/test-plan-day-budget.mjs.
+- Status: PROMOTED → scripts/test-plan-day-budget.mjs
