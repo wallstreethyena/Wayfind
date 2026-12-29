@@ -3309,3 +3309,5 @@ node scripts/test-planner-catalog-cards.mjs
 
 # Keep the AI search handoff covered in CI.
 node scripts/test-search-planner-handoff.mjs
+# December 23, 2026 Florida Trends pulse: verified event overlay, Jannus January dates, ended December rails.
+node scripts/test-florida-pulse-20261223.mjs

@@ -1901,4 +1901,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: A traveler already past TSA needed the best nearby meal and drink, but an airport-wide venue list would have sent them to the wrong checkpoint.
 - Real cause: Airport brand, terminal, and security area are different from a concession’s specific location; location-level menus are not interchangeable. Old lounge or curb advice can outlive its benefit.
 - Rule or check that prevents it: Lead with the boarding-pass zone, check menus at that airport, require independent repeat reports before elevating an issue, verify remedies against the operator, and keep travel CTAs in canonical tracked routes. Give smaller airports official rental and hotel options where tracked offers are not verified.
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
 - Status: NEW
