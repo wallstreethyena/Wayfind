@@ -99,7 +99,7 @@
     },
     "ws": "8.23.0",
     "@capacitor/cli": {
-      "tar": "8.0.4"
+      "tar": "8.2.3"
     },
     "@babel/core": {
       "semver": "6.3.2"
