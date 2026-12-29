@@ -496,7 +496,7 @@ export default async function EventPage({ params }) {
   // A thin partner shelf shows the wider list instead (official ticket pages
   // and database events too), the same rule as /florida-events/[slug].
   const morePicks = (!cancelled && Number.isFinite(lat) && Number.isFinite(lng) && nearbyPicks.length < EVENT_SHELF_MIN
-    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, ...EVENT_PAGE_NEARBY_DEPS })
+    ? await loadEndedEventStillOn({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, ...EVENT_PAGE_NEARBY_DEPS })
     : null) || [];
   const showMore = morePicks.length > nearbyPicks.length;
   const shelfPicks = showMore ? morePicks : nearbyPicks;

@@ -36,12 +36,12 @@ ok(ids.length === 54, "Best Breakfast 2026 + Best Cafés 2026 + Best Experiences
   const FOOD = { "best-mexican-2026": 4, "best-seafood-2026": 9, "best-sushi-2026": 5, "best-pizza-2026": 7, "best-steakhouse-2026": 5 };
   const food = AWARDS.filter((a) => a.series === "best-food-2026");
   ok(food.length === 5 && food.every((a) => a.year === 2026 && FOOD[a.id] === a.winners.length), "Best of 2026 food is 5 city awards with 4 + 9 + 5 + 7 + 5 winners");
-  ok(wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").label === "Best Mexican 2026 · Orlando area" && wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").detail === "#1 near Orlando",
+  ok(wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").label === "Mexican 2026 · Orlando area" && wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").detail === "#1 near Orlando",
     "Las Carretas (Winter Park mailing address) is #1 NEAR Orlando, never placed in it");
-  ok(wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").label === "Best Seafood 2026 · AMI" && wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").detail === "#1 in Anna Maria Island",
+  ok(wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").label === "Seafood 2026 · AMI" && wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").detail === "#1 in Anna Maria Island",
     "Kiwi Style Fish and Chips (Holmes Beach, on the island) is #1 in Anna Maria Island");
-  ok(wayfindAwardFor("ChIJy_kXMwA5w4gRrR3QiupGkCA").label === "Best Steakhouse 2026 · LWR area", "Fleming's UTC label fits the band (LWR area)");
-  ok(wayfindAwardFor("ChIJ_XlVmaB_54gRwZxANo6sBMg").label === "Best Sushi 2026 · Orlando", "Kingdom Sushi wears Best Sushi 2026 · Orlando");
+  ok(wayfindAwardFor("ChIJy_kXMwA5w4gRrR3QiupGkCA").label === "Steakhouse 2026 · LWR area", "Fleming's UTC label fits the band (LWR area)");
+  ok(wayfindAwardFor("ChIJ_XlVmaB_54gRwZxANo6sBMg").label === "Sushi 2026 · Orlando", "Kingdom Sushi wears Sushi 2026 · Orlando");
   // Set aside on the open / really-that-kind check, and the hibachi rule: no award.
   for (const [pid, why] of [
     ["ChIJjRM6Mu3jwogRkb__hwC5jpE", "Pulpo Kitchen (Latin small plates lounge, not a seafood house)"],
@@ -56,18 +56,18 @@ ok(AWARDS.slice(0, 2).every((a) => a.winners.length === 6), "each city series aw
 // category, each its own award so the card label stays short.
 {
   const EXP = {
-    "theme-park": ["ChIJ9RHZGx6H3YgRnWVYIWsHNPM", "Best Theme Park"],
-    "water-park": ["ChIJ-cylLpl_3YgRLc_XNEh9I2I", "Best Water Park"],
-    zoo: ["ChIJb3VDF7rW3ogRTKctGjuXzJM", "Best Zoo"],
-    aquarium: ["ChIJbW0DuCra0IgRW-jZTHa3lqs", "Best Aquarium"],
-    museum: ["ChIJ0wVCGeHW54gRNAxvOilMJYY", "Best Museum"],
-    "boat-tour": ["ChIJoyuEA-3jwogR25UxMPCIDt0", "Best Boat Tour"],
-    "kayak-tour": ["ChIJk04qcKEdw4gRHykY4WhCYBI", "Best Kayak Tour"],
-    "escape-room": ["ChIJOeE5xFR-54gR0waxD2npG4M", "Best Escape Room"],
-    "live-show": ["ChIJRdxzRk1-54gRvzuwSgYoDV0", "Best Live Show"],
-    garden: ["ChIJmToCpQ4J3YgRof6hhxcoTIM", "Best Garden"],
-    "state-park": ["ChIJyYEUav8P54gRatuv_zQzm20", "Best State Park"],
-    spa: ["ChIJR7zm99uH3YgRuoA9hVzLTos", "Best Spa"],
+    "theme-park": ["ChIJ9RHZGx6H3YgRnWVYIWsHNPM", "Theme Park"],
+    "water-park": ["ChIJ-cylLpl_3YgRLc_XNEh9I2I", "Water Park"],
+    zoo: ["ChIJb3VDF7rW3ogRTKctGjuXzJM", "Zoo"],
+    aquarium: ["ChIJbW0DuCra0IgRW-jZTHa3lqs", "Aquarium"],
+    museum: ["ChIJ0wVCGeHW54gRNAxvOilMJYY", "Museum"],
+    "boat-tour": ["ChIJoyuEA-3jwogR25UxMPCIDt0", "Boat Tour"],
+    "kayak-tour": ["ChIJk04qcKEdw4gRHykY4WhCYBI", "Kayak Tour"],
+    "escape-room": ["ChIJOeE5xFR-54gR0waxD2npG4M", "Escape Room"],
+    "live-show": ["ChIJRdxzRk1-54gRvzuwSgYoDV0", "Live Show"],
+    garden: ["ChIJmToCpQ4J3YgRof6hhxcoTIM", "Garden"],
+    "state-park": ["ChIJyYEUav8P54gRatuv_zQzm20", "State Park"],
+    spa: ["ChIJR7zm99uH3YgRuoA9hVzLTos", "Spa"],
   };
   const exp = AWARDS.filter((a) => a.id.startsWith("best-experiences-2026-"));
   ok(exp.length === 12 && exp.every((a) => a.winners.length === 1 && a.year === 2026), "Best Experiences 2026 is 12 one winner category awards");
@@ -112,12 +112,12 @@ ok(wayfindAwardFor("ChIJ1U_vFp0Xw4gRGKl6mJGJ9UI").detail === "#1 near Anna Maria
   "Joy Coffee (Bradenton) is #1 NEAR Anna Maria Island, never placed in it");
 ok(wayfindAwardFor("ChIJA-QkamE7w4gRfdzcxEHyPls").detail === "#1 near Parrish",
   "ATRIA Cafe (Lakewood Ranch) is #1 NEAR Parrish, never placed in it");
-ok(wayfindAwardFor("ChIJY_kA8nfjwogR1AhPPGA2k7o").label === "Best Cafés 2026 · Tampa Bay",
+ok(wayfindAwardFor("ChIJY_kA8nfjwogR1AhPPGA2k7o").label === "Cafés 2026 · Tampa Bay",
   "Tealicious Cafe (St. Petersburg) won Tampa Bay, never Tampa");
-ok(wayfindAwardFor("ChIJEUEmzE1Bw4gRHHXe_oxJF7E").label === "Best Cafés 2026 · 5 cities",
+ok(wayfindAwardFor("ChIJEUEmzE1Bw4gRHHXe_oxJF7E").label === "Cafés 2026 · 5 cities",
   "Hashtag Café shows its five city sweep");
 // Café Bastille won at Downtown Miami only; its other locations wear nothing.
-ok(wayfindAwardFor("ChIJG2-9xp222YgRJ_Dqby74tmg").label === "Best Cafés 2026 · Miami", "Café Bastille Downtown Miami wears the award");
+ok(wayfindAwardFor("ChIJG2-9xp222YgRJ_Dqby74tmg").label === "Cafés 2026 · Miami", "Café Bastille Downtown Miami wears the award");
 ok(wayfindAwardFor("ChIJayhIp7i12YgRW94lbHWSNas") === null, "Café Bastille Miami Beach (not the winner) wears no award");
 ok(wayfindAwardFor("ChIJH9758boB2YgRrs8O7f55ATA") === null, "Café Bastille Fort Lauderdale (not the winner) wears no award");
 // The St. Pete Beach cafés left out of the Anna Maria Island slide did not win.
@@ -136,7 +136,7 @@ const LOSE = { id: "ChIJfeY1tNk4w4gRNX1FjX6p6xo", name: "Keke's Breakfast Cafe",
 
 const iw = renderToStaticMarkup(React.createElement(Iconic, { place: WIN, rank: 2 }));
 ok(iw.includes("wf-place-card-award is-wayfind-award"), "IconicPlaceCard renders the award band for a winner");
-ok(iw.includes("2026 WINNER") && iw.includes("Best Breakfast") && iw.includes("#1 near Anna Maria Island"), "IconicPlaceCard shows the WINNER eyebrow, award name and detail");
+ok(iw.includes("2026 WINNER") && iw.includes("Breakfast") && iw.includes("#1 near Anna Maria Island"), "IconicPlaceCard shows the WINNER eyebrow, award name and detail");
 ok(iw.includes("is-award-winner"), "IconicPlaceCard root carries is-award-winner");
 ok(/class="wf-award-listrank"[^>]*>List #<!-- -->2</.test(iw) || iw.includes(">List #2<"), "IconicPlaceCard winner moves the live rank beside the category as List #2");
 ok(!/Top \w+ pick/i.test(iw), "the earned award takes the one credential slot (no second TOP … PICK chip)");
@@ -148,7 +148,7 @@ const rw = renderToStaticMarkup(React.createElement(RailCard, {
   place: WIN, title: WIN.name, rank: 3, score: 9.6,
   award: { icon: "3", label: "Top breakfast pick", tone: 3 },
 }));
-ok(rw.includes("wf-place-card-award is-wayfind-award") && rw.includes("2026 WINNER") && rw.includes("Best Breakfast"),
+ok(rw.includes("wf-place-card-award is-wayfind-award") && rw.includes("2026 WINNER") && rw.includes("Breakfast"),
   "RailCard resolves the award from the place row and overrides the caller's rank band");
 ok(!rw.includes("Top breakfast pick"), "RailCard shows one credential, not two");
 const rl = renderToStaticMarkup(React.createElement(RailCard, {
@@ -161,10 +161,10 @@ ok(rl.includes("Top breakfast pick") && !rl.includes("is-wayfind-award"), "RailC
 {
   const CAFE = { id: "ChIJEUEmzE1Bw4gRHHXe_oxJF7E", name: "Hashtag Café", rating: 4.9, reviews: 968, types: ["coffee_shop", "cafe"], primaryType: "coffee_shop", governed_score: 98 };
   const ic = renderToStaticMarkup(React.createElement(Iconic, { place: CAFE, rank: 1 }));
-  ok(ic.includes("is-wayfind-award") && ic.includes("2026 WINNER") && ic.includes("Best Cafés") && !ic.includes("Best Breakfast"),
+  ok(ic.includes("is-wayfind-award") && ic.includes("2026 WINNER") && ic.includes("Cafés") && !ic.includes(">Breakfast<"),
     "IconicPlaceCard shows the Best Cafés award (not breakfast) for a café winner");
   const rc = renderToStaticMarkup(React.createElement(RailCard, { place: CAFE, title: CAFE.name, rank: 2, score: 9.8, award: { icon: "2", label: "Top café pick", tone: 2 } }));
-  ok(rc.includes("is-wayfind-award") && rc.includes("Best Cafés") && !rc.includes("Top café pick"),
+  ok(rc.includes("is-wayfind-award") && rc.includes("Cafés") && !rc.includes("Top café pick"),
     "RailCard shows the Best Cafés award as the one credential for a café winner");
 }
 
@@ -198,11 +198,11 @@ for (const [name, html] of [["IconicPlaceCard", il], ["RailCard", rl2]]) {
   const railWin = renderToStaticMarkup(React.createElement(AwardsRail, { place: WIN }));
   ok(railWin.includes("Awards &amp; recognition") && railWin.includes("1 award") && !railWin.includes("2 awards"), "AwardsRail renders the header + '1 award' for a winner");
   ok((railWin.match(/role="listitem"/g) || []).length === 1, "AwardsRail renders exactly 1 tile");
-  ok(hasBadge(railWin) && railWin.includes("2026 WINNER") && railWin.includes("Best Breakfast") && railWin.includes('tabindex="0"') && railWin.includes('aria-label="Awards"'), "AwardsRail tile has badge, eyebrow, name; the rail is focusable and labelled");
+  ok(hasBadge(railWin) && railWin.includes("2026 WINNER") && railWin.includes("Breakfast") && railWin.includes('tabindex="0"') && railWin.includes('aria-label="Awards"'), "AwardsRail tile has badge, eyebrow, name; the rail is focusable and labelled");
   ok(railWin.includes('aria-label="' + wayfindAwardFor(WIN.id).ariaLabel + '"'), "AwardsRail tile carries the award ariaLabel");
   ok(renderToStaticMarkup(React.createElement(AwardsRail, { place: LOSE })) === "", "AwardsRail renders NOTHING for a non-winner");
   // newest-first: the rail renders whatever order it is handed; the registry is sorted.
-  const two = [{ ...wayfindAwardFor(WIN.id), id: "a-2027", year: 2027, name: "Best Brunch" }, wayfindAwardFor(WIN.id)];
+  const two = [{ ...wayfindAwardFor(WIN.id), id: "a-2027", year: 2027, name: "Brunch" }, wayfindAwardFor(WIN.id)];
   const html2 = renderToStaticMarkup(React.createElement(AwardsRail, { awards: two }));
   ok(html2.includes("2 awards") && html2.indexOf("2027 WINNER") < html2.indexOf("2026 WINNER"), "AwardsRail keeps newest first for 2 awards");
   const all = wayfindAwardsFor(WIN.id);

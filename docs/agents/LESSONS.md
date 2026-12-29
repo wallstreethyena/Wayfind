@@ -1884,3 +1884,51 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · NYE nearby-rail trust
+- What happened: Dec 31 "More near here" rails listed Lights in Bloom even though Selby is closed that night, and evening rails labeled daytime or hours-unknown spots "Dinner before".
+- Real cause: nearby catalog rows have no `occurrence_dates`, so the run envelope treated Dec 31 as open; the evening place filter ran only when the heading said "tonight", and dinner labels survived without verified evening or holiday hours.
+- Rule or check that prevents it: `runsOn` reads `occurrenceDatesFor` and schedule-note closures; evening filtering uses the event clock, not the word "tonight"; dinner needs verified evening hours, and Dec 31/Jan 1 dinner without confirmed holiday hours says "Check holiday hours". Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · NYE nearby-rail trust follow-up
+- What happened: After the first nearby-rail fix, Bradenton Alive still listed Sage Biscuit as a Restaurant on the Dec 31 evening rail, and Coming up near still offered Lights in Bloom on Dec 31 pages.
+- Real cause: Sage is typed Restaurant, not Cafe, and has no owned hours, so the evening filter kept it; Coming up near used the run envelope and ignored the verified closed night.
+- Rule or check that prevents it: evening rails drop daytime names and primary types; `eventClosedOnNight` keeps a verified closed night off Coming up near. Locked by `scripts/test-nye-nearby-rail-trust.mjs` and `scripts/test-event-related-picks.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Lights in Bloom still on More to do near here
+- What happened: After Coming up near dropped Lights in Bloom on Dec 31, the Punta Gorda New Year's Eve preview still listed it under More to do near here, 40 miles away, with the full Dec 5 to Jan 2 range.
+- Real cause: More to do uses the ended-page two-week window. Lights in Bloom is open on other nights in that window, so the run stayed eligible even though Selby is closed on the page night.
+- Rule or check that prevents it: on the More to do surface, `endedEventStillOn` drops a listing closed on the page event's start night, and both event templates pass that start night. Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Best of area events ignored a frozen today
+- What happened: `scripts/test-best-of-areas.mjs` failed on Dec 28 because Siesta Sand Show, dated Dec 27, disappeared even though the test froze today at Dec 26.
+- Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
+- Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · shared best labels
+- What happened: /things-to-do/sarasota and /things-to-do/orlando still showed "best" in shared rail titles and Wayfind award names after the earlier Orlando copy fix.
+- Real cause: the first copy pass changed page prose and left the shared sources in lib/rails.js, lib/wayfindAwards.js, lib/breakfastRails.js and lib/todayDiscoveryRails.js.
+- Rule or check that prevents it: scripts/test-copy-best-shared-labels.mjs locks the visitor titles. The today poster stays on the track because its pixels say Do something better. The breakfast poster stays artStale while its pixels still say BEST BREAKFAST PICKS.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · hotels-nearby empty path
+- What happened: /hotels-nearby with no map point was a dead end, and yesterday's pageviews were almost all one Chrome 158 cohort that still rendered hotel cards.
+- Real cause: the empty state told the visitor to arrive from another page and offered no town to open. Query strings are stripped from analytics URLs, so bare path counts hid the parameterized visits.
+- Rule or check that prevents it: the empty page now lists town links built from the same town points as hotelsPagePoint. scripts/test-hotel-exact-links.mjs locks that path.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · home first town action
+- What happened: a first time phone visitor at / sees New Year ticket cards first. The town search sits below those tickets, even though the subtitle asks for a Florida town.
+- Real cause: the selling homepage order puts bookable weekend picks before the search, and that order is locked. The hero had no control that jumps to the search.
+- Rule or check that prevents it: the hero now links to #it-find. scripts/test-insider-tips-preview.mjs locks the jump and keeps weekend picks before the search.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · improvement loop bookkeeping
+- What happened: nine shipped fixes had too little traffic to measure, and the scan finished with exit 0.
+- Real cause: the measured pages get almost no visits, and holiday week traffic confounds the few that do.
+- Rule or check that prevents it: measure copy fixes by rule compliance when a page has almost no traffic, and pick pages with real visits for a 3 to 7 day window.
+- Status: NEW

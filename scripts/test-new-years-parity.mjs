@@ -165,7 +165,8 @@ ok(baytowne?.price?.kind === "free" && baytowne.family && /8 p\.m\. and midnight
   "Baytowne shows free entry, two fireworks times and the after-10 guardian rule while staying family eligible");
 const bradenton = fallbackRows.find((r) => r.id === "bradenton-alive-nye-2026");
 ok(bradenton?.pitch.includes("8 p.m. to 12:30 a.m. Eastern") && bradenton.pitch.includes("midnight ball drop at Third Avenue West and Old Main Street")
-  && bradenton.pitch.includes("City Centre Parking Garage closes to drivers and pedestrians shortly before and during the fireworks"),
+  && bradenton.pitch.includes("City Centre Parking Garage closes to drivers and pedestrians shortly before and during the fireworks")
+  && /fireworks planned at midnight/i.test(bradenton.pitch) && /8:30 p\.m\./.test(bradenton.pitch),
   "Bradenton keeps the advertised hours and shows the city's ball drop location and firework access restriction");
 
 const storedPcb = {

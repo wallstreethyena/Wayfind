@@ -632,6 +632,7 @@ export default async function CuratedEventPage({ params }) {
   const morePicks = mapPoint && !soldOut && nearbyPicks.length < EVENT_SHELF_MIN
     ? await loadEndedEventStillOn({
       city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
+      start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
     }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX, rows: await eventPageCatalogRows(), ...EVENT_PAGE_NEARBY_DEPS })
     : [];
   const showMore = morePicks.length > nearbyPicks.length;

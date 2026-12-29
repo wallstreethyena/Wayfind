@@ -3158,6 +3158,8 @@ node scripts/test-seo-wave2-graph.mjs
 node scripts/test-event-nearby-picks.mjs
 # "More near here tonight" on every live event page (owner, voice 2026-12-23).
 node scripts/test-event-tonight-nearby.mjs
+# New Year's Eve nearby-rail trust: closed nights, dinner labels, holiday hours (2026-12-27).
+node scripts/test-nye-nearby-rail-trust.mjs
 node scripts/test-event-page-flow.mjs
 node scripts/test-event-detail-standard.mjs
 node scripts/test-visit-planning.mjs
@@ -3299,3 +3301,5 @@ node scripts/test-event-detail-list-agreement.mjs
 node scripts/test-nye-after-season.mjs
 # Santa searches a named neighborhood around its own point, widening in rings (St. Armands, Ybor, 2026-12-26).
 node scripts/test-santa-neighborhood-area.mjs
+# Shared rail and award labels a visitor reads must not say best (2026-12-28).
+node scripts/test-copy-best-shared-labels.mjs

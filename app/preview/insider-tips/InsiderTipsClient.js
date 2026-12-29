@@ -356,6 +356,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
           <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />AI Local Decision Engine</p>
           <h1 className="it-h1">Things to do in Florida this weekend</h1>
           <p className="it-sub">Find local tips for your Florida town.</p>
+          <p className="it-first"><a href="#it-find">Find tips for your town</a></p>
         </header>
 
         {nyeRows.length ? (
@@ -390,7 +391,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
 
         {signup ? <div className="it-signup">{signup}</div> : null}
 
-        <div className="it-find">
+        <div className="it-find" id="it-find">
           <h2 className="it-h2">Where are you headed?</h2>
           <p className="it-sub">Tell us the town. We&apos;ll hand you the tips locals actually use.</p>
           <form className="it-form" role="search" onSubmit={submit}>
