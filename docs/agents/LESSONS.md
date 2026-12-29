@@ -1902,3 +1902,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Two official Yacht StarShip New Year's products share a venue and night, and a hub listing is not a dedicated event page.
 - Rule or check that prevents it: Re-read the organizer URL named in the pulse, keep both sailings as separate slugs, and lock towns plus official ticket hosts in `scripts/test-florida-pulse-20261228.mjs`.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · "No show Jan 1" listed Wonderland Circus as open on Jan 1
+- What happened: January listings showed Wonderland Circus on Jan 1 while its own page said "No show Jan 1". The Henry B. Plant Christmas Stroll ("Closed Dec 23-25") showed as open on Dec 24.
+- Real cause: the shared schedule reader `lib/scheduleNoteDays.js` knew only the word "closed". It read the Jan 1 in "No show Jan 1" as a listed show day, read a range inside a closure ("Dec 23-25") as its two end days, dropped a closure range that crossed a month, and dated "closed Jan 1" on a November run as the earlier January.
+- Rule or check that prevents it: negated statements ("no show(s)/performance(s)/event(s) ...", "not open ...") are closures; a range inside a closure or exception is every day it spans (up to about two months); a closure ends where the note turns back to open days ("then nightly"); a closure dated before the run's first day belongs to the run's next year. `scripts/test-schedule-note-negations.mjs` (38 checks on real notes, red-proved: 20 fail on the old reader) locks exclusions, ranges, overrides, years and unaffected controls. A before and after diff over 671 live schedules changed 11 rules, all corrections.
+- Status: NEW
