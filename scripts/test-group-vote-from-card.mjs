@@ -117,6 +117,48 @@ ok(defaultOutingDay("2026-12-11") === "2026-12-18", "the default day is the next
 }
 ok(!/\{ fetchImpl \}\);/.test(src("lib/groupPlanSanta.js")), "Santa's shortlist no longer passes a lane the paid gate rejects on every call");
 
+// The parade cruise regression: a nearby theatre used to displace actual
+// boat outings before the advisor even saw the candidates.
+{
+  const { createGroupPlaceData } = await import("../lib/groupPlanPlaceData.js");
+  const { voteFit, cleanVotePreference } = await import("../lib/groupPlanFit.js");
+  const raw = { place_id:"ChIJharbor", name:"Event Center", category:"attractions", primary_type:"tourist_attraction", lat:27.94, lng:-82.45, locality:"Tampa", status:"OPERATIONAL" };
+  const theatre = { ...raw, place_id:"ChIJstage", name:"Tampa Theatre", lat:27.953, signals:{rating:4.9,reviews:9000}, photo_ref:"yes" };
+  const ride = { product_code:"11P1", title:"Sunset Cruise", city:"Tampa", categories:["water"], image:"https://test.example/cruise.jpg", link_ok:true, rating:4.9, reviews:2000, duration_min:90 };
+  const queries=[];
+  const places = createGroupPlaceData({url:"https://db.test",key:"test"},{
+    env:{WF_OWNER_USER_ID:"00000000-0000-4000-8000-000000000001"}, photoResolver: async()=>null,
+    fetchImpl:async(url)=>{
+      const u=new URL(url);
+      queries.push(u);
+      const rows=u.pathname.endsWith("wf_inventory") ? (u.searchParams.has("place_id")?[raw]:[theatre]) :
+        u.pathname.endsWith("wf_experiences") ? [ride,{...ride,product_code:"12P1",city:"Orlando"},{...ride,product_code:"13P1",image:null}] : [];
+      return {ok:true,json:async()=>rows};
+    }
+  });
+  const eventName="Holiday Boat Parade Cruise";
+  const data=await places.suggest(raw.place_id,Date.now(),{eventName});
+  ok(queries.some((u)=>u.pathname.endsWith("wf_experiences")&&u.searchParams.get("categories")?.includes("water")),"the actual inventory read asks for boat tours");
+  eq([data.places.length,data.experiences.map(p=>p.id)],[0,["vx_11P1"]],"a 0.9 mi theatre, distant cruise and missing photo cannot displace the real cruise");
+  const options={...data,places:[{id:"ChIJstage",name:"Tampa Theatre"}],eventName,today};
+  eq(deterministicGroupSetup(options).pickIds,["vx_11P1"],"the fallback also rejects the theatre");
+  const ask=async(pickIds,preference="")=>aiGroupSetup({...options,preference,env:{ANTHROPIC_API_KEY:"test"},request:async(init)=>{
+    const body=JSON.parse(init.body);
+    const prompt=body.messages[0].content;
+    ok(prompt.includes("Sunset Cruise")&&prompt.includes(eventName)&&!prompt.includes("Tampa Theatre"),"the model sees the event and only relevant candidates");
+    if(preference)ok(prompt.includes(preference),"organizer preferences are available to the advisor");
+    return {ok:true,json:async()=>({content:[{type:"text",text:JSON.stringify({pickIds,title:"On the water",why:{vx_11P1:"Free seats available"},note:"Pair with a theatre!"})}]})};
+  }});
+  const chosen=await ask(["ChIJstage","vx_11P1"],"Sunset cruise");
+  eq(chosen.pickIds,["vx_11P1"],"model cannot revive a filtered id");
+  eq(chosen.why.vx_11P1,"Boat outing · 90 min · Tampa","reason uses the row instead of invented claims");
+  eq((await ask([])).pickIds,[],"an explicit no-match is never backfilled");
+  eq((await aiGroupSetup({...options,preference:"Quiet sunset cruise",env:{}})).pickIds,[],"no guessing on free text when AI is unavailable");
+  const close=voteFit(data.seed,{preference:"Within 3 miles",excludeIds:["skip"]});
+  ok(close.accepts(theatre)&&!close.accepts({...theatre,lat:28.3})&&!close.accepts(ride)&&!close.accepts({...theatre,id:"skip"}),"distance needs real coordinates and dismissed choices stay out");
+  ok(!cleanVotePreference("quiet user@example.com 813-555-1212").includes("@")&&cleanVotePreference("x".repeat(160)).length===140,"bound and scrub organizer text");
+}
+
 // ── 4. The service: AI setup rides on real suggestions; title is stored. ─────
 {
   const limits = [];

@@ -52,6 +52,15 @@ export const GROUP_PLAN_CSS=`
 @media (prefers-reduced-motion:reduce){.gp-shell *,.gp-shell *::before,.gp-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .gq{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-bottom:150px}.gq-section{min-width:0}
 .gq-section h2{font-size:20px;margin:0}.gq-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.gq-count{color:var(--gp-muted);font-size:13px;font-weight:800}.gq-sub{margin:4px 0 12px}
+.gd-ai.gq-advisor{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:0;padding:16px;overflow-wrap:anywhere}
+.gq-advisor label{font-size:17px;font-weight:800;line-height:1.2}
+.gq-advisor input{width:100%;min-width:0;font:inherit;font-size:16px;color:inherit;background:var(--gp-bg);border:1px solid var(--gp-border);border-radius:12px;padding:12px;scroll-margin-bottom:160px}
+.gq-prompts{display:flex;gap:6px;flex-wrap:wrap}
+.gq-prompts button{cursor:pointer;background:transparent;border:1px solid var(--gp-border);border-radius:99px;color:inherit;font:inherit;font-size:12px;min-height:36px;padding:6px 10px}
+.gq-prompts button[aria-pressed=true],.gq-advisor .gp-button{color:var(--gp-accent);border-color:var(--gp-accent);background:rgba(255,122,26,.07)}
+.gq-advisor :focus-visible{outline:2px solid var(--gp-accent);outline-offset:2px}
+.gq-advisor small,.gq-feedback{color:var(--gp-muted);font-size:13px;line-height:1.4;margin:0}
+.gq-feedback{color:var(--gp-text)}.gq-feedback:empty{display:none}
 .gq-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 16px 10px;margin:0 -16px;scroll-padding-left:16px;scrollbar-width:none}.gq-rail::-webkit-scrollbar{display:none}
 .gq-slot{flex:0 0 72%;max-width:250px;scroll-snap-align:start}.gq-slot-add{flex-basis:44%;max-width:170px}
 @media(min-width:700px){.gq-slot{flex-basis:230px}.gq-slot-add{flex-basis:160px}}
