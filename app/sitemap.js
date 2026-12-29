@@ -75,8 +75,8 @@ export const dynamic = "force-dynamic";
 // /florida-events for events (raw rows are ~2MB, over the cache-entry limit)
 // and a plain cached read for the place-id list (a few dozen KB). Freshness
 // is unchanged: data is at most one hour old, as `revalidate` always promised.
-const getSitemapEvents = cachedCuratedEventList("sitemapEvents", ["sitemap-curated-events-v1"]);
-const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlaces(await listIndexedIds(500)), ["sitemap-place-ids-v2"], { revalidate: 3600 });
+const getSitemapEvents = cachedCuratedEventList("sitemapEvents", ["sitemap-curated-events-v2"]);
+const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlaces(await listIndexedIds(500)), ["sitemap-place-ids-v3"], { revalidate: 3600 });
 
 export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal

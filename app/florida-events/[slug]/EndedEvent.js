@@ -65,10 +65,170 @@ export function endedEventDescription(e) {
   const when = dateRangeLabel(e);
   const name = eventTitleWithYear(e.event_name, e.year);
   const word = endedStatusWord(e);
-  if (word === "Cancelled") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been cancelled. See the organizer's update and what is on next nearby.`.slice(0, 155);
-  if (word === "Postponed") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been postponed. New dates are not confirmed yet. See what is on next nearby.`.slice(0, 155);
-  if (word === "Rescheduled") return `${name} in ${e.city || "Florida"}${when ? `, originally set for ${when},` : ""} has been rescheduled. Check the organizer's updated dates and nearby events.`.slice(0, 155);
-  return `${name} in ${e.city || "Florida"} has ended${when ? ` (${when})` : ""}. See the organizer's site for future dates and what is on next nearby.`.slice(0, 155);
+  const place = e.city || "Florida";
+  const date = when ? `, ${word === "Rescheduled" ? "originally " : ""}set for ${when},` : "";
+  const status = word === "Ended"
+    ? `${name} in ${place} has ended${when ? ` (${when})` : ""}.`
+    : `${name} in ${place}${date} has been ${word.toLowerCase()}.`;
+  const next = word === "Ended" ? (archiveWebsite(e) ? "See the organizer's site for future dates and what is on next nearby." : "See what is on next nearby.")
+    : word === "Cancelled" ? "See the organizer's update and what is on next nearby."
+    : word === "Postponed" ? "New dates are not confirmed yet. See what is on next nearby."
+    : "Check the organizer's updated dates and nearby events.";
+  // Keep the event identity and status intact even for unusually long names.
+  if (status.length > 155) return word === "Ended" ? `${name} has ended.` : `${name} has been ${word.toLowerCase()}.`;
+  return status.length + 1 + next.length <= 155 ? `${status} ${next}` : status;
+}
+
+// The dated organizer pages retired after the event. Keep historical URLs
+// in the source record and prefer a new official URL if the organizer adds one.
+// Use null only when the expired listing has no verified replacement.
+const retiredSites = {
+  // Rechecked the archived editions on December 28.
+  "frrm-north-pole-express-2026": ["https://www.frrm.org/north-pole-express/", "https://www.frrm.org/"],
+  "holiday-milk-mart-orlando-2026": ["https://www.orlando.gov/Events/Holiday-Milk-Mart", null],
+  "holiday-nights-celebration-sunset-walk-kissimmee-2026": ["https://sunsetwalk.com/events/holiday-nights/", null],
+  "jen-kramer-magical-holiday-show-jacksonville-2026": ["https://www.visitjacksonville.com/events/jen-kramer/", null],
+  "jingle-bar-jacksonville-2026": ["https://www.visitjacksonville.com/events/the-jingle-bar-jacksonville/", null],
+  "oh-what-fun-holiday-festival-lake-nona-2026": ["https://www.orlando.gov/Events/Oh-What-Fun-Holiday-Festival", null],
+  "orlando-ballet-nutcracker-2026": ["https://orlandoballet.org/performances-events/the-nutcracker/", "https://orlandoballet.org/performances-events/"],
+  "tampa-bay-festival-of-lights-dover-2026": ["https://www.hillsboroughcountyfair.com/events/2026/fol-2026-fol", null],
+  "a-ghoulish-gathering-2026": ["https://www.thevenicesymphony.org/tvs-events/a-ghoulish-gathering/", "https://www.thevenicesymphony.org/"],
+  "achieva-clearwater-turkey-trot-2026": ["https://www.myclearwater.com/Events-and-Meetings/Achieva-Clearwater-Turkey-Trot", null],
+  "bark-and-brew-2026": ["https://www.cityofoviedo.net/698/Bark-and-Brew", "https://www.cityofoviedo.net/calendar.aspx"],
+  "cane-boil-and-fiddle-fest-gainesville-2026": ["https://www.visitgainesville.com/event/cane-boil-and-fiddle-fest/", null],
+  "castillo-paranormal-investigation-2026": ["https://www.floridashistoriccoast.com/events/paranormal-investigation-at-the-old-fort/", null],
+  "christmas-on-the-coast-pensacola-childrens-chorus-2026": ["https://www.visitpensacola.com/events/christmas-on-the-coast1/", null],
+  "cirque-musica-holiday-wonderland-ocala-2026": ["https://csculturalcenter.com/events/cirque-musica-holiday/", "https://csculturalcenter.com/"],
+  "clearwater-festival-of-trees-2026": ["https://www.myclearwater.com/News-Feed/Festive-Fall-Events-in-Clearwater", null],
+  "cliff-dorsey-home-for-holidays-2026": ["https://www.visitgainesville.com/event/country-christmas-music-with-cliff-dorsey/2026-12-06/2/", null],
+  "country-critters-fall-festival-parrish-2026": ["https://www.countrycrittersfl.com/events/fall-festival-2026-10-24", "https://www.countrycrittersfl.com/"],
+  "crystal-river-scarecrow-fest-2026": ["https://www.crystalriverfl.org/special/page/scarecrow-fest-rescheduled", "https://www.crystalriverfl.org/calendar.aspx"],
+  "diamonds-in-the-rust-fall-market-2026": ["https://diamonddranchinc.com/event/diamonds-in-the-rust-fall-market/", "https://diamonddranchinc.com/"],
+  "disney-worlds-collide-concert-tour-tampa-2026": ["https://www.benchmarkintlarena.com/event/disney-worlds-collide-2026/", "https://www.benchmarkintlarena.com/"],
+  "dtolive-holidays-lake-eola-2026": ["https://www.orlando.gov/Events/DTOLive-for-the-Holidays-2026", "https://www.downtownorlando.com/Fun/Things-to-Do/Downtown-for-the-Holidays"],
+  "eli-brown-halloween-night-2026": ["https://www.theritzybor.com/event/halloween2026/", "https://www.theritzybor.com/"],
+  "eustis-winter-fest-and-parade-2026": ["https://www.eustis.org/Residents/Events/Winter-Fest", "https://www.eustis.org/"],
+  "fall-navarre-market-2026": ["https://apexshowsandevents.com/11%2F7-fall-navarre-market", "https://apexshowsandevents.com/"],
+  "farmer-mike-s-fall-fest-and-corn-maze-2026": ["https://www.farmermikesupick.com/farmermikesfallfest26", "https://www.farmermikesupick.com/"],
+  "fear-circus-unleashed-2026": ["https://www.ohpark.com/event/fear-circus-unleashed/tm_17fov0g6cx23vnj/", "https://www.ohpark.com/"],
+  "fear-fest-grounds-riverview-2026": ["https://www.spookyhalloweenfestival.com/", null],
+  "flamingo-gardens-harvest-festival-2026": ["https://flamingogardens.org/events-calendar/harvest-festival-weekends/", "https://flamingogardens.org/"],
+  "for-king-and-country-tampa-2026": ["https://www.benchmarkintlarena.com/event/for-king-country/", "https://www.benchmarkintlarena.com/"],
+  "gatorland-gators-ghosts-goblins-2026": ["https://www.gatorland.com/gators-ghosts-goblins-halloween-2026/", "https://www.gatorland.com/"],
+  "ghostbusters-in-concert-van-wezel-2026": ["https://www.vanwezel.org/events/detail/ghostbusters-in-concert", null],
+  "ghosts-of-fort-pierce-past-walking-tours-fort-pierce-2026": ["https://mainstreetfortpierce.org/ghost-walk", "https://mainstreetfortpierce.org/"],
+  "ghoulapalooza-2026": ["https://www.riverfrontesplanade.com/upcoming-events/ghoulapalooza-1", "https://www.riverfrontesplanade.com/"],
+  "grand-boulevard-holiday-parade-2026": ["https://www.visitsouthwalton.com/events/grand-boulevard-hometown-holiday-parade/", null],
+  "gta-vi-the-festival-miami-2026": ["https://rockstargames.com/VI/gtavi-thefestival", null],
+  "halloween-light-shows-at-winter-garden-city-hall-2026": ["https://www.wgfl.gov/911/Halloween-Light-Shows-on-City-Hall-2026", "https://www.wgfl.gov/calendar.aspx"],
+  "halloween-pirate-treasure-hunt-aboard-the-black-raven-2026": ["https://www.floridashistoriccoast.com/events/haunted-treasure-hunt/", null],
+  "haunted-jail-trail-2026": ["https://www.visitspacecoast.com/event/haunted-jail-trail/2026-10-23/", null],
+  "holiday-harmonies-xiii-2026": ["https://www.visitgainesville.com/event/holiday-harmonies-xiii-a-story-of-holly-and-ivy-a-cappella-concert/", null],
+  "holiday-spectacular-st-johns-town-center-2026": ["https://www.visitjacksonville.com/events/holiday-spectacular-at-st-johns-town-center/", null],
+  "hyrox-tampa-2026": ["https://hyrox.com/event/hyrox-tampa/", null],
+  "jingle-bell-family-fun-fest-clearwater-2026": ["https://www.myclearwater.com/Events-and-Meetings/Jingle-Bell-Family-Fun-Fest", null],
+  "krampusnacht-american-german-club-2026": ["https://americangermanclub.org/event/krampusnac-ht/", "https://americangermanclub.org/"],
+  "lake-wales-christmas-parade-2026": ["https://www.lakewalesfl.gov/calendar.aspx?EID=11914", "https://www.lakewalesfl.gov/calendar.aspx"],
+  "leesburg-light-up-venetian-gardens-2026": ["https://lakecountyfl.gov/calendar/27903", null],
+  "light-up-ocala-2026": ["https://www.ocalafl.gov/government/city-departments-i-z/recreation-parks/events/light-up-ocala", null],
+  "making-spirits-bright-parade-clearwater-beach-2026": ["https://www.myclearwater.com/Events-and-Meetings/Making-Spirits-Bright-Parade", null],
+  "nfso-holiday-pops-candlelight-christmas-2026": ["https://mattiekellyartscenter.org/event/nfso-holiday-pops-a-candlelight-christmas/", "https://mattiekellyartscenter.org/"],
+  "nightmare-on-7th-boiler-house-2026": ["https://www.theritzybor.com/event/nightmareon7th-2026/", "https://www.theritzybor.com/"],
+  "nightmare-on-channelside-2026": ["https://www.benchmarkintlarena.com/event/noc-2026/", "https://www.benchmarkintlarena.com/"],
+  "nightmare-on-orange-2026": ["https://www.thecourtesybar.com/nightmareonorange", "https://www.thecourtesybar.com/"],
+  "nsb-spark-the-spirit-2026": ["https://www.visitnsbfl.com/events/e/spark-the-spirit-6ac61d976667e463505dcd4b", null],
+  "olga-tanon-el-gran-combo-tampa-2026": ["https://www.yuenglingcenter.com/event/olga-tanon-el-gran-combo/", "https://www.yuenglingcenter.com/"],
+  "oviedo-winter-parade-2026": ["https://www.cityofoviedo.net/994/Winter-Parade", "https://www.cityofoviedo.net/calendar.aspx"],
+  "owl-o-ween-largo-2026": ["https://www.playlargo.com/special_events_detail_T40_R141.php", "https://www.playlargo.com/"],
+  "palm-beach-gardens-fall-festival-palm-beach-gardens-2026": ["https://pbgfl.gov/743/Fall-Festival", "https://pbgfl.gov/Calendar.aspx"],
+  "panacea-blue-crab-festival-2026": ["https://www.visitpanacea.org/blue-crab-festival", "https://www.visitpanacea.org/"],
+  "parrish-pumpkin-patch-express-2026": ["https://www.frrm.org/pumpkin-patch-express", "https://www.frrm.org/"],
+  "port-orange-holiday-parade-2026": ["https://www.visitnsbfl.com/events/e/2026-47th-annual-holiday-parade-6aba3f96d4e7f77105e2f903", null],
+  "promenade-halloween-costume-contest-2026": ["https://www.visitorlando.com/event/annual-halloween-costume-contest/31937/", null],
+  "red-bull-dance-your-style-2026-09-19": ["https://www.tampa.gov/events/red-bull-dance-your-style-national-final/192686", null],
+  "red-bull-dance-your-style-battle-day-ybor-2026": ["https://www.theritzybor.com/event/redbull2026/", "https://www.theritzybor.com/"],
+  "riverside-avondale-luminaria-2026": ["https://riversideavondale.org/event/luminaria-2026/", null],
+  "santas-arrival-holiday-tree-lighting-destin-commons-2026": ["https://destincommons.com/happenings-events/santas-arrival-holiday-tree-lighting/", "https://destincommons.com/"],
+  "saturday-morning-market-2026-10-03": ["https://saturdaymorningmarket.com/events-calendar/9-26-2026-market-closed/", null],
+  "silvestre-dangond-yuengling-center-2026": ["https://www.yuenglingcenter.com/event/silvestre-dangond-2026/", "https://www.yuenglingcenter.com/"],
+  "st-pete-pier-fall-festival-2026": ["https://stpetepier.org/signature-event/st-pete-fall-festival/", null],
+  "tanger-daytona-tree-lighting-2026": ["https://www.daytonabeach.com/event/annual-tree-lighting-ceremony/55963/", null],
+  "tapesgiving-clearwater-2026": ["https://www.myclearwater.com/Events-and-Meetings/Tape-B-Presents-Tapesgiving", null],
+  "the-haunt-fever-dream-2026": ["https://www.tormentedtrails.com/", null],
+  "thriller-halloween-bar-crawl-pointe-orlando-2026": ["https://www.visitorlando.com/event/2nd-annual-thriller-halloween-bar-crawl/34203/", null],
+  "tree-lighting-2026": ["https://www.pbgfl.gov/747/Tree-Lighting", null],
+  "tyla-yuengling-center-2026": ["https://www.yuenglingcenter.com/event/tyla-2026/", "https://www.yuenglingcenter.com/"],
+  "weezer-the-gathering-tampa-2026": ["https://www.benchmarkintlarena.com/event/weezer-2026/", "https://www.benchmarkintlarena.com/"],
+  "winter-wonderland-baldwin-park-orlando-2026": ["https://www.orlando.gov/Events/Winter-Wonderland-Extravaganza-at-Baldwin-Park-Village", null],
+  "zoo-boo-zoo-miami-2026": ["https://www.zoomiami.org/zoo-boo", "https://www.zoomiami.org/upcoming-events"],
+  "zoo-miami-monster-masquerade-2026": ["https://www.zoomiami.org/monster", "https://www.zoomiami.org/upcoming-events"],
+  "mosi-santa-in-space-2026": ["https://mosi.org/event/santa-in-space/", "https://mosi.org/events/"],
+  "boxi-park-veterans-day-weekend-2026": ["https://boxiparklakenona.com/event-schedule/veterans-day-weekend/", "https://boxiparklakenona.com/event-schedule/"],
+  "gainesville-hippodrome-christmas-carol-2026": ["https://www.visitgainesville.com/event/a-christmas-carol-at-the-hippodrome/2026-12-20/", "https://thehipp.org/"],
+};
+
+// A finished event's button says "Organizer's site for future dates". A
+// booking page for one past session is not that: Galuppi's Dec 6 Santa's
+// Workshop Brunch link (reviewer, Dec 28) or an Eventbrite listing for a
+// single Sunday would send a reader to a sold page dressed as next dates. So
+// for an Ended event only the organizer's own event page counts, and never
+// when it is the ticket link, a one-off listing host, or a URL whose path
+// names a date on or before the event's last day.
+const MONTHS = { jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12 };
+const pad2 = (n) => String(n).padStart(2, "0");
+function normUrl(u) {
+  return String(u || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+// Dates written in a URL path, as YYYY-MM-DD strings. A month-day without a
+// year takes the event's year. Only what the path spells out; nothing guessed.
+export function urlPathDates(url, year) {
+  let path;
+  try { path = decodeURIComponent(new URL(url).pathname).toLowerCase(); } catch { return []; }
+  const out = [];
+  const add = (y, m, d) => {
+    y = Number(y); m = Number(m); d = Number(d);
+    if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push(`${y}-${pad2(m)}-${pad2(d)}`);
+  };
+  for (const m of path.matchAll(/(?<!\d)(20\d\d)[-/_.](\d{1,2})[-/_.](\d{1,2})(?!\d)/g)) add(m[1], m[2], m[3]);
+  for (const m of path.matchAll(/(?<!\d)(\d{1,2})[-/_.](\d{1,2})[-/_.](20\d\d)(?!\d)/g)) add(m[3], m[1], m[2]);
+  const y = Number(year) || null;
+  for (const m of path.matchAll(/(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-_ ]?(\d{1,2})(?:st|nd|rd|th)?(?:[-_ ,]+(20\d\d))?(?![\d])/g)) {
+    const yr = m[3] || y;
+    if (yr) add(yr, MONTHS[m[1]], m[2]);
+  }
+  return out;
+}
+const ONE_OFF_LISTING = /^(?:[a-z0-9-]+\.)*(?:eventbrite\.[a-z.]+\/e\/|ticketmaster\.com\/[^/]+\/event\/|fareharbor\.com\/|tixr\.com\/|universe\.com\/events\/|exploretock\.com\/|resy\.com\/|opentable\.com\/booking|feverup\.com\/)/;
+export function pastBookingUrl(url, e) {
+  if (!url) return true;
+  const norm = normUrl(url);
+  const tickets = [e.official_ticket_url, e.ticket_url].map(normUrl).filter(Boolean);
+  if (tickets.includes(norm)) return true;
+  if (ONE_OFF_LISTING.test(norm)) return true;
+  const last = String(e.end_date || e.start_date || "").slice(0, 10);
+  const year = Number(e.year) || Number(last.slice(0, 4)) || null;
+  if (last && urlPathDates(url, year).some((d) => d <= last)) return true;
+  return false;
+}
+function endedOrganizerPage(e) {
+  if (!e || e.link_ok === false) return null;
+  for (const raw of [e.official_event_url, e.event_page_url]) {
+    const safe = safeUrl(raw);
+    if (safe && !pastBookingUrl(safe, e)) return safe;
+  }
+  return null;
+}
+
+export function archiveWebsite(e) {
+  const site = eventWebsiteUrl(e) || null;
+  if (e.slug === "i-drive-district-holiday-tree-lighting-2026" && endedStatusWord(e) === "Cancelled" &&
+      site === "https://iconparkorlando.com/events/i-drive-district-2026-holiday-tree-lighting/") {
+    return "https://www.internationaldriveorlando.com/events/i-drive-district-holiday-tree-lighting.html";
+  }
+  if (endedStatusWord(e) !== "Ended") return site;
+  const pair = retiredSites[e.slug];
+  if (pair && site === pair[0]) return pair[1];
+  return endedOrganizerPage(e);
 }
 
 // Google asks a cancelled, postponed, or rescheduled event to keep its Event
@@ -139,7 +299,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
   const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
   const when = dateRangeLabel(e);
-  const site = eventWebsiteUrl(e) || null;
+  const site = archiveWebsite(e);
   const topic = christmasTopicForEvent(e);
   const archive = e.event_status === "completed" ? PARADE_ARCHIVES[e.slug] : null;
   const venue = archive?.venue || e.venue;

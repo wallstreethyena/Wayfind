@@ -79,8 +79,8 @@ assert.ok(listing, "The first run is over, but later official runs must still be
 const dates = [3,4,5,6,7,10,11,12,13,16,17,18,19,20,21,22,23,26,27].map(n => "2026-12-" + String(n).padStart(2,"0"));
 assert.deepEqual(listing.occurrence_dates, dates);
 assert.equal(listing.end_date, "2026-12-27");
-assert.equal(listing.official_event_url, "https://www.plantationbaptist.org/events/237949931");
-assert.equal(listing.source_url, "https://www.plantationbaptist.org/events/237950105");
+assert.equal(listing.official_event_url, "https://www.plantationbaptist.org/events/244192142");
+assert.equal(listing.source_url, "https://www.plantationbaptist.org/events/244192147");
 assert.deepEqual([listing.start_time, listing.end_time], ["18:00:00", "22:00:00"]);
 assert.equal(nearbyWindow(listing, "2026-12-14").from, "2026-12-16");
 assert.equal(nearbyWindow(listing, "2026-12-24").from, "2026-12-26");
@@ -89,6 +89,7 @@ assert.equal(christmasEndedResearchPageRow(acres, "2026-12-27"), null);
 assert.equal(christmasEndedResearchPageRow(acres, "2026-12-28")?.event_status, "completed");
 assert.equal(christmasLiveEventPageRow(null, acres, "2026-12-28"), null);
 assert.equal(listing.is_free === true, false);
+assert.match(listing.christmas_price_line, /10 per vehicle.*QR ticket/);
 console.log("PASS • Plantation schedule, dark nights and final expiry");
 
 const { regionalOuting } = await import("../lib/eventNextOuting.js");

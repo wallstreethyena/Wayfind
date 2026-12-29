@@ -1801,6 +1801,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · FREE ENTRY on a free drink
+- What happened: the owner saw Gecko's 19th Hole on Sarasota Coupons with a FREE ENTRY seal. The offer is a free drink with an appetizer or entree and a same day golf scorecard. Bar Bingo ("free to play") and Ringling Museums for All (free admission with SNAP, WIC or EBT) wore the same seal.
+- Real cause: `dealSeal` gave every remaining "free" row the ENTRY label, so the seal promised free admission for anything with the word free in it.
+- Rule or check that prevents it: ENTRY only when the copy is about getting in (admission, entry, entrance); otherwise the seal names what is free (DRINK, TO PLAY, WITH ORDER, WITH EBT, OFFER). `scripts/check-deal-sheet.mjs` checks every registered coupon for FREE ENTRY on copy that never mentions getting in, with real free entry rows as the positive control.
+- Status: NEW
+
 ### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
 - What happened: the badge builder gave its copy and paste code to any text shaped like a place id. A business Wayfind lists but does not feature, or one we have never seen, could have walked away with a "Picked by Wayfind" badge pointing at a page that is not public. Caught in review before merge.
 - Real cause: the builder checked the shape of the link in the browser and treated a valid shape as proof. Whether Wayfind features a place is a fact in our tables, and nothing asked them.
@@ -1931,4 +1937,32 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: nine shipped fixes had too little traffic to measure, and the scan finished with exit 0.
 - Real cause: the measured pages get almost no visits, and holiday week traffic confounds the few that do.
 - Rule or check that prevents it: measure copy fixes by rule compliance when a page has almost no traffic, and pick pages with real visits for a 3 to 7 day window.
+### 2026-12-29 · claude.exe (Wayfind lane) · Event page main photos started loading seconds late on phones
+- What happened: PostHog web_vitals (real phone visits) showed event page heroes waiting 2.7 to 4.4 seconds (slower quarter) before the picture even started loading in December, and about 12 seconds in the last week, while pages with their own photo started in under a second. Live HTML of the Light Up the Bayou page held a "Loading photo" tile and no picture.
+- Real cause: a hero whose src names a Google place (`/api/photo?ref=places/<id>/..` or `?place=`, often the venue photo rung) was resolved only in the browser: download and run the page code, ask `/api/photo?..&fmt=json`, then mount the picture. While it waited, the page title or a "More near here tonight" thumbnail became the largest paint.
+- Rule or check that prevents it: the page reads that photo on the server through `lib/eventHeroPhotoServer.js` (the same first two free rungs as the JSON route, `googleSurface:false` + `probe:true`, so no Google request or grant), and the hero provider paints it with its credit and a high priority preload in the first HTML. A miss, a slow answer or an error keeps the old browser lookup. Locked by `scripts/test-event-hero-server-photo.mjs` (real resolver: 0 spend, 0 network).
+- Status: NEW
+
+### 2026-12-28 · codex · Weekly visitor and search checks
+- What happened: The two lodging links on an event page could suggest different nights.
+- Real cause: Only the lower link read the visitor's selected date.
+- Rule or check that prevents it: Exercise both placements on the same event with a selected night, a closed night and no selection. Keep each link's attribution.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Dec 28 Florida Trends staging
+- What happened: The Dec 28 pulse named Yacht StarShip's 10:30 PM dinner cruise, while the live cruises hub was already listing a different Premium 9:30 PM sailing, and #3781 still held an unmerged Dec 23 overlay.
+- Real cause: Two official Yacht StarShip New Year's products share a venue and night, and a hub listing is not a dedicated event page.
+- Rule or check that prevents it: Re-read the organizer URL named in the pulse, keep both sailings as separate slugs, and lock towns plus official ticket hosts in `scripts/test-florida-pulse-20261228.mjs`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · "No show Jan 1" listed Wonderland Circus as open on Jan 1
+- What happened: January listings showed Wonderland Circus on Jan 1 while its own page said "No show Jan 1". The Henry B. Plant Christmas Stroll ("Closed Dec 23-25") showed as open on Dec 24.
+- Real cause: the shared schedule reader `lib/scheduleNoteDays.js` knew only the word "closed". It read the Jan 1 in "No show Jan 1" as a listed show day, read a range inside a closure ("Dec 23-25") as its two end days, dropped a closure range that crossed a month, and dated "closed Jan 1" on a November run as the earlier January.
+- Rule or check that prevents it: negated statements ("no show(s)/performance(s)/event(s) ...", "not open ...") are closures; a range inside a closure or exception is every day it spans (up to about two months); a closure ends where the note turns back to open days ("then nightly"); a closure dated before the run's first day belongs to the run's next year. `scripts/test-schedule-note-negations.mjs` (38 checks on real notes, red-proved: 20 fail on the old reader) locks exclusions, ranges, overrides, years and unaffected controls. A before and after diff over 671 live schedules changed 11 rules, all corrections.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 1: past booking links, date-pinned pulse guard, overlay dedup order
+- What happened: an ended event page could offer a past session's booking page (Galuppi's Dec 6 Santa's Workshop Brunch) as "Organizer's site for future dates"; the Dec 28 pulse guard read the real clock through the overlay slug reads and would fail from Jan 2; and the catalog read filtered status and dates before the code overlay deduped, so a night the catalog had cancelled could come back as the older scheduled overlay copy.
+- Real cause: `archiveWebsite` fell back to any event URL, the ticket link included; `fetchCuratedEventBySlug`/`fetchEndedEventBySlug` took no reference day; the overlay merge only saw rows that had already passed the `scheduled/sold_out` and window filters.
+- Rule or check that prevents it: for an Ended event only the organizer's own page counts, never the ticket link, a one-off listing host or a path naming a date on or before the last day (`scripts/check-event-rich-results.mjs`). Overlay reads take `{ today }` and the guard pins it. The same single catalog read (no extra request: `check-homepage-events-deadline` locks one SDK fetch) also returns every row carrying an overlay key in any status (the window end stays a top-level `start_date=lte`, which planner and other readers rely on); that record wins before the status and upcoming filters run (`scripts/test-florida-pulse-20261228.mjs`). Wonderland Circus end date rechecked Dec 29 on the organizer page: schedule lists final shows Sat Jan 2 (header says Jan 3), so records stay at Jan 2.
 - Status: NEW

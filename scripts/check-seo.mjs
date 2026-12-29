@@ -229,6 +229,12 @@ if (!sm.includes("BEACH_METROS") || !sm.includes("/best-beaches/")) fail("sitema
 const bbPage = readFileSync(join(root, "app", "best-beaches", "[metro]", "page.js"), "utf8");
 if (!bbPage.includes("application/ld+json") || !bbPage.includes('"@type": "ItemList"')) fail("/best-beaches lost its ItemList structured data");
 if (!bbPage.includes('"@type": "FAQPage"')) fail("/best-beaches lost its FAQ structured data");
+// Only emit ranking FAQs that a visitor can read in the same response.
+for (const body of [bbPage, readFileSync(join(root, "lib", "landingPage.js"), "utf8")]) {
+  if (!body.includes('rankingFaq = ld.find((item) => item["@type"] === "FAQPage")') ||
+      !body.includes("rankingFaq.mainEntity.map") || !body.includes("{question.name}</summary>") ||
+      !body.includes("{question.acceptedAnswer.text}</p>")) fail("Ranking answers must use the FAQ data in visible, openable sections");
+}
 // 2026-11-27: the site graph moved to lib/brandEntity.js (one Organization by
 // @id for the layout and /about). Call it, and require the layout to emit it.
 {

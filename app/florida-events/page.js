@@ -35,7 +35,7 @@ export const revalidate = 3600;
 // Packed + scrubbed (lib/curatedEventsCache.js): the raw row list passed
 // Next's 2 MB data-cache limit, so the hourly refresh never saved and one old
 // entry was served for good. New key retires that pinned entry.
-const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v3-holiday-discovery"]);
+const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v4-pulse-20261228"]);
 
 const TITLE = "Florida Events 2026: Verified Dates & Festivals";
 const DESC = "Verified Florida events for 2026 and 2027, checked against official sources: holiday parades, light shows, New Year's Eve, Gasparilla, concerts and fairs.";

@@ -37,7 +37,7 @@
         "address": "1502 SE Kings Bay Drive, Crystal River, FL 34429",
         "why": "Look across Kings Bay and learn what draws manatees to the warm-water habitat you just explored.",
         "tip": "Use it as the dry add-on when visibility is poor or your boat trip ends early.",
-        "source": "https://www.fws.gov/refuge/crystal-river/visit-us/activities"
+        "source": "https://www.fws.gov/locations/crystal-river-national-wildlife-refuge"
       },
       {
         "name": "Ellie Schiller Homosassa Springs Wildlife State Park",
@@ -50,7 +50,7 @@
     "sources": [
       {
         "label": "U.S. Fish and Wildlife Service refuge activities and guidance",
-        "url": "https://www.fws.gov/refuge/crystal-river/visit-us/activities"
+        "url": "https://www.fws.gov/locations/crystal-river-national-wildlife-refuge"
       },
       {
         "label": "City of Crystal River in-water access",
@@ -2374,7 +2374,7 @@
         "address": "2701 N 16th Street, Tampa, FL 33605",
         "why": "A working Ybor factory where the equipment and process explain more about the neighborhood than a quick pass along Seventh Avenue.",
         "tip": "Check tour inventory ahead of time. Give yourself a separate window for lunch and the walk to the historic blocks.",
-        "source": "https://www.jcnewman.com/factory-tours/"
+        "source": "https://www.jcnewman.com/visit-el-reloj/know-before-you-go/"
       },
       {
         "name": "Armature Works",
@@ -2738,7 +2738,7 @@
         "address": "1502 Southeast Kings Bay Drive, Crystal River, FL 34429",
         "why": "See more of Kings Bay and put the boardwalk sightings in context through the refuge's educational material. It is a separate stop from Three Sisters Springs ticketing.",
         "tip": "",
-        "source": "https://www.fws.gov/refuge/crystal-river/visit-us/activities"
+        "source": "https://www.fws.gov/locations/crystal-river-national-wildlife-refuge"
       }
     ],
     "sources": [
@@ -2844,8 +2844,8 @@
         "name": "FusionFest at Loch Haven Park",
         "address": "777 East Princeton Street, Orlando, FL 32803",
         "why": "Two days of food, music, dance and art draw a varied crowd and let families stay only as long as they want.",
-        "tip": "Saturday runs 10 a.m.–8 p.m. and Sunday noon–6 p.m. Check the City event and organizer for access and the latest schedule.",
-        "source": "https://www.orlando.gov/Events/Fusion-Fest"
+        "tip": "Saturday runs 10 a.m.–8 p.m. and Sunday noon–6 p.m. Check the festival schedule for access and the latest schedule.",
+        "source": "https://fusionfest.org/annual-festival-2026/"
       },
       {
         "name": "Christmas in the Wild at ZooTampa",
@@ -2880,8 +2880,8 @@
     ],
     "sources": [
       {
-        "label": "City of Orlando FusionFest site and schedule",
-        "url": "https://www.orlando.gov/Events/Fusion-Fest"
+        "label": "FusionFest site and schedule",
+        "url": "https://fusionfest.org/annual-festival-2026/"
       },
       {
         "label": "ZooTampa November 2026 holiday announcement",
@@ -3350,7 +3350,7 @@
         "address": "777 East Princeton Street, Orlando, FL 32803",
         "why": "The free multicultural event is the best live choice for the last weekend in this edition and easy to fit between Thanksgiving visits.",
         "tip": "Pin Loch Haven Park and check which specific performance or workshop is worth arriving early for.",
-        "source": "https://www.orlando.gov/Events/Fusion-Fest"
+        "source": "https://fusionfest.org/annual-festival-2026/"
       },
       {
         "name": "EPCOT World Showcase",
@@ -3378,8 +3378,8 @@
     ],
     "sources": [
       {
-        "label": "City of Orlando FusionFest schedule",
-        "url": "https://www.orlando.gov/Events/Fusion-Fest"
+        "label": "FusionFest schedule",
+        "url": "https://fusionfest.org/annual-festival-2026/"
       },
       {
         "label": "Disney's 2026 Food & Wine dates",
@@ -4103,7 +4103,7 @@
         "address": "101 North Rosalind Avenue, Orlando, FL 32801",
         "why": "Free live music by the lake, the stronger fit for visitors who want an outdoor festival atmosphere and a short, flexible outing.",
         "tip": "Choose the exact city-listed act and check closures. The broader date range covers selected concerts.",
-        "source": "https://www.orlando.gov/Events/DTOLive-for-the-Holidays-2026"
+        "source": "https://www.downtownorlando.com/Fun/Things-to-Do/Downtown-for-the-Holidays"
       },
       {
         "name": "The Santa Workshop, Sky Lounge at The Orlando Eye",

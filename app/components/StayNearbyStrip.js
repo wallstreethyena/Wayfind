@@ -8,6 +8,8 @@
 // through our own /api/*/go routes, built on the server by
 // lib/stayNearby.stayOptions. Not sticky, never overlays anything.
 import { useEffect, useRef } from "react";
+import { homesHrefWithDates } from "../../lib/stayNearby.js";
+import { useEventStayChoice } from "./StayNearbyBox.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
@@ -28,7 +30,12 @@ function onTap(provider, surface, contentId, category) {
   };
 }
 
-export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface, homesSurface = null, contentId = null, place = "", cssLoaded = false, lead = "Staying over?", text = null, hotelsLabel = "Hotels" }) {
+export default function StayNearbyStrip({ hotelsHref, stayInput = null, homesHref = null, surface, homesSurface = null, contentId = null, place = "", cssLoaded = false, lead = "Staying over?", text = null, hotelsLabel = "Hotels" }) {
+  const choice = useEventStayChoice(stayInput);
+  if (choice && stayInput) {
+    hotelsHref = choice.href;
+    if (homesHref) homesHref = homesHrefWithDates(homesHref, choice.dates);
+  }
   const ref = useRef(null);
   const partnerHotels = !String(hotelsHref || "").startsWith("/hotels-nearby");
   useEffect(() => {

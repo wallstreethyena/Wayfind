@@ -557,6 +557,7 @@ node scripts/check-commerce-redirect.mjs
 node scripts/check-fareharbor-commerce.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
+node scripts/test-event-title-context.mjs
 node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
@@ -2246,6 +2247,7 @@ node scripts/test-image-health-report.mjs
 # The event hero photo goes through the CREDITED lane (never a bare /api/photo <img>), its caption exists only while a photo is
 # visible, and no app/ file builds a raw <img>/background from an /api/photo string (server render + Chromium + AST scan, 2026-10-14).
 node scripts/test-event-hero-credited-photo.mjs ${GITHUB_ACTIONS:+--require-browser}
+node scripts/test-event-hero-server-photo.mjs
 node scripts/test-photo-answers.mjs
 # Every external photo-attribution link opens in a new tab (noopener, announced to
 # screen readers) with attribution byte-identical; a click on a credit inside a card
@@ -2743,6 +2745,7 @@ node scripts/test-datamanager-validation-probe.mjs
 node scripts/test-data-manager-ingest-contract.mjs
 node scripts/test-viator-visitor-hash.mjs
 node scripts/check-schedule-note-days.mjs
+node scripts/test-schedule-note-negations.mjs
 node scripts/test-holiday-performance-days.mjs
 node scripts/check-event-assessment-policy.mjs
 # Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
@@ -3303,3 +3306,5 @@ node scripts/test-nye-after-season.mjs
 node scripts/test-santa-neighborhood-area.mjs
 # Shared rail and award labels a visitor reads must not say best (2026-12-28).
 node scripts/test-copy-best-shared-labels.mjs
+# December 28 Florida Trends overlay: Dec 31 gaps, Dover/Shen Yun towns, ended Christmas URLs kept (2026-12-28).
+node scripts/test-florida-pulse-20261228.mjs
