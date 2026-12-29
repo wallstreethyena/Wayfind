@@ -164,7 +164,7 @@ for (const band of DAYPART_IDS) {
 ok(valentinesLeads("2027-01-02") && valentinesLeads("2027-02-14") && !valentinesLeads("2027-01-01") && !valentinesLeads("2027-02-15") && !newYearLeads("2027-01-02"), "valentinesLeads is Jan 2 through Feb 14 and never overlaps New Year's");
 for (const bad of [undefined, null, "", "garbage", "2027-1-02"]) ok(!valentinesLeads(bad), `invalid date ${String(bad)} never promotes the LOVE poster`);
 const rail = code("app/components/DaypartRail.js");
-ok(/else if \(valentinesLeads\(siteDay\)\)\s*\{[\s\S]{0,200}indexOf\("datenight"\)[\s\S]{0,120}unshift\(/.test(rail), "DaypartRail keeps the LOVE poster first even ahead of a sponsor tile");
+ok(/const base = orderFor\(daypart, rails\.map\(\(r\) => r\.id\), siteDay\)/.test(rail) && /sponsor \? \[sponsor\.id, \.\.\.base\] : base/.test(rail), "DaypartRail draws the dated order (LOVE poster first), with a paid sponsor tile, when there is one, keeping its slot in front");
 
 if (failures) {
   console.error(`test-home-season-backdrop: ${failures} of ${checks} checks failed`);
