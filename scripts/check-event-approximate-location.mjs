@@ -4,7 +4,7 @@
 // "Keep it out of misleading map placement ... add an appropriate
 // unresolved-location state ... make sure Wayfind does not pretend guessed
 // coordinates are verified." Code-only: lib/eventLocation.js
-// APPROXIMATE_LOCATION_EVENTS lists the 7 ids (no DB column). Not verification_confidence.
+// APPROXIMATE_LOCATION_EVENTS lists the reviewed ids (no DB column). Not verification_confidence.
 //
 // CALLED: isApproximateLocation, eventMapPoint, the real eventJsonLd and
 // appleDirectionsUrl. Syntactic (comments stripped): every event map surface and
@@ -27,9 +27,13 @@ const unassessed = base;
 
 // the list itself
 const ids = Object.keys(APPROXIMATE_LOCATION_EVENTS);
-ok(ids.length === 7, "exactly 7 approximate-location events are listed (got " + ids.length + ")");
+ok(ids.length === 8, "exactly 8 approximate-location events are listed (got " + ids.length + ")");
 ok(ids.every((k) => typeof APPROXIMATE_LOCATION_EVENTS[k] === "string" && APPROXIMATE_LOCATION_EVENTS[k].trim().length > 10), "every listed event carries a non-empty reason");
 ok(Object.isFrozen(APPROXIMATE_LOCATION_EVENTS), "the list is frozen");
+const parade = { ...base, event_id: "lakeland-mlk-parade-2027", slug: "lakeland-mlk-parade-2027", city: "Lakeland", address: "Providence Road & 10th Street, Lakeland, FL" };
+ok(eventMapPoint(parade) === null && eventMapPoint({id:"wfc:" + parade.slug, lat:28.04, lng:-81.95}) === null, "no City Hall pin on the Lakeland parade page or feed");
+ok(new URL(appleDirectionsUrl(parade)).searchParams.get("daddr") === parade.address, "Lakeland directions name the start intersection");
+
 
 // helper: positive + negative controls
 ok(isApproximateLocation(approx) === true, "a listed event is approximate");
@@ -90,4 +94,4 @@ if (fail.length) {
   console.error("check-event-approximate-location: FAIL\n - " + fail.join("\n - "));
   process.exit(1);
 }
-console.log(`check-event-approximate-location: OK - ${pass} assertions (7 listed ids with reasons, real eventJsonLd + appleDirectionsUrl, 6 consumers wired)`);
+console.log(`check-event-approximate-location: OK - ${pass} assertions (8 listed ids with reasons, real eventJsonLd + appleDirectionsUrl, 6 consumers wired)`);

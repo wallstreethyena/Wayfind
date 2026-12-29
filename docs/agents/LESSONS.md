@@ -1890,3 +1890,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a hero whose src names a Google place (`/api/photo?ref=places/<id>/..` or `?place=`, often the venue photo rung) was resolved only in the browser: download and run the page code, ask `/api/photo?..&fmt=json`, then mount the picture. While it waited, the page title or a "More near here tonight" thumbnail became the largest paint.
 - Rule or check that prevents it: the page reads that photo on the server through `lib/eventHeroPhotoServer.js` (the same first two free rungs as the JSON route, `googleSurface:false` + `probe:true`, so no Google request or grant), and the hero provider paints it with its credit and a high priority preload in the first HTML. A miss, a slow answer or an error keeps the old browser lookup. Locked by `scripts/test-event-hero-server-photo.mjs` (real resolver: 0 spend, 0 network).
 - Status: NEW
+
+### 2026-12-28 · codex · Weekly visitor and search checks
+- What happened: The two lodging links on an event page could suggest different nights.
+- Real cause: Only the lower link read the visitor's selected date.
+- Rule or check that prevents it: Exercise both placements on the same event with a selected night, a closed night and no selection. Keep each link's attribution.
+- Status: NEW

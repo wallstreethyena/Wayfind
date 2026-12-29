@@ -130,7 +130,7 @@ ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for
 
 // Searchers should see the same edition in the Google result and the page.
 const entries = Object.entries(EVENT_VISIT_ANSWERS);
-ok(entries.length === 25, "all reviewed event editions have visitor answers");
+ok(entries.length === 27, "all reviewed event editions have visitor answers");
 const visitRows = new Map();
 for (const [slug, answer] of entries) {
   const row = { slug, event_name: slug, city: answer.city, start_date: answer.start,
@@ -149,6 +149,11 @@ for (const [slug, answer] of entries) {
   }
 }
 ok(new Set([...visitRows.values()].map(eventDocumentTitle)).size === entries.length, "each reviewed page has a distinct title");
+const mlk = visitRows.get("lakeland-mlk-parade-2027");
+ok(mlk.address === "Providence Road & 10th Street, Lakeland, FL" && mlk.why_go.includes("judges") && mlk.why_go.includes("Silver Street"), "parade route separates the start, judging area and end");
+const naplesFestival = visitRows.get("naples-winter-wine-festival-2027");
+ok(naplesFestival.christmas_price_line.includes("$17,500 for two") && naplesFestival.christmas_price_line.includes("$40,000 for four"), "wine auction packages are never individual admission");
+
 ok(visitRows.get("suwannee-lights-2026").address === "3076 95th Drive, Live Oak, FL 32060", "use the park's published address");
 ok(visitRows.get("san-marco-luminaria-2026").start_time === "18:00:00", "San Marco has a confirmed start");
 ok(eventIsFree(visitRows.get("clewiston-sugar-festival-2027")), "free Sugar Festival gate");
