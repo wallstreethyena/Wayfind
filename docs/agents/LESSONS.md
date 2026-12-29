@@ -1889,4 +1889,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
+
+### 2026-12-15 · cursor · Greenville rails and Christmas poster
+- What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
+- Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
+- Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
 - Status: NEW
