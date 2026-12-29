@@ -54,6 +54,10 @@ const { addDaysStr, weeklyTrendGuideCard } = await import("../lib/thisWeekEvents
 const { christmasHubStripCard } = await import("../lib/christmasHubCard.js");
 const { guideDiscoveryIndex } = await import("../lib/guideDiscoveryIndex.js");
 const { resolveRailCity } = await import("../lib/locationHonesty.js");
+// Reviewed code-overlay events (lib/floridaPulse20261223.js) join live curated
+// reads by design, so on dates they run they may sit beside the fixture rows.
+const { FLORIDA_PULSE_2026_12_23_EVENTS } = await import("../lib/floridaPulse20261223.js");
+const OVERLAY_SLUGS = new Set(FLORIDA_PULSE_2026_12_23_EVENTS.map(e => e.slug));
 const railCalls = [];
 let proofLookup = () => Promise.resolve([]);
 const proofCalls = [];
@@ -146,10 +150,13 @@ try {
   const healthy = homeProps(await Page());
   ok(requests.length === beforeHealthy + 1, "a healthy cold read requires exactly one SDK fetch");
   const expectedHub = christmasHubStripCard(today);
-  const healthyEvents = expectedHub ? healthy.thisWeekEvents.slice(1) : healthy.thisWeekEvents;
+  const healthyCards = expectedHub ? healthy.thisWeekEvents.slice(1) : healthy.thisWeekEvents;
+  const healthyEvents = healthyCards.filter(card => !OVERLAY_SLUGS.has(card.slug));
   ok(healthy?.thisWeekEvents && healthyEvents.length === 2 && healthyEvents.every((card, i) => card.slug === fixture[i].slug),
     "the actual healthy Page receives both verified event cards, never an empty-success strip");
-  ok(!expectedHub || (healthy.thisWeekEvents[0]?.hub === true && healthy.thisWeekEvents[0]?.href === expectedHub.href && healthy.thisWeekEvents.length === 3),
+  ok(healthyCards.every(card => card.slug && (fixture.some(f => f.slug === card.slug) || OVERLAY_SLUGS.has(card.slug))),
+    "the healthy strip holds only the verified rows and reviewed overlay events, nothing else");
+  ok(!expectedHub || (healthy.thisWeekEvents[0]?.hub === true && healthy.thisWeekEvents[0]?.href === expectedHub.href && healthy.thisWeekEvents.length === 1 + healthyCards.length && !healthyCards.some(card => card.hub)),
     "when the Christmas poster is in season the hub card leads those events and is absent otherwise");
   ok(writes.length === 1 && writes[0].value.revalidate === 3600 && writes[0].options.tags.includes("curated-events"),
     "healthy rows retain the existing hourly tagged cache");
