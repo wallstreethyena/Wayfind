@@ -1789,6 +1789,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: an empty answer from a partner must say which kind of empty it is. partner-feeds now records the feeds CJ says are open to us. `scripts/test-event-safety.mjs`, `scripts/test-partner-choice.mjs`.
 - Status: NEW
 
+### 2026-12-26 · claude.exe (Wayfind lane) · Santa skips a place whose menu notes name the allergen
+- What happened: Santa offered Boca to a visitor with a shellfish allergy and warned that it serves oysters. Knowing and still offering is not a safety rule.
+- Real cause: the allergy filter judged a place by its name, type and tags. The dish was in our own menu notes, which only the words writer read.
+- Rule or check that prevents it: every path that offers food (picks, plans, plan edits, the table finder, the last check) uses `listedAllergenKind` in `lib/placeMenuNotes.js`. No note means unknown, never safe. `scripts/test-santa-holds-allergies.mjs` section 13.
+- Status: NEW
+
 ### 2026-12-26 · claude.exe (Wayfind lane) · Busch Gardens free 2nd day: a real deal no partner sells
 - What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
 - Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
@@ -1871,4 +1877,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: A delayed portrait filled only a narrow slice of the sheet and two credits overlapped.
 - Real cause: The first render locked in a loading height, the image fitted inside it and the nested card and sheet each drew an attribution.
 - Rule or check that prevents it: Verify the transition from pending to a full frame, including decoded portraits, a single linked credit and the uncropped viewer.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · #3882 merge of current main
+- What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
+- Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
+- Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
 - Status: NEW

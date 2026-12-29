@@ -13,6 +13,7 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import { allergyNote, chatConstraints, heldConstraints, heldKinds, isRefusedPlace, releasedAllergies, sanitizeHeldConstraints, statedAllergies, withAllergyCheck, withoutSafetyClaims } from "../lib/plannerAsk.js";
 import { outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../lib/plannerOuting.js";
 import { sanitizeConversationHistory } from "../lib/wayfindPlanner.js";
+import { listedAllergenKind, listedAllergenNote, namesAllergen, resetMenuNotes } from "../lib/placeMenuNotes.js";
 import { cleanFindRequest, findTables } from "../lib/reserveFind.js";
 
 let count = 0;
@@ -239,6 +240,12 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
     eq(r.json.outing?.held?.allergies, ["shellfish", "peanuts"], `the real route keeps both allergies after "${line}"`);
     ok(!/can't/.test(r.json.reply || "") || /shellfish and peanuts/.test(r.json.reply || ""), `and names both when it offers food: ${r.json.reply}`);
   }
+  // Downtown Sarasota, one ask at a time through the real route: Boca is offered without the allergy and never with it.
+  const many = { ...base, message: "10 american dinner spots for tonight", conversationHistory: [] };
+  const openAsk = await post({ ...many, outing: { city: "Sarasota" } });
+  ok((openAsk.json.picks || []).some((p) => p.name === "Boca"), "control: Boca is offered when nobody has an allergy: " + (openAsk.json.picks || []).map((p) => p.name).join(", "));
+  const allergic = await post({ ...many, outing: { city: "Sarasota", held: { allergies: ["shellfish"], refused: [] } } });
+  ok((allergic.json.picks || []).length > 0 && !(allergic.json.picks || []).some((p) => p.name === "Boca"), "with a shellfish allergy other places take Boca's spot: " + (allergic.json.picks || []).map((p) => p.name).join(", "));
   const craving = await post({ ...base, message: "seafood tonight", outing: bothHeld });
   eq(seaPick(craving.json.picks).map((p) => p.name), [], "a seafood craving never brings a seafood house back for a shellfish allergy");
   const plan = await post({ ...base, message: "plan my saturday in Sarasota", outing: bothHeld });
@@ -258,6 +265,55 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
     async searchRestaurants(a) { return inventory.filter((r) => !a.cuisine || r.cuisines.includes(a.cuisine)); } };
   const picks = (await findTables({ repository, env: {}, request: cleanFindRequest({ cuisine: "seafood", lat: 27.33, lng: -82.53, recommend: true, avoidAllergies: ["shellfish"] }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) })).picks;
   eq(picks.map((p) => p.name), [], "a seafood table request with a shellfish allergy offers no seafood house");
+}
+
+// 13. Owner rule 2026-12-26: a place whose menu notes name the allergen is skipped and the spot refilled. Seen live: Boca
+// (an American restaurant whose notes say "grilled Gulf oysters") offered for a shellfish allergy with only a warning.
+{
+  const BOCA = { id: "ChIJX1LI1hJAw4gRRdjWKorqnr8", name: "Boca", primaryType: "american_restaurant" };
+  const noDb = { env: null, fetchImpl: async () => { throw new Error("no database here"); } };
+  const kind = await listedAllergenKind(["shellfish"], noDb);
+  ok(!isRefusedPlace(BOCA, heldKinds({ allergies: ["shellfish"] })), "red proof: the seafood house rule alone still offers Boca");
+  ok(kind.hard && isRefusedPlace(BOCA, [kind]), "Boca is out for a shellfish allergy, from Wayfind's own menu notes");
+  ok(!isRefusedPlace(ITALIAN, [kind]), "a place with no such note stays in (unknown, never called safe)");
+  ok(!isRefusedPlace({ id: "x-aquarium", name: "The Florida Aquarium", primaryType: "aquarium", take: "Crabs and lobsters up close." }, [kind]), "an aquarium is not a menu");
+  eq(await listedAllergenKind([], noDb), null, "no allergy, no rule");
+  eq(await listedAllergenKind(["food"], noDb), null, "an unnamed food allergy names nothing to look for");
+  for (const [text, allergen, want] of [["Shrimp and grits", "shellfish", true], ["shellfish free kitchen", "shellfish", false], ["No shellfish here", "shellfish", false],
+    ["Peanut butter pie", "dairy", false], ["Peanut butter pie", "peanuts", true], ["Goat cheese salad", "lactose", true], ["Oat milk lattes", "milk", false],
+    ["Gluten free bread", "gluten", false], ["Dairy free ice cream", "dairy", false], ["Gluten free oysters", "shellfish", true], ["Warm bread and olive oil", "gluten", true], ["Gluten-free menu", "gluten", false], ["Eggs Benedict", "eggs", true], ["Eggplant parm", "eggs", false], ["Pecan pie", "nuts", true], ["Coconut cake", "nuts", false], ["Ribeye and fries", "shellfish", false]]) {
+    eq(namesAllergen(text, allergen), want, `"${text}" for ${allergen}`);
+  }
+  eq(namesAllergen("Mia's Pizza", "gluten", { notes: false }), false, "a pizzeria's name alone does not empty a gluten free pizza ask");
+
+  // The live database's notes count too, and one failed read falls back to the repo's own notes.
+  resetMenuNotes();
+  const urls = [];
+  const db = await listedAllergenKind(["peanuts"], { env: { url: "https://db.test", key: "k" }, nowMs: 1, fetchImpl: async (url) => { urls.push(url);
+    return new Response(JSON.stringify(/editorial_card=not/.test(url) ? [{ place_id: "db-1", editorial_card: { foodMove: "Thai peanut noodles", watchOut: "no" } }] : [{ place_id: "db-2", editorial: "Known for peanut brittle." }])); } });
+  ok(urls.length === 2 && db.lists({ id: "db-1", name: "Lemongrass" }) && db.lists({ id: "db-2", name: "Old Shop" }) && !db.lists({ id: "db-3", name: "Lemongrass Cafe" }), "notes stored in the database rule a place out too");
+  resetMenuNotes();
+  const down = await listedAllergenKind(["shellfish"], { env: { url: "https://db.test", key: "k" }, fetchImpl: async () => new Response("no", { status: 503 }) });
+  ok(down.lists(BOCA), "with the database down, the repo's own notes still rule Boca out");
+  resetMenuNotes();
+
+  // The last check on every answer: Boca goes, its sentence goes, the other pick and the call ahead line stay.
+  const last = withAllergyCheck({ mode: "recommend", reply: "Boca is lively. Trattoria is cozy.", picks: [{ ...BOCA, isFood: true }, { id: "t", name: "Trattoria", type: "Italian restaurant", isFood: true }] }, ["shellfish"], [kind]);
+  eq(last.picks.map((p) => p.name), ["Trattoria"], "the last filter drops a listed place whichever path built it");
+  ok(!/Boca/.test(last.reply) && /can't check a kitchen for shellfish/.test(last.reply), "and keeps the call ahead line: " + last.reply);
+  eq(listedAllergenNote(0, ["shellfish"]), "", "nothing left out, nothing said");
+  ok(/2 places/.test(listedAllergenNote(2, ["shellfish", "peanuts"])) && /shellfish or peanuts on the menu/.test(listedAllergenNote(2, ["shellfish", "peanuts"])), "a short list says why");
+
+  // Reserve: the next restaurant takes the spot.
+  const row = (id, name) => ({ place_id: id, name, locality: "Sarasota", metro: "sarasota", cuisines: ["american"], primary_type: "american_restaurant", status: "OPERATIONAL", lat: 27.33, lng: -82.53, signals: { rating: 4.6, reviews: 900 } });
+  const repository = { async listVisiblePartners() { return []; }, async listActivePlatformPlaceIds() { return []; }, async listPlatformLinks() { return []; }, async getInventoryPlace() { return null; }, async slots() { return []; },
+    async searchRestaurants() { return [row(BOCA.id, "Boca"), row("ChIJplaindiner0000001", "Main Street Grill")]; } };
+  const find = async (avoidAllergies) => (await findTables({ repository, env: {}, request: cleanFindRequest({ cuisine: "american", lat: 27.33, lng: -82.53, recommend: true, avoidAllergies }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) })).picks.map((p) => p.name).sort();
+  eq(await find([]), ["Boca", "Main Street Grill"], "control: with no allergy both are offered");
+  eq(await find(["shellfish"]), ["Main Street Grill"], "the table finder skips Boca for a shellfish allergy");
+
+  const cfg = readFileSync(new URL("../next.config.js", import.meta.url), "utf8");
+  for (const r of ["/api/planner", "/api/reserve/find", "/api/reserve/concierge"]) ok(new RegExp(`"${r}": \\[[^\\]]*data/atlas/editorial-cards\\.json`).test(cfg), `${r} ships the notes file, or the rule would silently see nothing live`);
 }
 
 console.log(`test-santa-holds-allergies: OK (${count} assertions)`);
