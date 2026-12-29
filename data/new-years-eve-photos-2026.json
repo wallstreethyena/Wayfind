@@ -1651,38 +1651,5 @@
     "context": "venue",
     "modificationNotice": "Cropped to fit and resized.",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-  },
-  "downtown-new-port-richey-nye-ball-drop-2026": {
-    "src": "/events/nye-2026/sims-park-new-port-richey.jpg",
-    "width": 1280,
-    "height": 800,
-    "alt": "The Sims Park amphitheater in downtown New Port Richey",
-    "credit": "City of New Port Richey",
-    "creditHref": "https://www.cityofnewportrichey.org/",
-    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
-    "context": "venue",
-    "modificationNotice": "Cropped to fit and resized."
-  },
-  "tin-roof-orlando-nye-at-the-roof-2026": {
-    "src": "/events/nye-2026/tin-roof-orlando.jpg",
-    "width": 1280,
-    "height": 852,
-    "alt": "Tin Roof beside The Wheel at ICON Park in Orlando at night",
-    "credit": "Tin Roof Orlando",
-    "creditHref": "https://tinrooforlando.com/about/",
-    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
-    "context": "venue",
-    "modificationNotice": "Cropped to fit and resized."
-  },
-  "treasure-coast-fire-fest-port-st-lucie-2026": {
-    "src": "/events/season-2027/midflorida-event-center.jpg",
-    "width": 847,
-    "height": 611,
-    "alt": "The MIDFLORIDA Event Center in Port St. Lucie at dusk",
-    "credit": "MIDFLORIDA Event Center",
-    "creditHref": "https://www.midfloridaeventcenter.com/",
-    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
-    "modificationNotice": "Cropped to fit and resized.",
-    "context": "venue"
   }
 }
