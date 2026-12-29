@@ -3301,3 +3301,8 @@ node scripts/test-nye-after-season.mjs
 # Santa searches a named neighborhood around its own point, widening in rings (St. Armands, Ybor, 2026-12-26).
 node scripts/test-santa-neighborhood-area.mjs
 node scripts/test-plan-day-budget.mjs
+node scripts/test-planner-daypart-evidence.mjs
+node scripts/test-planner-daypart-store.mjs
+node scripts/test-planner-daypart-runtime.mjs
+node scripts/test-planner-card-evidence.mjs
+node scripts/test-planner-catalog-cards.mjs

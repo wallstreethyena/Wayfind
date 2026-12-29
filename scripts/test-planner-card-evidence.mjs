@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { buildPlannerCardEvidence } from '../lib/trendSources/plannerCardEvidence.mjs';
+const now = Date.parse('2026-12-17T22:00:00Z');
+const request = { area: 'sarasota', date: '2026-12-19', budget: 80 };
+const fact = { ...request, id: 'utc-lights', href: '/florida-events/utc-lights', name: 'UTC lights', status: 'verified',
+  verifiedAt: now-10, expiresAt: now+10000, availability: 'available', intentFit: true, timeFit: true, budgetFit: true };
+const alternative = { ...fact, id: 'selby', href: '/florida-events/selby', name: 'Selby', distinctOption: true,
+  budgetFit: false, catalogTopic: 'holiday_lights', seasonal: true };
+const clue = { topic:'holiday_lights', scope:'florida_context', source:'google_trending_rss', timestamp:now-1000, expires:now+1000 };
+const run = (inventory, snapshot, r = request) => buildPlannerCardEvidence({ request:r, inventory, snapshot, now });
+const off = run([fact, alternative], null);
+assert.equal(off.bestMatch.id, 'utc-lights');
+assert.deepEqual(off.nearby, []);
+const generic = run([fact,alternative], { clues:[clue] });
+assert.deepEqual(generic.bestMatch, off.bestMatch);
+assert.equal(generic.nearby[0].reason, 'seasonal_context');
+assert.equal(generic.nearby[0].expiresAt, clue.expires);
+assert.deepEqual(generic.nearby[0].deviations, ['over_budget']);
+assert.deepEqual(run([fact,alternative], { clues:[{...clue,expires:now}] }), off);
+const proof = { id:'selby', area:request.area, date:request.date, reason:'local_demand', observedAt:now-10, expiresAt:now+120 };
+assert.equal(run([fact,{...alternative,localEvidence:proof}], null).nearby[0].reason, 'local_demand');
+assert.equal(run([fact,{...alternative,localEvidence:proof}], null).nearby[0].expiresAt, now+120);
+assert.deepEqual(run([fact,{...alternative,localEvidence:{ ...proof, id:'other' }}], null).nearby, []);
+assert.equal(run([{...fact,id:'ananda'},{...fact,id:'ananda',status:'conflict'}], { clues:[clue] }).noVerifiedMatch, true);
+assert.equal(run([{...fact,budgetFit:null}], null).noVerifiedMatch, true);
+assert.equal(run([{...fact,budgetFit:null}], null, {...request,budget:null}).bestMatch.id, 'utc-lights');
+assert.equal(run([{...fact,timeFit:false}], null).noVerifiedMatch, true);
+assert.equal(run([{...fact,availability:'sold_out'}], null).noVerifiedMatch, true);
+assert.equal(run([{...fact,date:'2026-12-20'}], null).noVerifiedMatch, true);
+assert.equal(run([{...fact,href:'//offsite.example/foo'}], null).noVerifiedMatch, true);
+console.log('Planner cards: evidence and eligibility gates passed');
