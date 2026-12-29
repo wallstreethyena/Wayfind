@@ -27,6 +27,7 @@ import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
 // The answer box comes FIRST. Nobody wants 500 words before the date.
 import EventPlacePhoto from "../../components/EventPlacePhoto.js";
 import { EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
+import { loadEventHeroPhoto } from "../../../lib/eventHeroPhotoServer.js";
 import EventDetailShell from "../../components/EventDetailShell.js";
 import { easternEndMs } from "../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../components/FeedbackSlot.js";
@@ -404,6 +405,10 @@ export default async function CuratedEventPage({ params }) {
   const venueCandidate = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(venueRow));
   const venueImage = isUnservablePhotoSrc(venueCandidate) ? "" : venueCandidate;
   const heroSrc = (detailPhotos[0] && detailPhotos[0].src) || (shots && shots.hero ? shots.hero.src : (e.hero_image || venueImage || null));
+  // A Google place hero is read here, free and bounded, so the phone gets the
+  // picture in the first HTML instead of a loading tile (PostHog web_vitals
+  // 2026-12-29; lib/eventHeroPhotoServer.js). null keeps the browser lookup.
+  const heroPhoto = await loadEventHeroPhoto(heroSrc);
   // SERVER-resolved, never window.location — on a preview deploy that is a host
   // the recipient cannot open (lib/site.js canonicalShareUrl).
   const shareUrl = SITE_URL + "/florida-events/" + params.slug;
@@ -730,6 +735,7 @@ export default async function CuratedEventPage({ params }) {
   return (
     <EditorialStandard
       heroSrc={heroSrc}
+      heroPhoto={heroPhoto}
       beacon={crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}
       homeLink={<ReturnToWayfind style={S.back} />}
       brandLink={false}

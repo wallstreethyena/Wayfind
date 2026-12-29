@@ -1872,3 +1872,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The first render locked in a loading height, the image fitted inside it and the nested card and sheet each drew an attribution.
 - Rule or check that prevents it: Verify the transition from pending to a full frame, including decoded portraits, a single linked credit and the uncropped viewer.
 - Status: NEW
+
+### 2026-12-29 · claude.exe (Wayfind lane) · Event page main photos started loading seconds late on phones
+- What happened: PostHog web_vitals (real phone visits) showed event page heroes waiting 2.7 to 4.4 seconds (slower quarter) before the picture even started loading in December, and about 12 seconds in the last week, while pages with their own photo started in under a second. Live HTML of the Light Up the Bayou page held a "Loading photo" tile and no picture.
+- Real cause: a hero whose src names a Google place (`/api/photo?ref=places/<id>/..` or `?place=`, often the venue photo rung) was resolved only in the browser: download and run the page code, ask `/api/photo?..&fmt=json`, then mount the picture. While it waited, the page title or a "More near here tonight" thumbnail became the largest paint.
+- Rule or check that prevents it: the page reads that photo on the server through `lib/eventHeroPhotoServer.js` (the same first two free rungs as the JSON route, `googleSurface:false` + `probe:true`, so no Google request or grant), and the hero provider paints it with its credit and a high priority preload in the first HTML. A miss, a slow answer or an error keeps the old browser lookup. Locked by `scripts/test-event-hero-server-photo.mjs` (real resolver: 0 spend, 0 network).
+- Status: NEW

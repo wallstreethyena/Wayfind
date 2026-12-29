@@ -6,7 +6,7 @@ import PortraitAwareImg from "./PortraitAwareImg.js";
 import { useEventHeroPhoto } from "./EventHeroPhotoContext.js";
 import { isApiPhotoSrc, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
 import { fetchLivePhoto } from "../../lib/livePhoto.js";
-import { getPlacePhoto, MAX_ATTEMPTS, RETRY_DELAY_MS } from "../../lib/photoAnswers.js";
+import { forgetPlacePhoto, getPlacePhoto, seedPlacePhoto, MAX_ATTEMPTS, RETRY_DELAY_MS } from "../../lib/photoAnswers.js";
 
 // Preserve SSR's initial credit markup; in the browser publish the outcome
 // before paint so a fallback tile cannot retain the previous photo's credit.
@@ -27,6 +27,13 @@ const usePhotoLayoutEffect = typeof window === "undefined" ? useEffect : useLayo
 //                hydrated is caught on mount (complete && naturalWidth === 0)
 //
 // `hero` publishes the outcome so EventHeroCredit shows the credit only when a photo is visible.
+//
+// Server read hero (2026-12-29): when the page already read this place's photo on
+// the server (EventHeroPhotoProvider initialPhoto, lib/eventHeroPhotoServer.js),
+// the hero paints that answer in the server HTML with a high priority preload, and
+// seeds the shared answer so no browser request is made for it. If that picture
+// turns out to be broken (a re-saved copy), the seed is dropped and the hero asks
+// the free lane once, exactly as it did before.
 const STORED_RX = /^\/api\/photo\/stored\/[A-Za-z0-9_-]+\?v=[a-f0-9]{64}$/;
 
 // Self-contained responsive /_next/image srcSet helper (kept inline with zero
@@ -67,17 +74,26 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
   const proxied = !storedDirect && isApiPhotoSrc(src);
   const ctx = useEventHeroPhoto();
   const report = hero && ctx ? ctx.report : null;
+  const seed = hero && placeId && ctx?.initial && ctx.initial.src === src ? ctx.initial.photo : null;
   const ref = useRef(null);
-  const [answer, setAnswer] = useState(null);   // { key, photo|null } for the src that was asked
+  const [answer, setAnswer] = useState(() => (seed ? { key: src, photo: seed } : null));   // { key, photo|null } for the src that was asked
   const [failed, setFailed] = useState(null);   // the img src that errored
+  const [seedBroken, setSeedBroken] = useState(false);   // the server read picture failed to load
+  const useSeed = !!seed && !seedBroken;
 
   useEffect(() => {
     if (!placeId) return;
+    if (useSeed) {
+      // Same object a card would get, so no surface on this page asks again.
+      seedPlacePhoto(placeId, seed);
+      setAnswer((prev) => (prev?.key === src && prev.photo === seed ? prev : { key: src, photo: seed }));
+      return;
+    }
     let disposed = false, retry = null;
     // One ask now; if it was a temporary miss, ONE more after the shared delay.
     // photoAnswers enforces the attempt limit and the delay, so this cannot loop.
     const run = (attempt) => {
-      const lookup = src.startsWith("/api/photo/stored/")
+      const lookup = src.startsWith("/api/photo/stored/") || seedBroken
         ? getPlacePhoto(placeId, { surface: "detail", nospend: true }) : fetchLivePhoto(placeId);
       lookup.then((photo) => {
         if (disposed) return;
@@ -87,19 +103,32 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
     };
     run(0);
     return () => { disposed = true; if (retry) clearTimeout(retry); };
-  }, [src, placeId]);
+  }, [src, placeId, useSeed, seed, seedBroken]);
 
   const photo = placeId && answer?.key === src ? answer.photo : null;
   const imgSrc = storedDirect ? src : (!src ? "" : placeId ? (photo ? photo.src : "") : proxied ? "" : src);
   const pending = !storedDirect && !!placeId && answer?.key !== src;
   const visible = !!imgSrc && failed !== imgSrc;
 
+  // A broken server read picture is not final: drop it (free-lane memo only, the
+  // spend lane is never reopened by an image error) and ask the free lane once.
+  const broken = (failedSrc) => {
+    if (useSeed && failedSrc === seed.src) {
+      forgetPlacePhoto(placeId);
+      setAnswer(null);
+      setSeedBroken(true);
+      return;
+    }
+    setFailed(failedSrc);
+  };
+
   // A server-rendered <img> can fail before hydration installs onError.
   useEffect(() => {
     const el = ref.current;
     if (el && imgSrc && el.complete && el.naturalWidth === 0) {
-      if (!recoverEventRawSrc({ currentTarget: el }, imgSrc)) setFailed(imgSrc);
+      if (!recoverEventRawSrc({ currentTarget: el }, imgSrc)) broken(imgSrc);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imgSrc]);
 
   const status = visible ? "ready" : pending ? "pending" : "failed";
@@ -113,6 +142,8 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
     <>
       {priority && photoSrcSet ? (
         <link rel="preload" as="image" imageSrcSet={photoSrcSet} imageSizes={EVENT_HERO_SIZES} fetchPriority="high" />
+      ) : priority && useSeed && imgSrc === seed.src ? (
+        <link rel="preload" as="image" href={imgSrc} fetchPriority="high" />
       ) : null}
       <PortraitAwareImg
         imgRef={ref}
@@ -125,7 +156,7 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "low"}
         decoding={priority ? "sync" : "async"}
-        onError={(event) => { if (!recoverEventRawSrc(event, imgSrc)) setFailed(imgSrc); }}
+        onError={(event) => { if (!recoverEventRawSrc(event, imgSrc)) broken(imgSrc); }}
       />
     </>
   ) : (
