@@ -530,7 +530,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   const fact = savedCopy?.fact || placeFact;
   const takeTier = storedTake ? savedCopy.tier : editorialTier;
   const hasTake = !!(take || validAiSummary || fact);
-  const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
+  const placeFallback = <PlaceCardPhotoFallback name={place.name} category={category} />;
   const showsPhoto = !!(retrySrc || primaryPhoto) && imgFailed !== primaryPhoto;
   const noMedia = hideMissingPhoto && !showsPhoto;
   // 2026-10-29: NO ACTION IS A LINK ANY MORE — save included. The old

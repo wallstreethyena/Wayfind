@@ -329,6 +329,8 @@ export const config = {
     // Trending page hours: a same-origin POST of place ids already on the page.
     // One anon read of stored inventory hours. No Google call.
     "/api/trending-now/hours",
+    // Just opened place ids: one read of inventory names. No Google call.
+    "/api/openings/places",
     // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
     "/api/buzzing",
     "/api/buzzing/near",

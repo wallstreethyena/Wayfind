@@ -55,7 +55,8 @@ const railHtml = renderToStaticMarkup(React.createElement(UI.GroupQuickCreate, {
   { id: "ChIJotherBBBBBBBBBBBBBBBB", kind: "place", name: "Circle", city: "Sarasota", category: "shopping", score: 96, photo: "https://upload.wikimedia.org/x.jpg", photoAttr: "Credit Line" },
   { id: "vx_1", kind: "experience", name: "Boat tour", score: 95 },
 ] }));
-ok(railHtml.includes('src="/api/photo?place=ChIJplaceAAAAAAAAAAAAAAAA"'), "a place without its own credited photo shows its shared card photo");
+ok(/data-card-photo-request="\/api\/photo\?place=ChIJplaceAAAAAAAAAAAAAAAA(?:&|&amp;)s=card/.test(railHtml), "a place without its own credited photo asks the shared card photo lane");
+ok(!/<img[^>]+src="\/api\/photo\?place=/.test(railHtml), "the rail does not put a bare /api/photo URL on an img, which answers 404");
 ok(railHtml.includes('src="https://upload.wikimedia.org/x.jpg"') && railHtml.includes("Credit Line"), "a credited photo shows with its credit line");
 ok(!/manatee-sarasota/i.test(railHtml) && /Sarasota/.test(railHtml), "a region slug never shows as the city");
 const client = read("app/group-plans/GroupPlanClient.js");

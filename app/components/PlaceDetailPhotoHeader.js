@@ -87,11 +87,20 @@ function validPhotos(photos, placeId) {
   return out;
 }
 
+function cleanCreditName(credit) {
+  return String(credit || "")
+    .replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "")
+    .replace(/\s+on\s+Google\s+Maps$/i, "")
+    .replace(/\s*[·•]\s*Google\s+Maps$/i, "")
+    .replace(/\s+Google\s+Maps$/i, "")
+    .trim();
+}
+
 function singleServerPhoto(photos, placeId, name) {
   if (photos.length !== 1) return null;
   const item = photos[0];
   if (item.stored) {
-    const author = item.credit.replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "").replace(/\s+on\s+Google\s+Maps$/i, "").trim();
+    const author = cleanCreditName(item.credit);
     const mapsUri = "https://www.google.com/maps/search/?api=1&query=Google&query_place_id=" + encodeURIComponent(placeId);
     return {
       src: item.src,
@@ -101,7 +110,7 @@ function singleServerPhoto(photos, placeId, name) {
       credit: { name: author, uri: item.creditHref || undefined, mapsUri },
     };
   }
-  const creditName = item.credit.replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "").trim();
+  const creditName = cleanCreditName(item.credit);
   return {
     src: item.src,
     source: creditName ? "licensed" : "wayfind",

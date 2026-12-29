@@ -148,6 +148,32 @@ ok(!/pexels/i.test(landingCardPhotoSrc({
     "a Pexels URL stored as photo_url is stripped — never a pub-sign stand-in");
 }
 
+{
+  // Live 2026-12-27: The Dalí Museum and St. Pete Pier stored 7 Commons photos
+  // each, but serveFromInventory maps through invRowToPlace, which moves
+  // signals.photos onto owned_photos. The landing mapper used to drop them.
+  const DALI = "ChIJyaCQzpHhwogRBdPcZI6UOyc";
+  const COVER = "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/" + DALI + "/a900a4ad4ef01b9bb42e3676.jpg";
+  const galleryRow = invRowToPlace({
+    place_id: DALI, name: "The Dalí Museum",
+    lat: 27.77, lng: -82.63, status: "OPERATIONAL",
+    google_types: ["museum"],
+    photo_ref: "places/" + DALI + "/photos/wfplacediscovery",
+    signals: {
+      rating: 4.8, reviews: 19200,
+      photos: [COVER],
+      photo_gallery: [{ url: COVER, source: "wikimedia", license: "cc-by-sa-3.0", attribution_text: "Ebyabe, CC BY SA 3.0, via Wikimedia Commons", attribution_url: "https://commons.wikimedia.org/wiki/File:St._Pete_Dali_Museum03.jpg" }],
+    },
+  });
+  ok(Array.isArray(galleryRow.owned_photos) && galleryRow.owned_photos[0] === COVER,
+    "invRowToPlace keeps the stored Commons cover on owned_photos");
+  const landed = invPlaceToLanding(galleryRow);
+  ok(landed && Array.isArray(landed.photos) && landed.photos[0] === COVER,
+    "invPlaceToLanding carries the stored cover after the inventory mapper");
+  ok(landingCardPhotoSrc(landed) === COVER,
+    "the landing card src is the stored Commons cover, not a blank /api/photo lookup");
+}
+
 ok(isLandingCardImageAllowed("", PANGEA) === true, "empty src is allowed (placeholder)");
 ok(isLandingCardImageAllowed("/wf-photo-fallback.svg", PANGEA) === true,
   "the branded SVG is the empty fallback, not a neighbor");

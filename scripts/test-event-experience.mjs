@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as eventOverview from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
+import { eventPlaceholder } from '../lib/eventPlaceholder.js';
 import { eventDatesLabel, occurrenceDatesFor } from '../lib/eventOccurrences.js';
 import { ticketPrice } from '../lib/christmasTickets.js';
 import { christmasEventPageRow } from '../lib/christmasEventPage.js';
@@ -113,6 +114,7 @@ function page(file) {
   if(spec.includes('ShareButton'))return {default:page('app/components/ShareButton.js')};
   if(spec.includes('PortraitAwareImg'))return {default:page('app/components/PortraitAwareImg.js')};
   if(spec.includes('EventPlacePhoto'))return {default:page('app/components/EventPlacePhoto.js')};
+  if(spec.includes('eventPlaceholder'))return {eventPlaceholder};
   if(spec.includes('EventHeroPhotoContext'))return {EventHeroPhotoProvider:p=>p.children,EventHeroCredit:()=>null,useEventHeroPhoto:()=>null};
   if(spec.includes('EventVenueMapLoader'))return {default:p=>{mapPicks=p.picks;return React.createElement('div',{style:{height:420,display:'grid',placeItems:'center',background:'#17202b'}},'Map area · layout fixture');}};
   if(spec.includes('EventNearbyCards'))return {default:p=>{nearbyPicks=p.places;return null;}};

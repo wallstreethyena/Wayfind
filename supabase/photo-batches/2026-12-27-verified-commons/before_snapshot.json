@@ -1,0 +1,14 @@
+{
+  "captured_at": "2026-12-27",
+  "note": "Read-only snapshot before this batch. SQL is not applied.",
+  "places": [
+    {
+      "place_id": "ChIJlZFyCaC22YgRbFtPKFIFrRM",
+      "name": "Kaseya Center",
+      "photo_url": "",
+      "photos": null,
+      "photo_gallery": null,
+      "photo_ref": null
+    }
+  ]
+}

@@ -50,6 +50,7 @@ npm run check:categories
 npm run check:photos
 node scripts/check-landing-photos.mjs
 node scripts/test-landing-card-photo.mjs
+node scripts/test-shared-image-pipeline.mjs
 node scripts/test-landing-why-fits.mjs
 node scripts/test-landing-card-cue.mjs
 node scripts/test-score-band.mjs
@@ -3310,3 +3311,7 @@ node scripts/test-copy-best-shared-labels.mjs
 node scripts/test-florida-pulse-20261228.mjs
 # Home page seasonal sky (owner 2026-12-29): New Year's fireworks Dec 26 to Jan 1 ET, then Valentine's Jan 2 to Feb 14 ET, browser clock after load, behind the page, still for reduced motion, readable greys; the LOVE poster (Date Night) leads Jan 2 to Feb 14.
 node scripts/test-home-season-backdrop.mjs
+# Ticketmaster /dam/c/ classification fallbacks never reach an event card (2026-12-27).
+node scripts/test-ticketmaster-placeholder-images.mjs
+# Upcoming ticketed cards with no photo are named (id, title, date, city, ticket). Report mode: designed tiles stay allowed (2026-12-27).
+node scripts/test-upcoming-ticketed-missing-photos.mjs

@@ -461,6 +461,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
 - Status: NEW
 
+### 2026-12-13 · cursor (Wayfind lane) · group vote card photos
+- What happened: The Great Escape Room Tampa and Go Tiki Tours Tampa showed a letter on Pick the spots even though both places have a stored photo.
+- Real cause: that rail put /api/photo on a plain img. A stored Google photo is only returned to the credited card request, so the img 404s and the letter replaces it. Viator image fields were also ignored when the row used image instead of photo.
+- Rule or check that prevents it: card slots that can receive /api/photo go through SafeImg or CardPhoto. test-group-vote-quick rejects a bare img src of that URL.
+- Status: NEW
+
 
 ### 2026-12-13 · codex · Launch a curated market without inventing inventory
 - What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
@@ -774,6 +780,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: A page title that says best was queued as an ordinary copy fix.
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Just opened vault photos
+- What happened: The Just opened rail drew the chalkboard tile on almost every card even when a vault photo already existed for that place.
+- Real cause: The card asks the photo route only when the entry already stores a place id, and a no spend request is treated as a probe so a miss is never queued for Picture Scrapper.
+- Rule or check that prevents it: Match a place id by the stored id or by one safe name and town hit, then ask the existing photo route. scripts/test-grand-openings.mjs locks the match and the repair flag.
 - Status: NEW
 
 ### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
@@ -1965,4 +1977,44 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: an ended event page could offer a past session's booking page (Galuppi's Dec 6 Santa's Workshop Brunch) as "Organizer's site for future dates"; the Dec 28 pulse guard read the real clock through the overlay slug reads and would fail from Jan 2; and the catalog read filtered status and dates before the code overlay deduped, so a night the catalog had cancelled could come back as the older scheduled overlay copy.
 - Real cause: `archiveWebsite` fell back to any event URL, the ticket link included; `fetchCuratedEventBySlug`/`fetchEndedEventBySlug` took no reference day; the overlay merge only saw rows that had already passed the `scheduled/sold_out` and window filters.
 - Rule or check that prevents it: for an Ended event only the organizer's own page counts, never the ticket link, a one-off listing host or a path naming a date on or before the last day (`scripts/check-event-rich-results.mjs`). Overlay reads take `{ today }` and the guard pins it. The same single catalog read (no extra request: `check-homepage-events-deadline` locks one SDK fetch) also returns every row carrying an overlay key in any status (the window end stays a top-level `start_date=lte`, which planner and other readers rely on); that record wins before the status and upcoming filters run (`scripts/test-florida-pulse-20261228.mjs`). Wonderland Circus end date rechecked Dec 29 on the organizer page: schedule lists final shows Sat Jan 2 (header says Jan 3), so records stay at Jan 2.
+### 2026-12-27 · cursor (Wayfind lane) · Columbia Sarasota Ybor photos and Snowcat Ridge unlicensed poster
+- What happened: Columbia Restaurant Sarasota was showing four Tampa Ybor City photos stored under the Sarasota place folder, and Snowcat Ridge still had an official-site creator poster plus hotlinked official-site inventory photos with no owner permission on record.
+- Real cause: the 2026-11-04w photo batch copied the Ybor Commons files onto both Columbia branches, matching by restaurant name. The Snowcat poster was accepted in 2026-11-18 as "official website" before the Dec 24 rights rule. `check-creator-video-rules` still required that Snowcat poster as its cover-lookup control.
+- Rule or check that prevents it: denylist paths include the place folder, so the same file name on Tampa Ybor stays served. `check-photo-denylist` now asserts the four Sarasota files are denied and the Tampa copies are not. Creator cover lookup is locked on Robert's licensed poster, and Snowcat Ridge is locked to no poster.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Ticketmaster /dam/c/ fallbacks on city event cards
+- What happened: 59 live cards on 42 city event pages showed 12 generic Ticketmaster `/dam/c/` classification images. The poster path already refused those URLs; the list feed and detail resolve did not.
+- Real cause: `fromTicketmaster` and `resolveTicketmaster` picked the first sized image with no `/dam/c/` check, and the 21-day feed cache kept serving those URLs.
+- Rule or check that prevents it: `lib/ticketmasterEventImage.js` drops `/dam/c/` at ingest, pipeline output, cache serve and detail lookup, so the card paints the designed tile. Locked by `scripts/test-ticketmaster-placeholder-images.mjs`. Broken Christmas `/api/photo` refs are staged, not applied, in `docs/data-changes/christmas-broken-api-photo-2026-12-27.sql`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · shared image pipeline
+- What happened: The Dalí Museum and St. Pete Pier landing cards stayed blank even though each row already held 7 stored Commons photos. Madison Avenue Pizza still opened as a tiny 96px photo with side gutters and two Google Maps credits. No-photo event tiles leaked monogram letters into snippets.
+- Real cause: `ownedSignalPhotos` missed `owned_photos` after inventory mapping. The live place sheet is `Detail.js`, not only `PlaceDetailPhotoHeader`: a late photo kept the compact strip and 64px gutters, and CardPhoto drew a second Google Maps label beside PhotoCredit. Event heroes printed initials.
+- Rule or check that prevents it: owned lists survive mapping; a visible detail photo uses the full cover frame with one credit; fallbacks use the designed tile. Locked by `scripts/test-shared-image-pipeline.mjs`, `scripts/test-detail-hero.mjs`, and `scripts/test-landing-card-photo.mjs`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · upcoming ticketed missing-photo report
+- What happened: after the Dec 24–26 photo cleanup, blank ticketed cards were only named by a Christmas live coverage crawl. Nothing listed every upcoming ticketed holiday card with no photo before release, and a hard fail would have banned the designed tile the owner requires when no rights cleared photo exists.
+- Real cause: the stand-in, denylist and saved-Google guards police wrong photos, not missing ones. The Christmas coverage report needs the network and only reads `/api/christmas/browse`.
+- Rule or check that prevents it: `scripts/report-upcoming-ticketed-missing-photos.mjs` names every upcoming ticketed card with no photo (id, title, date, city, ticket). Default exit is 0. `--strict` fails. Locked by `scripts/test-upcoming-ticketed-missing-photos.mjs`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · verified Commons photo replacement
+- What happened: drafts #3782, #3784, #3787 and #3798 mixed a few rights-cleared Commons photos with unlicensed venue shots. A replacement draft keeps only the verified files that still fit main.
+- Real cause: the earlier waves treated a venue website credit as a license, and they did not check `lib/eventGridVenuePhoto.js` before adding another Hard Rock Stadium cover.
+- Rule or check that prevents it: carry forward only a Commons file whose Artist and LicenseShortName were read on the file page; skip a card already covered by the hosted venue photo; keep event covers labeled `kind: "venue"`; leave `photo_url` empty and do not apply the SQL.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Blank cards on New Year's, Valentine's and Spring Break
+- What happened: 166 different listings on the three pages had no photo. Many of their venues already had a licensed photo in this repo for another page, and more real venue photos sat one click deeper than the home page (rentals, weddings, about).
+- Real cause: a listing with no place id could not be matched to its venue's photo, and the photo search stopped at each site's home page. `lib/photoRights.js` also recorded any file under /events/ as Wayfind's own, even with someone else's credit.
+- Rule or check that prevents it: before looking outside, search the repo's own credited photos by venue; then the venue's rental, wedding and visit pages. Link an event to its venue photo in `eventVenues` (`data/season-official-photos.json`). `scripts/check-no-stand-in-photos.mjs` checks every link and that rights are recorded honestly.
+- Status: PROMOTED → scripts/check-no-stand-in-photos.mjs
+
+### 2026-12-22 · cursor (Wayfind lane) · Just opened vault photos rebase
+- What happened: Main shipped hosted opening photos and a live Google photo ladder while this branch still asked only for a stored photo.
+- Real cause: Both changes rewrote the same rail photo line, so a plain merge kept neither rule intact.
+- Rule or check that prevents it: A hosted file stays on the shelf rendition. A card with no hosted file asks the photo route with no spend and a repair queue flag, and the chalkboard tile stays when nothing is stored. scripts/test-grand-openings.mjs locks both.
 - Status: NEW

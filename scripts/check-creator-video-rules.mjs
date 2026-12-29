@@ -216,19 +216,24 @@ for (const f of surfaces) {
 // Live check 2026-11-19: one cover source for every surface, and a credit on hero-covered tiles.
 {
   const { posterCoversByPlace, creatorCoversFor } = await import("../lib/creatorCovers.js");
-  const SNOWCAT = "ChIJF05ORfWpwogRI74PwJotNf4";
-  const hit = (await posterCoversByPlace([SNOWCAT, "ChIJ-not-a-real-place"]))[SNOWCAT];
-  ok(!!hit && /^\/place-photos\//.test(hit.src) && /Snowcat Ridge/.test(hit.credit), "a hand-picked creator poster is found by place id (Snowcat Ridge), with its credit");
+  const ROBERTS = "ChIJYybWKcrvwogRT8I06QALhdI";
+  const hit = (await posterCoversByPlace([ROBERTS, "ChIJ-not-a-real-place"]))[ROBERTS];
+  ok(!!hit && /^\/place-photos\//.test(hit.src) && /Tom Woodward/.test(hit.credit), "a hand-picked creator poster is found by place id (Robert's Christmas Wonderland), with its credit");
   ok(Object.keys(await posterCoversByPlace(["ChIJ-not-a-real-place"])).length === 0, "negative control: an unknown place gets no poster");
-  ok(!!(await creatorCoversFor([SNOWCAT]))[SNOWCAT], "creatorCoversFor returns the poster even with no inventory read (event pages, in-app sheet)");
+  ok(!!(await creatorCoversFor([ROBERTS]))[ROBERTS], "creatorCoversFor returns the poster even with no inventory read (event pages, in-app sheet)");
+  const SNOWCAT = "ChIJF05ORfWpwogRI74PwJotNf4";
+  ok(!(await posterCoversByPlace([SNOWCAT]))[SNOWCAT], "Snowcat Ridge has no hand-picked poster (unlicensed official-site photo removed)");
   const eventPage = strip(read("app/florida-events/[slug]/page.js"));
-  // Live check 2026-11-20: the Snowcat event row has a Wayfind-added place id, so the cover is found by the post itself.
+  // Live check 2026-11-20: an event row can carry a Wayfind-added place id, so the cover is found by the post itself.
   const { posterCoverForPosts } = await import("../lib/creatorCovers.js");
   const { eventSocialPosts } = await import("../lib/eventSocial.js");
+  const robertsPosts = eventSocialPosts("roberts-christmas-wonderland-2026").map((p) => p.url);
+  ok(robertsPosts.length >= 1, "positive control: Robert's Christmas Wonderland has creator posts");
+  const byPost = await posterCoverForPosts(robertsPosts);
+  ok(!!byPost && /^\/place-photos\//.test(byPost.src) && /Tom Woodward/.test(byPost.credit), "Robert's Christmas Wonderland posts find the store's credited poster");
   const snowPosts = eventSocialPosts("snowcat-ridge-2026").map((p) => p.url);
   ok(snowPosts.length >= 1, "positive control: the Snowcat Ridge event has creator posts");
-  const byPost = await posterCoverForPosts(snowPosts);
-  ok(!!byPost && /^\/place-photos\//.test(byPost.src) && /Snowcat Ridge/.test(byPost.credit), "the Snowcat Ridge event's own posts find the park's credited poster");
+  ok((await posterCoverForPosts(snowPosts)) === null, "Snowcat Ridge posts get no poster (unlicensed official-site photo removed)");
   ok((await posterCoverForPosts(["https://www.instagram.com/reel/NOT-A-REAL-POST/"])) === null && (await posterCoverForPosts([])) === null, "negative control: an unknown post, or no post, gets no poster");
   ok(/posterCoverForPosts\(socialPosts\.map\(/.test(strip(read("app/florida-events/[slug]/page.js"))), "the event page asks for the cover by its own posts");
   ok(/const socialPosterCredit = heroCover \? heroCoverCredit : venueCover\?\.credit \|\| null;/.test(eventPage), "an event tile covered by the hero photo carries the hero's credit");

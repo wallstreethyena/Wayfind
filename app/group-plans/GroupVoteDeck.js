@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
+import { cardDisplayPhoto, explicitCardPhoto } from "../../lib/cardPhotoRequest.js";
+import SafeImg from "../components/SafeImg.js";
 
 // The share menu's "Less chat. More plans." deck, carried into Group Vote
 // (owner, 2026-12-11: "The share, the look looks amazing ... I want to carry
@@ -74,6 +75,16 @@ function slotFor(i, front, n) {
  * and previous tucked behind at an angle. Swipe, arrow keys or a tap on a
  * tucked card brings it to the front. Read-only: picking happens in the rail.
  */
+// A bare <img src="/api/photo?place="> is a 404 for a stored Google photo.
+// SafeImg sends that URL through the credited card lane (the same one every
+// other card uses) and upgrades a Viator or partner image URL in place.
+// A real miss keeps the letter tile.
+export function GroupVotePhoto({ src, name, blankClass }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) return <span className={blankClass} aria-hidden="true">{String(name || "?").slice(0, 1)}</span>;
+  return <SafeImg src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />;
+}
+
 export function LineupDeck({ items = [], placeId = "", why = {}, label = "Your group's choices" }) {
   const n = items.length;
   const [front, setFront] = useState(0);
@@ -88,15 +99,15 @@ export function LineupDeck({ items = [], placeId = "", why = {}, label = "Your g
       onPointerUp={(e) => { if (down.current == null) return; const dx = e.clientX - down.current; down.current = null; if (Math.abs(dx) > 36) { swiped.current = true; go(dx < 0 ? 1 : -1); } }}
       onPointerCancel={() => { down.current = null; }}>
       {items.map((item, i) => {
-        const own = typeof item.photo === "string" && /^(https:\/\/|\/)/.test(item.photo) ? item.photo : null;
-        const photo = own || (item.kind !== "experience" ? railPhotoSrc({ id: item.id }) : null);
+        const own = explicitCardPhoto(item);
+        const photo = cardDisplayPhoto(item);
         const slot = slotFor(i, front, n);
         const kind = item.kind === "experience" ? "Tour" : String(item.category || "").replace(/_/g, " ");
         const s = score10(item.score);
         return <button type="button" key={item.id} className="gd-card" data-slot={slot} aria-hidden={slot === "stack" ? "true" : undefined} tabIndex={slot === "front" ? 0 : -1}
           aria-label={`${i + 1} of ${n}: ${item.name}`}
           onClick={() => { if (swiped.current) { swiped.current = false; return; } if (slot !== "front") setFront(i); }}>
-          <span className="gd-photo">{photo ? <DeckImg src={photo} name={item.name} /> : <span className="gd-photo-blank" aria-hidden="true">{String(item.name || "?").slice(0, 1)}</span>}
+          <span className="gd-photo"><GroupVotePhoto src={photo} name={item.name} blankClass="gd-photo-blank" />
             {item.id === placeId ? <span className="gd-tag">Your pick</span> : <span className="gd-tag is-alt">Option {i + 1}</span>}
             {s ? <span className="gd-score" aria-label={`Wayfind score ${s}`}>{s}</span> : null}
           </span>
@@ -111,9 +122,5 @@ export function LineupDeck({ items = [], placeId = "", why = {}, label = "Your g
     {n > 1 ? <div className="gd-dots" aria-hidden="true">{items.map((it, i) => <span key={it.id} data-on={i === front ? "1" : "0"} />)}</div> : null}
     {n > 1 ? <p className="gd-hint">Swipe to see each choice</p> : null}
   </div>;
-}
-function DeckImg({ src, name }) {
-  const [broken, setBroken] = useState(false);
-  return broken ? <span className="gd-photo-blank" aria-hidden="true">{String(name || "?").slice(0, 1)}</span> : <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
 }
 function cityLabel(city) { const c = String(city || "").trim(); return !c || /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(c) ? "" : c; }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { applyStoredStartCorrection, applyStoredStartCorrections, applyFreshTicketmasterStarts } from '../lib/eventStartRefresh.js';
+import { pickTicketmasterFeedImages } from '../lib/ticketmasterEventImage.js';
 import { FALL_LIVE_AREA_2026_10_19 } from '../lib/fallLiveArea20261019.js';
 import { mergeFallDiscoveryRows } from '../lib/fallEventImage.js';
 import { curatedFeedEventsWithFall } from '../lib/curatedFallFeed.js';
@@ -44,7 +45,7 @@ const raw = [cake, ...cases.map(([id,date,time]) => ({id,date,time,name:id,venue
 }));
 const context = vm.createContext({ process:{env:{TICKETMASTER_API_KEY:'fixture'}}, Date, URLSearchParams,
   _tmMem:new Map(), TM_SEGMENTS:[], TM_TTL:1000, isoNowZ:()=> '2026-10-21T12:00:00Z',
-  eventProviderCap:()=>1, eventProviderSpendAllow:async()=>true, applyStoredStartCorrection,
+  eventProviderCap:()=>1, eventProviderSpendAllow:async()=>true, applyStoredStartCorrection, pickTicketmasterFeedImages,
   fetch:async()=>({ok:true,json:async()=>({_embedded:{events:raw}})}),
 });
 vm.runInContext(route.slice(start,end), context);

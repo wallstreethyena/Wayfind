@@ -112,13 +112,6 @@ import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING
 import { eventTicketmasterExactNights } from "../../../lib/eventTicketmasterExact.js";
 import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
 
-// Same two-letter monogram convention as RailCard/IconicPlaceCard's card
-// fallback (app/components/css.js .wf-place-card-monogram) — the letters an
-// event with no photo shows instead of a blank panel (S.heroFallback below).
-function heroInitials(name) {
-  return String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
-
 // A hook stored without an end stop ran into the next sentence of the search
 // snippet ("... Blue Christmas Wayfind's verdict"). Empty stays empty.
 function asSentence(text) {
@@ -916,17 +909,13 @@ export default async function CuratedEventPage({ params }) {
         <div className="wf-event-photo"><EventPlacePhoto hero priority src={e.hero_image} name={e.image_alt || `${e.event_name} at ${e.venue || e.city}`} /></div>
       ) : venueImage ? (
         <div className="wf-event-photo"><EventPlacePhoto hero priority src={venueImage} name={`${e.venue || e.event_name}, venue photo`} /></div>
-      ) : e.christmas_rail ? (
-        // A Christmas listing with no verified photo: the same labelled
-        // illustration tile its card shows (lib/eventPlaceholder.js), never stock.
+      ) : (
+        // No verified photo: the designed category tile, never monogram letters
+        // or "Photo unavailable" copy that Google can pick up as the snippet.
         (() => { const tile = eventPlaceholder("community", { name: e.event_name, tags: e.tags, christmasRail: e.christmas_rail });
           return <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${tile.label} illustration`} data-artwork="illustration" style={{ background: tile.tint, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <span aria-hidden="true" style={{ fontSize: 46 }}>{tile.icon}</span><span style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#FFE9C7" }}>{tile.label}</span>
+            <span aria-hidden="true" style={{ fontSize: 46 }}>{tile.icon}</span>
           </div>; })()
-      ) : (
-        <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${e.event_name} — no photo available yet`}>
-          <div style={S.heroFallbackRing}><span style={S.heroFallbackMark}>{heroInitials(e.short_title || e.event_name)}</span></div>
-        </div>
       )}
 
       {!detailPhotos.length && shots && shots.photos.filter((p) => p.src !== shots.hero?.src).map((p) => (

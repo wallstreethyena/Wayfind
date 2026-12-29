@@ -207,7 +207,8 @@ assert.equal((guidedMarkup.match(/data-guide-rail=/g) || []).length, 1, "a cover
 const guideMarkup = guidedMarkup.match(/<article\b[^>]*data-guide-id="fixture-local-guide"[\s\S]*?<\/article>/)?.[0] || "";
 assert.match(guideMarkup, /wf-rail-card/, "the guide renders with the standard rail card layout");
 assert.doesNotMatch(guideMarkup, /example.test\/credit|Illustrative/, "the guide card carries no stock photo credit or disclaimer");
-assert.match(guidedMarkup, /class="wf-place-card-monogram wf-place-photo-unavailable"><span aria-hidden="true">CP<\/span><span>Photo unavailable<\/span><\/div>/, "the covered place has its own initials and no substitute image");
+assert.match(guidedMarkup, /class="wf-place-card-monogram wf-place-photo-unavailable" data-photo-fallback="unavailable"/, "the covered place has the designed no-photo tile and no substitute image");
+assert.doesNotMatch(guidedMarkup, /Photo unavailable/, "the covered place never prints Photo unavailable into the snippet");
 assert.equal((guidedMarkup.match(/data-rail=/g) || []).length, 2, "the guide wrapper preserves both original place rails");
 assert.match(guidedMarkup, /Covered Place/);
 assert.match(guidedMarkup, /Other Place/);
