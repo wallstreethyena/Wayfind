@@ -1914,3 +1914,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the earlier waves treated a venue website credit as a license, and they did not check `lib/eventGridVenuePhoto.js` before adding another Hard Rock Stadium cover.
 - Rule or check that prevents it: carry forward only a Commons file whose Artist and LicenseShortName were read on the file page; skip a card already covered by the hosted venue photo; keep event covers labeled `kind: "venue"`; leave `photo_url` empty and do not apply the SQL.
 - Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Blank cards on New Year's, Valentine's and Spring Break
+- What happened: 166 different listings on the three pages had no photo. Many of their venues already had a licensed photo in this repo for another page, and more real venue photos sat one click deeper than the home page (rentals, weddings, about).
+- Real cause: a listing with no place id could not be matched to its venue's photo, and the photo search stopped at each site's home page. `lib/photoRights.js` also recorded any file under /events/ as Wayfind's own, even with someone else's credit.
+- Rule or check that prevents it: before looking outside, search the repo's own credited photos by venue; then the venue's rental, wedding and visit pages. Link an event to its venue photo in `eventVenues` (`data/season-official-photos.json`). `scripts/check-no-stand-in-photos.mjs` checks every link and that rights are recorded honestly.
+- Status: PROMOTED → scripts/check-no-stand-in-photos.mjs
