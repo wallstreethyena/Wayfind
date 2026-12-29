@@ -2009,6 +2009,138 @@
     "ChIJ0TsIkCsB3ogRqTzJiydIeDw",
     "ChIJE0XnHBQR3ogRUUpl02aZb2E"
    ]
+  },
+  "/storage/v1/object/public/place-photos/ChIJaTQEjpFqw4gRnHJU2Klfw0o/af21bc81479ddfe15bc605c1.jpg": {
+   "place": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+   "name": "Columbia Restaurant Sarasota",
+   "problem": "wrong_place",
+   "why": "Stored on the Sarasota St. Armands card, but the Commons file is the Ybor City Columbia in Tampa (File:ColumbiaTampaAug20087th21st.jpg). The Tampa Ybor card keeps its own copies under ChIJz8e7TVLEwogRBeybvscHnD4."
+  },
+  "/storage/v1/object/public/place-photos/ChIJaTQEjpFqw4gRnHJU2Klfw0o/d60991992ff1d51261b24436.jpg": {
+   "place": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+   "name": "Columbia Restaurant Sarasota",
+   "problem": "wrong_place",
+   "why": "Stored on the Sarasota St. Armands card, but the Commons file is the Ybor City Columbia in Tampa (File:ColumbiaTampaAug2008Corner21A.jpg). The Tampa Ybor card keeps its own copies under ChIJz8e7TVLEwogRBeybvscHnD4."
+  },
+  "/storage/v1/object/public/place-photos/ChIJaTQEjpFqw4gRnHJU2Klfw0o/7c90529f4c2a05615577d40d.jpg": {
+   "place": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+   "name": "Columbia Restaurant Sarasota",
+   "problem": "wrong_place",
+   "why": "Stored on the Sarasota St. Armands card, but the Commons file is the Ybor City Columbia in Tampa (File:Columbia restaurant Tampa.jpg). The Tampa Ybor card keeps its own copies under ChIJz8e7TVLEwogRBeybvscHnD4."
+  },
+  "/storage/v1/object/public/place-photos/ChIJaTQEjpFqw4gRnHJU2Klfw0o/07a3c521ff6c51c89802d3f1.jpg": {
+   "place": "ChIJaTQEjpFqw4gRnHJU2Klfw0o",
+   "name": "Columbia Restaurant Sarasota",
+   "problem": "wrong_place",
+   "why": "Stored on the Sarasota St. Armands card, but the Commons file is the Ybor City Columbia in Tampa (File:YborColumbiaRestaurantLongviewAug2008.jpg). The Tampa Ybor card keeps its own copies under ChIJz8e7TVLEwogRBeybvscHnD4."
+  },
+  "/place-photos/batch-2026-11-18-creators/snowcat-ridge-dade-city/cp_452dfa740dd5a48a.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Official-site Snowcat Ridge photo with no owner permission on record. Dec 24 rule: the card stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/SS_1.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (SS_1.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/CR_1.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (CR_1.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/AI_2.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (AI_2.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/CR_2.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (CR_2.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/SS_3.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (SS_3.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/AI_1.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (AI_1.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/CR_3.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (CR_3.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/AI_3.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (AI_3.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/SS_2.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (SS_2.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/SS_4.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (SS_4.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
+  },
+  "/wp-content/uploads/2021/11/SS_5.jpg": {
+   "name": "Snowcat Ridge Alpine Snow Park",
+   "problem": "stand_in_or_stock",
+   "why": "Hotlinked official-site photo (SS_5.jpg) with no owner permission on record. Dec 24 rule: Snowcat Ridge stays on the designed no-photo tile.",
+   "places": [
+    "wfadd_snowcat_ridge_dade_city",
+    "ChIJF05ORfWpwogRI74PwJotNf4"
+   ]
   }
  }
 }

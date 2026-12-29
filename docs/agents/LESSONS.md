@@ -1884,3 +1884,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Columbia Sarasota Ybor photos and Snowcat Ridge unlicensed poster
+- What happened: Columbia Restaurant Sarasota was showing four Tampa Ybor City photos stored under the Sarasota place folder, and Snowcat Ridge still had an official-site creator poster plus hotlinked official-site inventory photos with no owner permission on record.
+- Real cause: the 2026-11-04w photo batch copied the Ybor Commons files onto both Columbia branches, matching by restaurant name. The Snowcat poster was accepted in 2026-11-18 as "official website" before the Dec 24 rights rule. `check-creator-video-rules` still required that Snowcat poster as its cover-lookup control.
+- Rule or check that prevents it: denylist paths include the place folder, so the same file name on Tampa Ybor stays served. `check-photo-denylist` now asserts the four Sarasota files are denied and the Tampa copies are not. Creator cover lookup is locked on Robert's licensed poster, and Snowcat Ridge is locked to no poster.
+- Status: NEW
