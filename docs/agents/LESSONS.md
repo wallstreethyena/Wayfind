@@ -1893,3 +1893,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: display prices are not dated, itemized quotes for the whole party.
 - Rule or check that prevents it: apply the server-side budget check to both fresh and cached notes results, separately from optional cards. No hard budget means no warning; incomplete total costs never earn a verified fit. Locked by scripts/test-plan-day-budget.mjs.
 - Status: PROMOTED → scripts/test-plan-day-budget.mjs
+### 2026-12-20 · codex · AI Search to Plan My Day
+- What happened: Natural-language outing queries needed an entry into the planner from ordinary search.
+- Real cause: Search and the planner handled separate flows with no private handoff.
+- Rule or check that prevents it: Only offer the planner for outing-shaped requests; keep normal search intact and carry the editable request once, not in a URL.
+- Status: NEW

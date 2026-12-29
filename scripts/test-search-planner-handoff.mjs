@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { searchOutingAction, looksLikeOutingRequest, saveSearchPlannerDraft, takeSearchPlannerDraft, matchSearchPlannerHint, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
+
+const req = "Sarasota Saturday after 6, three people, $80 total, indoors if rain";
+const mem = () => {
+  const m = new Map();
+  return { getItem: (k) => m.get(k), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m };
+};
+for (const q of [req, "Plan my day in Sarasota", "Build me an itinerary", "Family outing Saturday with the kids"]) assert.equal(looksLikeOutingRequest(q), true, q);
+for (const q of ["Selby Gardens", "Christmas lights Sarasota", "Sarasota", "Pizza tonight", "", null, "Plan my day " + "x".repeat(1200)]) assert.equal(looksLikeOutingRequest(q), false, String(q));
+const s = mem(), now = 1000000;
+assert.equal(saveSearchPlannerDraft(s, " " + req + " ", "Tampa, FL", now), true);
+assert.equal(SEARCH_PLANNER_PATH, "/plan-my-day?from=ai-search");
+assert.deepEqual(takeSearchPlannerDraft(s, now + 100), { notes: req, areaHint: "Tampa, FL" });
+assert.equal(takeSearchPlannerDraft(s, now), null);
+assert.equal(saveSearchPlannerDraft(s, req, "", now), true);
+assert.equal(takeSearchPlannerDraft(s, now + 300001), null);
+assert.equal(saveSearchPlannerDraft(s, req, "", now), true);
+assert.equal(takeSearchPlannerDraft(s, now - 1), null);
+assert.equal(saveSearchPlannerDraft(null, req), false);
+assert.equal(takeSearchPlannerDraft(null), null);
+assert.equal(saveSearchPlannerDraft(s, "Selby Gardens"), false);
+assert.equal(saveSearchPlannerDraft(s, req, "", now), true);
+s.m.set(s.m.keys().next().value, "{");
+assert.equal(takeSearchPlannerDraft(s, now), null);
+assert.equal(s.m.size, 0);
+const tampa = { slug: "tampa", name: "Tampa" };
+assert.equal(matchSearchPlannerHint([tampa], "Tampa, FL"), tampa);
+assert.equal(matchSearchPlannerHint([tampa], "Tampa Bay, FL"), null);
+assert.equal(matchSearchPlannerHint([tampa, { ...tampa }], "Tampa, FL"), null);
+const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
+assert.match(home, /onClick=\{submitSearch\}/);
+assert.match(home, /saveSearchPlannerDraft\(window\.sessionStorage, query, locName\)/);
+assert.match(home, /if \(saved\) window\.location\.assign\(SEARCH_PLANNER_PATH\)/);
+const builder = readFileSync(new URL("../app/plan-my-day/ItineraryBuilder.js", import.meta.url), "utf8");
+assert.match(builder, /setNotes\(searchDraft\.current\.notes\)/);
+assert.match(builder, /onClick=\{\(\) => \{ setNotesArea\(searchAreaHint\.slug\)/);
+assert.match(builder, /ensureAiConsent\(/);
+assert.doesNotMatch(builder, /searchDraft[^\n]*\b(?:fetch|build)\(/);
+const greenville = "What can we do indoors in downtown Greenville today for a group of six under $80 total?";
+for (const pinned of [false, true]) {
+  assert.equal(searchOutingAction(greenville, pinned), "greenville");
+  assert.equal(searchOutingAction("Plan my day in Greenville, SC", pinned), "greenville");
+  assert.equal(searchOutingAction("Plan my day in Greenville, NC", pinned), null);
+  assert.equal(searchOutingAction("Plan my day in Greenville or Charlotte", pinned), null);
+  assert.equal(searchOutingAction("Plan my day in Greenville and Sarasota", pinned), null);
+}
+assert.equal(searchOutingAction(req, false), "planner");
+assert.equal(searchOutingAction("Plan my day", true), null);
+assert.equal(saveSearchPlannerDraft(s, greenville, "Tampa, FL", now), false);
+assert.match(home, /href=\{GREENVILLE_HREF\}>Explore Greenville/);
+assert.match(home, /searchOutingAction\(query, greenvilleHome\) === "planner"/);
+console.log("Search-to-planner handoff and Greenville destination guard passed");
