@@ -37,6 +37,9 @@ for (const id of Object.keys(GREENVILLE_TRIP_PHOTOS)) ok(liveIds.has(id), id + "
 for (const id of Object.keys(GREENVILLE_TRIP_PHOTO_SKIPS)) ok(liveIds.has(id), id + ": skip for a trip that exists");
 // Organizer and travel-blog hosts are never a photo source here.
 const src = readFileSync(new URL("../lib/greenvilleTripPhotos.js", import.meta.url), "utf8");
-ok(!/href:\s*"https:\/\/(?!unsplash\.com|commons\.wikimedia\.org)/.test(src), "only Unsplash or Wikimedia Commons sources");
+const FOREIGN_SOURCE = /href:\s*"https:\/\/(?!unsplash\.com|commons\.wikimedia\.org)/;
+// Positive control: the probe does catch an organizer-site source.
+ok(FOREIGN_SOURCE.test('href: "https://tweetsie.com/special-events/tweetsie-christmas"'), "probe catches an organizer source");
+ok(!FOREIGN_SOURCE.test(src), "only Unsplash or Wikimedia Commons sources");
 ok(greenvilleTripPhotos("trip-winter-lights")[0].src === "/greenville/arboretum-winter-lights.webp", "trip- prefix resolves");
 console.log("test-greenville-trip-photos: OK", checks, "checks,", photos, "photos,", trips.length - photos, "no-photo tiles");
