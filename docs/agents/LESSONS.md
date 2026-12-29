@@ -1912,3 +1912,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
 - Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
 - Status: NEW
+
+### 2026-12-29 · claude (sweep 5b) · Combined planner, airport, weekend, trends and social-off PRs
+- What happened: eight Dec 17 to 26 PRs (#3693, #3694, #3695, #3696, #3706, #3710, #3781, #3874) were squashed into one sweep branch on current main. Conflicts were the shared registries, `app/sitemap.js` (airports beside the newer cruise ports block), `lib/placePage.js` (Jannus shows beside the newer nearby tours) and two Christmas research row counts.
+- Real cause: each branch was 40 to 240 commits behind main and appended to the same registry and lesson tails; two branches each added one Christmas research row and each moved the hard count from 901 to 902.
+- Rule or check that prevents it: union registry and lesson lines; recompute a hard row count from the merged data (903 here) instead of taking either side; regenerate a changed guard's row with `check-guard-registry.mjs --suggest`. #3866 was left out: its neutral guide UTMs contradict #3764's per-assistant link tagging now on main.
+- Status: NEW
