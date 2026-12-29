@@ -8,6 +8,7 @@
 import EventSignIn from "../../../components/EventSignIn.js";
 import EventPlacePhoto from "../../../components/EventPlacePhoto.js";
 import { EventHeroPhotoProvider, EventHeroCredit } from "../../../components/EventHeroPhotoContext.js";
+import { loadEventHeroPhoto } from "../../../../lib/eventHeroPhotoServer.js";
 import { eventImageIsVenue } from "../../../../lib/eventImageProvenance.js";
 import EventDetailShell from "../../../components/EventDetailShell.js";
 import EventSectionNav from "../../../components/EventSectionNav.js";
@@ -512,6 +513,9 @@ export default async function EventPage({ params }) {
     today: siteTodayStr(), pairings: picks, rates: await loadPartnerRates(),
     exclude: (Array.isArray(shelfPicks) ? shelfPicks : []).map((p) => p && p.name).filter(Boolean),
   }, EVENT_PAGE_NEARBY_DEPS);
+  // A Google place hero photo is read here, free and bounded, so it is in the
+  // first HTML (lib/eventHeroPhotoServer.js). null keeps the browser lookup.
+  const heroPhoto = e.image ? await loadEventHeroPhoto(e.image) : null;
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
@@ -553,7 +557,7 @@ export default async function EventPage({ params }) {
           </span>
         </nav>
         <EventSectionNav />
-      <EventHeroPhotoProvider src={e.image || ""}>
+      <EventHeroPhotoProvider src={e.image || ""} initialPhoto={heroPhoto}>
       <EventDetailShell
           afterTitle={(e.id ? <FeedbackSlot itemId={e.id} name={e.name} kind="event" eventEnd={(e.end_date || e.endDate) ? easternEndMs(e.end_date || e.endDate, e.end_time || e.endTime || null) : null} aliases={[e.id, e.place_id, e.placeId].filter(Boolean)} /> : null)}
           title={e.name}
