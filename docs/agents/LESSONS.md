@@ -1896,3 +1896,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `fromTicketmaster` and `resolveTicketmaster` picked the first sized image with no `/dam/c/` check, and the 21-day feed cache kept serving those URLs.
 - Rule or check that prevents it: `lib/ticketmasterEventImage.js` drops `/dam/c/` at ingest, pipeline output, cache serve and detail lookup, so the card paints the designed tile. Locked by `scripts/test-ticketmaster-placeholder-images.mjs`. Broken Christmas `/api/photo` refs are staged, not applied, in `docs/data-changes/christmas-broken-api-photo-2026-12-27.sql`.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · shared image pipeline
+- What happened: The Dalí Museum and St. Pete Pier landing cards stayed blank even though each row already held 7 stored Commons photos. Madison Avenue Pizza still opened as a tiny 96px photo with side gutters and two Google Maps credits. No-photo event tiles leaked monogram letters into snippets.
+- Real cause: `ownedSignalPhotos` missed `owned_photos` after inventory mapping. The live place sheet is `Detail.js`, not only `PlaceDetailPhotoHeader`: a late photo kept the compact strip and 64px gutters, and CardPhoto drew a second Google Maps label beside PhotoCredit. Event heroes printed initials.
+- Rule or check that prevents it: owned lists survive mapping; a visible detail photo uses the full cover frame with one credit; fallbacks use the designed tile. Locked by `scripts/test-shared-image-pipeline.mjs`, `scripts/test-detail-hero.mjs`, and `scripts/test-landing-card-photo.mjs`.
+- Status: NEW

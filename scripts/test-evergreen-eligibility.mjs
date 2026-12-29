@@ -195,9 +195,9 @@ const cardsIn = (html) => (html.match(/data-iconic-place-card/g) || []).length;
   // its nospend place photo 404s (onError -> setImgFailed).
   const base = { name: "Corkscrew Swamp Sanctuary", rating: 4.8, reviews: 3100, photo: null, cardCategory: "Things to Do" };
   const ev1 = renderToStaticMarkup(React.createElement(Card, { place: { ...base, photoNoSpend: true }, rank: 1 }));
-  ok(ev1.includes("wf-place-photo-unavailable") && />Photo unavailable</.test(ev1) && !/<img\b/.test(ev1), "evergreen card with no verified photo has an explicit missing-photo label");
+  ok(ev1.includes("wf-place-photo-unavailable") && /data-photo-fallback="unavailable"/.test(ev1) && !/Photo unavailable/.test(ev1) && !/<img\b/.test(ev1), "evergreen card with no verified photo has an explicit missing-photo label");
   const plain = renderToStaticMarkup(React.createElement(Card, { place: base, rank: 1 }));
-  ok(plain.includes("wf-place-photo-unavailable") && />Photo unavailable</.test(plain) && !/<img\b/.test(plain), "the standard card gives uncategorized places the same image-free state");
+  ok(plain.includes("wf-place-photo-unavailable") && /data-photo-fallback="unavailable"/.test(plain) && !/Photo unavailable/.test(plain) && !/<img\b/.test(plain), "the standard card gives uncategorized places the same image-free state");
 }
 
 ok(google === 0, `no Google request anywhere in this test (${google})`);

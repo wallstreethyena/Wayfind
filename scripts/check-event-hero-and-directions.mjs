@@ -97,7 +97,7 @@ function heroLadderComplete(page) {
   if (!block) return false;
   return /shots\.hero \? \(/.test(block)
     && /e\.hero_image \? \(/.test(block)
-    && /heroFallback/.test(block)
+    && /wf-event-photo-fallback/.test(block)
     && !/:\s*null\s*\)\}?\s*$/.test(block.trim()); // the final rung must not be a no-op
 }
 
@@ -168,11 +168,11 @@ ok(!/>\{site\}</.test(pageSrc) && !/\{site\.replace\(/.test(pageSrc),
   `${PAGE_PATH} never prints the raw \`site\` url (or a hand-rolled strip of it) as visible text`);
 
 ok(heroLadderComplete(pageSrc),
-  `${PAGE_PATH} hero renders owned photography, then hero_image, then a monogram fallback — never nothing`);
-ok(/className="wf-event-photo wf-event-photo-fallback"/.test(pageSrc) && /heroFallbackMark:\s*\{/.test(pageSrc),
-  `${PAGE_PATH} renders the shared portrait fallback panel with the monogram mark`);
-ok(/function heroInitials\(/.test(pageSrc),
-  `${PAGE_PATH} derives fallback initials the same way RailCard/IconicPlaceCard do (not a stock image)`);
+  `${PAGE_PATH} hero renders owned photography, then hero_image, then a designed fallback tile, never nothing`);
+ok(/className="wf-event-photo wf-event-photo-fallback"/.test(pageSrc) && /eventPlaceholder\(/.test(pageSrc),
+  `${PAGE_PATH} renders the shared designed fallback tile`);
+ok(!/function heroInitials\(/.test(pageSrc) && !/Photo unavailable/.test(pageSrc) && !/>\{heroInitials/.test(pageSrc),
+  `${PAGE_PATH} fallback never prints monogram letters or Photo unavailable into the snippet`);
 
 ok(nearbySeparatedFromVenue(whereSrc),
   `${WHERE_PATH}: the standard nearby place-card rail is inside the map panel and uses a flat semantic region with a map key and accessible venue distinction`);

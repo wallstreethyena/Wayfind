@@ -268,8 +268,8 @@ for (const f of AWARD_SITES) {
     rank: 2,
     href: "/p/intense-escape",
   }));
-  ok([kids, escape].every((markup) => markup.includes('class="wf-place-card-monogram wf-place-photo-unavailable"') && markup.includes(">Photo unavailable<")),
-    "uncategorized attractions disclose the unavailable photo");
+  ok([kids, escape].every((markup) => markup.includes('class="wf-place-card-monogram wf-place-photo-unavailable"') && markup.includes('data-photo-fallback="unavailable"') && !markup.includes("Photo unavailable")),
+    "uncategorized attractions disclose the unavailable photo without snippet text");
   ok([kids, escape].every((markup) => !/<img\b|data-card-photo-request|\/api\/market-photo/.test(markup)),
     "uncategorized attractions render without a substitute image or a market photo lookup");
   const ownA = renderToStaticMarkup(React.createElement(Iconic, {

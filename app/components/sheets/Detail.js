@@ -1363,7 +1363,16 @@ export default function DetailSheet({ ctx }) {
   // Pending acquisition keeps the short strip. A visible photo uses the full
   // frame, edge to edge, with one credit line on the picture.
   const arrowTop = compactHero ? "calc(76px + env(safe-area-inset-top))" : "calc(26px + env(safe-area-inset-top))";
-  const heroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
+  const rawHeroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
+  const heroCredit = rawHeroCredit ? {
+    ...rawHeroCredit,
+    name: String(rawHeroCredit.name || "")
+      .replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "")
+      .replace(/\s+on\s+Google\s+Maps$/i, "")
+      .replace(/\s*[·•]\s*Google\s+Maps$/i, "")
+      .replace(/\s+Google\s+Maps$/i, "")
+      .trim() || rawHeroCredit.name,
+  } : null;
 
   // One closer after the rails that are already on the sheet. A guide that
   // names this place shows immediately. Anything else waits until the venue
