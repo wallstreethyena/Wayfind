@@ -16,8 +16,12 @@
  *   4. YEARS: a closure dated before the run's first day belongs to the run's next year.
  *   5. UNAFFECTED: no-admission-fee prose, road closures that reopen, a closure followed by
  *      "then nightly", clock time ranges and plain notes keep their old reading.
+ *   6. JANUARY PAGE: /florida-events/january shows the first January day the note allows
+ *      (Wonderland Circus Jan 2), with nightly, select-nights and verified-list controls.
  */
 import { scheduleRule, scheduleClosures, scheduleExplicitDays, scheduleWeekdays, nextOpenDay, compactDayRule, compactRuleAllows } from "../lib/scheduleNoteDays.js";
+import { januaryModel } from "../lib/floridaMonthEvents.js";
+import { withVerifiedEventCorrections } from "../lib/verifiedEventCorrections2026.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -80,6 +84,24 @@ ok(compactDayRule({ start_date: "2026-11-27", end_date: "2027-01-03", schedule_n
 ok(compactDayRule({ start_date: "2026-11-01", end_date: "2026-12-31", schedule_note: "Open daily 10am to 5pm." }) === null, "a plain daily note still needs no rule");
 const nightly = { start_date: "2026-12-20", end_date: "2026-12-30", schedule_note: "Nightly Dec 20-30 at 6:50 PM except Christmas Day (visitor complex closed Dec 25)." };
 ok(!open(nightly, "2026-12-25") && open(nightly, "2026-12-24"), "Kennedy drone show: unchanged, Christmas Day off, Dec 24 on");
+
+/* ---- 6. the January page (/florida-events/january) reads the same rule ----
+ * It used to read only verified day lists and the start/end envelope, so an ongoing run
+ * showed "Jan 1 / open" even when its own note said "No show Jan 1" (live Dec 26, 8:22 PM ET). */
+const janCard = (row) => {
+  const r = { event_id: row.slug, slug: row.slug, event_name: row.slug, city: "Sarasota", county: "Sarasota", state: "FL", event_status: "scheduled", source_tier: 1, verification_confidence: "high", card_hook: "x", ...row };
+  const c = januaryModel([r], "2026-12-26", { now: new Date("2026-12-27T04:00:00Z") }).events[0];
+  return c ? `${c.badge.top} / ${c.badge.bottom}` : "no card";
+};
+const wonderlandLive = withVerifiedEventCorrections({ event_id: "wonderland-circus-sarasota-2026", slug: "wonderland-circus-sarasota-2026", event_name: "Wonderland Circus", city: "Sarasota", county: "Sarasota", state: "FL", start_date: "2026-11-21", end_date: "2027-01-02", event_status: "scheduled", source_tier: 1, verification_confidence: "high", card_hook: "x" });
+ok(/No show Jan 1/.test(wonderlandLive.schedule_note || ""), "fixture: the live Wonderland correction still says 'No show Jan 1'");
+ok(janCard(wonderlandLive) === "Jan 2 / 2027", `January page: Wonderland shows Jan 2, not "Jan 1 / open" (got ${janCard(wonderlandLive)})`);
+ok(janCard({ slug: "roberts-christmas-wonderland-2026", start_date: "2026-11-01", end_date: "2027-01-06", schedule_note: "Open year round. Daily 10:00 AM to 5:30 PM. Closed New Year's Day, Easter, Mother's Day, July 4th, Thanksgiving and Christmas Day." }) === "Jan 2 / to Jan 6", "January page: a run closed New Year's Day shows Jan 2 to Jan 6");
+ok(janCard({ slug: "gumbo-limbo-aglow-boca-raton-2026", start_date: "2026-12-19", end_date: "2027-01-02", select_nights: true, schedule_note: "Saturdays only: Dec 19 (Aglow Gala), Dec 26 (Pajama Party), Jan 2 (Luna New Year), 6-8 PM." }) === "Jan 2 / 2027", "January page: a Saturdays-only run shows its Jan 2 night");
+ok(janCard({ slug: "st-augustine-nights-of-lights-2026", start_date: "2026-11-21", end_date: "2027-01-18", schedule_note: "Nightly from Saturday, November 21, 2026 through Monday, January 18, 2027." }) === "Jan 1 / open", "January page control: a nightly run keeps Jan 1 / open");
+ok(janCard({ slug: "wunder-glow-dade-city-2026", start_date: "2026-11-21", end_date: "2027-01-09", select_nights: true, schedule_note: "Selected nights November 21 to January 9. Opening night starts 5:30 PM; later closing times vary. Closed Thanksgiving and January 4 to 7." }) === "Jan 1 / open", "January page control: a select-nights run that states no days is unchanged");
+ok(janCard({ slug: "christmas-at-dinosaur-world-2026", start_date: "2026-11-27", end_date: "2027-01-03", select_nights: true, schedule_note: "Extended hours until 8:30 PM: Nov 27, 28, 29; Dec 4, 5, 6, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24, 26, 27; Jan 1, 2, 3. Closed Christmas Day." }) === "Jan 1 / open", "January page control: a list that includes Jan 1 keeps Jan 1 / open");
+ok(janCard({ slug: "disney-jollywood-nights-2026", start_date: "2026-11-07", end_date: "2027-01-05", select_nights: true, schedule_note: "15 select nights only, not a continuous run: Nov 7, 14, 16, 21, 23, 28 and Dec 5, 7, 12, 14, 19, 21, 23 2026, plus Jan 3 and Jan 5 2027." }) === "Jan 3 / to Jan 5", "January page control: a verified occurrence list still wins");
 
 if (fail.length) { console.error(`test-schedule-note-negations: FAIL - ${fail.length} of ${pass + fail.length}\n  - ` + fail.join("\n  - ")); process.exit(1); }
 console.log(`test-schedule-note-negations: OK - ${pass} assertions; negated days, closure ranges, list overrides, closure years and unaffected controls read by CALL on real schedule notes`);
