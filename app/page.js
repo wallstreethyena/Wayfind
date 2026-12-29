@@ -44,6 +44,7 @@ import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
 import styles from "./homeHeading.module.css";
 import PlanWithFriends from "./components/PlanWithFriends";
 import SnowmanVisitLoader from "./components/SnowmanVisitLoader";
+import HomeSeasonBackdropLoader from "./components/HomeSeasonBackdropLoader";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
@@ -222,6 +223,9 @@ export default async function Page() {
       {/* The snowman (owner 2026-12-22, "add the snow man animation here on wayfind"):
           fixed, nothing in the page flow, loads after the page, in season only. */}
       <SnowmanVisitLoader />
+      {/* Seasonal sky (owner 2026-12-29): New Year's fireworks through Jan 1, then
+          Valentine's through Feb 14. Browser clock, loads after the page. */}
+      <HomeSeasonBackdropLoader />
     </>
   );
 }

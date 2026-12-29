@@ -122,7 +122,7 @@ function preparePoster(id) {
   if (load) load().catch(() => {});
 }
 
-import { DAYPARTS, partForHour, orderFor, christmasLeads, newYearLeads, railHref, dateNightIntentHref, LEGACY_HERO_EVENT } from "../../lib/dayparts.js";
+import { DAYPARTS, partForHour, orderFor, christmasLeads, newYearLeads, valentinesLeads, railHref, dateNightIntentHref, LEGACY_HERO_EVENT } from "../../lib/dayparts.js";
 import { landingSkipsDefaultPoster } from "../../lib/searchDeepLink.js";
 import { HOME_SHELF_ATTR } from "../../lib/homeLanding.js";
 import { siteHourFloat, tzForPoint } from "../../lib/nowContext.js";
@@ -580,6 +580,10 @@ export default function DaypartRail({
     } else if (newYearLeads(siteDay)) {
       const nye = withSponsor.indexOf("newyear");
       if (nye > 0) withSponsor.unshift(...withSponsor.splice(nye, 1));
+    } else if (valentinesLeads(siteDay)) {
+      // Jan 2 to Feb 14: the LOVE poster stays first even ahead of a sponsor.
+      const love = withSponsor.indexOf("datenight");
+      if (love > 0) withSponsor.unshift(...withSponsor.splice(love, 1));
     }
     // Live sports follows Trending Now. Keep the fourth-slot fallback
     // for poster lineups that omit Trending.

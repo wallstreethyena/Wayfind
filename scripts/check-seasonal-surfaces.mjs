@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { FALL_SEASON_START_MD, FALL_SEASON_END_MD, FALL_EVIDENCE_START_MD, FALL_CARD_IDS, fallSkinLive, fallCardClass, fallShareLine, fallSeasonEnd } from "../lib/fallSkin.js";
 import { spookySkinLive, SPOOKY_SKIN_START_MD, spookyOverFall, fallSpookyCardClass, SPOOKY_PLACE_IDS } from "../lib/spookySkin.js";
 import { POSTER_SEASONS, posterSeasonLive, posterSeasonWindow, railOnPosterTrack } from "../lib/posterSeasons.js";
-import { orderFor, DAYPART_IDS, christmasLeads, halloweenLeads, HALLOWEEN_LEADS_START_MD } from "../lib/dayparts.js";
+import { orderFor, DAYPART_IDS, christmasLeads, halloweenLeads, HALLOWEEN_LEADS_START_MD, VALENTINES_LEADS_START_MD, VALENTINES_LEADS_END_MD } from "../lib/dayparts.js";
 import { RAILS } from "../lib/rails.js";
 import { addDays, isSeasonBoundaryDay, seasonBoundaryDays, runSeasonalRevalidate, SEASONAL_ISR_PATHS } from "../lib/seasonBoundaries.js";
 import { siteTodayStr } from "../lib/siteTime.js";
@@ -119,15 +119,17 @@ for (const y of [2026, 2027, 2028]) {
 
   // ── boundary days, exact ──
   const EXPECT = {
-    2026: ["2026-01-01", "2026-01-02", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11", "2026-11-30", "2026-12-26"],
-    2027: ["2027-01-01", "2027-01-02", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11", "2027-11-30", "2027-12-26"],
-    2028: ["2028-01-01", "2028-01-02", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11", "2028-11-30", "2028-12-26"],
+    2026: ["2026-01-01", "2026-01-02", "2026-02-15", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11", "2026-11-30", "2026-12-26"],
+    2027: ["2027-01-01", "2027-01-02", "2027-02-15", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11", "2027-11-30", "2027-12-26"],
+    2028: ["2028-01-01", "2028-01-02", "2028-02-15", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11", "2028-11-30", "2028-12-26"],
   }[y];
   eq(seasonBoundaryDays(y), EXPECT, `${y}: boundary days`);
   // independent derivation from the window table + skin windows, so the signature approach cannot agree with itself by accident
   const derived = new Set();
   for (const id of Object.keys(POSTER_SEASONS)) for (const sy of [y - 1, y]) { const w = posterSeasonWindow(id, sy); for (const dte of [w.start, addDays(w.end, 1)]) if (dte.startsWith(String(y))) derived.add(dte); }
   derived.add(`${y}-${SPOOKY_SKIN_START_MD}`); derived.add(`${y}-${HALLOWEEN_LEADS_START_MD}`); derived.add(`${y}-11-02`); derived.add(retired); derived.add(`${y}-01-02`); // Christmas editorial hub retires independently.
+  // Date Night's LOVE poster leads Jan 2 through Feb 14 (owner 2026-12-29); the order changes back the next day.
+  derived.add(`${y}-${VALENTINES_LEADS_START_MD}`); derived.add(addDays(`${y}-${VALENTINES_LEADS_END_MD}`, 1));
   eq([...derived].sort(), EXPECT, `${y}: boundary days re-derived from the window table`);
   for (const d of [`${y}-08-14`, `${y}-08-16`, `${y}-10-24`, `${y}-10-31`, T, `${y}-12-25`, `${y}-12-31`, `${y}-06-15`]) ok(!isSeasonBoundaryDay(d), `${y}: ${d} is NOT a boundary day (negative control)`);
 }
