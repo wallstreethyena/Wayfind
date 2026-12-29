@@ -27,6 +27,15 @@ ok(!upcoming.some((r) => r.id === "ended-sarasota"), "an ended event is never a 
 ok(!upcoming.some((r) => r.id === "live-miami"), "a Miami event is not related to a Sarasota page");
 ok(!upcoming.some((r) => r.id === "cancelled-sarasota"), "a cancelled event is never a related pick");
 ok(!upcoming.some((r) => r.id === "selby-nye-gala-2026"), "the page's own event is not repeated");
+const lights = {
+  event_id: "selby-lights-in-bloom-2026", slug: "selby-gardens-lights-in-bloom-2026",
+  event_name: "Lights in Bloom", city: "Sarasota", start_date: "2026-12-05", end_date: "2027-01-02",
+  event_status: "scheduled", lat: 27.3364, lng: -82.5307,
+};
+ok(!relatedUpcomingEvents([lights], { ...event, start_date: "2026-12-31" }, today).some((r) => r.id === lights.event_id),
+  "Lights in Bloom is closed on Dec 31, so a Dec 31 page does not list it as coming up");
+ok(relatedUpcomingEvents([lights], { ...event, start_date: "2026-12-30" }, today).some((r) => r.id === lights.event_id),
+  "Lights in Bloom stays a related pick on Dec 30");
 
 const guide = matchingGuideForEvent(event, today);
 // The Sarasota city guide was consolidated into /things-to-do/sarasota; the card links the FINAL address, not the 308 hop.

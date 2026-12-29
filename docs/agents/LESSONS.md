@@ -1884,3 +1884,27 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
 - Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · NYE nearby-rail trust
+- What happened: Dec 31 "More near here" rails listed Lights in Bloom even though Selby is closed that night, and evening rails labeled daytime or hours-unknown spots "Dinner before".
+- Real cause: nearby catalog rows have no `occurrence_dates`, so the run envelope treated Dec 31 as open; the evening place filter ran only when the heading said "tonight", and dinner labels survived without verified evening or holiday hours.
+- Rule or check that prevents it: `runsOn` reads `occurrenceDatesFor` and schedule-note closures; evening filtering uses the event clock, not the word "tonight"; dinner needs verified evening hours, and Dec 31/Jan 1 dinner without confirmed holiday hours says "Check holiday hours". Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · NYE nearby-rail trust follow-up
+- What happened: After the first nearby-rail fix, Bradenton Alive still listed Sage Biscuit as a Restaurant on the Dec 31 evening rail, and Coming up near still offered Lights in Bloom on Dec 31 pages.
+- Real cause: Sage is typed Restaurant, not Cafe, and has no owned hours, so the evening filter kept it; Coming up near used the run envelope and ignored the verified closed night.
+- Rule or check that prevents it: evening rails drop daytime names and primary types; `eventClosedOnNight` keeps a verified closed night off Coming up near. Locked by `scripts/test-nye-nearby-rail-trust.mjs` and `scripts/test-event-related-picks.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Lights in Bloom still on More to do near here
+- What happened: After Coming up near dropped Lights in Bloom on Dec 31, the Punta Gorda New Year's Eve preview still listed it under More to do near here, 40 miles away, with the full Dec 5 to Jan 2 range.
+- Real cause: More to do uses the ended-page two-week window. Lights in Bloom is open on other nights in that window, so the run stayed eligible even though Selby is closed on the page night.
+- Rule or check that prevents it: on the More to do surface, `endedEventStillOn` drops a listing closed on the page event's start night, and both event templates pass that start night. Locked by `scripts/test-nye-nearby-rail-trust.mjs`.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Best of area events ignored a frozen today
+- What happened: `scripts/test-best-of-areas.mjs` failed on Dec 28 because Siesta Sand Show, dated Dec 27, disappeared even though the test froze today at Dec 26.
+- Real cause: `bestOfEventRows` filtered dates with the passed `today`, then called `isEligible(row)` with no `now`, so eligibility used the wall clock. The same bare call sits in `fallHoliday`.
+- Rule or check that prevents it: a holiday list that accepts `today` passes that Eastern day into `isEligible`. Locked by the existing Best of events assertion plus a frozen-today check in `scripts/test-best-of-areas.mjs`.
+- Status: NEW

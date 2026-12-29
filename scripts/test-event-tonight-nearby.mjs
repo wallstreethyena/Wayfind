@@ -95,7 +95,7 @@ ok(tonightEventPicks(ROWS, { event: EVENT, at: AT, night: TODAY, today: TODAY })
 const pls = tonightPlacePicks(PAIRINGS, { need: 3 });
 ok(JSON.stringify(pls.map((p) => p.name)) === JSON.stringify(["Dinner Spot", "Night Bar", "Unsure Hours"]), "places: hours-checked first, one per kind first: " + pls.map((p) => p.name).join(", "));
 ok(pls.every((p) => /^\/p\//.test(p.href) && p.photo.src && p.score === "Wayfind 8.6/10"), "every place opens its Wayfind page, has a photo and its score as text");
-ok(pls[2].line === "Cafe" && pls[0].line === "Dinner before the show", "an hours-unsure place never shows a before/after role");
+ok(pls[2].line === "Cafe" && pls[0].line === "Nearby place", "an hours-unsure place never shows a before/after role, including Dinner before");
 ok(!pls.some((p) => p.name === "No Page" || p.name === "Far Place"), "no place without a Wayfind page or beyond the fill distance");
 
 // 2b. Evening rows never offer a daytime stop (live 2026-12-23: a bakery under

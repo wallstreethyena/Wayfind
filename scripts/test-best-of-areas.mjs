@@ -121,6 +121,9 @@ try {
   const broken = await bestOfHoliday(area, { today: TODAY, curated: null, photoDeps: deps }).catch(() => null);
   ok(broken && broken.picks.length === area.picks.length, "a failed event read leaves the editors' picks standing");
 } finally { globalThis.Date = NativeDate; }
+// Outside the frozen clock: a passed `today` alone must keep an event the
+// wall clock has already passed (bestOfEventRows hands that day to isEligible).
+ok(bestOfEventRows(area, curated, { today: TODAY }).some((r) => r.name === "Siesta Sand Show"), "a frozen today keeps an event the wall clock has already passed");
 
 // The page: the Christmas page's pieces, in its order, with a photo on every card.
 const { default: HolidayPage } = await loadComponent(path.join(ROOT, "app/components/HolidayPage.js"), ROOT);
