@@ -4,17 +4,19 @@ import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { AIRPORTS, airportGoHref, airportPath } from "../../lib/airports.js";
+import { airportEditorial, airportDisplayCode } from "../../lib/airportEditorial.js";
+import { REGIONAL_AIRPORT_GUIDES, regionalAirportPath } from "../../lib/airportRegionalGuides.js";
 import { SITE_URL } from "../../lib/site";
 import { styleHtml } from "../../lib/styleHtml.js";
 
 export const revalidate = 86400;
 
 const HERO = AIRPORTS.find((a) => a.code === "MCO").photo;
-const TITLE = "Florida airports: rental cars, airport rides and getting around";
-const DESCRIPTION = "Flying into Florida? For Orlando, Tampa, Miami, Fort Lauderdale, Sarasota and 9 more airports: where the rental counters are, rides into town, trains and buses, checked against each airport's own pages.";
+const TITLE = "Florida airport guides: food, drinks, hotels and getting around";
+const DESCRIPTION = "Find food by terminal, compare airport hotels and car rentals, and get to the right curb at Tampa, Orlando, Miami and other Florida airports.";
 
 export const metadata = {
-  title: "Florida airports: rental cars and airport rides | Wayfind",
+  title: "Florida airport food, hotels and rental cars | Wayfind",
   description: DESCRIPTION,
   alternates: { canonical: SITE_URL + "/airports" },
   openGraph: { title: TITLE, description: DESCRIPTION, url: SITE_URL + "/airports", images: [{ url: HERO.src, width: 1600, height: 900, alt: HERO.alt }] },
@@ -58,20 +60,20 @@ export default function Page() {
       <p className="wf-apx-k">Visiting Florida</p>
       <h1>{TITLE}</h1>
       <div style={{ margin: "0 0 14px" }}>
-        <ShareButton url={pageShareUrl("/airports")} title={TITLE} text="Flying into Florida? Rental cars, airport rides and how to get into town for 14 airports. On Wayfind." label="Share" tone="dark" event="page_share" meta={{ surface: "airports_index", placement: "header" }} />
+        <ShareButton url={pageShareUrl("/airports")} title={TITLE} text="Flying into Florida? Eat by your gate, find an airport hotel, and see how to get into town. On Wayfind." label="Share" tone="dark" event="page_share" meta={{ surface: "airports_index", placement: "header" }} />
       </div>
-      <p className="wf-apx-lede">Pick the airport you fly into. Each page shows where to get your rental car, how to get a ride or a train into town, and hotels near the airport, all taken from the airport&apos;s own pages.</p>
+      <p className="wf-apx-lede">Start with the airport code on your ticket. The guides show where to eat, get a rental car and meet your ride. Smaller airports and private terminals include operator-specific directions and the best verified fallback if food is limited.</p>
       <ul className="wf-apx-grid">
         {AIRPORTS.map((a, i) => (
           <li key={a.code} className="wf-apx-card">
             <a className="wf-apx-ph" href={airportPath(a)} aria-label={a.name}>
               <img src={a.photo.thumb} alt={a.photo.alt} width={720} height={450} loading={i < 2 ? "eager" : "lazy"} style={{ objectPosition: a.photo.position }} />
-              <b>{a.code}</b>
+              <b>{airportDisplayCode(a.code)}</b>
               <small>Photo: {a.photo.credit} on Unsplash</small>
             </a>
             <div className="wf-apx-body">
               <h2><a href={airportPath(a)}>{a.short}</a></h2>
-              <p>For {a.serves}.</p>
+              <p>For {a.serves}.{airportEditorial(a.code)?.dining?.length ? " Food and drinks by terminal." : ""}</p>
               <div className="wf-apx-acts">
                 {a.car ? <a className="wf-apx-btn wf-apx-car" href={airportGoHref("awin_rentcars", a.car, "airports_index", a.code)} target="_blank" rel="sponsored nofollow noopener" data-airport-car={a.code}>Compare rental cars</a> : null}
                 <a className="wf-apx-btn wf-apx-go" href={airportPath(a)}>Airport guide</a>
@@ -80,6 +82,23 @@ export default function Page() {
           </li>
         ))}
       </ul>
+      <section aria-labelledby="additional-airports">
+        <h2 id="additional-airports">More Florida passenger airports</h2>
+        <p>Confirm service dates and terminal directions with the airline or operator, especially at a private terminal.</p>
+        <ul className="wf-apx-grid">
+          {REGIONAL_AIRPORT_GUIDES.map((a) => (
+            <li key={a.code} className="wf-apx-card">
+              <div className="wf-apx-body">
+                <h2><a href={regionalAirportPath(a)}>{a.name} ({a.code})</a></h2>
+                <p>{a.dining}</p>
+                <div className="wf-apx-acts">
+                  <a className="wf-apx-btn wf-apx-go" href={regionalAirportPath(a)}>Airport guide</a>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </article>
   );
 }

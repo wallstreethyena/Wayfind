@@ -192,7 +192,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 902, `the research file holds the 902 researched rows (got ${RAW.length})`); // +1 Dec 26, 2026: Sailor Circus Holiday Show
+ok(RAW.length === 903, `the research file holds the 903 researched rows (got ${RAW.length})`); // +1 Dec 26, 2026: Sailor Circus Holiday Show; +1 Dec 23 pulse: Cedar Hollow lights
 ok(byId.get("redingtons-holiday-boat-parade-2026")?.state === "excluded", "the canceled Redingtons boat parade is not promoted");
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");

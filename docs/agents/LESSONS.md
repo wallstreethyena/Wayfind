@@ -1794,6 +1794,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the clean up removed wrong photos and nobody owned finding the right ones; the coverage report counted blanks but did not name them. An event name with no show word fell through to the market rail.
 - Rule or check that prevents it: taking a photo down also starts its replacement. `scripts/report-christmas-photo-coverage.mjs` now lists every blank card, ticketed and soonest first. `scripts/check-no-stand-in-photos.mjs` locks 13 events' photos and the show label.
 - Status: NEW
+### 2026-12-26 · claude.exe · social posting agent, switched off
+- What happened: five scheduled Facebook posts failed on Nov 26 to 30 with "You have reached your Metricool account limit" after 20 posts that month, and nothing counted the posts.
+- Real cause: every job that posts through Metricool shares one monthly limit, and no job checked it.
+- Rule or check that prevents it: `lib/socialAutopost.js` counts the month and keeps slots for the blog job; the blog job itself still does not count.
+- Status: WATCH
+
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas refresh timeouts, frozen best-of pages and slow first loads
 - What happened: Sentry WAYFIND-29 and 2A came back after every busy deploy, and field LCP stayed over 2.5 s on event pages while field TTFB looked healthy.
 - Real cause: (1) a cold instance refreshed the Christmas hub and every topic page at once, each with its own heavy reads and a 4 second deadline, so they starved each other; (2) /best-of/[area] made a no-store photo read on an hourly cached page, so every refresh failed and the page stayed on its first copy; (3) the browser counts the early 103 reply as TTFB (0.3 s) while an uncached event page really waited about 2 s (`finalResponseHeadersStart`).
@@ -1913,6 +1919,34 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
+### 2026-12-17 · codex · Plan My Day verified recommendations
+- What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
+- Real cause: The planner needs separate results for proven fit and useful local context.
+- Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
+- Status: NEW
+### 2026-12-18 · OpenAI Codex (Wayfind lane) · Label unverified itinerary budgets
+- What happened: the planner could select a free stop without knowing the cost of lunch, parking, and other required stops.
+- Real cause: display prices are not dated, itemized quotes for the whole party.
+- Rule or check that prevents it: apply the server-side budget check to both fresh and cached notes results, separately from optional cards. No hard budget means no warning; incomplete total costs never earn a verified fit. Locked by scripts/test-plan-day-budget.mjs.
+- Status: PROMOTED → scripts/test-plan-day-budget.mjs
+### 2026-12-20 · codex · AI Search to Plan My Day
+- What happened: Natural-language outing queries needed an entry into the planner from ordinary search.
+- Real cause: Search and the planner handled separate flows with no private handoff.
+- Rule or check that prevents it: Only offer the planner for outing-shaped requests; keep normal search intact and carry the editable request once, not in a URL.
+### 2026-12-18 · codex · Florida airport guide editorial
+- What happened: A traveler already past TSA needed the best nearby meal and drink, but an airport-wide venue list would have sent them to the wrong checkpoint.
+- Real cause: Airport brand, terminal, and security area are different from a concession’s specific location; location-level menus are not interchangeable. Old lounge or curb advice can outlive its benefit.
+- Rule or check that prevents it: Lead with the boarding-pass zone, check menus at that airport, require independent repeat reports before elevating an issue, verify remedies against the operator, and keep travel CTAs in canonical tracked routes. Give smaller airports official rental and hotel options where tracked offers are not verified.
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW
+
+### 2026-12-29 · claude (sweep 5b) · Combined planner, airport, weekend, trends and social-off PRs
+- What happened: eight Dec 17 to 26 PRs (#3693, #3694, #3695, #3696, #3706, #3710, #3781, #3874) were squashed into one sweep branch on current main. Conflicts were the shared registries, `app/sitemap.js` (airports beside the newer cruise ports block), `lib/placePage.js` (Jannus shows beside the newer nearby tours) and two Christmas research row counts.
+- Real cause: each branch was 40 to 240 commits behind main and appended to the same registry and lesson tails; two branches each added one Christmas research row and each moved the hard count from 901 to 902.
+- Rule or check that prevents it: union registry and lesson lines; recompute a hard row count from the merged data (903 here) instead of taking either side; regenerate a changed guard's row with `check-guard-registry.mjs --suggest`. #3866 was left out: its neutral guide UTMs contradict #3764's per-assistant link tagging now on main.
 - Status: NEW
 
 ### 2026-12-27 · cursor (Wayfind lane) · NYE nearby-rail trust

@@ -12,7 +12,9 @@ import { dayPlanStopTiming } from "../../lib/dayPlanTiming.js";
 import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
 import PlanTripBook from "../components/PlanTripBook.js";
+import VerifiedRecommendations from "./VerifiedRecommendations.js";
 import { ensureAiConsent } from "../../lib/aiConsent.js";
+import { matchSearchPlannerHint, takeSearchPlannerDraft } from "../../lib/searchPlannerHandoff.mjs";
 
 const STORE_KEY = "wf_itinerary_v1";
 const PREFS_KEY = "wf_planner_prefs_v1"; // the visitor's last request in this browser only, so the next visit starts where they left off
@@ -199,6 +201,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [notes, setNotes] = useState("");
   const [notesArea, setNotesArea] = useState(null); // null until the planner asks for a city
   const [state, setState] = useState(null); // { itinerary, pool, unmatched }
+  const [recommendations, setRecommendations] = useState(null); // short-lived; not saved with the itinerary
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const resultRef = useRef(null);
@@ -206,11 +209,13 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [saveResult, setSaveResult] = useState(null);
 
+  const [searchAreaHint, setSearchAreaHint] = useState(null);
+  const searchDraft = useRef(undefined);
   const entrySource = useRef(null);
   useEffect(() => {
     if (entrySource.current) return;
     const from = new URLSearchParams(window.location.search).get("from");
-    entrySource.current = from === "trips" ? "your_trips" : from === "city" ? "city_guide" : "other";
+    entrySource.current = from === "trips" ? "your_trips" : from === "city" ? "city_guide" : from === "ai-search" ? "ai_search" : "other";
     track("itinerary_builder_opened", { entry_source: entrySource.current });
   }, []);
 
@@ -218,6 +223,19 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   useEffect(() => {
     const p = readPrefs();
     const query = new URLSearchParams(window.location.search);
+    if (query.get("from") === "ai-search") {
+      // Keep the one-use draft in a ref for React's development effect replay.
+      if (searchDraft.current === undefined) {
+        try { searchDraft.current = takeSearchPlannerDraft(window.sessionStorage); }
+        catch { searchDraft.current = null; }
+      }
+      if (searchDraft.current) {
+        setMode("notes");
+        setNotes(searchDraft.current.notes);
+        setSearchAreaHint(matchSearchPlannerHint(areas, searchDraft.current.areaHint));
+        return;
+      }
+    }
     const guideArea = query.get("from") === "city" && areas.find((a) => a.slug === query.get("area"));
     if (guideArea) {
       setMode("picks");
@@ -250,10 +268,11 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
         setError(d?.excluded?.length ? `${message} Left out to match your preferences: ${d.excluded.join(", ")}.` : message);
         return;
       }
+      setRecommendations(d.recommendationCards || null);
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
-      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], excluded: d.excluded || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
+      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], excluded: d.excluded || [], budgetUnverified: d.budgetCheck?.verdict === "unknown", weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
       try {
         const days = d.itinerary && Array.isArray(d.itinerary.days) ? d.itinerary.days : [];
         track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0), entry_source: entrySource.current });
@@ -334,6 +353,11 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
             <span style={{ textTransform: "none", letterSpacing: "normal", fontWeight: 600, color: T.muted }}>{notes.length}/1200 · One day or up to 4. We check the forecast and lean indoors when it calls for rain or heat. Name places you want and we add them when Wayfind has them.</span>
           </label>
         )}
+        {mode === "notes" && searchAreaHint && notesArea === null && (
+          <button type="button" style={btn(false)} onClick={() => { setNotesArea(searchAreaHint.slug); setError(""); }}>
+            Use {searchAreaHint.name} as my destination
+          </button>
+        )}
         {mode === "notes" && notesArea !== null && (
           <div style={{ marginTop: 12 }}>
             <CityPicker areas={areas} value={notesArea} clarify onChange={(slug) => { setNotesArea(slug); setError(""); }} />
@@ -365,6 +389,9 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
             </div>
           </div>
           {saveStatus === "error" ? <p role="alert" style={{ color: "#FCA5A5" }}>Couldn’t save this plan on this device. Try again.</p> : null}
+          {state.budgetUnverified ? (
+            <p role="note" style={{ color: T.gold, fontSize: 13.5, margin: "12px 0 0" }}>We couldn’t verify that the whole plan fits your budget. Check any meal, parking and ticket costs before you go.</p>
+          ) : null}
           {state.weather && state.weather.note ? (
             <p role="note" style={{ color: "#BAE6FD", background: "rgba(14,165,233,.10)", border: "1px solid rgba(56,189,248,.35)", borderRadius: 12, padding: "8px 12px", fontSize: 13.5, margin: "12px 0 0" }}>{state.weather.note}</p>
           ) : null}
@@ -374,6 +401,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
           {state.excluded?.length > 0 && (
             <p style={{ color: T.muted, fontSize: 13, margin: "10px 0 0" }}>Left out to match your preferences: {state.excluded.join(", ")}.</p>
           )}
+          <VerifiedRecommendations payload={recommendations} dates={it.days.map(d => d.date)} theme={T} />
           <PlanTripBook tripBook={it.tripBook} />
           {it.days.map((d, i) => (
             <Day key={(d.date || "") + i} day={d} dayIdx={i} pool={state.pool}

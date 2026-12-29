@@ -152,10 +152,13 @@ if (Object.keys(EVENT_WINDOWS).length !== 3) fail("expected exactly 3 windows");
 
 // December 11 audit: never borrow a different day's time or price.
 {
-  const { weekendVisit } = await import("../lib/weekendVisit.js");
+  const { weekendVisit, weekendPickFactLine } = await import("../lib/weekendVisit.js");
   const selby = { slug: "selby-gardens-lights-in-bloom-2026" };
   if (!weekendVisit(selby, "2026-12-12")?.price.includes("$34") ||
       weekendVisit(selby, "2026-12-24") || weekendVisit(selby, "2027-12-12")) fail("Selby general admission must respect season and closures");
+  if (!/6:30pm.*\$34/.test(weekendPickFactLine(selby, "2026-12-19"))) fail("verified hours and price should appear together on the next weekend");
+  if (weekendPickFactLine({}, "2026-12-19") !== "Hours not confirmed · Admission not confirmed") fail("unknown fields should be identified separately");
+  if (/\$34/.test(weekendPickFactLine(selby, "2026-12-24"))) fail("known seasonal admission must not carry into a closure");
   const event = { dest: "/florida-events/sarasota-orchestra-happy-holley-days-2026" };
   if (weekendVisit(event, "2026-12-12")?.hours !== "7:30pm" ||
       weekendVisit(event, "2026-12-13")?.hours !== "4pm" ||

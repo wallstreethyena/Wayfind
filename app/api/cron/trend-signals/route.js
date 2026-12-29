@@ -3,6 +3,7 @@
 import { recordPulse } from '../../../../lib/jobPulse';
 import { sbEnv } from '../../../../lib/serverCache';
 import { runNativeTrends } from '../../../../lib/trendSources/nativeRuntime.js';
+import { collectPlannerContext } from '../../../../lib/trendSources/floridaDaypartRuntime.mjs';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -11,6 +12,18 @@ export async function GET(req) {
   const auth = req.headers.get('authorization') || '';
   if (!secret || auth !== 'Bearer ' + secret) {
     return Response.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  if (new URL(req.url).searchParams.get('mode') === 'planner-context') {
+    const enabled = process.env.WAYFIND_PLANNER_DAYPART_CONTEXT === '1';
+    const result = await collectPlannerContext(enabled ? sbEnv() : null, { enabled });
+    const failed = ['source_unavailable', 'write_failed', 'job_unavailable', 'unconfigured'].includes(result.status);
+    if (failed || result.status === 'ok') {
+      await recordPulse('planner-daypart-context', {
+        attempted: 1, succeeded: failed ? 0 : 1,
+        note: 'planner-context: ' + result.status,
+      });
+    }
+    return Response.json(result, { status: failed ? 503 : 200, headers: { 'Cache-Control': 'no-store' } });
   }
   try {
     const result = await runNativeTrends(sbEnv());
