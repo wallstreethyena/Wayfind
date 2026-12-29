@@ -175,6 +175,25 @@ const base = (over = {}) => ({
   ok(endedMod.archiveWebsite(archive) === "https://mosi.org/events/" && endedMod.archiveWebsite({...archive,official_event_url:"https://mosi.org/calendar/"}) === "https://mosi.org/calendar/", "replace only the retired MOSI future-dates destination");
   const past = {...archive, slug: "achieva-clearwater-turkey-trot-2026", official_event_url: "https://www.myclearwater.com/Events-and-Meetings/Achieva-Clearwater-Turkey-Trot"};
   ok(!endedMod.archiveWebsite(past) && !endedMod.endedEventDescription(past).includes("organizer") && endedMod.archiveWebsite({...past,event_status:"postponed"}) === past.official_event_url, "retired archive buttons without verified replacements are hidden only for ended events");
+  // A past booking link is never offered as "future dates" (reviewer, Dec 28):
+  // Galuppi's Dec 6 Santa's Workshop Brunch booking page on the ended brunch
+  // series, an Eventbrite one-off and a URL that names a past date.
+  {
+    const santa = "https://www.galuppis.com/kids-event/santas-workshop-brunch/";
+    const brunch = base({ slug: "galuppis-christmas-character-brunch-2026", event_status: "completed", start_date: "2026-12-06", end_date: "2026-12-22", official_event_url: santa, official_ticket_url: santa });
+    ok(endedMod.archiveWebsite(brunch) === null, "an ended event's booking link for a past session is not shown as future dates");
+    ok(!endedMod.endedEventDescription(brunch).includes("organizer's site"), "the ended snippet does not promise future dates behind a past booking link");
+    ok(endedMod.archiveWebsite({ ...brunch, official_event_url: null }) === null, "an ended event never falls back to its ticket link for future dates");
+    ok(endedMod.archiveWebsite({ ...brunch, official_event_url: "https://www.galuppis.com/kids-events/" }) === "https://www.galuppis.com/kids-events/", "positive control: the organizer's own events page still shows");
+    const meadows = base({ slug: "meadows-farmers-holiday-market-2026", event_status: "completed", start_date: "2026-12-06", end_date: "2026-12-06", official_event_url: "https://www.eventbrite.com/e/season-6-holiday-market-kick-off-with-santa-tickets-2002178125671" });
+    ok(endedMod.archiveWebsite(meadows) === null, "a one-off Eventbrite listing is not future dates");
+    const dated = base({ slug: "symphony-in-lights-2026", event_status: "completed", year: 2026, start_date: "2026-12-06", end_date: "2026-12-31", official_event_url: "https://www.example.org/event/symphony-in-lights-dec-6-dec-31/" });
+    ok(endedMod.archiveWebsite(dated) === null, "a URL naming a date on or before the last day is not future dates");
+    ok(endedMod.archiveWebsite({ ...dated, official_event_url: "https://www.example.org/event/2026-12-06/" }) === null && endedMod.archiveWebsite({ ...dated, official_event_url: "https://www.example.org/e/12-06-2026" }) === null, "numeric past dates in the path are caught too");
+    ok(endedMod.archiveWebsite({ ...dated, official_event_url: "https://www.example.org/event/symphony-in-lights-2027-12-05/" }) === "https://www.example.org/event/symphony-in-lights-2027-12-05/", "a URL naming a later date stays");
+    ok(endedMod.archiveWebsite({ ...brunch, event_status: "postponed" }) === santa, "called off events keep the organizer's update link");
+    ok(endedMod.urlPathDates("https://x.org/a/december-6/", 2026).includes("2026-12-06") && endedMod.urlPathDates("https://x.org/march-2026/", 2026).length === 0 && endedMod.urlPathDates("https://x.org/decorations-5k/", 2026).length === 0, "path date reader: month-day reads, a bare month-year and look-alike words do not");
+  }
   for (const [state, word] of [["cancelled","cancelled"], ["postponed","postponed"], ["rescheduled","rescheduled"], ["completed","ended"]]) {
     const d = endedMod.endedEventDescription(base({event_status: state, event_name: "Tallahassee Ballet Holiday Presentation of The Nutcracker in Concert With Live Orchestra", city: "Tallahassee"}));
     ok(d.includes(word) && d.endsWith(".") && d.length <= 155, state + " search snippet states its status and ends with a complete sentence");

@@ -167,14 +167,68 @@ const retiredSites = {
   "gainesville-hippodrome-christmas-carol-2026": ["https://www.visitgainesville.com/event/a-christmas-carol-at-the-hippodrome/2026-12-20/", "https://thehipp.org/"],
 };
 
+// A finished event's button says "Organizer's site for future dates". A
+// booking page for one past session is not that: Galuppi's Dec 6 Santa's
+// Workshop Brunch link (reviewer, Dec 28) or an Eventbrite listing for a
+// single Sunday would send a reader to a sold page dressed as next dates. So
+// for an Ended event only the organizer's own event page counts, and never
+// when it is the ticket link, a one-off listing host, or a URL whose path
+// names a date on or before the event's last day.
+const MONTHS = { jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12 };
+const pad2 = (n) => String(n).padStart(2, "0");
+function normUrl(u) {
+  return String(u || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+// Dates written in a URL path, as YYYY-MM-DD strings. A month-day without a
+// year takes the event's year. Only what the path spells out; nothing guessed.
+export function urlPathDates(url, year) {
+  let path;
+  try { path = decodeURIComponent(new URL(url).pathname).toLowerCase(); } catch { return []; }
+  const out = [];
+  const add = (y, m, d) => {
+    y = Number(y); m = Number(m); d = Number(d);
+    if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push(`${y}-${pad2(m)}-${pad2(d)}`);
+  };
+  for (const m of path.matchAll(/(?<!\d)(20\d\d)[-/_.](\d{1,2})[-/_.](\d{1,2})(?!\d)/g)) add(m[1], m[2], m[3]);
+  for (const m of path.matchAll(/(?<!\d)(\d{1,2})[-/_.](\d{1,2})[-/_.](20\d\d)(?!\d)/g)) add(m[3], m[1], m[2]);
+  const y = Number(year) || null;
+  for (const m of path.matchAll(/(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-_ ]?(\d{1,2})(?:st|nd|rd|th)?(?:[-_ ,]+(20\d\d))?(?![\d])/g)) {
+    const yr = m[3] || y;
+    if (yr) add(yr, MONTHS[m[1]], m[2]);
+  }
+  return out;
+}
+const ONE_OFF_LISTING = /^(?:[a-z0-9-]+\.)*(?:eventbrite\.[a-z.]+\/e\/|ticketmaster\.com\/[^/]+\/event\/|fareharbor\.com\/|tixr\.com\/|universe\.com\/events\/|exploretock\.com\/|resy\.com\/|opentable\.com\/booking|feverup\.com\/)/;
+export function pastBookingUrl(url, e) {
+  if (!url) return true;
+  const norm = normUrl(url);
+  const tickets = [e.official_ticket_url, e.ticket_url].map(normUrl).filter(Boolean);
+  if (tickets.includes(norm)) return true;
+  if (ONE_OFF_LISTING.test(norm)) return true;
+  const last = String(e.end_date || e.start_date || "").slice(0, 10);
+  const year = Number(e.year) || Number(last.slice(0, 4)) || null;
+  if (last && urlPathDates(url, year).some((d) => d <= last)) return true;
+  return false;
+}
+function endedOrganizerPage(e) {
+  if (!e || e.link_ok === false) return null;
+  for (const raw of [e.official_event_url, e.event_page_url]) {
+    const safe = safeUrl(raw);
+    if (safe && !pastBookingUrl(safe, e)) return safe;
+  }
+  return null;
+}
+
 export function archiveWebsite(e) {
   const site = eventWebsiteUrl(e) || null;
   if (e.slug === "i-drive-district-holiday-tree-lighting-2026" && endedStatusWord(e) === "Cancelled" &&
       site === "https://iconparkorlando.com/events/i-drive-district-2026-holiday-tree-lighting/") {
     return "https://www.internationaldriveorlando.com/events/i-drive-district-holiday-tree-lighting.html";
   }
+  if (endedStatusWord(e) !== "Ended") return site;
   const pair = retiredSites[e.slug];
-  return pair && site === pair[0] && endedStatusWord(e) === "Ended" ? pair[1] : site;
+  if (pair && site === pair[0]) return pair[1];
+  return endedOrganizerPage(e);
 }
 
 // Google asks a cancelled, postponed, or rescheduled event to keep its Event

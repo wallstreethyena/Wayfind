@@ -14,7 +14,6 @@ import {
 import { fetchCuratedEventBySlug, fetchCuratedEvents, fetchEndedEventBySlug } from "../lib/curatedEvents.js";
 import { nyeRegionForCity } from "../lib/newYearsEve.js";
 import { christmasResearchSitemapRows } from "../lib/christmasResearch.js";
-import { siteTodayStr } from "../lib/siteTime.js";
 
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error("  FAIL " + msg); } };
@@ -74,10 +73,44 @@ function fakeReader(rows) {
 const listed = await fetchCuratedEvents({ db: fakeReader([]), signal: null });
 ok(Array.isArray(listed) && listed.length === 0, "a successful empty catalog read stays empty");
 ok(mergeFloridaPulse20261228Events([], { upcomingFrom: today }).some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "the overlay merge adds the lantern page to a live catalog");
-const dinner = await fetchCuratedEventBySlug("yacht-starship-nye-dinner-cruise-2026", { db: fakeReader([]) });
-ok(dinner?.city === "Tampa" && dinner.start_time === "22:30:00", "slug read serves the overlay dinner cruise");
-const ended = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([]) });
-ok(ended == null || ended.event_status === "completed", "a live overlay slug is not treated as ended on December 28");
+// Every date-dependent read below takes the fixed reference day, so this guard
+// reads the same on Jan 2 as on Dec 28 (reviewer, Dec 28).
+const dinner = await fetchCuratedEventBySlug("yacht-starship-nye-dinner-cruise-2026", { db: fakeReader([]), today });
+ok(dinner?.city === "Tampa" && dinner.start_time === "22:30:00", "slug read serves the overlay dinner cruise on December 28");
+const ended = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([]), today });
+ok(ended == null, "a live overlay slug is not treated as ended on December 28");
+const endedLater = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([]), today: "2027-01-02" });
+ok(endedLater?.event_status === "completed", "the same overlay slug reads as ended on January 2");
+ok((await fetchCuratedEventBySlug("yacht-starship-nye-dinner-cruise-2026", { db: fakeReader([]), today: "2027-01-02" })) === null, "the dinner cruise is no longer served live on January 2");
+
+// Dedupe before filtering (reviewer, Dec 28): the catalog's own record for an
+// overlay key, read with no status or date filter, wins over the overlay. A
+// night the catalog cancelled never comes back as the older scheduled copy.
+const cancelledUtc = { event_id: "utc-nye-2026", slug: "new-years-eve-at-utc-2026", event_status: "cancelled" };
+ok(!mergeFloridaPulse20261228Events([], { upcomingFrom: today, known: [cancelledUtc] }).some((row) => row.slug === "new-years-eve-at-utc-2026"), "a cancelled catalog record keeps its older overlay out");
+ok(mergeFloridaPulse20261228Events([], { upcomingFrom: today, known: [cancelledUtc] }).some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "positive control: overlay rows with no catalog record still join");
+function splitReader({ listed = [], known = [], knownError = null } = {}) {
+  const asked = [];
+  const chain = (cols) => {
+    const c = {
+      select: (s) => chain(s), in: () => c, or: (f) => { asked.push({ cols, filter: f }); return c; }, order: () => c, eq: () => c, lte: () => c, retry: () => c, abortSignal: () => c,
+      limit: async () => (cols === "event_id,slug,event_status" ? (knownError ? { data: null, error: knownError } : { data: known, error: null }) : { data: listed, error: null }),
+      range: async (from) => ({ data: from === 0 ? listed : [], error: null }),
+    };
+    return c;
+  };
+  return { asked, from: () => ({ select: (s) => chain(s) }) };
+}
+const withCancelled = splitReader({ known: [cancelledUtc] });
+const served = await fetchCuratedEvents({ db: withCancelled, overlay: true, signal: null, upcomingFrom: today });
+ok(!served.some((row) => row.slug === "new-years-eve-at-utc-2026"), "the catalog read keeps a cancelled overlay night out");
+ok(served.some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "the catalog read still adds overlay nights with no catalog record");
+const lookup = withCancelled.asked.find((q) => q.cols === "event_id,slug,event_status");
+ok(lookup && /slug\.in\./.test(lookup.filter) && /event_id\.in\./.test(lookup.filter) && lookup.filter.includes("utc-nye-2026") && !/event_status/.test(lookup.filter), "the overlay lookup reads every status for both keys");
+const unknownState = await fetchCuratedEvents({ db: splitReader({ knownError: { message: "boom" } }), overlay: true, signal: null, upcomingFrom: today });
+ok(Array.isArray(unknownState) && unknownState.length === 0, "an unknown catalog state adds no overlay rows");
+const scheduledLater = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([{ slug: "cedar-hollow-christmas-lights-sarasota-2026", event_status: "scheduled", state: "FL", city: "Sarasota" }]), today: "2027-01-02" });
+ok(scheduledLater == null, "a catalog row in another state is never replaced by the overlay's ended copy");
 
 const sitemapChristmas = christmasResearchSitemapRows("https://www.gowayfind.com", "2026-12-28", new Set());
 ok(!sitemapChristmas.some((row) => row.url.endsWith("/winter-wonder-lights-dover-2026")), "Dover lights leave the upcoming Christmas sitemap after December 27");
