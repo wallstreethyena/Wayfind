@@ -89,26 +89,27 @@ ok((await fetchCuratedEventBySlug("yacht-starship-nye-dinner-cruise-2026", { db:
 const cancelledUtc = { event_id: "utc-nye-2026", slug: "new-years-eve-at-utc-2026", event_status: "cancelled" };
 ok(!mergeFloridaPulse20261228Events([], { upcomingFrom: today, known: [cancelledUtc] }).some((row) => row.slug === "new-years-eve-at-utc-2026"), "a cancelled catalog record keeps its older overlay out");
 ok(mergeFloridaPulse20261228Events([], { upcomingFrom: today, known: [cancelledUtc] }).some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "positive control: overlay rows with no catalog record still join");
-function splitReader({ listed = [], known = [], knownError = null } = {}) {
+// The same single catalog read returns every row carrying an overlay key,
+// whatever its status, and the filters run after the dedupe.
+function scopedReader(rows) {
   const asked = [];
-  const chain = (cols) => {
-    const c = {
-      select: (s) => chain(s), in: () => c, or: (f) => { asked.push({ cols, filter: f }); return c; }, order: () => c, eq: () => c, lte: () => c, retry: () => c, abortSignal: () => c,
-      limit: async () => (cols === "event_id,slug,event_status" ? (knownError ? { data: null, error: knownError } : { data: known, error: null }) : { data: listed, error: null }),
-      range: async (from) => ({ data: from === 0 ? listed : [], error: null }),
-    };
-    return c;
+  const c = {
+    select: () => c, in: (col) => { asked.push({ in: col }); return c; }, or: (f) => { asked.push({ or: f }); return c; }, order: () => c, eq: () => c, lte: () => c, retry: () => c, abortSignal: () => c,
+    limit: async () => ({ data: rows, error: null }),
+    range: async (from) => ({ data: from === 0 ? rows : [], error: null }),
   };
-  return { asked, from: () => ({ select: (s) => chain(s) }) };
+  return { asked, from: () => c };
 }
-const withCancelled = splitReader({ known: [cancelledUtc] });
+const catalogUtc = { ...cancelledUtc, start_date: "2026-12-31", end_date: "2026-12-31", state: "FL", city: "Sarasota" };
+const withCancelled = scopedReader([catalogUtc]);
 const served = await fetchCuratedEvents({ db: withCancelled, overlay: true, signal: null, upcomingFrom: today });
-ok(!served.some((row) => row.slug === "new-years-eve-at-utc-2026"), "the catalog read keeps a cancelled overlay night out");
+ok(!served.some((row) => row.slug === "new-years-eve-at-utc-2026"), "the catalog read keeps a cancelled overlay night out (and never serves the cancelled row)");
 ok(served.some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "the catalog read still adds overlay nights with no catalog record");
-const lookup = withCancelled.asked.find((q) => q.cols === "event_id,slug,event_status");
-ok(lookup && /slug\.in\./.test(lookup.filter) && /event_id\.in\./.test(lookup.filter) && lookup.filter.includes("utc-nye-2026") && !/event_status/.test(lookup.filter), "the overlay lookup reads every status for both keys");
-const unknownState = await fetchCuratedEvents({ db: splitReader({ knownError: { message: "boom" } }), overlay: true, signal: null, upcomingFrom: today });
-ok(Array.isArray(unknownState) && unknownState.length === 0, "an unknown catalog state adds no overlay rows");
+ok(withCancelled.asked.length === 1 && withCancelled.asked[0].or && /^and\(event_status\.in\.\(scheduled,sold_out\),or\(end_date\.gte\.2026-12-28/.test(withCancelled.asked[0].or) && /slug\.in\./.test(withCancelled.asked[0].or) && /event_id\.in\.\([^)]*"utc-nye-2026"/.test(withCancelled.asked[0].or), "one read: live rows filtered by status and date, plus every overlay key in any status");
+const movedLater = await fetchCuratedEvents({ db: scopedReader([{ event_id: "tampa-water-lantern-festival-dade-city-2026", slug: "tampa-water-lantern-festival-dade-city-2026", event_status: "scheduled", start_date: "2027-03-06", end_date: "2027-03-06", state: "FL" }]), overlay: true, signal: null, upcomingFrom: today, startsThrough: "2027-01-10" });
+ok(!movedLater.some((row) => row.slug === "tampa-water-lantern-festival-dade-city-2026"), "a catalog row moved out of the window keeps its older overlay date out too");
+const liveUtc = await fetchCuratedEvents({ db: scopedReader([{ ...catalogUtc, event_status: "scheduled", event_name: "Catalog UTC" }]), overlay: true, signal: null, upcomingFrom: today });
+ok(liveUtc.filter((row) => row.slug === "new-years-eve-at-utc-2026").length === 1 && liveUtc.find((row) => row.slug === "new-years-eve-at-utc-2026")?.event_name === "Catalog UTC", "a live catalog record wins over the overlay copy, listed once");
 const scheduledLater = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([{ slug: "cedar-hollow-christmas-lights-sarasota-2026", event_status: "scheduled", state: "FL", city: "Sarasota" }]), today: "2027-01-02" });
 ok(scheduledLater == null, "a catalog row in another state is never replaced by the overlay's ended copy");
 
