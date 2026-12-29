@@ -12,6 +12,7 @@ import { dayPlanStopTiming } from "../../lib/dayPlanTiming.js";
 import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
 import PlanTripBook from "../components/PlanTripBook.js";
+import VerifiedRecommendations from "./VerifiedRecommendations.js";
 import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 const STORE_KEY = "wf_itinerary_v1";
@@ -199,6 +200,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [notes, setNotes] = useState("");
   const [notesArea, setNotesArea] = useState(null); // null until the planner asks for a city
   const [state, setState] = useState(null); // { itinerary, pool, unmatched }
+  const [recommendations, setRecommendations] = useState(null); // short-lived; not saved with the itinerary
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const resultRef = useRef(null);
@@ -250,6 +252,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
         setError(d?.excluded?.length ? `${message} Left out to match your preferences: ${d.excluded.join(", ")}.` : message);
         return;
       }
+      setRecommendations(d.recommendationCards || null);
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
@@ -374,6 +377,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
           {state.excluded?.length > 0 && (
             <p style={{ color: T.muted, fontSize: 13, margin: "10px 0 0" }}>Left out to match your preferences: {state.excluded.join(", ")}.</p>
           )}
+          <VerifiedRecommendations payload={recommendations} dates={it.days.map(d => d.date)} theme={T} />
           <PlanTripBook tripBook={it.tripBook} />
           {it.days.map((d, i) => (
             <Day key={(d.date || "") + i} day={d} dayIdx={i} pool={state.pool}

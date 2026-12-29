@@ -1883,4 +1883,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
+### 2026-12-17 · codex · Plan My Day verified recommendations
+- What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
+- Real cause: The planner needs separate results for proven fit and useful local context.
+- Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
 - Status: NEW
