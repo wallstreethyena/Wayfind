@@ -1914,3 +1914,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the first copy pass changed page prose and left the shared sources in lib/rails.js, lib/wayfindAwards.js, lib/breakfastRails.js and lib/todayDiscoveryRails.js.
 - Rule or check that prevents it: scripts/test-copy-best-shared-labels.mjs locks the visitor titles. The today poster stays on the track because its pixels say Do something better. The breakfast poster stays artStale while its pixels still say BEST BREAKFAST PICKS.
 - Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · hotels-nearby empty path
+- What happened: /hotels-nearby with no map point was a dead end, and yesterday's pageviews were almost all one Chrome 158 cohort that still rendered hotel cards.
+- Real cause: the empty state told the visitor to arrive from another page and offered no town to open. Query strings are stripped from analytics URLs, so bare path counts hid the parameterized visits.
+- Rule or check that prevents it: the empty page now lists town links built from the same town points as hotelsPagePoint. scripts/test-hotel-exact-links.mjs locks that path.
+- Status: NEW

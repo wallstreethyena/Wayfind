@@ -82,6 +82,8 @@ ok((await bookableHotelsNear(origin, { readOwned: async () => { throw new Error(
 
 const page = readFileSync(REPO + "app/hotels-nearby/page.js", "utf8");
 ok(/robots:\s*\{\s*index:\s*false/.test(page) && /<HotelResults[\s/>]/.test(page), "the page is noindex and draws the cards");
+ok(/Pick a Florida town to see hotels around it/.test(page) && /HOTEL_TOWN_STARTS/.test(page) && /\/hotels-nearby\?lat=/.test(page), "a visit with no map point offers town links that open hotel cards");
+ok(!/—|–/.test(page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")) && !/\bbest\b/i.test(page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "the hotels page visitor copy has no dashes and does not say best");
 ok(!/allez\/roam/.test(readFileSync(REPO + "lib/hotelRedirect.js", "utf8")), "no hotel link uses the endpoint that can pick Expedia");
 
 if (fail.length) { console.error(`test-hotel-exact-links: ${fail.length} FAILED, ${pass} passed`); for (const f of fail) console.error("  ✗ " + f); process.exit(1); }

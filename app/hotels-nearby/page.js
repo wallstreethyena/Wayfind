@@ -14,6 +14,7 @@ import { validStayOrigin } from "../../lib/stayOrigin.js";
 import { normalizedStayDates } from "../../lib/hotelRedirect.js";
 import { stayNearbyLink, stayNightLabel, vacationHomesLink } from "../../lib/stayNearby.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import { HOTEL_TOWN_STARTS } from "../../lib/hotelsNearPage.js";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -37,6 +38,8 @@ const CSS = `
 .wf-hn-slot a[href^="/api/hotels/go"] span{color:#0D1117!important}
 .wf-hn-more{margin:22px 0 0}
 .wf-hn-empty{margin:0 0 14px;padding:16px;border-radius:16px;border:1px solid rgba(148,163,184,.25);background:rgba(13,19,28,.7);font-size:15px;line-height:1.5}
+.wf-hn-towns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.wf-hn-towns a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:#F8FAFC;text-decoration:none;font-weight:700}
 .wf-hn-note{margin:14px 0 0;font-size:12px;line-height:1.45;color:#94A3B8}
 `;
 
@@ -66,7 +69,10 @@ export default async function Page({ searchParams }) {
         ? <>{night ? `${night}, 2 adults. ` : ""}Pick one and its button opens that hotel{night ? " with your dates filled in" : ""}.</>
         : null}</p>
       {places.length ? <HotelResults places={places} stayDates={dates} label={title} /> : (
-        <p className="wf-hn-empty">{unavailable ? "Our hotel cards could not load just now. You can still search every hotel around here below." : okPoint ? "We do not have hotel cards for this spot yet. You can search every hotel around here below." : "Open this page from an event, place or guide to see the hotels around it."}</p>
+        <>
+          <p className="wf-hn-empty">{unavailable ? "Our hotel cards could not load just now. You can still search every hotel around here below." : okPoint ? "We do not have hotel cards for this spot yet. You can search every hotel around here below." : "Pick a Florida town to see hotels around it."}</p>
+          {!okPoint ? <ul className="wf-hn-towns">{HOTEL_TOWN_STARTS.map((town) => <li key={town.label}><a href={`/hotels-nearby?lat=${town.lat}&lng=${town.lng}&near=${encodeURIComponent(town.label)}`}>{town.label}</a></li>)}</ul> : null}
+        </>
       )}
       {partner ? <div className="wf-hn-more"><StayNearbyStrip hotelsHref={partner.pathname + partner.search} homesHref={homes ? homes.href : null} surface="hotels_nearby_all" homesSurface="hotels_nearby_homes" place={near} lead="Want more choices?" text={homes ? "Search every hotel around here on Booking.com, or a whole home on Vrbo." : "Search every hotel around here on Booking.com."} hotelsLabel="All hotels" /></div> : null}
       {partner ? <p className="wf-hn-note">We may earn a commission when you book. It never changes our rankings.</p> : null}
