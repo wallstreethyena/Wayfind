@@ -165,6 +165,12 @@ const credit = h(EventHeroCredit, { isVenue: true, style: {}, linkStyle: {} });
   const city = strip(readFileSync(path.join(REPO, "app/events/[city]/[slug]/page.js"), "utf8"));
   ok(/const\s+heroPhoto\s*=\s*e\.image\s*\?\s*await\s+loadEventHeroPhoto\(\s*e\.image\s*\)/.test(city), "events/[city]/[slug] reads the hero photo for e.image");
   ok(/<EventHeroPhotoProvider\s+src=\{e\.image \|\| ""\}\s+initialPhoto=\{heroPhoto\}>/.test(city), "events/[city]/[slug] hands it to the hero provider");
+  // The event pages are static (ISR). The store and inventory reads use
+  // cache:"no-store", which 500s a static page unless the read runs inside
+  // unstable_cache (first preview of this change, 2026-12-29).
+  const lib = strip(readFileSync(path.join(REPO, "lib/eventHeroPhotoServer.js"), "utf8"));
+  ok(/cachedRead\s*=\s*unstable_cache\(\s*async\s*\(id\)\s*=>\s*heroAnswerFromResult\(id,\s*await\s+resolvePlacePhoto\(/.test(lib), "the production read of resolvePlacePhoto runs inside unstable_cache");
+  ok(/deps\.resolve\s*\?[\s\S]{0,200}:\s*defaultRead\(placeId\)/.test(lib), "and every page read without a test resolver goes through that cached read");
 }
 
-console.log(`test-event-hero-server-photo: OK — ${n} assertions. Server reader executed with fake and REAL resolver (0 spend, 0 network); shipped hero components server-rendered with and without the answer; 2 templates wired.`);
+console.log(`test-event-hero-server-photo: OK — ${n} assertions. Server reader executed with fake and REAL resolver (0 spend, 0 network); shipped hero components server-rendered with and without the answer; 2 templates wired; production read pinned inside unstable_cache (static pages).`);
