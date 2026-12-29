@@ -1907,3 +1907,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: scripts/lib/guard-expectations.tsv is a second registry. A guard with no row there fails check-guard-registry even when guards.txt lists it.
 - Rule or check that prevents it: Add the suggested expectation row in the same commit as a new guard, then run node scripts/check-guard-registry.mjs.
 - Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a: Greenville North Carolina road trips
+- What happened: PR #3585 and its photo PR #3641 were written for the old Greenville card grid two weeks before the page moved to the shared rails. Two trips and the five Charlotte bars had already ended, and nine of the fourteen card photos came from organizer or blog sites with only a credit line.
+- Real cause: a held PR keeps its dated content and its page layout frozen while main moves on; a photo credit was treated as permission.
+- Rule or check that prevents it: when reviving a held seasonal PR, drop every item whose end date has passed, render it through the layout main uses now, and keep only photos with a license and a verified location. `scripts/test-greenville-trip-photos.mjs` allows Unsplash or Wikimedia Commons sources with a named license, else a written no-photo reason. Creator Reels stay off as plain outbound links.
+- Status: NEW

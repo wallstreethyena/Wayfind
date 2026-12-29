@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { localCitySuggestions } from "../lib/searchExperience.js";
 import { GREENVILLE_CENTER, GREENVILLE_RADIUS_MI, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { GREENVILLE_PLACE_IDS, greenvilleGoogleMaps, GREENVILLE_CATEGORIES, GREENVILLE_PLACES, GREENVILLE_CHRISTMAS, greenvilleDate, greenvilleDirections, greenvilleHolidayPicks } from "../lib/greenvilleMarket.js";
+import { greenvilleTrips } from "../lib/greenvilleTrips.js";
 assert.equal(GREENVILLE_RADIUS_MI, 30);
 for (const q of ["Greenville", "Greenville, SC", "Greenville South Carolina", "Greenville, SC, USA"]) {
   assert.ok(isGreenvilleArea(q));
@@ -132,3 +133,30 @@ const marketFeedStart = home.indexOf('if (greenvilleHome) return <>');
 const resultsFeedStart = home.indexOf('if (searchFeed && searchFeed.length) {');
 assert.ok(resultsFeedStart >= 0 && marketFeedStart > resultsFeedStart,
   "submitted results must render before the Greenville browse posters");
+// North Carolina road trips (#3585, kept in Sweep 5a): NC directions, no
+// duplicate of a local SC pick, and each trip retires on its own end date.
+const roadTrips = greenvilleTrips("2026-12-13");
+assert.equal(roadTrips.length, 9);
+assert.equal(new Set(roadTrips.map(p => p.id)).size, roadTrips.length);
+assert.equal(new Set(roadTrips.map(p => p.href)).size, roadTrips.length);
+for (const trip of roadTrips) {
+  assert.ok(!GREENVILLE_CHRISTMAS.some(local => local.id === trip.id));
+  assert.ok(trip.address.endsWith(", " + trip.town));
+  assert.equal(new URL(greenvilleDirections(trip.address, "NC")).searchParams.get("daddr"), trip.address + ", NC");
+  assert.equal(new URL(trip.href).protocol, "https:");
+  assert.ok(greenvilleTrips(trip.end).includes(trip));
+  assert.ok(!("reel" in trip), trip.id + ": creator Reels play inside Wayfind, never as a link out");
+}
+assert.equal(new URL(greenvilleDirections("601 S Main St, Greenville")).searchParams.get("daddr"), "601 S Main St, Greenville, SC");
+assert.equal(greenvilleTrips("2026-11-01").length, 0);
+assert.deepEqual(greenvilleTrips("2026-12-24").filter(p => p.name.includes("Polar Express")).map(p => p.town), ["Bryson City"]);
+assert.equal(greenvilleTrips("2026-12-31").length, 7);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T04:59:59Z"))).length, 7);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T05:00:00Z"))).length, 2);
+assert.equal(greenvilleTrips("2027-01-11").length, 0);
+const marketPage = readFileSync(new URL("../app/greenville-sc/page.js", import.meta.url), "utf8");
+assert.match(marketPage, /greenvilleTrips\(today\)/);
+assert.match(marketPage, /state: "NC"/);
+const picksSrc = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", import.meta.url), "utf8");
+assert.match(picksSrc, /greenvilleDirections\(pick\.address, state\)/);
+console.log("Greenville trips: NC directions, Bryson City depot, holiday expiry and the shared rail verified");

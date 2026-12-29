@@ -21,17 +21,20 @@ const POSTER_CATEGORIES = {
 };
 
 function pickCard(pick, { holiday, anchor, index }) {
-  const slides = greenvillePhotos(pick.id);
+  // A North Carolina road trip carries its own photos and state; local picks
+  // read the Greenville photo set and stay in SC.
+  const slides = pick.photos || greenvillePhotos(pick.id);
   const cover = slides[0] || null;
   const credit = cover ? [cover.credit, publicPhotoLicense(cover.license)].filter(Boolean).join(", ") : undefined;
-  const maps = greenvilleGoogleMaps(pick);
+  const state = pick.state || "SC";
+  const maps = state === "SC" ? greenvilleGoogleMaps(pick) : null;
   const chips = [];
   if (maps) chips.push({ key: "maps", label: "Google Maps", href: maps });
-  if (pick.address) chips.push({ key: "directions", label: "Directions", href: greenvilleDirections(pick.address) });
+  if (pick.address) chips.push({ key: "directions", label: "Directions", href: greenvilleDirections(pick.address, state) });
   return (
     <div key={pick.id} id={anchor} className="wf-place-card-slot">
       <RailCard key={pick.id} title={pick.name}
-        eyebrow={holiday ? "Christmas" : "Greenville area"}
+        eyebrow={pick.eyebrow || (holiday ? "Christmas" : "Greenville area")}
         photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 1200, quality: 75 }) : undefined}
         photoFallback={cover ? cover.src : undefined}
         photoAttr={slides.length === 1 ? credit : undefined}
