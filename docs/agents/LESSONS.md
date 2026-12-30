@@ -2139,3 +2139,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a Ticketmaster listing folded into a hand-checked one only when someone added the pair by hand (TICKETED_BY_CURATED_SLUG). Two cities (Lutz, Sunrise) were in no area. The FAQ used its own family test instead of the Family filter's.
 - Rule or check that prevents it: lib/newYearsEve.js nyeSameShow folds a partner copy into the hand-checked card when city, venue and start time match and the names share an act word, keeping the tracked button; nyeIsFamily is the one family rule for filter, topic page and FAQ; the area FAQ's numbers must add up. Locked in scripts/test-new-years-eve.mjs (red-proved on each fix).
 - Status: NEW
+
+### 2026-12-30 · claude.exe (Wayfind lane) · App home header jumped while loading
+- What happened: on "/?app=1" the This weekend / New Year's / Valentine's / Spring Break chips were in the server HTML, then vanished on hydration; at 390px search moved from y=168 to y=105 and Group Vote slid under a quick tap meant for search.
+- Real cause: Vercel ISR prerenders the force-static "/" with the internal pathname "/index" (flight data "c":["","index"]), and lib/siteQuickNav.js hid the row only for "/", so server and browser disagreed and React rebuilt the root (#418).
+- Rule or check that prevents it: any usePathname rule that singles out the home page treats "/index" exactly like "/" (SiteFeedbackEntry already did). Locked in scripts/test-site-quick-nav.mjs, which renders the row at "/index" and "/" and needs the same markup.
+- Status: NEW
