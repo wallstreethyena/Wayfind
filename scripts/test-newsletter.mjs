@@ -122,7 +122,8 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
     events: [{ label: "Wayfind pick", name: "Holiday Nights", day: "2027-01-01", where: "Edison and Ford", detailsHref: "/florida-events/hn", photo: { src: venue, wide: venue, alt: "Edison and Ford", credit: "A, CC BY 2.0" } }],
     places: { explore: [{ name: "Edison and Ford Winter Estates", where: "Fort Myers", href: "/places/ef", score: "9.6", photo: { ...PH("Edison"), wide: venue } },
       { name: "Lovers Key", where: "Fort Myers Beach", href: "/places/lk", score: "9.3", photo: { ...PH("Lovers Key"), wide: "https://www.gowayfind.com/api/vault-crop?p=lk&s=1120x560" } }] } });
-  ok(fm && fm.html.split("Your weekend in")[0].includes("p=lk&amp;s=1120x560"), "the hero reused a photo an event card shows");
+  ok(fm && !fm.html.split("Your weekend in")[0].includes(venue.replace(/&/g, "&amp;")), "the hero reused a photo an event card shows");
+  ok((fm.html.match(/p=edison&amp;s=1120x560/g) || []).length === 1 && fm.html.includes("p=lk&amp;s=1120x560"), "the event's venue repeats as a place card with the same photo, or the other place went missing");
   ok(fm.subject === "This weekend in Fort Myers & Naples: Holiday Nights and places worth the trip" || /: Holiday Nights and places worth the trip$/.test(fm.subject), "subject wrong for one event plus places: " + fm.subject);
   const wpbOnly = NL.buildWeeklyIssue({ ...jan, region: weekendRegionByKey("west-palm-beach"), events: [{ label: "Wayfind pick", name: "Aglow", day: "2027-01-02", where: "Boca", detailsHref: "/florida-events/a", photo: { src: venue, wide: venue, alt: "A", credit: "A, CC BY 2.0" } }], places: {} });
   ok(wpbOnly && /: Aglow$/.test(wpbOnly.subject), "a one event, no place email still promises places: " + (wpbOnly && wpbOnly.subject));
