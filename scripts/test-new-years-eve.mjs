@@ -8,7 +8,9 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   NYE_DATE, NYE_MIN_REGION_EVENTS, NYE_REGIONS, NYE_RESEARCHED_2026, NYE_TICKETED_2026, isNyeCuratedRow,
   nyeItemListSchema, nyeModel, nyeNextLinkFor, nyeRegionForCity, nyeRegionLinkFor, nyeRegionPageIds,
+  nyeHubFaq, nyeRegionFaq, nyeSameShow,
 } from "../lib/newYearsEve.js";
+import { nyeTopic, nyeTopicCards } from "../lib/newYearsEveTopics.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 import { eventTicketDeal } from "../lib/eventTicketDeals.js";
@@ -223,6 +225,76 @@ ok(adultCard.family === false, "an explicit 21+ restriction overrides conflictin
   ok(String(lettuceCards[0].ticket?.rel || "").includes("sponsored") && /\/api\/ticketmaster\//.test(lettuceCards[0].ticket.href), "the folded Lettuce card keeps the Ticketmaster partner button");
   ok(nyeHolidayTicketRows(withLettuce).find((r) => r.id === lettuceId).photos[0]?.src === eventPhotoBindings.tm_Z7r9jZ1AAZbk3.src, "the folded Lettuce card shows the band's reviewed photo");
   ok(nyeModel([], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1AAZbk3"), "control: with no curated Lettuce row the Ticketmaster card stays");
+}
+
+// Dec 30: a partner import and the hand-checked listing of the same show fold
+// into one card when city, venue and start time match and the names share an
+// act word (Salute to Vienna showed twice on the live page, same hall, 3 PM).
+{
+  const viennaId = "salute-to-vienna-new-years-concert-clearwater-2026";
+  const vienna = (over = {}) => row({ event_id: viennaId, slug: viennaId, event_name: "Salute to Vienna New Year's Concert (Clearwater)",
+    city: "Clearwater", venue: "Ruth Eckerd Hall", start_time: "15:00:00", subcategory: "concert", category: "music", is_free: null,
+    official_event_url: "https://www.rutheckerdhall.com/events/detail/salute-to-vienna", card_hook: "A New Year's Eve afternoon concert.", ...over });
+  const vm = nyeModel([vienna()], TODAY, { now: NOW });
+  const cards = vm.all.filter((c) => /vienna/i.test(c.name));
+  ok(cards.length === 1 && cards[0].id === viennaId, "Salute to Vienna shows once, as the hand-checked listing: " + cards.map((c) => c.id).join(", "));
+  ok(String(cards[0].ticket?.rel || "").includes("sponsored") && /\/api\/ticketmaster\/go\?/.test(cards[0].ticket.href) && /Z7r9jZ1A7P3Zx/.test(cards[0].ticket.href),
+    "the folded card keeps the tracked Ticketmaster button");
+  ok(cards[0].detailHref === "/florida-events/" + viennaId && cards[0].officialHref, "the folded card keeps its Wayfind page and official link");
+  ok(vm.all.length === nyeModel([], TODAY, { now: NOW }).all.length, "folding adds no card: with the listing the total equals the partner-only total");
+  ok(nyeModel([vienna({ start_time: "19:30:00" })], TODAY, { now: NOW }).all.filter((c) => /vienna/i.test(c.name)).length === 2,
+    "control: a different start time is a different show and both stay");
+  ok(nyeModel([vienna({ event_name: "New Year's Eve Gala Concert", card_hook: "A gala." })], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1A7P3Zx"),
+    "control: another act in the same hall at the same minute never folds");
+  ok(nyeModel([vienna({ venue: "Capitol Theatre" })], TODAY, { now: NOW }).all.some((c) => c.id === "tm_Z7r9jZ1A7P3Zx"),
+    "control: another venue never folds");
+  ok(!nyeSameShow({ name: "Downtown Countdown", city: "Tampa", venue: "Curtis Hixon Park", time: "20:00" }, { name: "Downtown Countdown", city: "Tampa", venue: "Curtis Hixon Park", time: null }),
+    "control: a listing with no start time never folds by guess");
+  ok(nyeSameShow({ name: "2027 NYE Celebration featuring Two Friends", city: "Tampa", venue: "Hard Rock Event Center", time: "21:00" },
+    { name: "Two Friends New Year's Eve", city: "Tampa", venue: "Seminole Hard Rock Tampa Event Center", time: "21:00" }),
+    "a shorter venue name inside the full one still matches");
+  const guettaId = "fontainebleau-david-guetta-new-years-eve-miami-beach-2026";
+  const gm = nyeModel([row({ event_id: guettaId, slug: guettaId, event_name: "Fontainebleau Presents: David Guetta New Year's Eve", city: "Miami Beach",
+    venue: "Fontainebleau Miami Beach", start_time: "21:00:00", subcategory: "nye", is_free: null })], TODAY, { now: NOW });
+  const featuredRows = nyeHolidayFeatured(nyeHolidayTicketRows(gm));
+  ok(!gm.all.some((c) => c.id === "tm_rZ7HnEZ1Af8KO0") && featuredRows[1]?.id === guettaId,
+    "a folded partner pick keeps its place in the editors' ticket order: " + featuredRows.slice(0, 3).map((r) => r.id).join(", "));
+}
+
+// Dec 30: every count on the page comes from the same list. Two listings
+// (Lutz, Sunrise) had no area, so the area counts added to 140 of 142, and the
+// FAQ counted families another way (22) than the Family filter (33).
+{
+  ok(nyeRegionForCity("Lutz") === "tampa-bay" && nyeRegionForCity("Sunrise") === "miami", "Lutz is Tampa Bay and Sunrise is Miami and Fort Lauderdale");
+  const lutzId = "fever-new-years-eve-at-main-event-lutz-871576";
+  const cm = nyeModel([
+    row({ event_id: lutzId, slug: lutzId, event_name: "New Years Eve at Main Event", city: "Lutz", venue: "Main Event Wesley Chapel", start_time: "15:00:00", card_hook: "A family countdown with games." }),
+    row({ event_id: "nye-elsewhere-2026", slug: "nye-elsewhere-2026", event_name: "Lake City New Year's Eve Countdown", city: "Lake City", venue: "Olustee Park" }),
+    row({ event_id: "nye-adults-2026", slug: "nye-adults-2026", event_name: "Kids Free New Year's Eve Bash", card_hook: "Ages 21+ only, kids stay home.", venue: "The Bar" }),
+  ], TODAY, { now: NOW });
+  const regionSum = cm.regions.reduce((sum, r) => sum + r.count, 0);
+  ok(regionSum + cm.elsewhere.length === cm.all.length, `area counts plus elsewhere add to the total (${regionSum} + ${cm.elsewhere.length} = ${cm.all.length})`);
+  ok(cm.all.find((c) => c.id === lutzId)?.region === "tampa-bay", "the Lutz listing counts in Tampa Bay");
+  const faq = nyeHubFaq(cm);
+  const areaQ = faq.find((item) => /dedicated New Year's Eve/.test(item.q));
+  const live = cm.regions.filter((r) => r.hasPage);
+  const inGuides = live.reduce((sum, r) => sum + r.count, 0);
+  const listed = [...areaQ.a.matchAll(/\((\d+)\)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+  ok(listed === inGuides && new RegExp(`covering ${inGuides} of its ${cm.all.length} verified listings`).test(areaQ.a),
+    "the area answer's numbers add up: " + areaQ.a.slice(0, 120));
+  ok(cm.all.length === inGuides || new RegExp(`The other ${cm.all.length - inGuides} `).test(areaQ.a), "the area answer names the listings outside the guides");
+  const rowsHere = nyeHolidayTicketRows(cm);
+  const familyRows = rowsHere.filter((r) => r.family);
+  const familyQ = faq.find((item) => /early family/.test(item.q));
+  ok(familyQ && new RegExp(`Wayfind lists ${familyRows.length} family plans?`).test(familyQ.a), `the family answer counts the Family filter's ${familyRows.length} listings: ` + familyQ?.a.slice(0, 90));
+  ok(cm.all.every((c) => c.family === rowsHere.find((r) => r.id === c.id).family), "card and browse row agree on family for every listing");
+  const rowsById = new Map(rowsHere.map((r) => [r.id, r]));
+  ok(nyeTopicCards(nyeTopic("family"), cm, rowsById).length === familyRows.length, "the family page lists exactly the Family filter's listings");
+  ok(!familyRows.some((r) => r.id === "nye-adults-2026"), "a 21+ listing is never family, even with kid words in it");
+  const tampaView = cm.regions.find((r) => r.id === "tampa-bay");
+  const tampaFamilyQ = nyeRegionFaq(tampaView, cm).find((item) => /listed for families/.test(item.q));
+  const tampaFamily = tampaView.cards.filter((c) => rowsById.get(c.id)?.family).length;
+  ok(!tampaFamily || new RegExp(`Wayfind lists ${tampaFamily} family`).test(tampaFamilyQ?.a || ""), `the Tampa Bay family answer matches its ${tampaFamily} family listings`);
 }
 
 const full = nyeModel([], TODAY, { now: NOW });

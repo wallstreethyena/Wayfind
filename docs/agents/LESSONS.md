@@ -2128,3 +2128,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Reel's places were checked for facts and photo rights, never against wf_events and wf_inventory before posting.
 - Rule or check that prevents it: before a Reel or carousel is delivered, look up every place and night it names in the catalog, and add what is missing first.
 - Status: NEW
+
+### 2026-12-30 · claude.exe (Wayfind lane) · New Year's Eve page listed shows twice and its counts disagreed
+- What happened: Salute to Vienna (Ruth Eckerd Hall, Dec 31, 3 PM) showed as two cards, Ticketmaster's and the hand-checked one; David Guetta at the Fontainebleau was doubled the same way. The FAQ said 142 listings while its area counts added to 140, and it counted 22 family listings while the Family filter and family page showed 55.
+- Real cause: a Ticketmaster listing folded into a hand-checked one only when someone added the pair by hand (TICKETED_BY_CURATED_SLUG). Two cities (Lutz, Sunrise) were in no area. The FAQ used its own family test instead of the Family filter's.
+- Rule or check that prevents it: lib/newYearsEve.js nyeSameShow folds a partner copy into the hand-checked card when city, venue and start time match and the names share an act word, keeping the tracked button; nyeIsFamily is the one family rule for filter, topic page and FAQ; the area FAQ's numbers must add up. Locked in scripts/test-new-years-eve.mjs (red-proved on each fix).
+- Status: NEW
