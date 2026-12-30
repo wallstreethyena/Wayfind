@@ -112,6 +112,13 @@ ok(!wayfindHtml.includes("/brand/wayfind-pin.svg") && !wayfindHtml.includes('cla
   const cc = await import("../app/components/companionCharacter.js");
   ok(cc.wayfindHostsChat("/", "2026-12-29") && cc.wayfindHostsChat("/new-years-in-florida", "2026-12-31") && cc.wayfindHostsChat("/", "2027-07-01"), "Wayfind hosts the chat from Dec 26");
   ok(!cc.wayfindHostsChat("/", "2026-12-25") && !cc.wayfindHostsChat("/christmas-in-florida", "2026-12-29") && !cc.wayfindHostsChat("/christmas-in-florida/tampa", "2026-12-29"), "Santa keeps Christmas Day and the Christmas pages");
+  // 2026-12-29 review: the bar's label came from the date alone, so with the year-round flag on a Christmas page would
+  // say "Chat with Wayfind" and open Santa. Label and voice must be one answer for every page and date.
+  ok(["2026-12-29", "2027-01-01", "2027-11-20"].every((d) => !cc.wayfindHostsChat("/christmas-in-florida", d)) && ["2027-01-02", "2027-07-01"].every((d) => cc.wayfindHostsChat("/christmas-in-florida", d)), "Santa keeps the Christmas pages through his season, flag or no flag; out of season Wayfind answers there too");
+  const booRaw = readFileSync(path.join(root, "app/components/BooCompanion.js"), "utf8");
+  const sets = [...booRaw.matchAll(/setYearRoundChat\(([^;]*)\);/g)].map((m) => m[1]);
+  ok(sets.length === 2 && sets.every((x) => /^wayfindHostsChat\((?:pathname|pathRef\.current), today\)$/.test(x)), "the label flag is only ever set from wayfindHostsChat (" + sets.join(" | ") + ")");
+  ok(!/chatbotBrandFor|chatbotYearRoundOn/.test(readFileSync(path.join(root, "app/components/PlannerSantaOffer.js"), "utf8")), "Santa's own offer, drawn only when Santa hosts, always carries Santa's name");
   ok(mod.santaAction("/", "", "2026-12-24").href === "/christmas-in-florida" && mod.santaAction("/", "", "2026-12-29").href === "/new-years-in-florida" && mod.santaAction("/", "", "2027-01-05").href === "/this-weekend", "the home button moves on from Christmas: New Year's, then this weekend");
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const boo = strip(readFileSync(path.join(root, "app/components/BooCompanion.js"), "utf8"));

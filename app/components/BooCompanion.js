@@ -661,8 +661,8 @@ export default function BooCompanion() {
     const today = siteTodayStr();
     const flagOn = chatbotYearRoundOn();
     const useWayfind = chatbotUsesWayfind(flagOn, today);
-    // Label and host follow the date; the flag only keeps the chat up past the season.
-    setYearRoundChat(useWayfind || wayfindHostsChat(pathname, today));
+    // Label and host come from one place; the flag only keeps the chat up past the season.
+    setYearRoundChat(wayfindHostsChat(pathname, today));
     try {
       ok = seasonFor(character) && !reservedPath(pathname) && !(character === "santa" && santaOffPath(pathname));
       if (useWayfind) ok = chatbotMounted({ flagOn, siteDate: today, path: pathname, character, hidden: false, reserved: reservedPath(pathname) });
@@ -1840,9 +1840,8 @@ export default function BooCompanion() {
         const today = siteTodayStr();
         if (chatbotUsesWayfind(chatbotYearRoundOn(), today)) {
           ok = chatbotMounted({ flagOn: true, siteDate: today, path: pathRef.current, character: ch, hidden: false, reserved: reservedPath(pathRef.current) });
-          setYearRoundChat(true);
         }
-        if (wayfindHostsChat(pathRef.current, today)) setYearRoundChat(true);
+        setYearRoundChat(wayfindHostsChat(pathRef.current, today));
       } catch { /* ignore */ }
       if (!ok) return;
       try {

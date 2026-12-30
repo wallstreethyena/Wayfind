@@ -249,7 +249,6 @@ const PLANNER_CSS = `
 .wfp-device{display:contents}
 .wfp-bar,.wfp-homebar,.wfp-key{display:none}
 @keyframes wfp-push{from{transform:translateX(100%)}to{transform:none}}
-@media (max-width:719px){.wfp-head{padding-top:calc(10px + env(safe-area-inset-top))}.wfp-close{top:calc(14px + env(safe-area-inset-top))}.wfp-grab{display:none}}
 @media (min-width:720px){
 .wfp-device{--ph:min(calc(100dvh - 24px),932px);display:block;position:relative;box-sizing:border-box;flex:none;height:var(--ph);width:max(384px,calc(var(--ph)*.473));padding:9px;border:4px solid transparent;border-radius:66px;background:linear-gradient(#0A0A0B,#0A0A0B) padding-box,linear-gradient(105deg,#8A837A,#E4DCD0 14%,#9C958B 34%,#CFC7BB 62%,#7B756C 86%,#BDB5A9) border-box;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 40px 90px rgba(0,0,0,.65),0 8px 24px rgba(0,0,0,.5);animation:wfp-turn .62s cubic-bezier(.2,.85,.25,1) both}
 .wfp-modal{position:relative;max-width:none;height:100%;max-height:none;border-radius:53px;box-shadow:none;animation:none}
@@ -260,10 +259,8 @@ const PLANNER_CSS = `
 .wfp-bar>b{font-weight:600;padding-left:8px}
 .wfp-bar>i{width:104px;height:30px;border-radius:999px;background:#000}
 .wfp-bar>svg{justify-self:end}
-.wfp-grab{display:none}
 .wfp-homebar{display:block;flex:none;height:20px;background:rgba(28,28,30,.94)}
 .wfp-homebar::after{content:"";display:block;width:36%;height:5px;margin:6px auto 0;border-radius:3px;background:#F2F2F7}
-.wfp-head{padding-top:2px}.wfp-close{top:8px}
 }
 @keyframes wfp-turn{from{opacity:0;transform:translateY(24px) rotateX(8deg) rotateY(-32deg) scale(.86)}to{opacity:1;transform:none}}
 .wfp-head{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 56px 8px;background:rgba(28,28,30,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid rgba(84,84,88,.65)}
@@ -276,6 +273,10 @@ const PLANNER_CSS = `
 .wfp-name{font-size:12.5px;font-weight:500;color:#fff;display:flex;align-items:center;gap:2px}
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
+/* After the base rules above on purpose: a media query adds no specificity, so the later rule wins. */
+.wfp-grab{display:none}
+@media (max-width:719px){.wfp-head{padding-top:calc(10px + env(safe-area-inset-top))}.wfp-close{top:calc(14px + env(safe-area-inset-top))}}
+@media (min-width:720px){.wfp-head{padding-top:2px}.wfp-close{top:8px}}
 .wfp-close:focus-visible,.wfp-send:focus-visible,.wfp-save-btn:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
 .wfp-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
 .wfp-stamp{align-self:center;text-align:center;font-size:11px;color:#8E8E93;margin:4px 0 10px;line-height:1.35}
@@ -344,9 +345,9 @@ const PLANNER_CSS = `
 /* With the phone keyboard open the shortcuts and the big face step aside, so the conversation keeps the room
    (Gemini phone check 2026-12-25). The height query covers phones that shrink the page instead of the visual viewport. */
 .wfp-modal.kb .wfp-santa-actions,.wfp-modal.kb .wfp-grab{display:none}
-.wfp-modal.is-santa.kb .wfp-head{padding-top:4px;padding-bottom:4px}
+.wfp-modal.is-santa.kb .wfp-head{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
 .wfp-modal.is-santa.kb .wfp-head .wfp-av{width:30px;height:30px}
-@media (max-height:560px) and (max-width:719px){.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:4px;padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
+@media (max-height:560px) and (max-width:719px){.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
 .wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
 .wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
