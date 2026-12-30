@@ -2122,3 +2122,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the connector's firstDayInWindow skipped only structured dark days (occurrence list, sessions). The written closure was read only to refuse a confirmation, so "unconfirmed" still meant "listed".
 - Rule or check that prevents it: a day the note closes (lib/connectorNoteDays.js noteRulesOutDay, the same scheduleRule closedDates the site lists use) is never offered when no structured date or session list says otherwise. Locked in scripts/test-claude-connector.mjs and scripts/test-connector-note-days.mjs.
 - Status: NEW
+
+### 2026-12-30 · claude.exe (Wayfind lane) · Places shown in a Reel were missing from the site
+- What happened: a Reel featured three hotels and Cap's Place for New Year's Eve. The hotels were listed but their New Year's Eve nights were not, and Cap's Place was not on Wayfind at all.
+- Real cause: the Reel's places were checked for facts and photo rights, never against wf_events and wf_inventory before posting.
+- Rule or check that prevents it: before a Reel or carousel is delivered, look up every place and night it names in the catalog, and add what is missing first.
+- Status: NEW
