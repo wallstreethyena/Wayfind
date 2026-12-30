@@ -34,7 +34,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
-import { storePhotoPermanently, commonsRenditionUrl, VAULT_RENDITION_WIDTH, vaultPublicUrl } from "../lib/photoVault.js";
+import { storePhotoPermanently, commonsRenditionUrl, VAULT_RENDITION_WIDTH, vaultPublicUrl, vaultObjectUrlFrom, VAULT_SERVE_WIDTHS } from "../lib/photoVault.js";
 import { selectFreePhotoRow } from "../lib/freePhoto.js";
 import { isOwnedPhotoUrl } from "../lib/placePhotoServe.js";
 import { runBackfill } from "../lib/placePhotoBackfill.js";
@@ -544,22 +544,33 @@ console.log("test-photo-vault-rendition: Section I OK — red-proof confirms the
 
 // ── Section K: a vaulted copy is SERVED resized, never at full weight ─────
 // 2026-09-17 production audit: 109 of 159 vault copies were over 1 MB (max
-// 14.7 MB). The served URL must go through the storage resizer at a
-// canonical card width, while the plain object URL stays for width-less callers.
+// 14.7 MB). The served URL must go through a resizer at a canonical card
+// width, while the plain object URL stays for width-less callers.
+// 2026-12-30: the resizer is Wayfind's own /_next/image (Vercel), never
+// Supabase's /render/image, which bills per distinct origin photo and put
+// the org over its Pro quota.
 {
   const SB = "https://proj.supabase.co";
   const PATH = "ChIJFixtureVault01/abc123.jpg";
   const plain = vaultPublicUrl(PATH, SB);
   eq(plain, `${SB}/storage/v1/object/public/place-photos/${PATH}`, "K: no width keeps the plain object URL (provenance/admin callers unchanged)");
+  const enc = encodeURIComponent(plain);
   const r640 = vaultPublicUrl(PATH, SB, { width: 400 });
-  eq(r640, `${SB}/storage/v1/render/image/public/place-photos/${PATH}?width=640&resize=contain&quality=75`, "K: a 400px card is served through the resizer at the canonical 640");
+  eq(r640, `https://www.gowayfind.com/_next/image?url=${enc}&w=640&q=75`, "K: a 400px card is served through Wayfind's image optimizer at the canonical 640");
   eq(vaultPublicUrl(PATH, SB, { width: 800 }), r640, "K: an 800px card shares the 640 variant");
-  eq(vaultPublicUrl(PATH, SB, { width: 1200 }), `${SB}/storage/v1/render/image/public/place-photos/${PATH}?width=1280&resize=contain&quality=75`, "K: a hero uses the 1280 variant, never the original");
+  eq(vaultPublicUrl(PATH, SB, { width: 1200 }), `https://www.gowayfind.com/_next/image?url=${enc}&w=1200&q=75`, "K: a hero uses the 1200 variant (a Next image width), never the original");
   ok(isOwnedPhotoUrl(r640), "K: the resized vault URL is accepted as an owned photo URL");
-  ok(/[?&]resize=contain(&|$)/.test(r640) && /[?&]resize=contain(&|$)/.test(vaultPublicUrl(PATH, SB, { width: 1200 })), "K: every resized URL says resize=contain (the default cover mode crops to the original height: 5184x3456 came back 640x3456)");
+  for (const w of [1, 400, 640, 800, 801, 1200, 4000]) {
+    ok(!/\/storage\/v1\/render\//.test(vaultPublicUrl(PATH, SB, { width: w })), `K: width ${w} never uses Supabase's billed /render/image endpoint`);
+  }
+  const NEXT_WIDTHS = [16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840];
+  ok(VAULT_SERVE_WIDTHS.every((w) => NEXT_WIDTHS.includes(w)), "K: every served width is one /_next/image accepts (any other width is an HTTP 400)");
+  eq(vaultObjectUrlFrom(r640), plain, "K: vaultObjectUrlFrom unwraps the optimizer URL back to the vault object");
+  eq(vaultObjectUrlFrom(`${SB}/storage/v1/render/image/public/place-photos/${PATH}?width=640`), plain, "K: vaultObjectUrlFrom maps a legacy render URL back to the object");
+  eq(vaultObjectUrlFrom("https://evil.example/storage/v1/object/public/place-photos/a.jpg"), "", "K: vaultObjectUrlFrom refuses a non-Supabase host");
   const heavyRow = { image_url: "https://upload.wikimedia.org/wikipedia/commons/7/73/Spaceship_Earth%2C_EPCOT.jpg", width: 6240, storage_path: PATH, bytes: 14683932, license: "cc-by-sa-4.0", attribution_text: "Fixture", attribution_url: "https://commons.wikimedia.org/wiki/File:Fixture.jpg", source: "wikimedia" };
   const served = selectFreePhotoRow(heavyRow, { supabaseUrl: SB, vaultPublicUrl, renditionUrl: commonsRenditionUrl, width: 640 });
-  ok(served && /\/storage\/v1\/render\/image\/public\//.test(served.url) && /width=640/.test(served.url), `K: EPCOT-shaped 14.7 MB vault row is served resized (got ${served && served.url})`);
+  ok(served && /^https:\/\/www\.gowayfind\.com\/_next\/image\?/.test(served.url) && /[?&]w=640(&|$)/.test(served.url), `K: EPCOT-shaped 14.7 MB vault row is served resized (got ${served && served.url})`);
   const src = readFileSync(new URL("../lib/freePhoto.js", import.meta.url), "utf8");
   const mutated = src.replace("width: width == null ? 640 : width", "width: undefined");
   ok(mutated !== src, "K red-proof: the mutation site exists in lib/freePhoto.js");
@@ -571,11 +582,11 @@ console.log("test-photo-vault-rendition: Section I OK — red-proof confirms the
   const fakeFetch = async () => ({ ok: true, json: async () => rows });
   const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: "k" };
   const real = await (await import("../lib/freePhoto.js")).findFreePhoto({ placeId: "ChIJFixtureVault01", width: 400 }, { fetchImpl: fakeFetch, env, vaultPublicUrl, renditionUrl: commonsRenditionUrl });
-  ok(real && /render\/image/.test(real.url), `K: findFreePhoto serves the resized vault URL (got ${real && real.url})`);
+  ok(real && /\/_next\/image\?/.test(real.url), `K: findFreePhoto serves the resized vault URL (got ${real && real.url})`);
   const broken = await M.findFreePhoto({ placeId: "ChIJFixtureVault01", width: 400 }, { fetchImpl: fakeFetch, env, vaultPublicUrl, renditionUrl: commonsRenditionUrl });
-  ok(broken && !/render\/image/.test(broken.url), "K red-proof: dropping the width plumbing serves the full-weight object URL, so this section is load-bearing");
+  ok(broken && !/\/_next\/image\?/.test(broken.url), "K red-proof: dropping the width plumbing serves the full-weight object URL, so this section is load-bearing");
 }
-console.log("test-photo-vault-rendition: Section K OK — vaulted copies are served through the resizer at 640/1280, never at original weight");
+console.log("test-photo-vault-rendition: Section K OK — vaulted copies are served through Wayfind's /_next/image at 640/1200, never at original weight and never through Supabase /render/image");
 
 if (failures) {
   console.error(`test-photo-vault-rendition: ${failures} FAILURE(S)`);
