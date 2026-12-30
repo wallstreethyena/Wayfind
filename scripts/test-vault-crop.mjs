@@ -58,8 +58,9 @@ try { sharp = (await import("sharp")).default; } catch (e) {
 }
 const jpeg = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: { r: 30, g: 120, b: 200 } } }).jpeg().toBuffer();
 const savedFetch = globalThis.fetch;
-const savedEnv = { SUPABASE_URL: process.env.SUPABASE_URL, NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL };
+// Set explicitly (never read from the shell): the route must see this fixture project.
 process.env.SUPABASE_URL = SB;
+process.env.NEXT_PUBLIC_SUPABASE_URL = SB;
 const fetched = [];
 globalThis.fetch = async (url) => {
   fetched.push(String(url));
@@ -101,7 +102,6 @@ try {
   ok(fetched.length === 1, "D red-proof: without validation the route fetches a path outside the vault, so section B is load-bearing");
 } finally {
   globalThis.fetch = savedFetch;
-  for (const [k, v] of Object.entries(savedEnv)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 }
 
 // ── C. the email uses the route ─────────────────────────────────────────
