@@ -2145,3 +2145,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Vercel ISR prerenders the force-static "/" with the internal pathname "/index" (flight data "c":["","index"]), and lib/siteQuickNav.js hid the row only for "/", so server and browser disagreed and React rebuilt the root (#418).
 - Rule or check that prevents it: any usePathname rule that singles out the home page treats "/index" exactly like "/" (SiteFeedbackEntry already did). Locked in scripts/test-site-quick-nav.mjs, which renders the row at "/index" and "/" and needs the same markup.
 - Status: NEW
+
+### 2026-12-30 · claude.exe (Wayfind lane) · App home header 1px nudge after first paint
+- What happened: with the chips fixed, search on the app home still moved 1px about 0.2 s in (105 to 106 at 390px, 126.5 to 127.5 at 1280px).
+- Real cause: the top row grew from the 39px wordmark to the 40px account circle that arrives after hydration, and the category tabs used line-height normal, which changes when the web font replaces the fallback.
+- Rule or check that prevents it: header rows reserve the height of their late controls, and header text sets a numeric line-height. Locked by scripts/test-home-header-steady.mjs.
+- Status: NEW
