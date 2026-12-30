@@ -66,6 +66,11 @@ for (const p of ["/", "/p/abc123", "/embed", "/embed/x", "/api/x", "/email/x", "
 // rewrite): the layout's row must decide the same for both, or hydration fails
 // (#418) and the whole page is rebuilt on the client (phone lab, Dec 26).
 ok(quickNavHidden("/start") === quickNavHidden("/") && quickNavHidden("/start") === true, "the layout row makes the same (hidden) choice for /start and /");
+// The app home is prerendered (force-static ISR) with the internal pathname
+// "/index" and hydrates at "/": the same rule, or the chips are in the server
+// HTML, vanish on hydration and push search and Group Vote up (live Dec 30).
+ok(quickNavHidden("/index") === quickNavHidden("/") && quickNavHidden("/index") === true, "the layout row makes the same (hidden) choice for /index (ISR prerender of the app home) and /");
+ok(quickNavHidden("/indexes") === false && quickNavHidden("/index/x") === false, "control: only the exact /index path is the app home");
 ok(quickNavCurrent("/start") === quickNavCurrent("/"), "the start page's own row marks the same item on the server (/start) and in the browser (/)");
 for (const p of ["/florida-events/hot-cocoa-holidays-bike-parade-cocoa-2026", "/events/tampa/this-weekend", "/christmas-in-florida", "/new-years-in-florida", "/this-weekend", "/things-to-do/sarasota", "/start-something"]) ok(!quickNavHidden(p), "the row draws on " + p);
 ok(quickNavCurrent("/christmas-in-florida") === "christmas" && quickNavCurrent("/christmas-in-florida/tampa") === "christmas" && quickNavCurrent("/this-weekend") === "weekend", "the current page is marked");
@@ -108,6 +113,11 @@ if (SiteQuickNav) {
   ok(/aria-current="page"[^>]*data-wf-quick-nav="new-years"|data-wf-quick-nav="new-years"[^>]*aria-current="page"/.test(renderToStaticMarkup(createElement(SiteQuickNav, { items }))), "the New Year's page marks its own link");
   setPath("/");
   ok(renderToStaticMarkup(createElement(SiteQuickNav, { items })) === "", "no row on the app shell");
+  // Server (ISR prerender, "/index") and browser ("/") must draw the same
+  // markup for the app home, or hydration fails and the header jumps.
+  setPath("/index");
+  ok(renderToStaticMarkup(createElement(SiteQuickNav, { items })) === "", "no row in the prerendered app shell (/index), byte-identical to the browser at /");
+  setPath("/");
   ok(/data-wf-quick-nav="weekend"/.test(renderToStaticMarkup(createElement(SiteQuickNav, { items, always: true }))), "`always` draws it on / (the start page)");
   ok(renderToStaticMarkup(createElement(SiteQuickNav, { items: [] })) === "", "no items, no row");
 }
