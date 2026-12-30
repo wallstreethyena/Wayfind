@@ -2116,3 +2116,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: every held PR appends to the same LESSONS.md tail and edits the same planner functions main kept changing.
 - Rule or check that prevents it: resolve function conflicts by keeping both sides' parameters and behaviour, then read the merged LESSONS.md tail and confirm every new entry still ends with its own Status line.
 - Status: NEW
+
+### 2026-12-30 · claude (Wayfind lane) · Connector listed events on their written closed nights
+- What happened: find_events offered McKee Jungle Lights (Vero Beach) for Dec 31 and Jan 1 as "not confirmed", while its own schedule in the same answer said "Closed Dec 24, 25, 31 and Jan 1". The event page and the site's event lists already left those nights out.
+- Real cause: the connector's firstDayInWindow skipped only structured dark days (occurrence list, sessions). The written closure was read only to refuse a confirmation, so "unconfirmed" still meant "listed".
+- Rule or check that prevents it: a day the note closes (lib/connectorNoteDays.js noteRulesOutDay, the same scheduleRule closedDates the site lists use) is never offered when no structured date or session list says otherwise. Locked in scripts/test-claude-connector.mjs and scripts/test-connector-note-days.mjs.
+- Status: NEW

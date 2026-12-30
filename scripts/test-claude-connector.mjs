@@ -203,7 +203,24 @@ ok(c && c.next_date_in_range === "2026-12-26" && !("day_not_confirmed" in c), "a
 c = await cardOn({ start_date: "2026-12-25" }, "nightly-lights");
 ok(c && !("next_date_in_range" in c) && /not confirmed/.test(c.day_not_confirmed), "a nightly schedule never promises Christmas Day");
 c = await cardOn({ start_date: "2027-01-01" }, "listed-shows");
-ok(c && !("next_date_in_range" in c) && /not confirmed/.test(c.day_not_confirmed), "a day the schedule rules out (\"No show Jan 1\") is never confirmed");
+ok(!c, "a day the schedule rules out (\"No show Jan 1\") is never offered");
+c = await cardOn({ start_date: "2027-01-01", end_date: "2027-01-02" }, "listed-shows");
+ok(c && c.next_date_in_range === "2027-01-02", "a window that spans a ruled out day answers the next show day");
+// 2026-12-30, real data (McKee Jungle Lights, Vero Beach): find_events offered
+// it for Dec 31 and Jan 1 as "not confirmed" while its own schedule, printed in
+// the same answer, said "Closed Dec 24, 25, 31 and Jan 1". A written closure
+// leaves the event out on that day; the open nights around it stay listed.
+const closedNights = event("closed-nights", { start_date: "2026-11-29", end_date: "2027-01-02", start_time: null, end_time: null, schedule_note: "31 nights Nov 29 2026-Jan 2 2027, 6-9 PM (last entry 8:30). Closed Dec 24, 25, 31 and Jan 1. Regular nights through Dec 16; premium nights Dec 17-Jan 2 add Santa (12/16-12/23) or holiday characters and a model train. Advance online tickets encouraged." });
+const withClosed = { with: { ...deps, readEvents: async () => [closedNights] } };
+const closedOn = async (args) => (await call("find_events", { city: "Sarasota", ...args }, withClosed)).structuredContent.events.find((x) => x.event_id === "closed-nights");
+ok(await closedOn({ start_date: "2026-12-30" }), "an open night of a run with written closures is still listed");
+ok(!(await closedOn({ start_date: "2026-12-31" })), "a night the schedule says is closed (Dec 31) is never offered");
+ok(!(await closedOn({ start_date: "2027-01-01" })), "a night the schedule says is closed (Jan 1) is never offered");
+ok(!(await closedOn({ start_date: "2026-12-24", end_date: "2026-12-25" })), "a window of only closed nights offers nothing");
+c = await closedOn({ start_date: "2026-12-31", end_date: "2027-01-02" });
+ok(c && c.next_date_in_range === "2027-01-02" && /Closed Dec 24, 25, 31 and Jan 1/.test(c.schedule), "a window across closed nights answers the run's last day, with its schedule");
+e = await call("get_event_details", { event_id: "closed-nights" }, withClosed);
+ok(/Closed Dec 24, 25, 31 and Jan 1/.test(JSON.stringify(e.structuredContent)), "details still carry the written schedule with its closed nights");
 c = await cardOn({ start_date: "2026-12-25", end_date: "2026-12-26" }, "saturday-street");
 ok(c && c.next_date_in_range === "2026-12-26", "a window answers the first day we can promise, not an unconfirmed day before it");
 c = await cardOn({ start_date: "2026-12-26" }, "select-nights");
