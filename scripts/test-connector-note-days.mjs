@@ -7,7 +7,7 @@
 // locks both directions on notes copied from wf_events and lib/verifiedEventCorrections2026.js:
 // a plainly named date or weekday is confirmed; a hedged note, a holiday read from a cadence, a day
 // the note rules out, a season edge and a night that only spills past midnight never are.
-import { noteConfirmsDay, writtenDates, isMajorHoliday } from "../lib/connectorNoteDays.js";
+import { noteConfirmsDay, noteRulesOutDay, writtenDates, isMajorHoliday } from "../lib/connectorNoteDays.js";
 
 let pass = 0;
 const fail = [];
@@ -60,6 +60,14 @@ yes({ start_date: "2026-11-27", end_date: "2027-01-03", schedule_note: "Extended
 
 ok(isMajorHoliday("2026-11-26") && isMajorHoliday("2026-12-25") && isMajorHoliday("2027-01-01") && !isMajorHoliday("2026-11-19") && !isMajorHoliday("2026-12-24"), "holidays: Thanksgiving, Christmas Day and New Year's Day only");
 ok(writtenDates("No show Jan 1.").ruledOut.some((x) => x.md === "01-01") && writtenDates("Nov 21 – Dec 26").named.length === 0, "the reader rules out and skips season edges (positive controls)");
+
+// 2026-12-30: a day the note closes is left out of find_events entirely (McKee Jungle Lights,
+// "Closed Dec 24, 25, 31 and Jan 1", was listed for Dec 31 and Jan 1 as "not confirmed").
+const mckee = { start_date: "2026-11-29", end_date: "2027-01-02", schedule_note: "31 nights Nov 29 2026-Jan 2 2027, 6-9 PM (last entry 8:30). Closed Dec 24, 25, 31 and Jan 1. Regular nights through Dec 16; premium nights Dec 17-Jan 2 add Santa (12/16-12/23) or holiday characters and a model train. Advance online tickets encouraged." };
+ok(["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"].every((d) => noteRulesOutDay(mckee, d)), "ruled out: every night a run's note says is closed, Jan 1 in the run's next year");
+ok(!["2026-12-23", "2026-12-30", "2027-01-02"].some((d) => noteRulesOutDay(mckee, d)), "not ruled out: the open nights around them");
+ok(noteRulesOutDay(wonderland, "2027-01-01") && !noteRulesOutDay(wonderland, "2026-12-31"), "ruled out: \"No show Jan 1\", never the New Year's Eve show beside it");
+ok(!noteRulesOutDay({ start_date: "2026-11-14", end_date: "2027-01-03", schedule_note: "Light shows nightly 6:30 PM to 9:30 PM. Closes at 8 PM Dec 24." }, "2026-12-24") && !noteRulesOutDay({ start_date: "2026-12-01", schedule_note: "" }, "2026-12-01"), "not ruled out: an early closing, or no note at all");
 
 if (fail.length) {
   console.error(`test-connector-note-days: ${fail.length} FAILED, ${pass} passed`);
