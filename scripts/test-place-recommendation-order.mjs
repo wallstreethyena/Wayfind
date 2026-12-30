@@ -179,7 +179,13 @@ assert.equal(millsVisit("2027-01-26", "17:30").outing.timing, null);
 assert.equal(millsVisit("2027-01-26", "20:30").outing.timing, "before");
 assert.equal(millsVisit("2027-01-30", "20:30").outing.timing, "before");
 assert.equal(millsVisit("2027-01-26", null, { ...mills, outing: { ...mills.outing, slotKey: "lunch_before" } }).outing.timing, null);
-assert.equal(millsVisit("2027-01-24", "18:00", { ...mills, id: "different-place" }).outing.timing, "before");
+// The Sunday closure belongs to Bites & Bubbles alone. A dinner role at a place
+// with no compiled hours is unconfirmed on any night (#3906, Sage Biscuit), so the
+// id-scope probe uses a lunch role, which unknown hours do not cancel.
+const millsLunch = { ...mills, outing: { ...mills.outing, slotKey: "lunch_before", slotLabel: "Lunch before the show" } };
+assert.equal(millsVisit("2027-01-24", "14:00", millsLunch).outing.timing, null, "Bites & Bubbles is closed on Sunday");
+assert.equal(millsVisit("2027-01-24", "14:00", { ...millsLunch, id: "different-place" }).outing.timing, "before", "the Sunday closure is scoped to its place id");
+assert.equal(millsVisit("2027-01-24", "18:00", { ...mills, id: "different-place" }).outing.timing, null, "an unchecked place is never promised as dinner");
 const sundayHtml = renderToStaticMarkup(React.createElement(EventWhere, { venue: "Orlando fixture", lat: 28.57, lng: -81.36, picks: [sundayDinner] }));
 assert.ok(sundayHtml.includes("Nearby place") && sundayHtml.includes("Photo by fixture"));
 assert.equal(nearbyPins.find(p => p.id === mills.id)?.outing.slotLabel, "Nearby place");
