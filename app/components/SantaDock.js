@@ -27,6 +27,7 @@ import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { CHRISTMAS_PATH, CHATBOT_SANTA_LABEL, WAYFIND_CHAT_BRAND, isChristmasPath, isNewYearsPath, wayfindHostsChat } from "./companionCharacter.js";
+import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
@@ -63,7 +64,7 @@ function isGuidePath(p) {
 }
 
 /** The page-specific journey alongside the conversation. */
-export function santaAction(path, guideTitle, siteDate) {
+export function santaAction(path, guideTitle, siteDate, flagOn = false) {
   if (isChristmasPath(path)) {
     return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: SANTA_TICKET_PROMPT, dest: "santa-chat" };
   }
@@ -83,7 +84,7 @@ export function santaAction(path, guideTitle, siteDate) {
     return { kind: "ask", label: "Picks like this guide", short: "Similar picks", prompt: t ? "Find me places like the ones in this guide: " + t : "Find me places like the ones in this guide", dest: "santa-finder" };
   }
   // Christmas Day is over: send people to what is on next, never back to Christmas.
-  if (wayfindHostsChat(path, siteDate)) {
+  if (wayfindHostsChat(path, siteDate, flagOn)) {
     return String(siteDate).slice(5) >= "12-26"
       ? { kind: "link", label: "See New Year's Eve plans", short: "New Year's", href: "/new-years-in-florida", dest: "/new-years-in-florida" }
       : { kind: "link", label: "See this weekend", short: "This weekend", href: "/this-weekend", dest: "/this-weekend" };
@@ -278,25 +279,30 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
-/** True while the screen has room for the chat phone beside the page (CHAT_SIDE_MEDIA). */
-function useSideRoom(on) {
-  const read = () => Boolean(on && typeof window !== "undefined" && window.matchMedia && window.matchMedia(CHAT_SIDE_MEDIA).matches);
+/** Page shells wider than CHAT_PAGE_MAX: the app (/, place pages) and the editorial guide. No free margin there. */
+export const WIDE_SHELLS = ".wf-scrollarea,.wf-event-wrap";
+/** True while the screen has room for the chat phone beside the page (CHAT_SIDE_MEDIA) and the page leaves a margin. */
+function useSideRoom(on, path) {
+  const read = () => Boolean(on && typeof window !== "undefined" && window.matchMedia && window.matchMedia(CHAT_SIDE_MEDIA).matches && !document.querySelector(WIDE_SHELLS));
   const [side, setSide] = useState(read);
   useEffect(() => {
     if (!on || !window.matchMedia) { setSide(false); return undefined; }
     const mq = window.matchMedia(CHAT_SIDE_MEDIA);
-    const sync = () => setSide(mq.matches);
+    const sync = () => setSide(read());
     sync();
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [on]);
+    // The app shell can arrive after the dock: lib/rootPresence.js marks html when it does.
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(sync) : null;
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => { mq.removeEventListener("change", sync); mo?.disconnect(); };
+  }, [on, path]); // eslint-disable-line react-hooks/exhaustive-deps
   return side;
 }
 
 export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand = null }) {
   // Wayfind hosts (not Santa): the chat phone, and no Santa lines anywhere.
   const wayfindHost = Boolean(brand && brand.avatar === null) || isNewYearsPath(path);
-  const side = useSideRoom(wayfindHost);
+  const side = useSideRoom(wayfindHost, path);
   const [act, setAct] = useState(null); // greet | point | delight | null
   const [blink, setBlink] = useState(false);
   const [msg, setMsg] = useState(""); // the unsolicited line on screen, or ""
@@ -442,7 +448,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
   // Read the h1 once per page, not on every blink re-render.
   const action = useMemo(() => {
     const guideTitle = typeof document !== "undefined" && isGuidePath(page) ? ((document.querySelector("h1") || {}).textContent || "") : "";
-    return santaAction(page, guideTitle, siteTodayStr());
+    return santaAction(page, guideTitle, siteTodayStr(), chatbotYearRoundOn());
   }, [page]);
 
   const tapSanta = (source) => {

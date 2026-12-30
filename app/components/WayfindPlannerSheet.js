@@ -35,6 +35,7 @@ import {
   resolvePlannerOpen,
   savePlannerThread,
 } from "../../lib/plannerArrival.js";
+import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
 import { isChristmasPath, pickCharacter, santaOffPath, wayfindHostsChat, SANTA_API } from "./companionCharacter.js";
 import {
   PLANNER_OPEN_EVENT,
@@ -86,7 +87,7 @@ const UNDO_CMD_REGEX = /^\s*(?:actually\s+)?undo(?:\s+(?:that|it|(?:the\s+)?last
 function defaultVoiceForPath(pathname) {
   try {
     const today = siteTodayStr();
-    if (santaOffPath(pathname) || wayfindHostsChat(pathname, today)) return "wayfind";
+    if (santaOffPath(pathname) || wayfindHostsChat(pathname, today, chatbotYearRoundOn())) return "wayfind";
     // The host on the page owns the chat: Santa in Santa season, Boo in October.
     return plannerVoiceForCharacter(pickCharacter(pathname, today));
   } catch {
@@ -252,6 +253,9 @@ const PLANNER_CSS = `
 @media (min-width:720px){
 .wfp-device{--ph:min(calc(100dvh - 24px),932px);display:block;position:relative;box-sizing:border-box;flex:none;height:var(--ph);width:max(384px,calc(var(--ph)*.473));padding:9px;border:4px solid transparent;border-radius:66px;background:linear-gradient(#0A0A0B,#0A0A0B) padding-box,linear-gradient(105deg,#8A837A,#E4DCD0 14%,#9C958B 34%,#CFC7BB 62%,#7B756C 86%,#BDB5A9) border-box;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 40px 90px rgba(0,0,0,.65),0 8px 24px rgba(0,0,0,.5);animation:wfp-turn .62s cubic-bezier(.2,.85,.25,1) both}
 .wfp-modal{position:relative;max-width:none;height:100%;max-height:none;border-radius:53px;box-shadow:none;animation:none}
+/* Keyboard open on a tablet: the drawn phone shrinks to the visible height, so its back button stays on screen. */
+.wfp-modal.kb{height:100%!important;max-height:none!important;border-radius:53px!important}
+.wfp-modal.kb .wfp-homebar{display:none}
 .wfp-key{display:block;position:absolute;width:4px;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#8F8980,#C4BDB2 20%,#7A756D)}
 .wfp-key.a{left:-7px;top:16%;height:4%}.wfp-key.b{left:-7px;top:23%;height:7%}.wfp-key.c{left:-7px;top:32%;height:7%}
 .wfp-key.d{right:-7px;top:26%;height:11%;border-radius:0 3px 3px 0}
@@ -1745,7 +1749,7 @@ export default function WayfindPlannerSheet() {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
-          <div className="wfp-device">
+          <div className="wfp-device" style={vv ? { height: `min(${Math.max(0, Math.round(vv.h) - 24)}px, var(--ph, 100dvh))` } : undefined}>
           <span className="wfp-key a" aria-hidden="true" /><span className="wfp-key b" aria-hidden="true" /><span className="wfp-key c" aria-hidden="true" /><span className="wfp-key d" aria-hidden="true" />
           <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "") + (vv ? " kb" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
             <PhoneStatusBar />

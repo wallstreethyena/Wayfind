@@ -233,6 +233,13 @@ try {
   ok(loose(".xm-card{background:#5A0712}").length === 1, "control: an unscoped red card rule is caught");
   ok(redRx.test(XM_CARD_CSS) && loose(XM_CARD_CSS).length === 0, "the red Christmas skin only paints inside " + XM_CHRISTMAS_SCOPE + ": " + loose(XM_CARD_CSS).join(" | ").slice(0, 200));
   ok(!/rel="preload"/.test(endedHtml), "ended page: no background image to preload");
+  // Review 2026-12-29: the check above knew four reds and trusted the scope constant. Any dark red, in any selector of a
+  // comma list, and the scope must be classes real pages draw.
+  const darkRed = (r) => [...(r.match(/(?:background|border)[a-z-]*:[^;}]*/g) || []).join(";").matchAll(/#([0-9a-f]{6})\b/gi)].some(([, h]) => { const [a, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); return a >= 56 && a < 200 && g < a * 0.35 && b < a * 0.5; });
+  const unscopedRed = (css) => css.replace(/@media\([^{]*\)\{/g, "").split("}").filter((r) => darkRed(r) && r.slice(0, r.indexOf("{")).replaceAll(XM_CHRISTMAS_SCOPE, "%S").split(",").some((q) => !q.trim().startsWith("%S")));
+  ok(unscopedRed(XM_CARD_CSS).length === 0, "no dark red of any shade outside the Christmas pages: " + unscopedRed(XM_CARD_CSS).join(" | ").slice(0, 200));
+  ok(unscopedRed(".xm-card{background:#7A0A18}").length === 1 && unscopedRed(XM_CHRISTMAS_SCOPE + " .xm-event,.xm-card{background:#5A0712}").length === 1 && unscopedRed(XM_CHRISTMAS_SCOPE + " .xm-card{background:#5A0712}").length === 0, "control: another red, or an unscoped second selector, is caught");
+  ok(XM_CHRISTMAS_SCOPE === ":is(.xm-page,.it-xmas)" && /className="xm-page"/.test(readFileSync(REPO + "app/components/ChristmasTickets.js", "utf8")) && /className="it-xmas"/.test(readFileSync(REPO + "app/preview/insider-tips/InsiderTipsClient.js", "utf8")), "the Christmas hub and the home Christmas row really carry the classes the red is scoped to");
   ok(!redRx.test(readFileSync(REPO + "app/components/EventTonightNearby.js", "utf8")), "More near here wears no Christmas skin");
   ok(eagerCount(endedHtml) === 1 && /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i.test(endedHtml), "ended page: only the first card's first photo loads eagerly at high priority");
   ok(eagerCount(html) === 0, "control: the normal (lower) placement keeps every card photo lazy");

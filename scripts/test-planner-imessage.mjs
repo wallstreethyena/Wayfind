@@ -124,9 +124,12 @@ ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
   ok([320, 390, 719].every((w) => headPad(sheetCss, w) === "calc(10px + env(safe-area-inset-top))" && closeTop(sheetCss, w) === "calc(14px + env(safe-area-inset-top))"), "phones: the rule that WINS clears the notch for the header and the back button");
   ok([720, 1440].every((w) => headPad(sheetCss, w) === "2px" && closeTop(sheetCss, w) === "8px"), "drawn phone: the rule that wins sits the header right under the status bar");
   ok(headPad(sheetCss + ".wfp-head{padding:8px 56px 8px}", 390) === "8px 56px 8px" && closeTop(sheetCss + ".wfp-close{top:22px}", 1440) === "22px", "control: a later base rule is caught as the winner");
-  ok((sheetCss.match(/\.wfp-modal\.is-santa(?:\.kb)? \.wfp-head\{padding-top:/g) || []).length === 2 && !/\.wfp-head\{padding-top:4px/.test(sheetCss), "Santa's compact headers (keyboard open, short screen) keep the notch room too");
+  const compact = [...sheetCss.matchAll(/\.wfp-modal\.[^{},]*\.wfp-head\{([^}]*)\}/g)].map((m) => m[1]);
+  ok(compact.length === 2 && compact.every((d) => /^padding-top:calc\(4px \+ env\(safe-area-inset-top\)\);/.test(d)) && !/\.wfp-(?:head|close)\{[^}]*!important/.test(sheetCss), "Santa's compact headers (keyboard open, short screen) keep the notch room too");
   ok(/\.wfp-device\{display:contents\}\s*\.wfp-bar,\.wfp-homebar,\.wfp-key\{display:none\}/.test(css), "phones: no phone is drawn inside a phone");
-  ok(/@media \(min-width:720px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device">/.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
+  ok(/@media \(min-width:720px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device" /.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
+  // Review 2026-12-29: on a tablet the keyboard pushed the drawn phone's back button off the top of the screen.
+  ok(/<div className="wfp-device" style=\{vv \? \{ height: `min\(\$\{Math\.max\(0, Math\.round\(vv\.h\) - 24\)\}px, var\(--ph, 100dvh\)\)` \} : undefined\}>/.test(css) && /@media \(min-width:720px\)\{[\s\S]*?\.wfp-modal\.kb\{height:100%!important;max-height:none!important/.test(sheetCss), "keyboard open on a tablet: the drawn phone shrinks to the visible height");
   ok(/@keyframes wfp-turn\{[^@]*to\{opacity:1;transform:none\}/.test(css) && /\.wfp-back,\.wfp-device,\.wfp-modal/.test(css), "the phone rests flat (sharp text) and reduced motion skips the turn");
 }
 

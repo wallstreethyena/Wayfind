@@ -162,7 +162,7 @@ let checks=0;
    {expect:"Free parking beside the south entrance."});
  event={...fixture,description:longReason};
  const rendered=renderToStaticMarkup(await live({params:{city:"sarasota",slug:"fixture"}}));
- assert.equal(rendered.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').split(longReason).length-1,1,"provider copy repeated in organizer notes only appears once");
+ assert.equal(rendered.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').split(longReason).length-1,1,"the organizer's words are printed once on the page (providerEventStoryCopy above covers the repeat)");
  assert.ok(!/What to know|worth going/.test(rendered),"an event with no written story shows no stock paragraph (owner 2026-12-29)");
  assert.match(rendered,/Organizer notes/,"provider detail retains original organizer notes");
  checks+=8;

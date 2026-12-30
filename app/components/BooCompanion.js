@@ -662,7 +662,7 @@ export default function BooCompanion() {
     const flagOn = chatbotYearRoundOn();
     const useWayfind = chatbotUsesWayfind(flagOn, today);
     // Label and host come from one place; the flag only keeps the chat up past the season.
-    setYearRoundChat(wayfindHostsChat(pathname, today));
+    setYearRoundChat(wayfindHostsChat(pathname, today, flagOn));
     try {
       ok = seasonFor(character) && !reservedPath(pathname) && !(character === "santa" && santaOffPath(pathname));
       if (useWayfind) ok = chatbotMounted({ flagOn, siteDate: today, path: pathname, character, hidden: false, reserved: reservedPath(pathname) });
@@ -1669,7 +1669,7 @@ export default function BooCompanion() {
       return;
     }
     // After Christmas Day the button says Wayfind, so Wayfind answers, never Santa.
-    if (wayfindHostsChat(pathRef.current, siteTodayStr())) {
+    if (wayfindHostsChat(pathRef.current, siteTodayStr(), chatbotYearRoundOn())) {
       track("boo_companion_open", { source: src || "tap", path: pathRef.current, to: "wayfind_thread" });
       openWayfindPlanner({
         surface: "wayfind_" + String(src || "tap").replace(/[^a-z0-9_-]/gi, "").slice(0, 24),
@@ -1841,7 +1841,7 @@ export default function BooCompanion() {
         if (chatbotUsesWayfind(chatbotYearRoundOn(), today)) {
           ok = chatbotMounted({ flagOn: true, siteDate: today, path: pathRef.current, character: ch, hidden: false, reserved: reservedPath(pathRef.current) });
         }
-        setYearRoundChat(wayfindHostsChat(pathRef.current, today));
+        setYearRoundChat(wayfindHostsChat(pathRef.current, today, chatbotYearRoundOn()));
       } catch { /* ignore */ }
       if (!ok) return;
       try {
@@ -1851,7 +1851,7 @@ export default function BooCompanion() {
       setElig({ ok: true, ch, path: pathRef.current });
       eligibleRef.current = true;
       const prompt = e && e.detail && typeof e.detail.prompt === "string" ? e.detail.prompt : "";
-      if (ch === "santa" || wayfindHostsChat(pathRef.current, siteTodayStr())) { openSheet("event", prompt); return; }
+      if (ch === "santa" || wayfindHostsChat(pathRef.current, siteTodayStr(), chatbotYearRoundOn())) { openSheet("event", prompt); return; }
       if (!openRef.current) openSheet("event");
       if (prompt) send(prompt, "prompt");
     };

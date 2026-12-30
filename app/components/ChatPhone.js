@@ -7,13 +7,18 @@
 // never shift the page. Reduced motion: a still phone.
 //
 // WHERE IT SITS
-//   wide screens (CHAT_SIDE_MEDIA)  beside the page, half way up the right edge, in the empty margin. The page's
-//                                   widest column is 1120px, so it never covers a card or a ticket button.
+//   wide screens (CHAT_SIDE_MEDIA)  beside the page, half way up the right edge, in the empty margin of pages
+//                                   whose column is 1120px (home landing, New Year's). Never on the wider shells
+//                                   (SantaDock.js WIDE_SHELLS): the app and the guides get the corner pill.
 //   tablets and small laptops       a small pill in the bottom right corner, clear of the centre buttons.
 //   phones                          inside the bottom bar, in thumb reach. The page reserves that room, so it never
 //                                   covers a ticket button there either.
-export const CHAT_SIDE_MIN = 1380;
-export const CHAT_SIDE_MEDIA = `(min-width:${CHAT_SIDE_MIN}px) and (min-height:520px)`;
+export const CHAT_PAGE_MAX = 1120;
+export const CHAT_SIDE_W = 132;
+// The column, a phone's width plus 10px of air on each side, and a classic scrollbar.
+export const CHAT_SIDE_MIN = CHAT_PAGE_MAX + 2 * (CHAT_SIDE_W + 10) + 16;
+// 700px tall: below that the planner's suggestion card (bottom right) would touch it.
+export const CHAT_SIDE_MEDIA = `(min-width:${CHAT_SIDE_MIN}px) and (min-height:700px)`;
 
 export const CHAT_PHONE_CSS = `
 .wf-cp{--w:26px;--h:54px;position:relative;display:block;flex:0 0 auto;width:var(--w);height:var(--h);perspective:420px;pointer-events:none}
@@ -42,15 +47,15 @@ export const CHAT_PHONE_CSS = `
 .wf-cp.is-still .wf-cp-sway,.wf-cp.is-still i{animation:none}
 .wf-cp.is-still .wf-cp-sheen{display:none}
 .wf-sd.is-phone .wf-sd-chat{padding:2px 8px 2px 8px;gap:12px;min-height:44px;font-weight:700}
-.wf-sd.is-phone .wf-sd-chat:hover{background:none}
+.wf-sd.is-phone .wf-sd-chat,.wf-sd.is-phone .wf-sd-chat:hover{background:none;color:#F8FAFC;filter:none}
 .wf-sd.is-phone .wf-sd-chat:hover .wf-cp-3d,.wf-sd.is-phone .wf-sd-chat:focus-visible .wf-cp-3d{transform:rotateX(2deg) rotateY(-5deg) rotateZ(0) scale(1.06)}
 @media(max-width:380px){.wf-sd.is-phone .wf-sd-chat{gap:9px;padding-inline:5px}.wf-sd.is-phone .wf-cp{--w:23px;--h:48px}}
 @media(min-width:720px){
-  .wf-sd.is-phone .wf-sd-in{margin:0 0 0 auto;height:64px;padding:0 20px 0 12px}
+  .wf-sd.is-phone .wf-sd-in{margin:0 0 0 auto;height:58px;padding:0 20px 0 12px}
   .wf-sd.is-phone .wf-sd-cta{display:none}
   .wf-sd.is-phone .wf-sd-chat{margin:0;font-size:15px}
 }
-.wf-sd.is-phone.is-side{left:auto;right:0;top:calc(50% - 132px);bottom:auto;width:132px;padding:0;background:none;visibility:visible;transform:none}
+.wf-sd.is-phone.is-side{left:auto;right:0;top:calc(50% - 132px);bottom:auto;width:${CHAT_SIDE_W}px;padding:0;background:none;visibility:visible;transform:none}
 .wf-sd.is-phone.is-side.is-in{animation:wf-cp-arrive .5s cubic-bezier(.2,.8,.25,1) both}
 .wf-sd.is-phone.is-side .wf-sd-in{display:block;width:100%;max-width:none;height:auto;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .wf-sd.is-phone.is-side .wf-sd-chat{display:flex;flex-direction:column;gap:14px;width:100%;padding:18px 8px 12px;white-space:normal;pointer-events:auto}

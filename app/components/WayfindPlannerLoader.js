@@ -18,6 +18,7 @@ import {
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
 import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen, wayfindHostsChat } from "./companionCharacter.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
@@ -242,7 +243,7 @@ export default function WayfindPlannerLoader() {
       pathname,
     });
   };
-  const santaOffer = Boolean(proactiveOffer && !sheetMounted && !offerHeld && santaSeasonOn(pathname) && !wayfindHostsChat(pathname, siteTodayStr()));
+  const santaOffer = Boolean(proactiveOffer && !sheetMounted && !offerHeld && santaSeasonOn(pathname) && !wayfindHostsChat(pathname, siteTodayStr(), chatbotYearRoundOn()));
 
   return (
     <>
