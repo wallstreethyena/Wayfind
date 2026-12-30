@@ -132,7 +132,7 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   // Owner 2026-11-28 ("there is no image and it look fake", "no pictures for
   // the places"): a place with its own licensed photo is a big photo card; a
   // place without one is left out of the email. No score tile, no blank.
-  ok(okPhoto && /width=1120&height=560&resize=cover/.test(okPhoto.wide), "a licensed vault place photo has no wide card crop");
+  ok(okPhoto && /\/api\/vault-crop\?p=[^&]+&s=1120x560$/.test(okPhoto.wide), "a licensed vault place photo has no wide card crop");
   ok(withPlace.html.includes(okPhoto.wide.replace(/&/g, "&amp;")) && withPlace.html.includes('alt="Cafe, Tampa"') && withPlace.html.includes("Photo: Jane Doe"), "place photo card or its credit missing");
   ok(!/Diner/.test(withPlace.html) && !/Diner/.test(withPlace.text) && !/>WAYFIND</.test(withPlace.html), "a place with no photo reached the email, or a score tile came back");
   // An event with no licensed photo of its own shows its real venue's
@@ -140,7 +140,7 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   ok(ES.eventVenuePlaceId({ hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fwfplacediscovery&w=800" }) === "ChIJhRo4DU_GwogRUgjhMAj-pag", "venue place id not read from the venue photo ref");
   ok(ES.eventVenuePlaceId({ place_id: "ChIJOxaHOSX9wogRT6_58s6LWOY", hero_image: "/api/photo?ref=places%2FChIJzzzzzzzzzzzz%2F" }) === "ChIJOxaHOSX9wogRT6_58s6LWOY", "the event's own place id did not win");
   const vp = await ES.eventVenueEmailPhoto({ short_title: "Christmas Town", venue: "Busch Gardens Tampa Bay", hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fx" }, { findPhoto: async ({ placeId }) => placeId === "ChIJhRo4DU_GwogRUgjhMAj-pag" ? { url: vault, license: "cc-by-sa-4.0", attributionText: "Adog", attributionUrl: "https://x" } : null, lookupVenue: async () => null });
-  ok(vp && /width=1120&height=560/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
+  ok(vp && /\/api\/vault-crop\?p=[^&]+&s=1120x560$/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
   ok(await ES.eventVenueEmailPhoto({ short_title: "X", venue: "Somewhere" }, { findPhoto: async () => null, lookupVenue: async () => null }) === null, "an event with no licensed venue photo got one");
   const navarre = "navarre-christmas-in-the-park-and-merry-market-2026";
   const venuePhoto = ES.eventEmailPhoto({ event_id: navarre, event_name: "Merry Market", venue: "Navarre Park" });

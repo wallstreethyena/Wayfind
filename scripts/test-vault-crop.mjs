@@ -12,8 +12,7 @@
 //   B. the REAL route, with fetch stubbed to serve a generated JPEG, returns an
 //      exact 152x152 and 1120x560 JPEG with a year-long public cache, never
 //      fetches anything but the vault object, and refuses bad input without a fetch;
-//   C. placeEmailPhoto builds both crops on Wayfind's origin and never a
-//      Supabase render URL;
+//   (the email wiring is asserted in scripts/test-newsletter.mjs);
 //   D. red-proof: a mutant route that skips validation is caught.
 import { readFileSync, writeFileSync, mkdtempSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -104,15 +103,12 @@ try {
   globalThis.fetch = savedFetch;
 }
 
-// ── C. the email uses the route ─────────────────────────────────────────
-const ES = await import("../lib/newsletterServer.js");
-const served = `https://www.gowayfind.com/_next/image?url=${encodeURIComponent(objectUrl)}&w=640&q=75`;
-const photo = await ES.placeEmailPhoto("ChIJvaultcrop01", { findPhoto: async () => ({ url: served, license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" }) });
-ok(photo && /\/api\/vault-crop\?p=ChIJvaultcrop01%2Fabc123\.jpg&s=152x152$/.test(photo.src) && /&s=1120x560$/.test(photo.wide), "C: the email photo uses Wayfind's square and wide crops: " + JSON.stringify(photo));
-ok(photo && !/supabase\.co|render\/image/.test(photo.src + photo.wide), "C: no email crop points at Supabase");
+// The email's use of the route (placeEmailPhoto -> /api/vault-crop) is asserted
+// in scripts/test-newsletter.mjs, which loads lib/newsletterServer.js with the
+// Next.js stubs it needs.
 
 if (failures) {
   console.error(`test-vault-crop: ${failures} FAILURE(S) of ${n}`);
   process.exit(1);
 }
-console.log(`test-vault-crop: OK — ${n} assertions (pure path/size helpers with refusal controls, the real sharp route with exact output sizes, year-long cache, vault-only fetch and pre-fetch refusals, the email wired to it, 1 red-proof)`);
+console.log(`test-vault-crop: OK — ${n} assertions (pure path/size helpers with refusal controls, the real sharp route with exact output sizes, year-long cache, vault-only fetch and pre-fetch refusals, 1 red-proof)`);
