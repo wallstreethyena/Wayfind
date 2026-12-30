@@ -2128,3 +2128,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Reel's places were checked for facts and photo rights, never against wf_events and wf_inventory before posting.
 - Rule or check that prevents it: before a Reel or carousel is delivered, look up every place and night it names in the catalog, and add what is missing first.
 - Status: NEW
+
+### 2026-12-30 · claude (Wayfind lane) · Connector said "Check admission" for events whose pages show a price
+- What happened: find_events for Tampa on Dec 31 listed the Victorian Christmas Stroll (page: adults $20, seniors $18, ages 4 to 18 $14) and Holiday Lights in the Gardens (page: no tickets, $10 suggested donation) as "Check admission".
+- Real cause: the event page prints `christmas_price_line` from its Christmas research layer (lib/christmasEventPage.js) before eventCostSummary; the connector read the raw wf_events row and called eventCostSummary only, so verified research prices never reached it.
+- Rule or check that prevents it: connector cost comes from eventPageCost (lib/connectorTools.js), the page's own price line first; a page line with no price ("Price not announced", "Ticketed") never hides a price the row holds. Checked against all 721 live scheduled rows: 33 lines gain the page's price, none lose one. Locked in scripts/test-claude-connector.mjs.
+- Status: NEW
