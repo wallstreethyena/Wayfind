@@ -279,12 +279,15 @@ try {
 
     // Every Hub FAQ cites exact computed repo counts & verified listings:
     const freeFw = model.all.filter((c) => c.fireworks && c.price === "Free");
-    const familyEarly = model.all.filter((c) => Array.isArray(c.rails) && c.rails.includes("family") && c.time && Number(c.time.slice(0, 2)) < 20);
+    // One family rule (nyeIsFamily, 2026-12-30): the FAQ cites the same family
+    // count the Family filter and family page show, and no 18+/21+ listing is in it.
+    const familyCards = model.all.filter((c) => c.family === true);
     const central = model.all.filter((c) => c.centralTime);
     ok(hubFaq[0].a.includes(`${freeFw.length} free`) && !hubFaq[0].a.includes("Panama City Beach Beach Ball Drop"),
       `nyeHubFaq Q1 cites exact ${freeFw.length} free-fireworks listings without mixing unpriced fireworks`);
-    ok(hubFaq[1].a.includes(`${familyEarly.length} December 31`),
-      `nyeHubFaq Q2 cites exact ${familyEarly.length} explicitly family-tagged early listings (never mislabels adult shows)`);
+    ok(hubFaq[1].a.includes(`Wayfind lists ${familyCards.length} family`)
+      && familyCards.every((c) => !/\b(?:18|21)\+|\badults[ -]only\b/i.test([c.name, c.hook, c.price].filter(Boolean).join(" "))),
+      `nyeHubFaq Q2 cites the exact ${familyCards.length} family listings the Family filter shows (never an adult show)`);
     ok(hubFaq[3].a.includes(`${central.length} Panhandle listings`) && !hubFaq[3].a.includes("Tallahassee"),
       `nyeHubFaq Q4 cites exact ${central.length} America/Chicago Central Time listings without conflating Eastern Time Tallahassee`);
 
@@ -298,10 +301,10 @@ try {
       ok(jsonLdProblems(nyeFaqSchema(faq), `nye-${id}-faq`).length === 0, `NYE ${id} FAQPage schema validates cleanly`);
       const hasFw = view.cards.some((c) => c.fireworks);
       const hasFree = view.cards.some((c) => c.price === "Free");
-      const hasFam = view.cards.some((c) => Array.isArray(c.rails) && c.rails.includes("family"));
+      const hasFam = view.cards.some((c) => c.family === true);
       ok(faq.some((f) => /fireworks/i.test(f.q)) === hasFw, `NYE ${id} emits fireworks FAQ iff region has verified fireworks (${hasFw})`);
       ok(faq.some((f) => /free admission/i.test(f.q)) === hasFree, `NYE ${id} emits free-admission FAQ iff region has verified free cards (${hasFree})`);
-      ok(faq.some((f) => /families/i.test(f.q)) === hasFam, `NYE ${id} emits family FAQ iff region has verified family-rail cards (${hasFam})`);
+      ok(faq.some((f) => /families/i.test(f.q)) === hasFam, `NYE ${id} emits family FAQ iff region has family cards (${hasFam})`);
       const q1 = nyeRegionQ1Links(id);
       ok(q1.length >= 3 && q1.every((l) => l.href.startsWith("/") && !isSeoRedirectedPath(l.href)),
         `NYE ${id} carries >=3 valid Q1 2027 bridge links`);
