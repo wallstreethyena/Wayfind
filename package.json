@@ -79,15 +79,15 @@
     },
     "@sentry/bundler-plugin-core": {
       "glob": "14.0.6",
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.31"
     },
     "@sentry/bundler-plugins": {
       "glob": "14.0.6",
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.31"
     },
     "rimraf": {
       "glob": "14.0.6",
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.31"
     },
     "@rollup/plugin-commonjs": {
       "picomatch": "$picomatch",
