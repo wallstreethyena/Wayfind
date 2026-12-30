@@ -1234,7 +1234,7 @@ scripts/test-photo-same-origin-spend.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue Q
 scripts/test-photo-serving-alert.mjs	0	CALL	blocks-ci-and-deploy	1	-	40	0	0	f0f8e5e148e4e65154046820560d49ceb642932bd2e0c041941ce66cb776a22b
 scripts/test-photo-spend-efficiency.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	94	0	0	265a5ce1881a0abf593703a9d344454624ad510a5c5ba90424f67b14eaf40f00
 scripts/test-photo-upstream-truth.mjs	0	CALL	blocks-ci-and-deploy	1	-	88	0	0	e28e18836121f1a4309fb2661d4db1ed0b07a5b7437ae2cb094e80c69f989d67
-scripts/test-photo-vault-rendition.mjs	0	CALL	blocks-ci-and-deploy	1	-	75	0	0	b85be19a076b8f414e32de91a235f64f0f5883c381c54060d8bc04fc073692a4
+scripts/test-photo-vault-rendition.mjs	0	CALL	blocks-ci-and-deploy	1	-	79	0	0	b0cbc94d22750e96eed2755a01b773ca31cb8ee9847ffb006baa752572958611
 scripts/test-photo-vault-wiring.mjs	0	CALL	blocks-ci-and-deploy	1	-	247	0	0	edc3ddb166d449ca1b91686ccc9fc205afedad8deecfdbef06824bcaa17f9c92
 scripts/test-photo-vault.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	a72e6211f8b00d721b4c9f6074c7d517be8354873d186d58e3d3bbafe7ffa117
 scripts/test-photo-visitor-cap.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	14	0	0	f0eebee9e77494c8469749f2847932ad1e214a9fd59359095d49475a4715bfb6
@@ -1549,7 +1549,7 @@ scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	d676da
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa
-scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	8ddc2f5feb103db5fe5e366d3f4613e57f5cb2cd0d3fa5a7ce9aa34cea72dd40
+scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	ea702a32594336848a9d04b436d5e01d851e1fcb4ba198338f8d1ff4929ac60f
 scripts/test-wikipedia-outcomes.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	8d24a1dc4b3fda197fa5ed57cb414d34c4aca5732c3ec840f56304b9b4b99ed0
 scripts/test-ws-game3-offer.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	50	0	0	8715a99e9c57e87914c718393b3213c5fc885dd669381a470b3f68e65a628389
 scripts/test-www-links-no-hop.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	4672a669e9bd2b2980266cb1865dfc9aec7fd63864518ca666c078d724dee6d0
