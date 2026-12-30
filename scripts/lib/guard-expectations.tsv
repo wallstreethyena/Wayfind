@@ -1452,7 +1452,7 @@ scripts/test-sighting-renewal.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	790a8ed
 scripts/test-signup-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	6484242d61da5c73ee963c2c73be1b6af8973df0e505babb56842b87a1dd416c
 scripts/test-site-feedback.mjs	0	RENDER	blocks-ci-and-deploy	1	-	35	0	0	0357ef6bfa61666a7829a99bcb4fcea901f0446b034f15a7b6aedf5eb0e99bba
 scripts/test-site-fixes-20261019.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	aacd0520f12a518b38e1967e259a560c292abb8e3ea0effaa85d44dcab6b05f6
-scripts/test-site-quick-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	d77931bb9a945ddde5d09e4abdf0e1b887fc633cee776ad44d9282d6d32e09a6
+scripts/test-site-quick-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	124b2fdcca639ed73757ade874753e9dd31d9173760b6d8c4d56a8564316f48b
 scripts/test-site-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	1	1	0e3112c1683fd967704d6bbda5a029df3e5b952533e319b0c8cc6090da62bdec
 scripts/test-snippet-hidden-chrome.mjs	0	RENDER	blocks-ci-and-deploy	1	-	3	0	0	d818f67281d3b28362ce41d8cfc08aaead9c0c35eda155fabe730665bb03302f
 scripts/test-snowcat-tickets.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	d140470f7bf14995d892c522c0c63ca2653124614e32b78c8b4f61b2cf1d3409
