@@ -99,6 +99,21 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   ok(issue.html.includes(`${NL.EMAIL_LIGHTS.path}" width="${NL.EMAIL_LIGHTS.width}" height="${NL.EMAIL_LIGHTS.height}" alt="`), "Christmas lights strip missing from the Christmas issue");
   const off = NL.buildWeeklyIssue({ ...base, window: { start: "2027-01-08", end: "2027-01-10" }, events: [], places: { eat: [{ name: "X", href: "/places/x", score: "9.0", photo: PH("X") }] } });
   ok(off && !off.subject.includes("🎄") && !/Christmas/.test(off.html) && !off.html.includes(NL.EMAIL_LIGHTS.path), "a January issue still says Christmas");
+  // 2026-12-30: the January hero names Weedon Island (St. Petersburg), so only
+  // the Tampa Bay issue opens on it; every other region opens on its own first
+  // explore place photo, captioned and linked, and that place is not repeated.
+  const weedon = NL.EMAIL_PHOTOS.hero.wayfind;
+  const jan = { ...base, window: { start: "2027-01-01", end: "2027-01-03" }, events: [], week: "2026-W53" };
+  const tampaJan = NL.buildWeeklyIssue({ ...jan, places: { eat: [{ name: "X", href: "/places/x", score: "9.0", photo: PH("X") }] } });
+  ok(tampaJan.html.includes(weedon.src.replace(/&/g, "&amp;")), "the Tampa Bay January issue lost its Weedon Island hero");
+  const miamiJan = NL.buildWeeklyIssue({ ...jan, region: weekendRegionByKey("miami"), places: {
+    eat: [{ name: "Cafe", where: "Miami", href: "/places/cafe", score: "9.0", photo: { ...PH("Cafe, Miami"), wide: "https://www.gowayfind.com/api/vault-crop?p=cafe&s=1120x560" } }],
+    explore: [{ name: "South Pointe Park", where: "Miami Beach", href: "/places/south-pointe", score: "9.6", photo: { ...PH("South Pointe Park, Miami Beach"), wide: "https://www.gowayfind.com/api/vault-crop?p=spp&s=1120x560" } },
+      { name: "Wynwood Walls", where: "Miami", href: "/places/wynwood", score: "9.4", photo: { ...PH("Wynwood Walls, Miami"), wide: "https://www.gowayfind.com/api/vault-crop?p=ww&s=1120x560" } }] } });
+  ok(miamiJan && !miamiJan.html.includes(weedon.src.replace(/&/g, "&amp;")) && !/Weedon/.test(miamiJan.html), "a Miami issue opens on a St. Petersburg photo");
+  const heroBlock = miamiJan.html.split("Your weekend in")[0];
+  ok(heroBlock.includes("p=spp&amp;s=1120x560") && heroBlock.includes("South Pointe Park, Miami Beach") && heroBlock.includes("utm_content=hero"), "the Miami hero is not its own captioned, linked explore place");
+  ok((miamiJan.html.match(/p=spp&amp;s=1120x560/g) || []).length === 1 && miamiJan.html.includes("p=ww&amp;s=1120x560") && miamiJan.html.includes("p=cafe&amp;s=1120x560"), "the hero place repeats as a card, or the other places went missing");
 }
 // Owner 2026-11-28: "The email has not pictures does not look premium". A
 // hero photo, section photos and event photos, but only photos Wayfind may
