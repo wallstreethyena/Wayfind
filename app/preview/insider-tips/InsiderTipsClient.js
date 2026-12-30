@@ -9,7 +9,7 @@ import { safeLocalStorage } from "../../../lib/safeStorage.js";
 import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
-import { TicketCard, XM_CARD_CSS, XM_CARD_BG_SRCSET } from "../../components/ChristmasTicketCard.js";
+import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 import { startAreaHandoff } from "../../../lib/startAreaHandoff.js";
 import { optimizeStartPhotoSrc, responsiveStartPhotoSrcSet } from "../../../lib/startImageUrl.js";
@@ -338,12 +338,6 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   return (
     <main className="it-page" data-insider-preview="1" data-ai={answer && answer.ai ? "on" : "off"} data-model={(answer && answer.model) || ""}>
       {christmasRows.length || nyeRows.length ? <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} /> : null}
-      {/* The first New Year's Eve card is the largest thing on the first screen
-          and its red background is a CSS image, which the browser only finds
-          after the stylesheet and then fetches at low priority (~1.95 s load
-          delay in the Dec 25 phone lab). Same fix as ended event pages: preload
-          the two files the card CSS picks, at high priority. */}
-      {nyeRows.length ? <link rel="preload" as="image" imageSrcSet={XM_CARD_BG_SRCSET} fetchPriority="high" /> : null}
       <IconSprite />
       {appLink ? (
         <nav className="it-bar" aria-label="Wayfind">

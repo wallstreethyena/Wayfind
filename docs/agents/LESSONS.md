@@ -2116,3 +2116,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: every held PR appends to the same LESSONS.md tail and edits the same planner functions main kept changing.
 - Rule or check that prevents it: resolve function conflicts by keeping both sides' parameters and behaviour, then read the merged LESSONS.md tail and confirm every new entry still ends with its own Status line.
 - Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Chat phone, and Christmas red off the ordinary cards
+- What happened: four days after Christmas, event pages and the home page still drew red Christmas cards, and a button that said Chat with Wayfind opened Santa's chat. Event pages also printed one stock "why go" paragraph for every game.
+- Real cause: the red skin was the shared ticket card's default instead of a Christmas section's override, and the Dec 26 host switch waited on a PostHog flag (chatbot_year_round_v1) that was never created.
+- Rule or check that prevents it: a season's look is an override scoped to that season's sections, never a shared component's default, and a dated switch must not also need a flag that may not exist. scripts/test-event-nearby-picks.mjs fails on any red card rule outside XM_CHRISTMAS_SCOPE, scripts/test-wayfind-chatbot.mjs locks the host by date, scripts/test-events-contract.mjs bans category stock copy.
+- Status: NEW

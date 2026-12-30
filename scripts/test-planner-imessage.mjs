@@ -91,6 +91,17 @@ ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{santaHost \? "Message S
 ok(/className="wfp-send" aria-label="Send"/.test(sheet) && /M12 19V5M5 12l7-7 7 7/.test(sheet), "send is a round up arrow");
 ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
 
+// 2026-12-29 (owner: on a phone "as if the user ... just opened up their text", on a computer "make it look like an
+// iphone pro max"): full screen thread on phones, a drawn phone around the same thread from 720px.
+{
+  const css = sheet;
+  ok(/\.wfp-modal\{[^}]*height:100dvh;max-height:100dvh;[^}]*border-radius:0;/.test(css), "phones: the thread fills the whole screen");
+  ok(/@media \(max-width:719px\)\{\.wfp-head\{padding-top:calc\(10px \+ env\(safe-area-inset-top\)\)\}/.test(css), "phones: the header clears the notch");
+  ok(/\.wfp-device\{display:contents\}\s*\.wfp-bar,\.wfp-homebar,\.wfp-key\{display:none\}/.test(css), "phones: no phone is drawn inside a phone");
+  ok(/@media \(min-width:720px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device">/.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
+  ok(/@keyframes wfp-turn\{[^@]*to\{opacity:1;transform:none\}/.test(css) && /\.wfp-back,\.wfp-device,\.wfp-modal/.test(css), "the phone rests flat (sharp text) and reduced motion skips the turn");
+}
+
 // 2026-12-07 (owner: "it should look like an iphone screen... the santa face looks like a kid made it"; he approved
 // the preview the same day): Santa's chat is the plain iPhone Messages thread, not a themed sheet, and his contact
 // photo is the redrawn portrait.

@@ -147,9 +147,9 @@ const ok = (cond, msg) => {
   ok(belowTiles.length === 3, `rendered 3 SellTile images under the NYE row (got ${belowTiles.length})`);
   ok(belowTiles.every((img) => img.getAttribute("loading") === "lazy" && (img.getAttribute("fetchpriority") || "").toLowerCase() === "low"),
     "with New Year's Eve tickets above it, every weekend tile is loading=lazy + fetchPriority=low (never preloaded ahead of LCP)");
-  const bgPreload = [...nyeDoc.querySelectorAll('link[rel="preload"][as="image"]')].filter((l) => /card-bg-1100\.webp\?v=3 1\.5x/.test(l.getAttribute("imagesrcset") || ""));
-  ok(bgPreload.length === 1 && (bgPreload[0].getAttribute("fetchpriority") || "").toLowerCase() === "high",
-    `the first NYE card's CSS background is preloaded once at high priority (got ${bgPreload.length})`);
+  // 2026-12-29: the card background is a plain gradient outside Christmas sections, so there is no file to preload.
+  ok(![...nyeDoc.querySelectorAll('link[rel="preload"][as="image"]')].some((l) => /card-bg/.test(l.getAttribute("imagesrcset") || "")),
+    "no Christmas card art is fetched for the New Year's Eve row");
 }
 
 // ── 3. #219 events primer in app/layout.js (EXECUTED IN VM) ──────────────────

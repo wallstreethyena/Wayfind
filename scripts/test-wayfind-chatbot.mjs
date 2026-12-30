@@ -103,8 +103,30 @@ const wayfindHtml = renderToStaticMarkup(createElement(mod.DockView, { action, b
 const wayfindButton = JSDOM.fragment(wayfindHtml).querySelector(".wf-sd-chat");
 ok(santaHtml.includes("Chat with Santa") && !santaHtml.includes("Chat with Wayfind") && santaHtml.includes('class="wf-sd-av"'), "with no brand the bar still says Chat with Santa and keeps the Santa art");
 ok(wayfindButton?.textContent === "Chat with Wayfind" && !wayfindHtml.includes("Chat with Santa"), "from Dec 26 the bar says Chat with Wayfind");
-ok(wayfindButton?.getAttribute("aria-haspopup") === "dialog" && wayfindButton.childElementCount === 0, "the Wayfind button opens a dialog and contains only the label");
+ok(wayfindButton?.getAttribute("aria-haspopup") === "dialog" && wayfindButton.querySelector(".wf-cp")?.getAttribute("aria-hidden") === "true" && !wayfindButton.querySelector("img, svg"), "the Wayfind button opens a dialog: the drawn phone (hidden from screen readers) and the label, no image files");
 ok(!wayfindHtml.includes("/brand/wayfind-pin.svg") && !wayfindHtml.includes('class="wf-sd-av"'), "no map pin or empty avatar tile in the Wayfind dock");
+
+// 2026-12-29: after Christmas Day Santa hosts only the Christmas pages, by date, flag or no flag. The chat phone
+// replaces the bottom bar on wide screens and never moves layout.
+{
+  const cc = await import("../app/components/companionCharacter.js");
+  ok(cc.wayfindHostsChat("/", "2026-12-29") && cc.wayfindHostsChat("/new-years-in-florida", "2026-12-31") && cc.wayfindHostsChat("/", "2027-07-01"), "Wayfind hosts the chat from Dec 26");
+  ok(!cc.wayfindHostsChat("/", "2026-12-25") && !cc.wayfindHostsChat("/christmas-in-florida", "2026-12-29") && !cc.wayfindHostsChat("/christmas-in-florida/tampa", "2026-12-29"), "Santa keeps Christmas Day and the Christmas pages");
+  ok(mod.santaAction("/", "", "2026-12-24").href === "/christmas-in-florida" && mod.santaAction("/", "", "2026-12-29").href === "/new-years-in-florida" && mod.santaAction("/", "", "2027-01-05").href === "/this-weekend", "the home button moves on from Christmas: New Year's, then this weekend");
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const boo = strip(readFileSync(path.join(root, "app/components/BooCompanion.js"), "utf8"));
+  const sheet = strip(readFileSync(path.join(root, "app/components/WayfindPlannerSheet.js"), "utf8"));
+  ok(/if \(wayfindHostsChat\(pathRef\.current, siteTodayStr\(\)\)\) \{[\s\S]{0,300}voice: "wayfind"/.test(boo) && boo.indexOf('voice: "wayfind"') < boo.indexOf('voice: "santa"'), "a button that says Wayfind opens Wayfind's chat, never Santa's");
+  ok(/santaOffPath\(pathname\) \|\| wayfindHostsChat\(pathname, today\)\) return "wayfind"/.test(sheet), "the chat's own default host follows the same date");
+  const phone = await loadComponent(path.join(root, "app/components/ChatPhone.js"), root);
+  const frames = [...phone.CHAT_PHONE_CSS.matchAll(/@keyframes [a-z-]+\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((m) => m[1]);
+  ok(frames.length === 4 && frames.every((f) => !/top:|left:|width:|height:|margin|filter|box-shadow/.test(f)), "the phone animates only transform and opacity");
+  ok(!/url\(|@import/.test(phone.CHAT_PHONE_CSS) && phone.CHAT_PHONE_CSS.length < 8000, "the phone needs no file and stays small (" + phone.CHAT_PHONE_CSS.length + " bytes)");
+  ok(phone.CHAT_SIDE_MIN >= 1120 + 2 * 126, "the side phone only shows where the 1120px page leaves it an empty margin");
+  const sideHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: wayfindBrand, side: true, reduced: true }));
+  ok(/class="wf-sd is-phone is-side"/.test(sideHtml) && /class="wf-cp is-still"/.test(sideHtml), "wide screens get the phone beside the page; reduced motion gets a still one");
+  ok(/if \(!side\) root\.classList\.add\("wf-santa-docked"\)/.test(readFileSync(path.join(root, "app/components/SantaDock.js"), "utf8")), "beside the page it reserves no blank strip at the bottom");
+}
 
 if (fails) { console.error("test-wayfind-chatbot: " + fails + " failure(s)"); process.exit(1); }
 console.log("test-wayfind-chatbot: OK");

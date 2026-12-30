@@ -26,12 +26,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
-import { CHRISTMAS_PATH, CHATBOT_SANTA_LABEL, WAYFIND_CHAT_BRAND, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
+import { CHRISTMAS_PATH, CHATBOT_SANTA_LABEL, WAYFIND_CHAT_BRAND, isChristmasPath, isNewYearsPath, wayfindHostsChat } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
 import { peekOutcomeRec } from "../../lib/outcomeLoopFlags.js";
-import { siteTodayParts } from "../../lib/siteTime.js";
+import { siteTodayParts, siteTodayStr } from "../../lib/siteTime.js";
+import ChatPhone, { CHAT_PHONE_CSS, CHAT_SIDE_MEDIA } from "./ChatPhone.js";
 import { siteHourFloat, bucketForHour, BUCKET_EDGES } from "../../lib/nowContext.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
@@ -62,7 +63,7 @@ function isGuidePath(p) {
 }
 
 /** The page-specific journey alongside the conversation. */
-export function santaAction(path, guideTitle) {
+export function santaAction(path, guideTitle, siteDate) {
   if (isChristmasPath(path)) {
     return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: SANTA_TICKET_PROMPT, dest: "santa-chat" };
   }
@@ -80,6 +81,12 @@ export function santaAction(path, guideTitle) {
   if (isGuidePath(path)) {
     const t = String(guideTitle || "").replace(/\s+/g, " ").trim().slice(0, 90);
     return { kind: "ask", label: "Picks like this guide", short: "Similar picks", prompt: t ? "Find me places like the ones in this guide: " + t : "Find me places like the ones in this guide", dest: "santa-finder" };
+  }
+  // Christmas Day is over: send people to what is on next, never back to Christmas.
+  if (wayfindHostsChat(path, siteDate)) {
+    return String(siteDate).slice(5) >= "12-26"
+      ? { kind: "link", label: "See New Year's Eve plans", short: "New Year's", href: "/new-years-in-florida", dest: "/new-years-in-florida" }
+      : { kind: "link", label: "See this weekend", short: "This weekend", href: "/this-weekend", dest: "/this-weekend" };
   }
   return { kind: "link", label: "Explore Christmas", short: "See Christmas", href: CHRISTMAS_PATH, dest: CHRISTMAS_PATH };
 }
@@ -271,7 +278,25 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
+/** True while the screen has room for the chat phone beside the page (CHAT_SIDE_MEDIA). */
+function useSideRoom(on) {
+  const read = () => Boolean(on && typeof window !== "undefined" && window.matchMedia && window.matchMedia(CHAT_SIDE_MEDIA).matches);
+  const [side, setSide] = useState(read);
+  useEffect(() => {
+    if (!on || !window.matchMedia) { setSide(false); return undefined; }
+    const mq = window.matchMedia(CHAT_SIDE_MEDIA);
+    const sync = () => setSide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [on]);
+  return side;
+}
+
 export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand = null }) {
+  // Wayfind hosts (not Santa): the chat phone, and no Santa lines anywhere.
+  const wayfindHost = Boolean(brand && brand.avatar === null) || isNewYearsPath(path);
+  const side = useSideRoom(wayfindHost);
   const [act, setAct] = useState(null); // greet | point | delight | null
   const [blink, setBlink] = useState(false);
   const [msg, setMsg] = useState(""); // the unsolicited line on screen, or ""
@@ -310,12 +335,15 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
     "wf-has-feedback-doc": [".wf-site-feedback-doc"],
   }), []);
 
-  // Reserve the room: the page grows by the dock's height at the bottom.
+  // Reserve the room: the page grows by the dock's height at the bottom. The
+  // chat phone beside the page takes no room at the bottom, so nothing is added.
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.add("wf-santa-docked");
-    if (ss(SHOWN_KEY) !== "1") { setRise(true); ss(SHOWN_KEY, "1"); track("santa_dock_shown", { path: cleanPath(path) }); }
+    if (!side) root.classList.add("wf-santa-docked");
     return () => { root.classList.remove("wf-santa-docked"); };
+  }, [side]);
+  useEffect(() => {
+    if (ss(SHOWN_KEY) !== "1") { setRise(true); ss(SHOWN_KEY, "1"); track("santa_dock_shown", { path: cleanPath(path) }); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Per page: the hello (first page of the session only), at most one
@@ -331,7 +359,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
     const ids = [];
     const at = (fn, ms) => ids.push(later(fn, ms));
     if (first) { ss(GREETED_KEY, "1"); at(() => doAct("greet"), 700); }
-    const line = said < SAID_MAX ? santaMessage(page, first) : "";
+    const line = said < SAID_MAX && (!wayfindHost || isNewYearsPath(page)) ? santaMessage(page, first) : "";
     if (line) {
       at(() => {
         setMsg(line);
@@ -343,7 +371,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
     // Idle quips: the first once his line (if any) has rested, then a few
     // more, slowly. A hidden tab skips its turn. Each quip brings a small
     // matching gesture (a chuckle or a peek at his button), never a burst.
-    const quips = santaQuips(page, new Date());
+    const quips = wayfindHost && !isNewYearsPath(page) ? [] : santaQuips(page, new Date());
     let q = 0;
     const nextQuip = (ms) => at(() => {
       if (q >= Math.min(QUIP_MAX, quips.length)) return;
@@ -362,7 +390,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
     }, between(POINT_GAP[0], POINT_GAP[1]));
     nextPoint();
     return () => { ids.forEach((id) => { clearTimeout(id); timers.current.delete(id); }); };
-  }, [path, doAct, later]);
+  }, [path, doAct, later, wayfindHost]);
 
   // Fit: if the full line overflows the dock, swap to its short form, so a
   // message is never cut off. One resize listener while a line is showing.
@@ -414,7 +442,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
   // Read the h1 once per page, not on every blink re-render.
   const action = useMemo(() => {
     const guideTitle = typeof document !== "undefined" && isGuidePath(page) ? ((document.querySelector("h1") || {}).textContent || "") : "";
-    return santaAction(page, guideTitle);
+    return santaAction(page, guideTitle, siteTodayStr());
   }, [page]);
 
   const tapSanta = (source) => {
@@ -443,7 +471,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
   return createPortal(
     <DockView
       action={action} msg={msg && tight ? shortMessage(msg) : msg} quip={quip} tight={tight} act={act} face={face} arm={arm} reduced={reduced} rise={rise} yielded={yielded}
-      showContext={!christmas} brand={brand}
+      showContext={!christmas} brand={brand} side={side}
       onChat={() => tapSanta("dock-chat")} onCta={runAction} onDismiss={() => setMsg("")} onFeedback={openFeedback}
     />,
     document.body
@@ -453,7 +481,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand 
 /** The dock's markup, pure (no DOM reads), so a guard can render it. */
 // NO "Hear Santa" (owner 2026-12-09: "remove hear santa that is stupid"). It read replies in the phone's robot
 // voice and made no sound on a silenced iPhone. Do not bring an audio button back to the bar or the chat.
-export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, showContext = true, onChat, onCta, onDismiss, onFeedback, brand = null }) {
+export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, showContext = true, onChat, onCta, onDismiss, onFeedback, brand = null, side = false }) {
   const label = (
     <>
       <span className="wf-sd-l">{action.label}</span>
@@ -466,8 +494,8 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
   const chatLabel = wayfind ? chatBrand.label : CHATBOT_SANTA_LABEL;
   return (
     <>
-      <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showContext ? "" : " is-solo")} aria-label={wayfind ? chatLabel : "Santa, Wayfind's holiday host"} data-santa-dock="">
+      <style dangerouslySetInnerHTML={styleHtml(wayfind ? CSS + CHAT_PHONE_CSS : CSS)} />
+      <aside className={"wf-sd" + (wayfind ? " is-phone" : "") + (wayfind && side ? " is-side" : "") + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showContext ? "" : " is-solo")} aria-label={wayfind ? chatLabel : "Santa, Wayfind's holiday host"} data-santa-dock="">
         <div className="wf-sd-in">
           <button type="button" className={wayfind ? "wf-sd-chat is-text" : "wf-sd-chat"} onClick={onChat} aria-haspopup="dialog">
             {!wayfind && (
@@ -477,14 +505,14 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
                 </span>
               </span>
             )}
-            {chatLabel}
+            {wayfind ? <><ChatPhone still={reduced} /><span className="wf-cp-label">{chatLabel}</span></> : chatLabel}
           </button>
           <p className={"wf-sd-msg" + (msg ? " is-said" : "")} role="status" aria-live={msg ? "polite" : "off"}>
             {msg
               ? <span key={msg}>{msg}</span>
               : quip
                 ? <span>{tight ? null : <><b>{wayfind ? "Wayfind" : "Santa"}:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
-                : <span>Wayfind&apos;s holiday host</span>}
+                : <span>{wayfind ? "Ask Wayfind where to go" : "Wayfind's holiday host"}</span>}
           </p>
           {msg ? <button type="button" className="wf-sd-x" aria-label={wayfind ? "Dismiss Wayfind message" : "Dismiss Santa's message"} onClick={onDismiss}>{"×"}</button> : null}
           {showContext && (action.kind === "link"

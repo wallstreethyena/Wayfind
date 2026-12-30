@@ -37,7 +37,7 @@ import { stayOptions, homesSurfaceFor } from "../../../../lib/stayNearby.js";
 import EventStory from "./EventStory.js";
 import EventPlan from "./EventPlan.js";
 import EventActions from "./EventActions.js";
-import { eventStoryEvidence, eventStoryFallback } from "../../../../lib/eventStory.js";
+import { eventMetaDescription } from "../../../../lib/eventStory.js";
 import RailCard, { RailDots, RailNav } from "../../../components/RailCard.js";
 import { WF_PLACE_CARD_CSS } from "../../../components/css.js";
 import ShareButton from "../../../components/ShareButton.js";
@@ -174,7 +174,6 @@ export async function generateMetadata({ params }) {
   const e = await getEvent(params);
   if (!e) return { title: "Event not found · Wayfind", robots: { index: false, follow: true } };
   const where = [e.venue, e.city].filter(Boolean).join(", ");
-  const story = eventStoryFallback(e);
   const ogTitle = `${e.name} · Wayfind Events`;
   const ogDesc = `${e.name} on ${fmtDate(e.date, e.time)}`;
   // v9 (owner, 2026-09-23): "everything on wayfind that is sharable looks
@@ -190,7 +189,7 @@ export async function generateMetadata({ params }) {
     + `&t=${encodeURIComponent(e.name)}&cat=Event&loc=${encodeURIComponent(where || e.city || "")}`;
   return {
     title: `${e.name}${where ? " at " + where : ""} · Wayfind Events`,
-    description: `${story.whyGo} ${e.name} is scheduled for ${fmtDate(e.date, e.time)}${where ? " at " + where : ""}.`,
+    description: eventMetaDescription({ name: e.name, when: e.date ? fmtDate(e.date, e.time) : "", where, ticketed: e.ticketed }),
     alternates: { canonical: `${CANON}/events/${params.city}/${params.slug}` },
     openGraph: { title: ogTitle, description: ogDesc, images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: ogTitle }] },
     twitter: { card: "summary_large_image", title: ogTitle, description: ogDesc, images: [og] },
@@ -516,11 +515,11 @@ export default async function EventPage({ params }) {
   // A Google place hero photo is read here, free and bounded, so it is in the
   // first HTML (lib/eventHeroPhotoServer.js). null keeps the browser lookup.
   const heroPhoto = e.image ? await loadEventHeroPhoto(e.image) : null;
-  const storyEvent = eventStoryEvidence(e);
+  // Only a story written for this event. {} draws nothing and starts no model call (lib/eventStory.js).
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
     expect: "Doors open at 5 p.m. Eastern. The concert starts at 7 p.m. Eastern.",
-  } : eventStoryFallback(storyEvent);
+  } : {};
   const organizerNotes = String(e.description || "").slice(0, 600).trim();
   // One builder for provider Event markup (lib/providerEventJsonLd.js): full
   // PostalAddress, real end/price only, url = this page. null (no place or no

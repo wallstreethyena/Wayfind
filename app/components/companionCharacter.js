@@ -147,6 +147,15 @@ export function chatbotBrandFor(siteDate) {
   return { avatar: "santa", label: CHATBOT_SANTA_LABEL };
 }
 
+/**
+ * Santa's hosting ends with Christmas Day (owner 2026-12-29: "they still have the christmas theme"). From
+ * CHATBOT_WAYFIND_DATE Wayfind hosts the chat everywhere except the Christmas pages, where Santa stays through
+ * his season. By DATE, with no flag: the flag below only decides whether the chat stays up after Jan 1.
+ */
+export function wayfindHostsChat(p, siteDate) {
+  return !isChristmasPath(p) && chatbotBrandFor(siteDate) === WAYFIND_CHAT_BRAND;
+}
+
 /** Flag off, or still before Dec 26: the date switch has not happened. */
 export function chatbotUsesWayfind(flagOn, siteDate) {
   return !!flagOn && chatbotBrandFor(siteDate) === WAYFIND_CHAT_BRAND;

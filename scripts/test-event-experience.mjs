@@ -34,6 +34,7 @@ import * as editorialStandardLib from '../lib/editorialStandard.js';
 const ticketFile=path.resolve('app/events/[city]/[slug]/TicketButton.js');
 const TicketButton=(await loadComponent(ticketFile,process.cwd())).default;
 const stayBox=await loadComponent(path.resolve('app/components/StayNearbyBox.js'),process.cwd());
+const { eventMetaDescription } = await import("../lib/eventStory.js");
 const { providerEventStoryCopy } = eventOverview;
 let event, curated, photographs, social = [];
 let mapPicks, nearbyPicks;
@@ -76,7 +77,7 @@ function page(file) {
   PLATFORM:{instagram:{label:"Instagram",color:"#E1306C"}},
   eventDetailTicketAction:()=>curated?.is_free?null:{kind:'affiliate',href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
   eventTicketCta:()=>curated?.is_free?null:{href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
-  isTicketmasterFamily:()=>true,eventStoryEvidence:x=>x,eventStoryFallback:()=>({whyGo:longReason,bestFor:'People making a real plan together',expect:'A busy entrance and a full evening'}),
+  isTicketmasterFamily:()=>true,eventMetaDescription,
   useContentCardActions:()=>contentActions,addPlaceToTrips:(trips)=>trips,
   shareOut:()=> 'clipboard',track:()=>{},
   // lib/comparePages.js (2026-12-04): the fixture event is in no compare series, so no compare links.
@@ -162,7 +163,7 @@ let checks=0;
  event={...fixture,description:longReason};
  const rendered=renderToStaticMarkup(await live({params:{city:"sarasota",slug:"fixture"}}));
  assert.equal(rendered.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').split(longReason).length-1,1,"provider copy repeated in organizer notes only appears once");
- assert.match(rendered,/What to know/,"provider detail retains useful distinct story fields");
+ assert.ok(!/What to know|worth going/.test(rendered),"an event with no written story shows no stock paragraph (owner 2026-12-29)");
  assert.match(rendered,/Organizer notes/,"provider detail retains original organizer notes");
  checks+=8;
 }
@@ -400,7 +401,7 @@ for(const cancelled of [false,true])for(const hasPhoto of [false,true]){
  assert.equal(html.includes('data-commerce-owner="TicketButton"'),!cancelled);
  assert.equal(html.includes('src="/fixture-photo.jpg"'),hasPhoto);
  assert.equal(photoCount(html),1);assert.equal(/class="wf-event-photo wf-event-photo-fallback"/.test(html),!hasPhoto);
- assert.match(html,/♡ Save event/);assert.match(html,/Share this event/);assert.match(html,/A specific reason to go/);
+ assert.match(html,/♡ Save event/);assert.match(html,/Share this event/);assert.ok(!/worth going|A specific reason to go/.test(html),'no stock story on a provider event');
  assert.ok(!html.includes('$59'));checks+=8;
  checks+=5;assertShellOrder(html,`live ${cancelled?'cancelled':'scheduled'} ${hasPhoto?'photo':'fallback'}`);
 }
