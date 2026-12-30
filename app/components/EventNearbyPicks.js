@@ -8,7 +8,7 @@
 // Phones get a swipe row (one card and the edge of the next, so it is clear
 // there are more); wider screens show the three side by side. The section's
 // own line says a free event is free and the picks are separate things to book.
-import { TicketCard, TicketCardStyles, XM_CARD_BG_SRCSET } from "./ChristmasTicketCard.js";
+import { TicketCard, TicketCardStyles } from "./ChristmasTicketCard.js";
 import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -30,16 +30,11 @@ const CSS = `
 // ended, called off and sold out pages: same cards, its own heading, intro
 // and click surface (lib/eventNearbyPicks.js endedEventStillOn).
 // On an ended, called off or sold out page these cards are the first thing on
-// the phone screen, and the first card's red background (a CSS image) is the
-// largest thing painted, so it is what Google times as LCP. A CSS background is
-// fetched at low priority behind the page's scripts: in a 4x slowed phone test
-// the 8 KB file finished around 2.3 to 2.5 s though the text painted at 1.3 s.
-// Ended pages therefore preload that background at high priority (the same two
-// files the card CSS picks: 640 on 1x screens, 1100 at 1.5x and up) and load
-// the first card's photo eagerly. Pages where this row sits lower down keep the
-// default, so it never competes with their own hero photo.
+// the phone screen, so the first card's photo loads eagerly there. The card's
+// background is a plain gradient now (no image file to wait for, 2026-12-29),
+// so nothing else needs a preload. Pages where this row sits lower down keep
+// the default, so it never competes with their own hero photo.
 export const ENDED_TOP_PLACEMENT = "ended_top";
-export { XM_CARD_BG_SRCSET };
 
 export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top", heading = EVENT_NEARBY_HEADING, intro = null, surface = EVENT_NEARBY_SURFACE }) {
   const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];
@@ -54,7 +49,6 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
     : "wf-nearby-picks-h-" + String(surface).replace(/[^a-z0-9_-]/gi, "");
   return (
     <section className="wf-nearby-picks" aria-labelledby={headingId} data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})} {...(surface !== EVENT_NEARBY_SURFACE ? { "data-still-happening": rows.length } : {})}>
-      {firstOnScreen ? <link rel="preload" as="image" imageSrcSet={XM_CARD_BG_SRCSET} fetchPriority="high" /> : null}
       <TicketCardStyles />
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       <h2 id={headingId}>{heading}</h2>

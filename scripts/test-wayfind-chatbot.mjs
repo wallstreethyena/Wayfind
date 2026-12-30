@@ -103,8 +103,45 @@ const wayfindHtml = renderToStaticMarkup(createElement(mod.DockView, { action, b
 const wayfindButton = JSDOM.fragment(wayfindHtml).querySelector(".wf-sd-chat");
 ok(santaHtml.includes("Chat with Santa") && !santaHtml.includes("Chat with Wayfind") && santaHtml.includes('class="wf-sd-av"'), "with no brand the bar still says Chat with Santa and keeps the Santa art");
 ok(wayfindButton?.textContent === "Chat with Wayfind" && !wayfindHtml.includes("Chat with Santa"), "from Dec 26 the bar says Chat with Wayfind");
-ok(wayfindButton?.getAttribute("aria-haspopup") === "dialog" && wayfindButton.childElementCount === 0, "the Wayfind button opens a dialog and contains only the label");
+ok(wayfindButton?.getAttribute("aria-haspopup") === "dialog" && wayfindButton.querySelector(".wf-cp")?.getAttribute("aria-hidden") === "true" && !wayfindButton.querySelector("img, svg"), "the Wayfind button opens a dialog: the drawn phone (hidden from screen readers) and the label, no image files");
 ok(!wayfindHtml.includes("/brand/wayfind-pin.svg") && !wayfindHtml.includes('class="wf-sd-av"'), "no map pin or empty avatar tile in the Wayfind dock");
+
+// 2026-12-29: after Christmas Day Santa hosts only the Christmas pages, by date, flag or no flag. The chat phone
+// replaces the bottom bar on wide screens and never moves layout.
+{
+  const cc = await import("../app/components/companionCharacter.js");
+  ok(cc.wayfindHostsChat("/", "2026-12-26") && cc.wayfindHostsChat("/new-years-in-florida", "2026-12-31") && cc.wayfindHostsChat("/", "2027-01-01") && cc.wayfindHostsChat("/", "2027-07-01", true), "Wayfind hosts the chat from Dec 26, and all year with the flag on");
+  // 2026-12-29 review: a date with no end quietly retired Boo in October 2027 and Santa in November 2027.
+  ok(["/", "/p/x", "/guides/tampa", "/halloween-in-florida"].every((p) => ["2027-10-15", "2027-11-20", "2027-12-25", "2027-07-01"].every((d) => !cc.wayfindHostsChat(p, d, false))) && cc.pickCharacter("/", "2027-10-15") === "boo" && cc.pickCharacter("/", "2027-11-20") === "santa" && cc.wayfindHostsChat("/", "2027-12-26", false), "flag off: Boo keeps October, Santa keeps November to Christmas Day, then Wayfind again");
+  ok(!cc.wayfindHostsChat("/", "2026-12-25") && !cc.wayfindHostsChat("/christmas-in-florida", "2026-12-29") && !cc.wayfindHostsChat("/christmas-in-florida/tampa", "2026-12-29"), "Santa keeps Christmas Day and the Christmas pages");
+  // 2026-12-29 review: the bar's label came from the date alone, so with the year-round flag on a Christmas page would
+  // say "Chat with Wayfind" and open Santa. Label and voice must be one answer for every page and date.
+  ok(["2026-12-29", "2027-01-01", "2027-11-20"].every((d) => !cc.wayfindHostsChat("/christmas-in-florida", d)) && ["2027-01-02", "2027-07-01"].every((d) => cc.wayfindHostsChat("/christmas-in-florida", d, true)), "Santa keeps the Christmas pages through his season, flag or no flag; out of season Wayfind answers there too");
+  const booRaw = readFileSync(path.join(root, "app/components/BooCompanion.js"), "utf8");
+  const sets = [...booRaw.matchAll(/setYearRoundChat\(([^;]*)\);/g)].map((m) => m[1]);
+  ok(sets.length === 2 && sets.every((x) => /^wayfindHostsChat\((?:pathname, today, flagOn|pathRef\.current, today, chatbotYearRoundOn\(\))\)$/.test(x)), "the label flag is only ever set from wayfindHostsChat (" + sets.join(" | ") + ")");
+  ok(!/chatbotBrandFor|chatbotYearRoundOn/.test(readFileSync(path.join(root, "app/components/PlannerSantaOffer.js"), "utf8")), "Santa's own offer, drawn only when Santa hosts, always carries Santa's name");
+  ok(mod.santaAction("/", "", "2026-12-24").href === "/christmas-in-florida" && mod.santaAction("/", "", "2026-12-29").href === "/new-years-in-florida" && mod.santaAction("/", "", "2027-01-05", true).href === "/this-weekend", "the home button moves on from Christmas: New Year's, then this weekend");
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const boo = strip(readFileSync(path.join(root, "app/components/BooCompanion.js"), "utf8"));
+  const sheet = strip(readFileSync(path.join(root, "app/components/WayfindPlannerSheet.js"), "utf8"));
+  ok(/if \(newYears\) \{[\s\S]{0,260}?return;\s*\}\s*if \(wayfindHostsChat\(pathRef\.current, siteTodayStr\(\), chatbotYearRoundOn\(\)\)\) \{[\s\S]{0,300}voice: "wayfind"/.test(boo) && boo.indexOf('voice: "wayfind"') < boo.indexOf('voice: "santa"'), "a button that says Wayfind opens Wayfind's chat, never Santa's");
+  ok(/santaOffPath\(pathname\) \|\| wayfindHostsChat\(pathname, today, chatbotYearRoundOn\(\)\)\) return "wayfind"/.test(sheet), "the chat's own default host follows the same date");
+  const phone = await loadComponent(path.join(root, "app/components/ChatPhone.js"), root);
+  const frames = [...phone.CHAT_PHONE_CSS.matchAll(/@keyframes [a-z-]+\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((m) => m[1]);
+  ok(frames.length === 4 && frames.every((f) => !/top:|left:|width:|height:|margin|filter|box-shadow/.test(f)), "the phone animates only transform and opacity");
+  ok(!/url\(|@import/.test(phone.CHAT_PHONE_CSS) && phone.CHAT_PHONE_CSS.length < 8000, "the phone needs no file and stays small (" + phone.CHAT_PHONE_CSS.length + " bytes)");
+  // Width read from the CSS that ships, not retyped (review 2026-12-29: 126 was typed, the CSS said 132).
+  const sideW = Number(/\.is-side\{[^}]*;width:(\d+)px/.exec(phone.CHAT_PHONE_CSS)?.[1]);
+  ok(sideW > 0 && (phone.CHAT_SIDE_MIN - 15 - 1120) / 2 >= sideW + 8, "the side phone (" + sideW + "px) only shows where a 1120px page, scrollbar included, leaves it an empty margin");
+  const dockSrc = strip(readFileSync(path.join(root, "app/components/SantaDock.js"), "utf8"));
+  ok(mod.WIDE_SHELLS === ".wf-scrollarea,.wf-event-wrap" && /matches && !document\.querySelector\(WIDE_SHELLS\)/.test(dockSrc) && /const side = useSideRoom\(wayfindHost, path\)/.test(dockSrc) && /brand=\{brand\} side=\{side\}/.test(dockSrc), "the app shell and the guides are wider than 1120px: they get the corner pill, never the side phone");
+  const pillH = Number(/\.is-phone \.wf-sd-in\{[^}]*height:(\d+)px/.exec(phone.CHAT_PHONE_CSS)?.[1]);
+  ok(pillH + 10 <= mod.DOCK_H_WIDE, "the corner pill fits in the room the page reserves (" + (pillH + 10) + " of " + mod.DOCK_H_WIDE + "px)");
+  const sideHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: wayfindBrand, side: true, reduced: true }));
+  ok(/class="wf-sd is-phone is-side"/.test(sideHtml) && /class="wf-cp is-still"/.test(sideHtml), "wide screens get the phone beside the page; reduced motion gets a still one");
+  ok(/if \(!side\) root\.classList\.add\("wf-santa-docked"\)/.test(readFileSync(path.join(root, "app/components/SantaDock.js"), "utf8")), "beside the page it reserves no blank strip at the bottom");
+}
 
 if (fails) { console.error("test-wayfind-chatbot: " + fails + " failure(s)"); process.exit(1); }
 console.log("test-wayfind-chatbot: OK");

@@ -91,6 +91,48 @@ ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{santaHost \? "Message S
 ok(/className="wfp-send" aria-label="Send"/.test(sheet) && /M12 19V5M5 12l7-7 7 7/.test(sheet), "send is a round up arrow");
 ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
 
+// 2026-12-29 (owner: on a phone "as if the user ... just opened up their text", on a computer "make it look like an
+// iphone pro max"): full screen thread on phones, a drawn phone around the same thread from 720px.
+{
+  const css = sheet;
+  ok(/\.wfp-modal\{[^}]*height:100dvh;max-height:100dvh;[^}]*border-radius:0;/.test(css), "phones: the thread fills the whole screen");
+  // 2026-12-29 review: the old check only proved the notch rule was written; a later base rule of equal specificity
+  // beat it. Resolve the winner the way a browser does (a media query adds no specificity, the last rule wins).
+  const sheetCss = /const PLANNER_CSS = `([\s\S]*?)`;/.exec(css)[1];
+  const winner = (text, selector, props, vw) => {
+    let won = null;
+    const walk = (t, live) => {
+      for (let i = 0; i < t.length;) {
+        const open = t.indexOf("{", i);
+        if (open < 0) return;
+        let depth = 1, j = open + 1;
+        for (; j < t.length && depth; j++) depth += t[j] === "{" ? 1 : t[j] === "}" ? -1 : 0;
+        const head = t.slice(i, open).trim(), body = t.slice(open + 1, j - 1);
+        if (head.startsWith("@media")) {
+          const min = /min-width:(\d+)px/.exec(head), max = /max-width:(\d+)px/.exec(head);
+          if (!/height|prefers/.test(head)) walk(body, live && (!min || vw >= +min[1]) && (!max || vw <= +max[1]));
+        } else if (!head.startsWith("@") && live && head.split(",").some((x) => x.trim() === selector)) {
+          for (const d of body.split(";")) { const k = d.slice(0, d.indexOf(":")).trim(); if (props.includes(k)) won = d.slice(d.indexOf(":") + 1).trim(); }
+        }
+        i = j;
+      }
+    };
+    walk(text.replace(/\/\*[\s\S]*?\*\//g, ""), true);
+    return won;
+  };
+  const headPad = (t, vw) => winner(t, ".wfp-head", ["padding", "padding-top"], vw), closeTop = (t, vw) => winner(t, ".wfp-close", ["top"], vw);
+  ok([320, 390, 719].every((w) => headPad(sheetCss, w) === "calc(10px + env(safe-area-inset-top))" && closeTop(sheetCss, w) === "calc(14px + env(safe-area-inset-top))"), "phones: the rule that WINS clears the notch for the header and the back button");
+  ok([720, 1440].every((w) => headPad(sheetCss, w) === "2px" && closeTop(sheetCss, w) === "8px"), "drawn phone: the rule that wins sits the header right under the status bar");
+  ok(headPad(sheetCss + ".wfp-head{padding:8px 56px 8px}", 390) === "8px 56px 8px" && closeTop(sheetCss + ".wfp-close{top:22px}", 1440) === "22px", "control: a later base rule is caught as the winner");
+  const compact = [...sheetCss.matchAll(/\.wfp-modal\.[^{},]*\.wfp-head\{([^}]*)\}/g)].map((m) => m[1]);
+  ok(compact.length === 2 && compact.every((d) => /^padding-top:calc\(4px \+ env\(safe-area-inset-top\)\);/.test(d)) && !/\.wfp-(?:head|close)\{[^}]*!important/.test(sheetCss), "Santa's compact headers (keyboard open, short screen) keep the notch room too");
+  ok(/\.wfp-device\{display:contents\}\s*\.wfp-bar,\.wfp-homebar,\.wfp-key\{display:none\}/.test(css), "phones: no phone is drawn inside a phone");
+  ok(/@media \(min-width:720px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device" /.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
+  // Review 2026-12-29: on a tablet the keyboard pushed the drawn phone's back button off the top of the screen.
+  ok(/<div className="wfp-device" style=\{vv \? \{ height: `min\(\$\{Math\.max\(0, Math\.round\(vv\.h\) - 24\)\}px, var\(--ph, 100dvh\)\)` \} : undefined\}>/.test(css) && /@media \(min-width:720px\)\{[\s\S]*?\.wfp-modal\.kb\{height:100%!important;max-height:none!important/.test(sheetCss), "keyboard open on a tablet: the drawn phone shrinks to the visible height");
+  ok(/@keyframes wfp-turn\{[^@]*to\{opacity:1;transform:none\}/.test(css) && /\.wfp-back,\.wfp-device,\.wfp-modal/.test(css), "the phone rests flat (sharp text) and reduced motion skips the turn");
+}
+
 // 2026-12-07 (owner: "it should look like an iphone screen... the santa face looks like a kid made it"; he approved
 // the preview the same day): Santa's chat is the plain iPhone Messages thread, not a themed sheet, and his contact
 // photo is the redrawn portrait.

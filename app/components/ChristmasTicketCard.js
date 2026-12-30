@@ -38,63 +38,82 @@ import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
 // gift, holly, tree, snowflake and sparkle doodles), right anchored and sized
 // to the card height. Text uses the skin's warm light colours. The ticket
 // button is gold and cream with dark red text so it still stands out on red.
-// The two background files the .xm-card CSS below picks (640 on 1x screens,
-// 1100 at 1.5x and up). Pages where a ticket card is the first thing on screen
-// preload this srcset at high priority (EventNearbyPicks, the homepage).
-export const XM_CARD_BG_SRCSET = "/christmas/card-bg-640.webp?v=3 1x, /christmas/card-bg-1100.webp?v=3 1.5x";
+// THE RED IS FOR CHRISTMAS PAGES ONLY (owner 2026-12-29: "look at these place cards bro they still have the
+// christmas theme"). This card is drawn all over the site (event pages, place pages, the home page), and the red
+// skin used to be its default, so it showed everywhere all year. The default is now Wayfind's own dark card, and
+// XM_CARD_CHRISTMAS_CSS paints the red only inside a Christmas section (XM_CHRISTMAS_SCOPE). Holiday pages keep
+// their own themes on top (lib/holidayThemes.js, the New Year's page). Paint only: size and layout are shared.
+export const XM_CHRISTMAS_SCOPE = ":is(.xm-page,.it-xmas)";
+// The red Christmas skin: the owner's art, rose gold lines and warm text, on Christmas sections only.
+export const XM_CARD_CHRISTMAS_CSS = `
+${XM_CHRISTMAS_SCOPE} .xm-card{--xm-cream:#FFF6F0;--xm-warm:#F7DCCB;--xm-soft:#E9C3B0;--xm-rose:#E8B48A;--xm-ink:#4A0610;background:#5A0712 url(/christmas/card-bg-640.webp?v=3) right top/auto 100% no-repeat;border-color:rgba(232,180,138,.9);box-shadow:0 10px 26px rgba(40,2,8,.55),0 0 14px rgba(192,16,42,.28)}
+@media(min-resolution:1.5dppx){${XM_CHRISTMAS_SCOPE} .xm-card{background-image:url(/christmas/card-bg-1100.webp?v=3)}}
+${XM_CHRISTMAS_SCOPE} .xm-photo{background:#3A0510;border-bottom-color:rgba(232,180,138,.85)}
+${XM_CHRISTMAS_SCOPE} .xm-ph{background:linear-gradient(180deg,#5A0712 0%,#2A0309 100%)}
+${XM_CHRISTMAS_SCOPE} .xm-tile{background:radial-gradient(ellipse at 50% 30%,#74213944,transparent 65%),linear-gradient(145deg,#3F0C18,#1F060D);color:var(--xm-rose)}
+${XM_CHRISTMAS_SCOPE} .xm-tile::after{border-color:#E8B48A26}
+${XM_CHRISTMAS_SCOPE} .xm-tile small{color:#C9B8B0}
+${XM_CHRISTMAS_SCOPE} .xm-photo-context{border-color:#E8B48A66;background:#230710CC;color:#FFF7ED}
+${XM_CHRISTMAS_SCOPE} .xm-chip{background:linear-gradient(180deg,#4A0610,#33040B);border-color:var(--xm-rose);color:#FFE9DC}
+${XM_CHRISTMAS_SCOPE} .xm-temporal:not([data-temporal-state="open_tonight_confirmed"]):not([data-urgency]){background:rgba(24,2,8,.55);border-color:rgba(232,180,138,.55);color:#FFD9AE}
+${XM_CHRISTMAS_SCOPE} .xm-card :is(h2,h3),${XM_CHRISTMAS_SCOPE} .xm-amt{text-shadow:0 1px 3px rgba(40,0,6,.7)}
+${XM_CHRISTMAS_SCOPE} .xm-line,${XM_CHRISTMAS_SCOPE} .xm-note{text-shadow:0 1px 2px rgba(40,0,6,.65)}
+${XM_CHRISTMAS_SCOPE} .xm-event{color:#FFD9AE}
+${XM_CHRISTMAS_SCOPE} .xm-actions>button:not([aria-pressed="true"]){background:rgba(34,2,8,.42);border-color:rgba(232,180,138,.42)}
+${XM_CHRISTMAS_SCOPE} .xm-actions>button:not([aria-pressed="true"]) svg{color:#E8B48A}
+`;
 export const XM_CARD_CSS = `
-.xm-card{--xm-cream:#FFF6F0;--xm-warm:#F7DCCB;--xm-soft:#E9C3B0;--xm-rose:#E8B48A;--xm-ink:#4A0610;display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;color:var(--xm-cream);background:#5A0712 url(/christmas/card-bg-640.webp?v=3) right top/auto 100% no-repeat;border:1px solid rgba(232,180,138,.9);border-radius:16px;box-shadow:0 10px 26px rgba(40,2,8,.55),0 0 14px rgba(192,16,42,.28);scroll-margin-top:12px}
-@media(min-resolution:1.5dppx){.xm-card{background-image:url(/christmas/card-bg-1100.webp?v=3)}}
+.xm-card{--xm-cream:#F8FAFC;--xm-warm:#CBD5E1;--xm-soft:#A9B4C4;--xm-rose:#FBBF24;--xm-ink:#1A1206;display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;color:var(--xm-cream);background:linear-gradient(180deg,#182131,#111827);border:1px solid rgba(148,163,184,.3);border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.38);scroll-margin-top:12px}
 .xm-card,.xm-card *,.xm-card *::before,.xm-card *::after{box-sizing:border-box}
-.xm-photo{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/9;min-width:0;background:#3A0510;border-bottom:1px solid rgba(232,180,138,.85);overflow:hidden}
+.xm-photo{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/9;min-width:0;background:#0B1220;border-bottom:1px solid rgba(148,163,184,.22);overflow:hidden}
 .xm-strip{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .xm-strip::-webkit-scrollbar{display:none}
 .xm-slide{position:relative;flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .xm-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.xm-ph,.xm-tile{position:absolute;inset:0;background:linear-gradient(180deg,#5A0712 0%,#2A0309 100%)}
+.xm-ph,.xm-tile{position:absolute;inset:0;background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%)}
 .xm-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
 .xm-ph::before{content:"\\2728";font-size:30px;line-height:1;opacity:.85}
 .xm-ph span{font-size:12px;font-weight:600;line-height:1.3;color:var(--xm-warm)}
 .xm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
-.xm-tile{background:radial-gradient(ellipse at 50% 30%,#74213944,transparent 65%),linear-gradient(145deg,#3F0C18,#1F060D);color:var(--xm-rose)}.xm-tile::after{content:"";position:absolute;inset:10px;border:1px solid #E8B48A26;border-radius:7px;pointer-events:none}.xm-tile svg{width:42px;height:42px;margin-bottom:8px;opacity:.75}.xm-tile small{font-size:9px;line-height:1.4;color:#C9B8B0;letter-spacing:.5px}.xm-photo-context{position:absolute;top:9px;left:9px;z-index:2;padding:4px 7px;border:1px solid #E8B48A66;border-radius:999px;background:#230710CC;color:#FFF7ED;font-size:9px;line-height:1.2;pointer-events:none}
+.xm-tile{background:linear-gradient(145deg,#1E293B,#0F172A);color:var(--xm-rose)}.xm-tile::after{content:"";position:absolute;inset:10px;border:1px solid rgba(148,163,184,.18);border-radius:7px;pointer-events:none}.xm-tile svg{width:42px;height:42px;margin-bottom:8px;opacity:.75}.xm-tile small{font-size:9px;line-height:1.4;color:#A9B4C4;letter-spacing:.5px}.xm-photo-context{position:absolute;top:9px;left:9px;z-index:2;padding:4px 7px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(2,6,23,.72);color:#F8FAFC;font-size:9px;line-height:1.2;pointer-events:none}
 .xm-tile b{font-size:12px;font-weight:600;line-height:1.3;color:var(--xm-warm)}
 .xm-dots{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:center;gap:5px;pointer-events:none}
 .xm-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,248,238,.45)}
 .xm-dots i.is-on{background:#FFF8EE}
 .xm-body{flex:1 1 auto;display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px 12px 12px}
 .xm-chip-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.xm-chip{align-self:flex-start;max-width:100%;padding:2px 8px;border-radius:999px;background:linear-gradient(180deg,#4A0610,#33040B);border:1px solid var(--xm-rose);color:#FFE9DC;font-size:11px;font-weight:700;line-height:1.4}
-.xm-temporal{padding:2px 8px;border-radius:999px;background:rgba(24,2,8,.55);border:1px solid rgba(232,180,138,.55);color:#FFD9AE;font-size:10.5px;font-weight:700;line-height:1.35}
+.xm-chip{align-self:flex-start;max-width:100%;padding:2px 8px;border-radius:999px;background:rgba(249,115,22,.14);border:1px solid rgba(249,115,22,.5);color:#FDBA74;font-size:11px;font-weight:700;line-height:1.4}
+.xm-temporal{padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.4);color:#E2E8F0;font-size:10.5px;font-weight:700;line-height:1.35}
 .xm-temporal[data-temporal-state="open_tonight_confirmed"]{background:rgba(31,107,52,.65);border-color:#7CE395;color:#EDFFF1}
-.xm-temporal[data-urgency]{background:#FFD24A;border-color:#FFE9A8;color:#3A0508;font-weight:800}
-.xm-card :is(h2,h3){margin:0;font-size:17px;line-height:1.25;min-height:1.25em;font-weight:700;color:var(--xm-cream);text-shadow:0 1px 3px rgba(40,0,6,.7);overflow-wrap:anywhere}
+.xm-temporal[data-urgency]{background:#FFD24A;border-color:#FFE9A8;color:#1A1206;font-weight:800}
+.xm-card :is(h2,h3){margin:0;font-size:17px;line-height:1.25;min-height:1.25em;font-weight:700;color:var(--xm-cream);text-shadow:none;overflow-wrap:anywhere}
 .xm-credit{position:absolute;left:6px;right:8px;bottom:6px;z-index:2;margin:0;padding:0;border:0;background:transparent;color:rgba(255,255,255,.6);font-size:9.5px;font-weight:500;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.65);pointer-events:auto}
 .xm-photo:has(.xm-dots) .xm-credit{bottom:16px}
 .xm-credit a{color:inherit;text-decoration:none}
-.xm-line{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.4;color:var(--xm-warm);text-shadow:0 1px 2px rgba(40,0,6,.65);min-width:0;overflow-wrap:anywhere}
+.xm-line{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.4;color:var(--xm-warm);text-shadow:none;min-width:0;overflow-wrap:anywhere}
 .xm-line>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xm-line svg{flex:0 0 auto;width:15px;height:15px;margin-top:1px}
 .xm-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;padding-top:8px}
 .xm-price{display:flex;align-items:center;justify-content:center;min-height:1.4em;margin:0;font-size:13px;line-height:1.4;text-align:center;color:var(--xm-soft);overflow-wrap:anywhere}
 .xm-pricerow{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 4px;margin:0;min-width:0}
 .xm-from{font-size:13px;line-height:1.4;color:var(--xm-soft)}
-.xm-amt{font-size:15px;line-height:1.2;font-weight:800;color:var(--xm-cream);text-shadow:0 1px 3px rgba(40,0,6,.7)}
-.xm-note{margin:0;font-size:13px;line-height:1.4;color:var(--xm-soft);text-shadow:0 1px 2px rgba(40,0,6,.65);text-align:center;overflow-wrap:anywhere}
+.xm-amt{font-size:15px;line-height:1.2;font-weight:800;color:var(--xm-cream);text-shadow:none}
+.xm-note{margin:0;font-size:13px;line-height:1.4;color:var(--xm-soft);text-shadow:none;text-align:center;overflow-wrap:anywhere}
 .xm-buy{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:6px 10px;background:linear-gradient(180deg,#FFE9B8,#F5C451);color:var(--xm-ink);border:2px solid var(--xm-rose);border-radius:12px;font-size:15.5px;font-weight:800;line-height:1.2;text-decoration:none;text-align:center;box-shadow:0 4px 14px rgba(245,196,81,.3)}
 .xm-via{display:flex;align-items:center;justify-content:center;min-height:1.6em;margin:0;font-size:11.5px;line-height:1.6;color:var(--xm-soft);text-align:center}
 .xm-buybox{display:flex;flex-direction:column;width:100%;min-width:0;background:linear-gradient(180deg,#FFE9B8,#F5C451);border:2px solid var(--xm-rose);border-radius:12px;box-shadow:0 4px 14px rgba(245,196,81,.3);overflow:hidden}
 .xm-buybox>.xm-buy{min-height:42px;padding-bottom:2px;background:none;border:0;border-radius:0;box-shadow:none}
 .xm-buyalt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 4px;margin:0;padding:0 8px 3px;font-size:11.5px;font-weight:600;line-height:1.2;color:var(--xm-ink)}
 .xm-buyalt a{display:inline-flex;align-items:center;min-height:24px;padding:0 3px;color:var(--xm-ink);font-weight:800;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.xm-event{color:#FFD9AE;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.xm-event{color:#FDBA74;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .xm-title{color:inherit;text-decoration:none}
 .xm-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:2px 0 0;min-width:0}
-.xm-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0!important;width:100%;min-height:44px;margin:0;padding:4px;border-radius:999px;background:rgba(34,2,8,.42);color:var(--xm-warm);border:1px solid rgba(232,180,138,.42);font:inherit;font-size:12px;font-weight:600;line-height:1.1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.xm-actions>button svg{flex:0 0 auto;width:14px;height:14px;color:#E8B48A}
+.xm-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0!important;width:100%;min-height:44px;margin:0;padding:4px;border-radius:999px;background:rgba(148,163,184,.08);color:var(--xm-warm);border:1px solid rgba(148,163,184,.3);font:inherit;font-size:12px;font-weight:600;line-height:1.1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.xm-actions>button svg{flex:0 0 auto;width:14px;height:14px;color:#94A3B8}
 .xm-actions>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFE9B8,#F5C451);color:var(--xm-ink);border-color:var(--xm-rose)}
 .xm-actions>button[aria-pressed="true"] svg{color:#C0102A}
-.xm-actions>button:focus-visible,.xm-card button:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
-.xm-card a:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
+.xm-actions>button:focus-visible,.xm-card button:focus-visible{outline:2px solid #FDBA74;outline-offset:2px}
+.xm-card a:focus-visible{outline:2px solid #FDBA74;outline-offset:2px}
 .xm-card :is(h2,h3){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .xm-credit{text-align:right}
 .xm-bottom{container-type:inline-size}
@@ -113,7 +132,7 @@ export const XM_CARD_CSS = `
 .xm-actions>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @container (max-width:340px){.xm-actions:has(>:nth-child(3))>button{flex-direction:column;gap:2px;padding:3px 2px;font-size:10.5px;line-height:1.15;border-radius:12px}.xm-actions .xm-ask-more{display:none}}
 .xm-slot{display:block}
-${SOLD_OUT_STAMP_CSS}`;
+${XM_CARD_CHRISTMAS_CSS}${SOLD_OUT_STAMP_CSS}`;
 
 export function TicketCardStyles() {
   return <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} />;
@@ -152,7 +171,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
     setActive(Math.max(0, Math.min(photos.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
   };
   if (!photos.length) {
-    const tile = row.placeholder || { icon: "✨", label: "Christmas event" };
+    const tile = row.placeholder || { icon: "✨", label: "Florida event" };
     return (
       <div className="xm-photo" data-photo-count="0">
         <div className="xm-tile" data-event-tile="" role="img" aria-label={tile.label + ": photo unavailable"}>
@@ -189,7 +208,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
                 fetchpriority={i === 0 && priority ? "high" : "low"}
                 style={photo.position ? { objectPosition: photo.position } : undefined}
                 fallbackClassName="xm-ph"
-                fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
+                fallbackText={(row.placeholder && row.placeholder.label) || "Florida event"}
                 onFailure={() => onPhotoState?.(photo.src, false)}
                 onLoaded={() => onPhotoState?.(photo.src, true)}
               />

@@ -14,7 +14,7 @@ import { mintRecId, outcomeLoopOn, peekOutcomeRec, rememberOutcomeRec } from "..
 import { BooGhostSvg } from "./booGhost.js";
 import { SantaSvg, santaPose } from "./santaArt.js";
 import SantaDock from "./SantaDock.js";
-import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, newYearsPlannerDetail, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath, chatbotBrandFor, chatbotUsesWayfind, chatbotMounted } from "./companionCharacter.js";
+import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, newYearsPlannerDetail, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath, chatbotBrandFor, chatbotUsesWayfind, chatbotMounted, wayfindHostsChat } from "./companionCharacter.js";
 import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
 import { SANTA, SANTA_CHIPS, SANTA_FINDER_CHIPS, SANTA_GAGS, SANTA_ZAP_LINES, SANTA_REACT_LINES, santaTimeLines, santaRouteLine, santaOpenerFor } from "./santaCopy.js";
 import { openerFor } from "./booOpeners.js";
@@ -661,7 +661,8 @@ export default function BooCompanion() {
     const today = siteTodayStr();
     const flagOn = chatbotYearRoundOn();
     const useWayfind = chatbotUsesWayfind(flagOn, today);
-    setYearRoundChat(useWayfind);
+    // Label and host come from one place; the flag only keeps the chat up past the season.
+    setYearRoundChat(wayfindHostsChat(pathname, today, flagOn));
     try {
       ok = seasonFor(character) && !reservedPath(pathname) && !(character === "santa" && santaOffPath(pathname));
       if (useWayfind) ok = chatbotMounted({ flagOn, siteDate: today, path: pathname, character, hidden: false, reserved: reservedPath(pathname) });
@@ -1667,6 +1668,17 @@ export default function BooCompanion() {
       openWayfindPlanner(newYears);
       return;
     }
+    // After Christmas Day the button says Wayfind, so Wayfind answers, never Santa.
+    if (wayfindHostsChat(pathRef.current, siteTodayStr(), chatbotYearRoundOn())) {
+      track("boo_companion_open", { source: src || "tap", path: pathRef.current, to: "wayfind_thread" });
+      openWayfindPlanner({
+        surface: "wayfind_" + String(src || "tap").replace(/[^a-z0-9_-]/gi, "").slice(0, 24),
+        voice: "wayfind",
+        pathname: pathRef.current,
+        ...(prompt ? { prompt: String(prompt).slice(0, 300) } : {}),
+      });
+      return;
+    }
     // One Santa conversation (owner 2026-11-14): every Santa door (dock avatar, dock button, Ask Santa, the
     // proactive offer, a tap on Santa himself) opens the iMessage chat, where he plans trips AND books tables.
     // The legacy Santa sheet is never shown again; Boo (October) keeps his own sheet.
@@ -1828,8 +1840,8 @@ export default function BooCompanion() {
         const today = siteTodayStr();
         if (chatbotUsesWayfind(chatbotYearRoundOn(), today)) {
           ok = chatbotMounted({ flagOn: true, siteDate: today, path: pathRef.current, character: ch, hidden: false, reserved: reservedPath(pathRef.current) });
-          setYearRoundChat(true);
         }
+        setYearRoundChat(wayfindHostsChat(pathRef.current, today, chatbotYearRoundOn()));
       } catch { /* ignore */ }
       if (!ok) return;
       try {
@@ -1839,7 +1851,7 @@ export default function BooCompanion() {
       setElig({ ok: true, ch, path: pathRef.current });
       eligibleRef.current = true;
       const prompt = e && e.detail && typeof e.detail.prompt === "string" ? e.detail.prompt : "";
-      if (ch === "santa") { openSheet("event", prompt); return; }
+      if (ch === "santa" || wayfindHostsChat(pathRef.current, siteTodayStr(), chatbotYearRoundOn())) { openSheet("event", prompt); return; }
       if (!openRef.current) openSheet("event");
       if (prompt) send(prompt, "prompt");
     };

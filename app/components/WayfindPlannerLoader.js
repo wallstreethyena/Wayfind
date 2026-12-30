@@ -18,7 +18,8 @@ import {
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
+import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
+import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen, wayfindHostsChat } from "./companionCharacter.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
 // pointing at the button (owner 2026-11-13). Lazy, so his artwork stays out of
@@ -45,8 +46,7 @@ const WayfindPlannerSheet = dynamic(() => import("./WayfindPlannerSheet"), {
         position: "fixed",
         inset: 0,
         zIndex: 960,
-        background: "rgba(2,6,23,.72)",
-        backdropFilter: "blur(4px)",
+        background: "rgba(0,0,0,.72)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -65,7 +65,7 @@ const WayfindPlannerSheet = dynamic(() => import("./WayfindPlannerSheet"), {
           boxShadow: "0 20px 44px rgba(0,0,0,.55)",
         }}
       >
-        ✨ Opening Wayfind Planner…
+        Opening your chat…
       </div>
     </div>
   ),
@@ -74,6 +74,8 @@ const WayfindPlannerSheet = dynamic(() => import("./WayfindPlannerSheet"), {
 const PROACTIVE_CSS = `
 .wfp-proactive{position:fixed;right:14px;bottom:88px;z-index:935;max-width:300px;background:#0F172A;border:1px solid rgba(249,115,22,.45);border-radius:16px;padding:11px 13px;color:#F8FAFC;font-family:var(--wf-sans),system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.48);display:flex;flex-direction:column;gap:8px}
 @media (max-width:640px){.wfp-proactive{left:12px;right:12px;bottom:82px;max-width:none}}
+html.wf-santa-docked .wfp-proactive{bottom:calc(var(--wf-santa-dock,64px) + 14px + env(safe-area-inset-bottom))}
+html.wf-santa-docked.wf-has-bottom-nav .wfp-proactive{bottom:calc(var(--wf-santa-dock,64px) + 92px + env(safe-area-inset-bottom))}
 .wfp-pro-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .wfp-pro-msg{font-size:13px;line-height:1.4;color:#E2E8F0;font-weight:600}
 .wfp-pro-cta{align-self:flex-start;min-height:36px;padding:7px 14px;border-radius:999px;border:none;background:#F97316;color:#0D1117;font-size:12.5px;font-weight:800;cursor:pointer}
@@ -241,7 +243,7 @@ export default function WayfindPlannerLoader() {
       pathname,
     });
   };
-  const santaOffer = Boolean(proactiveOffer && !sheetMounted && !offerHeld && santaSeasonOn(pathname));
+  const santaOffer = Boolean(proactiveOffer && !sheetMounted && !offerHeld && santaSeasonOn(pathname) && !wayfindHostsChat(pathname, siteTodayStr(), chatbotYearRoundOn()));
 
   return (
     <>

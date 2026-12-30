@@ -5,7 +5,7 @@ import { aiKey } from "../../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../../lib/paidAi.js";
 import { cget, cset, DAY } from "../../../../lib/serverCache.js";
 import { shareFlight, readNegative, readPending, markNegative, markPending } from "../../../../lib/aiFlight.js";
-import { eventStoryEvidence, eventStoryFallback, validateEventStory } from "../../../../lib/eventStory.js";
+import { eventStoryEvidence, validateEventStory } from "../../../../lib/eventStory.js";
 import { resolveEventById } from "../../../../lib/eventResolve.js";
 
 const cacheKey = (evidence) => `eventstory1|${createHash("sha256").update(JSON.stringify(evidence)).digest("hex").slice(0, 28)}`;
@@ -19,7 +19,8 @@ export async function POST(req) {
     const resolved = await resolveEventById(requestedId);
     if (!resolved) return Response.json({ error: "event_not_found" }, { status: 404 });
     const evidence = eventStoryEvidence(resolved);
-    const fallback = eventStoryFallback(evidence);
+    // No written story means no story: never a stock paragraph (lib/eventStory.js).
+    const fallback = null;
     const ck = cacheKey(evidence);
     const hit = await cget(ck);
     const cached = validateEventStory(hit && hit.v);

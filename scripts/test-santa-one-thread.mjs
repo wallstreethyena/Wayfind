@@ -202,7 +202,7 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
   const boo = strip(read("app/components/BooCompanion.js"));
   ok(/if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "every Santa door opens the one iMessage chat");
   ok(/onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo), "the dock's Ask/Plan button carries its prompt into the chat");
-  ok(/if \(ch === "santa"\) \{ openSheet\("event", prompt\); return; \}/.test(boo), "Ask Santa on the Christmas page opens the same chat");
+  ok(/if \(ch === "santa" \|\| wayfindHostsChat\(pathRef\.current, siteTodayStr\(\), chatbotYearRoundOn\(\)\)\) \{ openSheet\("event", prompt\); return; \}/.test(boo), "Ask Santa on the Christmas page opens the same chat");
 
   const loader = strip(read("app/components/WayfindPlannerLoader.js"));
   ok(/offer\.kind === "unassigned_saves"[\s\S]{0,200}resolveOrganizeTrip\(readStoredTripsSnapshot\(\)/.test(loader) && /tripKey = pick\.kind === "one" \? pick\.key : "";/.test(loader) && /activeTripKey: tripKey,/.test(loader),
