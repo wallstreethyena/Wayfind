@@ -155,9 +155,7 @@ try {
   const expectedHub = christmasHubStripCard(today);
   const healthyCards = expectedHub ? healthy.thisWeekEvents.slice(1) : healthy.thisWeekEvents;
   const healthyEvents = healthyCards.filter(card => !OVERLAY_SLUGS.has(card.slug));
-  // Both rows, in any order: the strip deals one card per day before any day's second, so
-  // a day crowded with overlay events (Dec 31, 2026) can place the later fixture first.
-  ok(healthy?.thisWeekEvents && healthyEvents.length === 2 && fixture.every((f) => healthyEvents.some((card) => card.slug === f.slug)),
+  ok(healthy?.thisWeekEvents && healthyEvents.length === 2 && healthyEvents.every((card, i) => card.slug === fixture[i].slug),
     "the actual healthy Page receives both verified event cards, never an empty-success strip");
   ok(healthyCards.every(card => card.slug && (fixture.some(f => f.slug === card.slug) || OVERLAY_SLUGS.has(card.slug))),
     "the healthy strip holds only the verified rows and reviewed overlay events, nothing else");
