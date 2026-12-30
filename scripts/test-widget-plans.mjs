@@ -40,6 +40,11 @@ ok(widgetPhoto({ slug: "x", venue: "Van Wezel Performing Arts Hall", city: "Tamp
 for (const p of WIDGET_VENUE_PHOTOS) ok(existsSync(new URL("../public" + p.src, import.meta.url)) && isAllowedLicense(p.license) && readFileSync(new URL("../public/places/CREDITS.md", import.meta.url), "utf8").includes(p.src.replace("/places/", "")), p.src + " exists, is openly licensed and is in the credits file");
 const free = (o) => ({ url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/A/b.jpg?width=640", license: "cc-by-sa-4.0", attributionText: "Ann Lee, CC BY SA 4.0, via Wikimedia Commons", ...o });
 ok(licensedVenuePhoto(free({})).src === "https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.jpg", "a licensed photo from the vault is used");
+// 2026-12-30: vault photos are served resized through Wayfind's own /_next/image
+// (lib/photoVault.js). The widget still gets the plain vault file.
+const optimized = "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.jpg") + "&w=640&q=75";
+ok(licensedVenuePhoto(free({ url: optimized })).src === "https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.jpg", "a vault photo served through /_next/image is unwrapped to the plain vault file");
+ok(licensedVenuePhoto(free({ url: "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://evil.example/x.jpg") + "&w=640&q=75" })) === null, "an /_next/image wrapper around a foreign host is refused");
 for (const bad of [{ license: "All rights reserved" }, { license: "cc-by-nc-2.0" }, { attributionText: "" }, { url: "https://upload.wikimedia.org/a.jpg" }, { url: "https://www.gowayfind.com/api/photo?place=x" }, { url: "https://abc.supabase.co/storage/v1/object/public/place-photos/A/b.svg" }]) ok(licensedVenuePhoto(free(bad)) === null, "refused: " + JSON.stringify(bad));
 const req = new Request("https://www.gowayfind.com/api/widget/plans?lat=27.3&lng=-82.5");
 const down = await handleWidgetPlans(req, { readEvents: async () => { throw new Error("db"); }, now: NOW });
