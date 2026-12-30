@@ -116,10 +116,13 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   const ES = await lc(path.join(REPO, "lib/newsletterServer.js"), REPO);
   ok(ES.eventEmailPhoto({ event_id: "x", event_name: "X", hero_image: "/api/photo?ref=places%2Fabc", hero_image_kind: "venue" }) === null, "a Google event photo was allowed in email");
   ok(ES.eventEmailPhoto({ event_id: "selby-lights-in-bloom-2026", event_name: "Lights in Bloom" })?.src === "/events/christmas/selby-lights-in-bloom-2026.jpg", "a licensed event photo was not used");
-  const vault = "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75";
+  const vault = "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJnewsletter01/y.jpg") + "&w=640&q=75";
   const pp = (o) => ES.placeEmailPhoto("ChIJx", { findPhoto: async () => o });
   const okPhoto = await pp({ url: vault, license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://commons.wikimedia.org/x" });
-  ok(okPhoto && /width=152&height=152&resize=cover/.test(okPhoto.src) && /Jane Doe, CC BY SA 4\.0/.test(okPhoto.credit), "a licensed vault place photo was not cropped and credited");
+  ok(okPhoto && okPhoto.src === "https://www.gowayfind.com/api/vault-crop?p=ChIJnewsletter01%2Fy.jpg&s=152x152" && okPhoto.wide === "https://www.gowayfind.com/api/vault-crop?p=ChIJnewsletter01%2Fy.jpg&s=1120x560" && /Jane Doe, CC BY SA 4\.0/.test(okPhoto.credit), "a licensed vault place photo was not cropped and credited: " + JSON.stringify(okPhoto));
+  // A legacy Supabase render URL still maps to the same vault file, and the crop never goes back to Supabase's billed resizer.
+  const legacy = await pp({ url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/ChIJnewsletter01/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" });
+  ok(legacy && legacy.src === okPhoto.src && !/render\/image|supabase\.co/.test(legacy.src + legacy.wide), "a legacy render URL was not cropped by Wayfind's own route: " + JSON.stringify(legacy));
   const once = await pp({ url: vault, license: "cc-by-sa-4.0", attributionText: "Adog, CC BY-SA-4.0, via Wikimedia Commons", attributionUrl: "https://x" });
   ok(once && once.credit === "Adog, CC BY-SA-4.0, via Wikimedia Commons", "a Commons credit repeats its licence: " + (once && once.credit));
   ok(await pp({ url: vault, license: "cc-by-nc-4.0", attributionText: "J", attributionUrl: "https://x" }) === null, "a non commercial licence reached the email");
@@ -129,7 +132,7 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   // Owner 2026-11-28 ("there is no image and it look fake", "no pictures for
   // the places"): a place with its own licensed photo is a big photo card; a
   // place without one is left out of the email. No score tile, no blank.
-  ok(okPhoto && /width=1120&height=560&resize=cover/.test(okPhoto.wide), "a licensed vault place photo has no wide card crop");
+  ok(okPhoto && /\/api\/vault-crop\?p=[^&]+&s=1120x560$/.test(okPhoto.wide), "a licensed vault place photo has no wide card crop");
   ok(withPlace.html.includes(okPhoto.wide.replace(/&/g, "&amp;")) && withPlace.html.includes('alt="Cafe, Tampa"') && withPlace.html.includes("Photo: Jane Doe"), "place photo card or its credit missing");
   ok(!/Diner/.test(withPlace.html) && !/Diner/.test(withPlace.text) && !/>WAYFIND</.test(withPlace.html), "a place with no photo reached the email, or a score tile came back");
   // An event with no licensed photo of its own shows its real venue's
@@ -137,7 +140,7 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   ok(ES.eventVenuePlaceId({ hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fwfplacediscovery&w=800" }) === "ChIJhRo4DU_GwogRUgjhMAj-pag", "venue place id not read from the venue photo ref");
   ok(ES.eventVenuePlaceId({ place_id: "ChIJOxaHOSX9wogRT6_58s6LWOY", hero_image: "/api/photo?ref=places%2FChIJzzzzzzzzzzzz%2F" }) === "ChIJOxaHOSX9wogRT6_58s6LWOY", "the event's own place id did not win");
   const vp = await ES.eventVenueEmailPhoto({ short_title: "Christmas Town", venue: "Busch Gardens Tampa Bay", hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fx" }, { findPhoto: async ({ placeId }) => placeId === "ChIJhRo4DU_GwogRUgjhMAj-pag" ? { url: vault, license: "cc-by-sa-4.0", attributionText: "Adog", attributionUrl: "https://x" } : null, lookupVenue: async () => null });
-  ok(vp && /width=1120&height=560/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
+  ok(vp && /\/api\/vault-crop\?p=[^&]+&s=1120x560$/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
   ok(await ES.eventVenueEmailPhoto({ short_title: "X", venue: "Somewhere" }, { findPhoto: async () => null, lookupVenue: async () => null }) === null, "an event with no licensed venue photo got one");
   const navarre = "navarre-christmas-in-the-park-and-merry-market-2026";
   const venuePhoto = ES.eventEmailPhoto({ event_id: navarre, event_name: "Merry Market", venue: "Navarre Park" });
@@ -179,7 +182,7 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
     { id: "d", name: "Escape B", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "e", name: "Lowry Park Zoo", rating: 4.7, reviews: 9000, primaryType: "zoo", types: ["zoo", "tourist_attraction"] },
   ].map((row) => ({ ...row, locality: "Tampa" }));
-  const vaultRow = { url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
+  const vaultRow = { url: "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJnewsletter01/y.jpg") + "&w=640&q=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
   const picks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async () => vaultRow });
   const noPhotoPicks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async ({ placeId }) => placeId === "e" ? vaultRow : null });
   ok((noPhotoPicks.eat || []).length === 0 && (noPhotoPicks.explore || []).map((p) => p.href).join() === "/places/e", "a place with no licensed photo was picked for the email");

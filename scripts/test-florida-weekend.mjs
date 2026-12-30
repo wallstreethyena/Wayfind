@@ -129,7 +129,7 @@ const DEALS = await import(path.join(REPO, "lib/eventTicketDeals.js"));
 const dealId = Object.keys(DEALS.EVENT_TICKET_DEALS).find((id) => DEALS.eventTicketCta(id, { surface: "x" }));
 if (dealId) {
   const dealRow = row(dealId, "Orange County", "Orlando", false, { event_id: dealId, slug: dealId, venue: "Some Venue", place_id: "ChIJfloridaweekendtest01" });
-  const vault = "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75";
+  const vault = "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfloridawknd01/y.jpg") + "&w=640&q=75";
   const picks = await ES.regionEventPicks("orlando", now, {
     readEvents: async () => [dealRow], surface: FW.FLORIDA_WEEKEND_SURFACE,
     findPhoto: async () => ({ url: vault, license: "cc-by-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" }), lookupVenue: async () => null,
