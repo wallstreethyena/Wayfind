@@ -140,6 +140,22 @@ for (const [name, color] of Object.entries({ ...homeGreys, ...startGreys })) {
 }
 ok(contrast(hex(HOME_VAL_IT_FAINT), valBrightest) >= 4.5, `the visitor homepage's faint grey is lifted to ${HOME_VAL_IT_FAINT} on the Valentine's sky`);
 ok(homeSeasonCss("valentines").includes(`.it-page{--it-faint:${HOME_VAL_IT_FAINT}}`), "the lifted faint grey is applied on the visitor homepage");
+// The sky must not be painted over. Every page wrapper that holds a home
+// surface and paints its own background has to be cleared while a season is on.
+// Found by reading the roots the two home pages actually render, not a list.
+{
+  const homeSrc = readFileSync(path.join(root, "app/home.js"), "utf8");
+  const shellRoots = [...homeSrc.matchAll(/className="([^"]+)"\s+style=\{(?:shell|\{\s*\.\.\.wrap)/g)].map((m) => m[1].split(/\s+/)[0]);
+  ok(shellRoots.includes("wf-xmas-canvas") && shellRoots.includes("wf-shell"), "the probe finds the app shell's two painted roots in app/home.js");
+  for (const season of ["nye", "valentines"]) {
+    const css = homeSeasonCss(season);
+    const cleared = [...css.matchAll(/([^{}]+)\{background-color:transparent !important;background-image:none !important\}/g)].map((m) => m[1]).join(",");
+    for (const cls of [...new Set(shellRoots), "it-page"]) {
+      ok(cleared.includes(`${HOME_SEASON_GATE} .${cls}`), `${season}: .${cls} (a painted home root) is cleared so the sky shows through`);
+    }
+    ok(cleared.includes(`${HOME_SEASON_GATE} body`), `${season}: body is cleared`);
+  }
+}
 // Control: the Valentine's page's full strength glow would fail the nav tab grey, so the check can fail.
 ok(contrast(hex("#8A96AE"), hex("#8E1238")) < 4.5, "control: the undimmed Valentine's page glow is too bright for the home page's grey (the check can fail)");
 ok(raw("lib/holidayThemes.js").includes("#8E1238") && raw("lib/holidayThemes.js").includes(`base: "${HOME_VAL_STOPS[0]}"`), "the Valentine's sky is the Valentine's page's own colors");
