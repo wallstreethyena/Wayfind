@@ -34,6 +34,9 @@ jobs:
       - name: Native and original source contracts without credentials
         run: |
           node scripts/check-trend-sources.mjs
+          node scripts/test-planner-daypart-evidence.mjs
+          node scripts/test-planner-daypart-store.mjs
+          node scripts/test-planner-daypart-runtime.mjs
           node scripts/check-trend-integrity.mjs
   registry-evidence:
     if: github.event_name == 'pull_request' && github.event.pull_request.number == 1384 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/astra-native-trends-20260920'

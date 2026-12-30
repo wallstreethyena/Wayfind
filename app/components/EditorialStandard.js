@@ -137,6 +137,9 @@ export default function EditorialStandard({
   // docs/event-detail-page-standard.md. Guides keep the logo.
   brandLink = true,
   heroSrc = null,
+  // The photo the server already read for a Google place heroSrc
+  // (lib/eventHeroPhotoServer.js), so the hero is in the server HTML.
+  heroPhoto = null,
   overview = null,
   title = null,
   facts = null,
@@ -191,7 +194,7 @@ export default function EditorialStandard({
           </div>
         </div>
         <EventSectionNav />
-        <EventHeroPhotoProvider src={heroSrc || ""}>
+        <EventHeroPhotoProvider src={heroSrc || ""} initialPhoto={heroPhoto}>
           {overviewNode}
         </EventHeroPhotoProvider>
         {between}

@@ -316,7 +316,8 @@ const SAME_ID_2026_12_04 = [
   "red-note-world-aids-day-tampa-2026",
   "lakeland-christmas-parade-2026",
 ];
-for (const id of SAME_ID_2026_12_04) {
+const SAME_ID_2026_12_28 = ["indian-rocks-beach-christmas-boat-parade-2026"];
+for (const id of [...SAME_ID_2026_12_04, ...SAME_ID_2026_12_28]) {
   ok(CHRISTMAS_DB_RESEARCH_IDS[id] === id, `${id} claims its own research row`);
   ok(isDbClaimedResearchId(id), `${id} is claimed`);
   ok(christmasResearchEventBySlug(id) === null, `/florida-events/${id} never falls back to the research row`);

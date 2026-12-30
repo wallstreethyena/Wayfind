@@ -12,7 +12,9 @@
 //
 // An owned / licensed src (not /api/photo) starts as `ready`: its <img> is in the
 // server HTML, so its credit stays in the server HTML too. EventPlacePhoto flips it
-// to `failed` if that image turns out to be broken.
+// to `failed` if that image turns out to be broken. A Google place src whose photo
+// the server already read (`initialPhoto`) starts as `ready` with that answer for
+// the same reason: its <img> and its credit are both in the server HTML.
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import PhotoCreditLink from "./PhotoCreditLink.js";
 import { shortPhotoCredit } from "../../lib/shortPhotoCredit.js";
@@ -21,10 +23,25 @@ import { isApiPhotoSrc } from "../../lib/cardPhotoRequest.js";
 const Ctx = createContext(null);
 export const useEventHeroPhoto = () => useContext(Ctx);
 
-export function EventHeroPhotoProvider({ src, children }) {
-  const [state, setState] = useState(() => ({ status: isApiPhotoSrc(src) ? "pending" : "ready", photo: null }));
+// `initialPhoto` (2026-12-29): the answer the server already read for a Google
+// place src (lib/eventHeroPhotoServer.js). The picture and its credit are then
+// both in the server HTML, so the phone starts loading the photo at once
+// instead of after the page code runs and asks /api/photo.
+export function heroInitialPhoto(src, initialPhoto) {
+  const p = initialPhoto;
+  return src && isApiPhotoSrc(src) && p && typeof p === "object" && typeof p.src === "string" && p.src ? p : null;
+}
+
+export function EventHeroPhotoProvider({ src, initialPhoto = null, children }) {
+  const initial = heroInitialPhoto(src, initialPhoto);
+  const [state, setState] = useState(() => (initial
+    ? { status: "ready", photo: initial }
+    : { status: isApiPhotoSrc(src) ? "pending" : "ready", photo: null }));
   const report = useCallback((next) => setState((prev) => (prev.status === next.status && prev.photo === next.photo ? prev : next)), []);
-  const value = useMemo(() => ({ state, report }), [state, report]);
+  const seed = initial ? { src, photo: initial } : null;
+  const seedKey = seed ? seed.src + "\n" + seed.photo.src : "";
+  const stableSeed = useMemo(() => seed, [seedKey]);
+  const value = useMemo(() => ({ state, report, initial: stableSeed }), [state, report, stableSeed]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -50,6 +50,7 @@ npm run check:categories
 npm run check:photos
 node scripts/check-landing-photos.mjs
 node scripts/test-landing-card-photo.mjs
+node scripts/test-shared-image-pipeline.mjs
 node scripts/test-landing-why-fits.mjs
 node scripts/test-landing-card-cue.mjs
 node scripts/test-score-band.mjs
@@ -557,6 +558,7 @@ node scripts/check-commerce-redirect.mjs
 node scripts/check-fareharbor-commerce.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
+node scripts/test-event-title-context.mjs
 node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
@@ -2246,6 +2248,7 @@ node scripts/test-image-health-report.mjs
 # The event hero photo goes through the CREDITED lane (never a bare /api/photo <img>), its caption exists only while a photo is
 # visible, and no app/ file builds a raw <img>/background from an /api/photo string (server render + Chromium + AST scan, 2026-10-14).
 node scripts/test-event-hero-credited-photo.mjs ${GITHUB_ACTIONS:+--require-browser}
+node scripts/test-event-hero-server-photo.mjs
 node scripts/test-photo-answers.mjs
 # Every external photo-attribution link opens in a new tab (noopener, announced to
 # screen readers) with attribution byte-identical; a click on a credit inside a card
@@ -2583,6 +2586,7 @@ node scripts/test-location-ask-once.mjs
 # unapplied wf_itineraries migration (PGlite only — production is not contacted).
 node scripts/test-itinerary-dates-render.mjs
 node scripts/test-itinerary-plan.mjs
+node scripts/test-day-plan-verified-recommendations.mjs
 node scripts/test-itinerary-rls.mjs
 node scripts/test-guide-email.mjs
 
@@ -2743,6 +2747,7 @@ node scripts/test-datamanager-validation-probe.mjs
 node scripts/test-data-manager-ingest-contract.mjs
 node scripts/test-viator-visitor-hash.mjs
 node scripts/check-schedule-note-days.mjs
+node scripts/test-schedule-note-negations.mjs
 node scripts/test-holiday-performance-days.mjs
 node scripts/check-event-assessment-policy.mjs
 # Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
@@ -2823,6 +2828,8 @@ node scripts/check-home-diet.mjs
 node scripts/test-game-plan-and-entity-resolution.mjs
 
 node scripts/test-owned-social-reconcile.mjs
+# Social posting agent: shipped switched off, every rule can say no, no network (2026-12-26).
+node scripts/test-social-autopost.mjs
 
 # 2026-11-12: background Place Details daily line + refresh dedup (Lane B, google lookup waste).
 node scripts/test-background-daily-line.mjs
@@ -3203,6 +3210,9 @@ node scripts/test-www-links-no-hop.mjs
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
 node scripts/test-greenville-photos.mjs
+# Greenville poster rails match the other cities and stay off without vault photos.
+node scripts/test-greenville-poster-rails.mjs
+node scripts/test-greenville-trip-photos.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
 # 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
@@ -3303,3 +3313,22 @@ node scripts/test-nye-after-season.mjs
 node scripts/test-santa-neighborhood-area.mjs
 # Shared rail and award labels a visitor reads must not say best (2026-12-28).
 node scripts/test-copy-best-shared-labels.mjs
+# December 28 Florida Trends overlay: Dec 31 gaps, Dover/Shen Yun towns, ended Christmas URLs kept (2026-12-28).
+node scripts/test-florida-pulse-20261228.mjs
+# Home page seasonal sky (owner 2026-12-29): New Year's fireworks Dec 26 to Jan 1 ET, then Valentine's Jan 2 to Feb 14 ET, browser clock after load, behind the page, still for reduced motion, readable greys; the LOVE poster (Date Night) leads Jan 2 to Feb 14.
+node scripts/test-home-season-backdrop.mjs
+# Ticketmaster /dam/c/ classification fallbacks never reach an event card (2026-12-27).
+node scripts/test-ticketmaster-placeholder-images.mjs
+# Upcoming ticketed cards with no photo are named (id, title, date, city, ticket). Report mode: designed tiles stay allowed (2026-12-27).
+node scripts/test-upcoming-ticketed-missing-photos.mjs
+node scripts/test-plan-day-budget.mjs
+node scripts/test-planner-daypart-evidence.mjs
+node scripts/test-planner-daypart-store.mjs
+node scripts/test-planner-daypart-runtime.mjs
+node scripts/test-planner-card-evidence.mjs
+node scripts/test-planner-catalog-cards.mjs
+
+# Keep the AI search handoff covered in CI.
+node scripts/test-search-planner-handoff.mjs
+# December 23, 2026 Florida Trends pulse: verified event overlay, Jannus January dates, ended December rails.
+node scripts/test-florida-pulse-20261223.mjs

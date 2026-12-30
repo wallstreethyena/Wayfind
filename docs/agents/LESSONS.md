@@ -455,10 +455,22 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: NEW
 
 
+### 2026-12-13 · codex · South Carolina activities
+- What happened: The trip stops were missing from the experience catalog, even where a venue already had a place page.
+- Real cause: Venue identity and dated admission are separate from nearby tour inventory.
+- Rule or check that prevents it: Check the actual tour meeting point, use the exact affiliate product, and keep the organizer calendar separate.
+- Status: NEW
+
 ### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
 - What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
 - Real cause: A stored list could outrank the rechecked organizer dates.
 - Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
+- Status: NEW
+
+### 2026-12-13 · cursor (Wayfind lane) · group vote card photos
+- What happened: The Great Escape Room Tampa and Go Tiki Tours Tampa showed a letter on Pick the spots even though both places have a stored photo.
+- Real cause: that rail put /api/photo on a plain img. A stored Google photo is only returned to the credited card request, so the img 404s and the letter replaces it. Viator image fields were also ignored when the row used image instead of photo.
+- Rule or check that prevents it: card slots that can receive /api/photo go through SafeImg or CardPhoto. test-group-vote-quick rejects a bare img src of that URL.
 - Status: NEW
 
 
@@ -666,6 +678,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
 
+### 2026-12-14 · codex · Check tonight even before the evening starts
+- What happened: An early request missed verified evening options in Fort Myers and Ocala. Other stops had disputed hours, event access or an early closure.
+- Real cause: An 8 pm threshold hid valid earlier visits. A general opening window also did not prove a scheduled experience. Free-form JSON allowed unknown selection codes.
+- Rule or check that prevents it: Test morning requests for tonight, family eligibility, branch-specific exceptions and the exact selection schema. Keep local fallback when a model or schedule cannot be verified.
+- Status: NEW
+
 ### 2026-12-14 · codex · Recheck the published performer and date window
 - What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
 - Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
@@ -774,6 +792,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: A page title that says best was queued as an ordinary copy fix.
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Just opened vault photos
+- What happened: The Just opened rail drew the chalkboard tile on almost every card even when a vault photo already existed for that place.
+- Real cause: The card asks the photo route only when the entry already stores a place id, and a no spend request is treated as a probe so a miss is never queued for Picture Scrapper.
+- Rule or check that prevents it: Match a place id by the stored id or by one safe name and town hit, then ask the existing photo route. scripts/test-grand-openings.mjs locks the match and the repair flag.
 - Status: NEW
 
 ### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
@@ -1770,6 +1794,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the clean up removed wrong photos and nobody owned finding the right ones; the coverage report counted blanks but did not name them. An event name with no show word fell through to the market rail.
 - Rule or check that prevents it: taking a photo down also starts its replacement. `scripts/report-christmas-photo-coverage.mjs` now lists every blank card, ticketed and soonest first. `scripts/check-no-stand-in-photos.mjs` locks 13 events' photos and the show label.
 - Status: NEW
+### 2026-12-26 · claude.exe · social posting agent, switched off
+- What happened: five scheduled Facebook posts failed on Nov 26 to 30 with "You have reached your Metricool account limit" after 20 posts that month, and nothing counted the posts.
+- Real cause: every job that posts through Metricool shares one monthly limit, and no job checked it.
+- Rule or check that prevents it: `lib/socialAutopost.js` counts the month and keeps slots for the blog job; the blog job itself still does not count.
+- Status: WATCH
+
 ### 2026-12-26 · claude.exe (Wayfind lane) · Christmas refresh timeouts, frozen best-of pages and slow first loads
 - What happened: Sentry WAYFIND-29 and 2A came back after every busy deploy, and field LCP stayed over 2.5 s on event pages while field TTFB looked healthy.
 - Real cause: (1) a cold instance refreshed the Christmas hub and every topic page at once, each with its own heavy reads and a 4 second deadline, so they starved each other; (2) /best-of/[area] made a no-store photo read on an hourly cached page, so every refresh failed and the page stayed on its first copy; (3) the browser counts the early 103 reply as TTFB (0.3 s) while an uncached event page really waited about 2 s (`finalResponseHeadersStart`).
@@ -1799,6 +1829,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: a research brief flagged a Busch Gardens Tampa Bay "Buy 1 Day, Get 2nd Day Free" offer as a Florida resident deal. The park's own page is titled Florida Resident Offer but its terms state no residency rule, and none of Wayfind's Busch Gardens partners (Undercover Tourist, Tiqets, Viator) sell it.
 - Real cause: page titles and image file names are not terms. The brief's label came from the page title, not the fine print.
 - Rule or check that prevents it: a deal card states only what the offer's own terms say, and when no partner sells the offer it links the operator's page while the commissioned ticket stays the main button. Owner chose to ship it on that basis. Guards: `check-coupon-link-attribution`, `check-coupon-place-match`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · FREE ENTRY on a free drink
+- What happened: the owner saw Gecko's 19th Hole on Sarasota Coupons with a FREE ENTRY seal. The offer is a free drink with an appetizer or entree and a same day golf scorecard. Bar Bingo ("free to play") and Ringling Museums for All (free admission with SNAP, WIC or EBT) wore the same seal.
+- Real cause: `dealSeal` gave every remaining "free" row the ENTRY label, so the seal promised free admission for anything with the word free in it.
+- Rule or check that prevents it: ENTRY only when the copy is about getting in (admission, entry, entrance); otherwise the seal names what is free (DRINK, TO PLAY, WITH ORDER, WITH EBT, OFFER). `scripts/check-deal-sheet.mjs` checks every registered coupon for FREE ENTRY on copy that never mentions getting in, with real free entry rows as the positive control.
 - Status: NEW
 
 ### 2026-12-26 · claude.exe · a "Picked by Wayfind" code for any well formed place id (#3768)
@@ -1883,6 +1919,34 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: bringing `origin/main` into the allergen-skip branch conflicted only in `docs/agents/LESSONS.md`. `app/api/planner/route.js` auto-merged: the allergen skip stayed, and main's neighborhood search stayed.
 - Real cause: both sides appended a lesson after the same earlier entry. Placeholder Supabase URLs also made `check-fall-registry-integrity` fetch a fake host, and a loaded machine made `test-christmas-tickets` miss its 60s production-probe timeout even though the same guard passed idle.
 - Rule or check that prevents it: keep both lesson entries; never export the §4 placeholder keys into the guard suite; rerun a timed-out unrelated guard idle before treating it as a merge defect.
+### 2026-12-17 · codex · Plan My Day verified recommendations
+- What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
+- Real cause: The planner needs separate results for proven fit and useful local context.
+- Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
+- Status: NEW
+### 2026-12-18 · OpenAI Codex (Wayfind lane) · Label unverified itinerary budgets
+- What happened: the planner could select a free stop without knowing the cost of lunch, parking, and other required stops.
+- Real cause: display prices are not dated, itemized quotes for the whole party.
+- Rule or check that prevents it: apply the server-side budget check to both fresh and cached notes results, separately from optional cards. No hard budget means no warning; incomplete total costs never earn a verified fit. Locked by scripts/test-plan-day-budget.mjs.
+- Status: PROMOTED → scripts/test-plan-day-budget.mjs
+### 2026-12-20 · codex · AI Search to Plan My Day
+- What happened: Natural-language outing queries needed an entry into the planner from ordinary search.
+- Real cause: Search and the planner handled separate flows with no private handoff.
+- Rule or check that prevents it: Only offer the planner for outing-shaped requests; keep normal search intact and carry the editable request once, not in a URL.
+### 2026-12-18 · codex · Florida airport guide editorial
+- What happened: A traveler already past TSA needed the best nearby meal and drink, but an airport-wide venue list would have sent them to the wrong checkpoint.
+- Real cause: Airport brand, terminal, and security area are different from a concession’s specific location; location-level menus are not interchangeable. Old lounge or curb advice can outlive its benefit.
+- Rule or check that prevents it: Lead with the boarding-pass zone, check menus at that airport, require independent repeat reports before elevating an issue, verify remedies against the operator, and keep travel CTAs in canonical tracked routes. Give smaller airports official rental and hotel options where tracked offers are not verified.
+### 2026-12-23 · grok bot executor (Wayfind lane) · Florida Trends pulse Dec 23
+- What happened: the pulse asked to add Yacht StarShip NYE at 10:30 PM, but the organizer page says boards 9:00 PM and cruises 9:30 PM to 12:30 AM. Bucs vs Rams, Light Up BSP and the Manatee Festival were already live.
+- Real cause: a trend note is a lead, not a verified clock, and inventory checks have to include live `/events` Ticketmaster pages as well as `/florida-events`.
+- Rule or check that prevents it: verify the organizer page before writing a time, skip a listing that already has a live page, and lock the pulse overlay in `scripts/test-florida-pulse-20261223.mjs`.
+- Status: NEW
+
+### 2026-12-29 · claude (sweep 5b) · Combined planner, airport, weekend, trends and social-off PRs
+- What happened: eight Dec 17 to 26 PRs (#3693, #3694, #3695, #3696, #3706, #3710, #3781, #3874) were squashed into one sweep branch on current main. Conflicts were the shared registries, `app/sitemap.js` (airports beside the newer cruise ports block), `lib/placePage.js` (Jannus shows beside the newer nearby tours) and two Christmas research row counts.
+- Real cause: each branch was 40 to 240 commits behind main and appended to the same registry and lesson tails; two branches each added one Christmas research row and each moved the hard count from 901 to 902.
+- Rule or check that prevents it: union registry and lesson lines; recompute a hard row count from the merged data (903 here) instead of taking either side; regenerate a changed guard's row with `check-guard-registry.mjs --suggest`. #3866 was left out: its neutral guide UTMs contradict #3764's per-assistant link tagging now on main.
 - Status: NEW
 
 ### 2026-12-27 · cursor (Wayfind lane) · NYE nearby-rail trust
@@ -1931,4 +1995,124 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: nine shipped fixes had too little traffic to measure, and the scan finished with exit 0.
 - Real cause: the measured pages get almost no visits, and holiday week traffic confounds the few that do.
 - Rule or check that prevents it: measure copy fixes by rule compliance when a page has almost no traffic, and pick pages with real visits for a 3 to 7 day window.
+### 2026-12-29 · claude.exe (Wayfind lane) · Event page main photos started loading seconds late on phones
+- What happened: PostHog web_vitals (real phone visits) showed event page heroes waiting 2.7 to 4.4 seconds (slower quarter) before the picture even started loading in December, and about 12 seconds in the last week, while pages with their own photo started in under a second. Live HTML of the Light Up the Bayou page held a "Loading photo" tile and no picture.
+- Real cause: a hero whose src names a Google place (`/api/photo?ref=places/<id>/..` or `?place=`, often the venue photo rung) was resolved only in the browser: download and run the page code, ask `/api/photo?..&fmt=json`, then mount the picture. While it waited, the page title or a "More near here tonight" thumbnail became the largest paint.
+- Rule or check that prevents it: the page reads that photo on the server through `lib/eventHeroPhotoServer.js` (the same first two free rungs as the JSON route, `googleSurface:false` + `probe:true`, so no Google request or grant), and the hero provider paints it with its credit and a high priority preload in the first HTML. A miss, a slow answer or an error keeps the old browser lookup. Locked by `scripts/test-event-hero-server-photo.mjs` (real resolver: 0 spend, 0 network).
+- Status: NEW
+
+### 2026-12-28 · codex · Weekly visitor and search checks
+- What happened: The two lodging links on an event page could suggest different nights.
+- Real cause: Only the lower link read the visitor's selected date.
+- Rule or check that prevents it: Exercise both placements on the same event with a selected night, a closed night and no selection. Keep each link's attribution.
+- Status: NEW
+
+### 2026-12-28 · cursor (Wayfind lane) · Dec 28 Florida Trends staging
+- What happened: The Dec 28 pulse named Yacht StarShip's 10:30 PM dinner cruise, while the live cruises hub was already listing a different Premium 9:30 PM sailing, and #3781 still held an unmerged Dec 23 overlay.
+- Real cause: Two official Yacht StarShip New Year's products share a venue and night, and a hub listing is not a dedicated event page.
+- Rule or check that prevents it: Re-read the organizer URL named in the pulse, keep both sailings as separate slugs, and lock towns plus official ticket hosts in `scripts/test-florida-pulse-20261228.mjs`.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · "No show Jan 1" listed Wonderland Circus as open on Jan 1
+- What happened: January listings showed Wonderland Circus on Jan 1 while its own page said "No show Jan 1". The Henry B. Plant Christmas Stroll ("Closed Dec 23-25") showed as open on Dec 24.
+- Real cause: the shared schedule reader `lib/scheduleNoteDays.js` knew only the word "closed". It read the Jan 1 in "No show Jan 1" as a listed show day, read a range inside a closure ("Dec 23-25") as its two end days, dropped a closure range that crossed a month, and dated "closed Jan 1" on a November run as the earlier January.
+- Rule or check that prevents it: negated statements ("no show(s)/performance(s)/event(s) ...", "not open ...") are closures; a range inside a closure or exception is every day it spans (up to about two months); a closure ends where the note turns back to open days ("then nightly"); a closure dated before the run's first day belongs to the run's next year. `scripts/test-schedule-note-negations.mjs` (38 checks on real notes, red-proved: 20 fail on the old reader) locks exclusions, ranges, overrides, years and unaffected controls. A before and after diff over 671 live schedules changed 11 rules, all corrections.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 1: past booking links, date-pinned pulse guard, overlay dedup order
+- What happened: an ended event page could offer a past session's booking page (Galuppi's Dec 6 Santa's Workshop Brunch) as "Organizer's site for future dates"; the Dec 28 pulse guard read the real clock through the overlay slug reads and would fail from Jan 2; and the catalog read filtered status and dates before the code overlay deduped, so a night the catalog had cancelled could come back as the older scheduled overlay copy.
+- Real cause: `archiveWebsite` fell back to any event URL, the ticket link included; `fetchCuratedEventBySlug`/`fetchEndedEventBySlug` took no reference day; the overlay merge only saw rows that had already passed the `scheduled/sold_out` and window filters.
+- Rule or check that prevents it: for an Ended event only the organizer's own page counts, never the ticket link, a one-off listing host or a path naming a date on or before the last day (`scripts/check-event-rich-results.mjs`). Overlay reads take `{ today }` and the guard pins it. The same single catalog read (no extra request: `check-homepage-events-deadline` locks one SDK fetch) also returns every row carrying an overlay key in any status (the window end stays a top-level `start_date=lte`, which planner and other readers rely on); that record wins before the status and upcoming filters run (`scripts/test-florida-pulse-20261228.mjs`). Wonderland Circus end date rechecked Dec 29 on the organizer page: schedule lists final shows Sat Jan 2 (header says Jan 3), so records stay at Jan 2.
+### 2026-12-27 · cursor (Wayfind lane) · Columbia Sarasota Ybor photos and Snowcat Ridge unlicensed poster
+- What happened: Columbia Restaurant Sarasota was showing four Tampa Ybor City photos stored under the Sarasota place folder, and Snowcat Ridge still had an official-site creator poster plus hotlinked official-site inventory photos with no owner permission on record.
+- Real cause: the 2026-11-04w photo batch copied the Ybor Commons files onto both Columbia branches, matching by restaurant name. The Snowcat poster was accepted in 2026-11-18 as "official website" before the Dec 24 rights rule. `check-creator-video-rules` still required that Snowcat poster as its cover-lookup control.
+- Rule or check that prevents it: denylist paths include the place folder, so the same file name on Tampa Ybor stays served. `check-photo-denylist` now asserts the four Sarasota files are denied and the Tampa copies are not. Creator cover lookup is locked on Robert's licensed poster, and Snowcat Ridge is locked to no poster.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · Ticketmaster /dam/c/ fallbacks on city event cards
+- What happened: 59 live cards on 42 city event pages showed 12 generic Ticketmaster `/dam/c/` classification images. The poster path already refused those URLs; the list feed and detail resolve did not.
+- Real cause: `fromTicketmaster` and `resolveTicketmaster` picked the first sized image with no `/dam/c/` check, and the 21-day feed cache kept serving those URLs.
+- Rule or check that prevents it: `lib/ticketmasterEventImage.js` drops `/dam/c/` at ingest, pipeline output, cache serve and detail lookup, so the card paints the designed tile. Locked by `scripts/test-ticketmaster-placeholder-images.mjs`. Broken Christmas `/api/photo` refs are staged, not applied, in `docs/data-changes/christmas-broken-api-photo-2026-12-27.sql`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · shared image pipeline
+- What happened: The Dalí Museum and St. Pete Pier landing cards stayed blank even though each row already held 7 stored Commons photos. Madison Avenue Pizza still opened as a tiny 96px photo with side gutters and two Google Maps credits. No-photo event tiles leaked monogram letters into snippets.
+- Real cause: `ownedSignalPhotos` missed `owned_photos` after inventory mapping. The live place sheet is `Detail.js`, not only `PlaceDetailPhotoHeader`: a late photo kept the compact strip and 64px gutters, and CardPhoto drew a second Google Maps label beside PhotoCredit. Event heroes printed initials.
+- Rule or check that prevents it: owned lists survive mapping; a visible detail photo uses the full cover frame with one credit; fallbacks use the designed tile. Locked by `scripts/test-shared-image-pipeline.mjs`, `scripts/test-detail-hero.mjs`, and `scripts/test-landing-card-photo.mjs`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · upcoming ticketed missing-photo report
+- What happened: after the Dec 24–26 photo cleanup, blank ticketed cards were only named by a Christmas live coverage crawl. Nothing listed every upcoming ticketed holiday card with no photo before release, and a hard fail would have banned the designed tile the owner requires when no rights cleared photo exists.
+- Real cause: the stand-in, denylist and saved-Google guards police wrong photos, not missing ones. The Christmas coverage report needs the network and only reads `/api/christmas/browse`.
+- Rule or check that prevents it: `scripts/report-upcoming-ticketed-missing-photos.mjs` names every upcoming ticketed card with no photo (id, title, date, city, ticket). Default exit is 0. `--strict` fails. Locked by `scripts/test-upcoming-ticketed-missing-photos.mjs`.
+- Status: NEW
+
+### 2026-12-27 · cursor (Wayfind lane) · verified Commons photo replacement
+- What happened: drafts #3782, #3784, #3787 and #3798 mixed a few rights-cleared Commons photos with unlicensed venue shots. A replacement draft keeps only the verified files that still fit main.
+- Real cause: the earlier waves treated a venue website credit as a license, and they did not check `lib/eventGridVenuePhoto.js` before adding another Hard Rock Stadium cover.
+- Rule or check that prevents it: carry forward only a Commons file whose Artist and LicenseShortName were read on the file page; skip a card already covered by the hosted venue photo; keep event covers labeled `kind: "venue"`; leave `photo_url` empty and do not apply the SQL.
+- Status: NEW
+
+### 2026-12-26 · claude.exe (Wayfind lane) · Blank cards on New Year's, Valentine's and Spring Break
+- What happened: 166 different listings on the three pages had no photo. Many of their venues already had a licensed photo in this repo for another page, and more real venue photos sat one click deeper than the home page (rentals, weddings, about).
+- Real cause: a listing with no place id could not be matched to its venue's photo, and the photo search stopped at each site's home page. `lib/photoRights.js` also recorded any file under /events/ as Wayfind's own, even with someone else's credit.
+- Rule or check that prevents it: before looking outside, search the repo's own credited photos by venue; then the venue's rental, wedding and visit pages. Link an event to its venue photo in `eventVenues` (`data/season-official-photos.json`). `scripts/check-no-stand-in-photos.mjs` checks every link and that rights are recorded honestly.
+- Status: PROMOTED → scripts/check-no-stand-in-photos.mjs
+
+### 2026-12-22 · cursor (Wayfind lane) · Just opened vault photos rebase
+- What happened: Main shipped hosted opening photos and a live Google photo ladder while this branch still asked only for a stored photo.
+- Real cause: Both changes rewrote the same rail photo line, so a plain merge kept neither rule intact.
+- Rule or check that prevents it: A hosted file stays on the shelf rendition. A card with no hosted file asks the photo route with no spend and a repair queue flag, and the chalkboard tile stays when nothing is stored. scripts/test-grand-openings.mjs locks both.
+### 2026-12-15 · cursor · Greenville rails and Christmas poster
+- What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
+- Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
+- Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
+- Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails
+- What happened: Choosing Greenville opened one mixed list under every poster, while Florida cities open a named set of rails.
+- Real cause: The Greenville homepage short circuit never called the poster rail definitions, and several of those definitions say Florida.
+- Rule or check that prevents it: Keep the rail names in lib/greenvillePosterRails.js locked to the canonical defs, hold any rail whose title or deck says Florida, and do not show a card until it has a place photos vault file.
+- Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails registry
+- What happened: The new Greenville poster rail guard was in scripts/guards.txt and still failed CI.
+- Real cause: scripts/lib/guard-expectations.tsv is a second registry. A guard with no row there fails check-guard-registry even when guards.txt lists it.
+- Rule or check that prevents it: Add the suggested expectation row in the same commit as a new guard, then run node scripts/check-guard-registry.mjs.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a: Greenville North Carolina road trips
+- What happened: PR #3585 and its photo PR #3641 were written for the old Greenville card grid two weeks before the page moved to the shared rails. Two trips and the five Charlotte bars had already ended, and nine of the fourteen card photos came from organizer or blog sites with only a credit line.
+- Real cause: a held PR keeps its dated content and its page layout frozen while main moves on; a photo credit was treated as permission.
+- Rule or check that prevents it: when reviving a held seasonal PR, drop every item whose end date has passed, render it through the layout main uses now, and keep only photos with a license and a verified location. `scripts/test-greenville-trip-photos.mjs` allows Unsplash or Wikimedia Commons sources with a named license, else a written no-photo reason. Creator Reels stay off as plain outbound links.
+- Status: NEW
+
+### 2026-12-13 · codex · Group Vote alternatives
+- What happened: A nearby theater appeared as a substitute for a parade cruise.
+- Real cause: A broad category filled the candidate list before the event or organizer could influence it.
+- Rule or check that prevents it: Test which rows reach the model, allow zero choices and replay a manual edit during a refresh.
+- Status: NEW
+
+### 2026-12-14 · cursor · rebase #3478 #3483 #3585 #3587
+- What happened: Four open pull requests conflicted with current main, and guards shard 3 failed on the Greenville Reels and the Group Vote advisor.
+- Real cause: The Greenville work lived inside merge commits, two new Instagram posts had no embed verdict, and the deck layout guard still required the old AI note markup.
+- Rule or check that prevents it: Replay the net change onto current main, run the Instagram classifier for every new shortcode, and update the deck guard to the advisor panel without dropping the layout checks.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Christmas storm status notice (from #3617, closed as expired in Sweep 5a)
+- What happened: A requested noon end for the Tampa Bay tornado watch did not match the National Weather Service update or the Bay News 9 story checked the same afternoon.
+- Real cause: The brief was ahead of the sources. The watch was updated at 12:16 p.m. Eastern to last until 7 p.m., and Bay News 9 still said 6 p.m.
+- Rule or check that prevents it: Put only sentences that are on the cited page into a notice, and lock the Eastern hide date plus a town and a source on every item.
+- Status: NEW
+
+### 2026-12-14 · cursor · Christmas Day dining 2026 (from #3620, closed as expired in Sweep 5a)
+- What happened: A Christmas menu page and a Christmas brunch page did not say the dining room was open on December 25, 2026. Six confirmed rooms also had an empty card hook.
+- Real cause: A holiday menu, a take home pickup date, or a season title is not the same fact as open on that day; the open-on-that-day page is not a source for a card hook.
+- Rule or check that prevents it: List a restaurant as open on a holiday only when its own page names that date, keep the drop reason next to the source URL, and fill a hook only from the restaurant's own site or a named press credit. The page was dated to Dec. 25, 2026 and was not merged after the day passed.
+- Status: NEW
+
+### 2026-12-29 · claude (Wayfind lane) · Sweep 5a merge of nine held Dec 13 to 15 PRs
+- What happened: South Carolina, Greenville poster and poster rails, Group Vote AI alternatives, Santa selection fixes and two lessons PRs were folded into one branch on current main. The planner route conflicted in five places and LESSONS.md in every merge; three union resolutions left an entry without its Status line.
+- Real cause: every held PR appends to the same LESSONS.md tail and edits the same planner functions main kept changing.
+- Rule or check that prevents it: resolve function conflicts by keeping both sides' parameters and behaviour, then read the merged LESSONS.md tail and confirm every new entry still ends with its own Status line.
 - Status: NEW

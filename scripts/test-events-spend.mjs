@@ -33,7 +33,10 @@ async function routeWith({ cacheValue = null, spendAllowed = false }) {
   // The feed key builder is pure and shared with the readers (lib/eventsFeedKey.js); keep it real too.
   const feedKeyHref = pathToFileURL(join(process.cwd(), "lib/eventsFeedKey.js")).href;
   source = source.replace('from "../../../lib/eventsFeedKey.js"', "from " + JSON.stringify(feedKeyHref));
-  source = source.replace(/^import[^;]+;\n/gm, (line) => line.includes("eventStartRefresh.js") || line.includes("eventsFeedKey.js") ? line : "");
+  // Image strip is pure and now runs on every served feed, including a cache hit.
+  const imageHref = pathToFileURL(join(process.cwd(), "lib/ticketmasterEventImage.js")).href;
+  source = source.replace('from "../../../lib/ticketmasterEventImage.js"', "from " + JSON.stringify(imageHref));
+  source = source.replace(/^import[^;]+;\n/gm, (line) => line.includes("eventStartRefresh.js") || line.includes("eventsFeedKey.js") || line.includes("ticketmasterEventImage.js") ? line : "");
   const prelude = `
     // Validation has its own real-pipeline guard. Keep this fixture focused on spend,
     // while allowing the new free owned-refresh pass to preserve cached rows.

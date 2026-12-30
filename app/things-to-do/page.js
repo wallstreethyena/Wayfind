@@ -22,6 +22,7 @@ export default function Page() {
       path="/things-to-do"
       cat="things-to-do"
       h1={TITLE}
+      extras={[{ title: "Beyond Florida", links: [{ href: "/south-carolina", label: "South Carolina attractions and tours" }] }]}
       intro="Pick a city to see what is actually worth your time. Every list is ranked on merit by the Wayfind Score. Rankings are never for sale."
     />
   );

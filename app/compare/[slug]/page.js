@@ -31,7 +31,7 @@ export function generateStaticParams() {
 }
 
 // Shares the /florida-events hub cache entry rather than adding another copy.
-const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v3-holiday-discovery"]);
+const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v4-pulse-20261228"]);
 
 const abs = (src) => (/^https?:/.test(src) ? src : SITE_URL + src);
 

@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as eventOverview from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
+import { eventPlaceholder } from '../lib/eventPlaceholder.js';
 import { eventDatesLabel, occurrenceDatesFor } from '../lib/eventOccurrences.js';
 import { ticketPrice } from '../lib/christmasTickets.js';
 import { christmasEventPageRow } from '../lib/christmasEventPage.js';
@@ -113,6 +114,7 @@ function page(file) {
   if(spec.includes('ShareButton'))return {default:page('app/components/ShareButton.js')};
   if(spec.includes('PortraitAwareImg'))return {default:page('app/components/PortraitAwareImg.js')};
   if(spec.includes('EventPlacePhoto'))return {default:page('app/components/EventPlacePhoto.js')};
+  if(spec.includes('eventPlaceholder'))return {eventPlaceholder};
   if(spec.includes('EventHeroPhotoContext'))return {EventHeroPhotoProvider:p=>p.children,EventHeroCredit:()=>null,useEventHeroPhoto:()=>null};
   if(spec.includes('EventVenueMapLoader'))return {default:p=>{mapPicks=p.picks;return React.createElement('div',{style:{height:420,display:'grid',placeItems:'center',background:'#17202b'}},'Map area · layout fixture');}};
   if(spec.includes('EventNearbyCards'))return {default:p=>{nearbyPicks=p.places;return null;}};
@@ -263,6 +265,56 @@ today='2026-12-05';
  assert.equal(checkinAt('2026-12-14T05:00:00Z'),'2026-12-17');
  assert.equal(checkinAt('2026-12-25T05:00:00Z'),undefined);
  assert.equal(stayNearby.selectedEventStayLink({...stay,slug:'other-event'},location,'2026-12-07'),null);
+ // A visitor may follow either hotel button. Exercise the real strip with
+ // the same hook result it receives on hydration, without an affiliate click.
+ const top={...stay,surface:'florida_event_stay_top'};
+ const strip=await loadComponent(path.resolve('app/components/StayNearbyStrip.js'),process.cwd(),{
+  sourceOverrides:new Map([[path.resolve('app/components/StayNearbyBox.js'),
+   'export function useEventStayChoice(input) {return input?.testLink || null}']])
+ });
+ const initial=stayNearby.stayNearbyLink(top).href;
+ const testTop=(search,day,want)=>{
+  const url=new URL(location.origin+location.pathname+search);
+  const link=stayNearby.selectedEventStayLink(top,url,day);
+  assert.ok(link,'the upper hotel strip accepts the same event schedule');
+  assert.deepEqual(link.dates,stayNearby.selectedEventStayLink(stay,url,day).dates);
+  const homes=stayNearby.vacationHomesLink({city:'Orlando',surface:'florida_event_stay_top_homes',content:slug,dates:{checkin:'2026-12-22',checkout:'2026-12-23'}});
+  assert.ok(homes?.href);
+  const markup=renderToStaticMarkup(React.createElement(strip.default,{
+   homesHref:homes.href,
+   hotelsHref:initial,stayInput:{...top,testLink:link},surface:top.surface,contentId:slug,
+  }));
+  const href=markup.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
+  assert.equal(href,link.href);
+  const q=new URL(href,location.origin).searchParams;
+  assert.equal(new URL(href,location.origin).pathname,'/hotels-nearby');
+  assert.equal(q.get('from'),top.surface);
+  assert.ok(q.get('near'),'the upper strip keeps the named area');
+  const fallback=new URL(link.partnerHref,location.origin);
+  assert.equal(fallback.pathname,'/api/hotels/go');
+  assert.equal(fallback.searchParams.get('surface'),top.surface);
+  assert.equal(fallback.searchParams.get('content'),slug);
+  assert.equal(fallback.searchParams.get('checkin'),want);
+  assert.equal(fallback.searchParams.get('checkout'),q.get('checkout'));
+  assert.equal(q.get('checkout'),want?new Date(Date.parse(want)+86400000).toISOString().slice(0,10):null);
+  assert.equal(q.get('checkin'),want);
+  assert.equal(q.has('click_id'),false);
+  const second=[...markup.matchAll(/<a [^>]*href="([^"]+)"/g)][1];
+  const homeUrl=new URL(second[1].replaceAll('&amp;','&'),location.origin);
+  assert.equal(homeUrl.pathname,'/api/commerce/go');
+  for(const key of ['content','surface','offer','provider']) {
+   assert.equal(homeUrl.searchParams.get(key),new URL(homes.href,location.origin).searchParams.get(key));
+  }
+  assert.equal(homeUrl.searchParams.get('checkin'),want);
+  assert.equal(homeUrl.searchParams.get('checkout'),q.get('checkout'));
+  assert.equal(homeUrl.searchParams.has('click_id'),false);
+ };
+ testTop('?date=2026-12-24','2026-12-22','2026-12-24');
+ testTop('?date=2026-12-16','2026-12-22','2026-12-22');
+ testTop('?date=2026-12-23&date=2026-12-24','2026-12-22','2026-12-22');
+ testTop('','2026-12-22','2026-12-22');
+ testTop('','2026-12-25',null);
+ assert.equal(stayNearby.selectedEventStayLink({...top,surface:'city_page_stay'},location,'2026-12-21'),null);
  const ordinary={slug:'parade',event_id:'parade',event_name:'Parade',venue:'Downtown',city:'Sarasota',state:'FL',start_date:'2026-12-18'};
  verify(await renderStay(ordinary,'2026-12-14'),'parade','2026-12-18','2026-12-19');
  verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Saturdays only'},'2026-12-14'),'parade','2026-12-19','2026-12-20');

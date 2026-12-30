@@ -56,6 +56,8 @@ import { EMBED_HUB_PATH } from "../lib/trustEmbed.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 import { EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, guidePath, publishedGuides } from "../lib/editorialIndex.js";
+import { AIRPORT_EDITORIAL_CHECKED_ON } from "../lib/airportEditorial.js";
+import { REGIONAL_AIRPORT_GUIDES, regionalAirportPath } from "../lib/airportRegionalGuides.js";
 import { AIRPORTS, AIRPORTS_CHECKED_ON, airportPath } from "../lib/airports.js";
 import { CRUISE_PORTS, CRUISE_PORTS_CHECKED_ON, cruisePortPath } from "../lib/cruisePorts.js";
 
@@ -75,8 +77,8 @@ export const dynamic = "force-dynamic";
 // /florida-events for events (raw rows are ~2MB, over the cache-entry limit)
 // and a plain cached read for the place-id list (a few dozen KB). Freshness
 // is unchanged: data is at most one hour old, as `revalidate` always promised.
-const getSitemapEvents = cachedCuratedEventList("sitemapEvents", ["sitemap-curated-events-v1"]);
-const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlaces(await listIndexedIds(500)), ["sitemap-place-ids-v2"], { revalidate: 3600 });
+const getSitemapEvents = cachedCuratedEventList("sitemapEvents", ["sitemap-curated-events-v2"]);
+const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlaces(await listIndexedIds(500)), ["sitemap-place-ids-v3"], { revalidate: 3600 });
 
 export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal
@@ -206,7 +208,10 @@ export default async function sitemap() {
   // Grand Openings (owner 2026-12-10): the hub and every opening still showing today.
   const grandOpenings = grandOpeningsSitemapRows(SITE_URL, siteTodayStr());
   // 2026-12-16: Florida airport arrival pages (lib/airports.js), dated by their fact check.
-  const airports = [{ url: SITE_URL + "/airports", lastModified: new Date(`${AIRPORTS_CHECKED_ON}T12:00:00Z`) }, ...AIRPORTS.map((a) => ({ url: SITE_URL + airportPath(a), lastModified: new Date(`${AIRPORTS_CHECKED_ON}T12:00:00Z`) }))];
+  const airportEditorialDate = new Date(`${AIRPORT_EDITORIAL_CHECKED_ON}T12:00:00Z`);
+  const airports = [{ url: SITE_URL + "/airports", lastModified: airportEditorialDate },
+    ...AIRPORTS.map((a) => ({ url: SITE_URL + airportPath(a), lastModified: new Date(`${[AIRPORTS_CHECKED_ON, AIRPORT_EDITORIAL_CHECKED_ON].sort().at(-1)}T12:00:00Z`) })),
+    ...REGIONAL_AIRPORT_GUIDES.map((a) => ({ url: SITE_URL + regionalAirportPath(a), lastModified: airportEditorialDate }))];
   // 2026-12-22: Florida cruise port guides (lib/cruisePorts.js), dated by their fact check.
   const cruisePorts = [{ url: SITE_URL + "/cruise-ports", lastModified: new Date(`${CRUISE_PORTS_CHECKED_ON}T12:00:00Z`) }, ...CRUISE_PORTS.map((p) => ({ url: SITE_URL + cruisePortPath(p), lastModified: new Date(`${CRUISE_PORTS_CHECKED_ON}T12:00:00Z`) }))];
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];

@@ -192,9 +192,10 @@ export default async function BeachesPage({ params }) {
   if (beaches.length) {
     ld.push({ "@context": "https://schema.org", "@type": "ItemList", name: "Best beaches near " + meta.label, url: pageUrl, numberOfItems: beaches.length, itemListElement: beaches.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Beach", name: b.name, ...(eligiblePlaceIds.has(b.id) ? { url: SITE_URL + placePath(b.id) } : {}), geo: b.lat != null ? { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } : undefined } })) });
     ld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
-      { "@type": "Question", name: "What is the best beach near " + meta.short + "?", acceptedAnswer: { "@type": "Answer", text: beaches[0].name + " currently ranks #1" + (beaches[0].rating != null ? " with a " + beaches[0].rating + "★ rating across " + (beaches[0].reviews || 0).toLocaleString() + " reviews" : "") + ", on the Wayfind Score. Rankings are never for sale." } },
+      { "@type": "Question", name: "Which beach ranks first near " + meta.short + "?", acceptedAnswer: { "@type": "Answer", text: beaches[0].name + " ranks first on the Wayfind Score. Rankings are never for sale." } },
     ] });
   }
+  const rankingFaq = ld.find((item) => item["@type"] === "FAQPage");
   const otherMetros = Object.entries(BEACH_METROS).filter(([k]) => k !== params.metro);
 
   return (
@@ -272,6 +273,14 @@ export default async function BeachesPage({ params }) {
           </>
         ) : null}
 
+        {rankingFaq ? <section aria-label="About the rankings" data-ranking-answers="" style={{ marginTop: 22, overflowWrap: "anywhere" }}>
+          {rankingFaq.mainEntity.map((question) => (
+            <details key={question.name} style={{ borderTop: "1px solid #394554", fontSize: 15, lineHeight: 1.5 }}>
+              <summary style={{ padding: "12px 0", cursor: "pointer", fontWeight: 700 }}>{question.name}</summary>
+              <p style={{ margin: "0 0 14px" }}>{question.acceptedAnswer.text}</p>
+            </details>
+          ))}
+        </section> : null}
         <nav aria-label="More Florida beach and trip guides" data-best-beaches-links="" style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid " + C.border, fontSize: 13.5, lineHeight: 1.8 }}>
           <b style={{ color: C.text }}>More Florida guides:</b>{" "}
           <a href="/beaches" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>All Florida beaches</a>

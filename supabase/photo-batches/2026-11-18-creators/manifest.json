@@ -26,12 +26,6 @@
    "basis": "CC BY-SA 4.0, author Jedi94",
    "sha256_16": "35917a38c971b9ae"
   },
-  "snowcat-ridge-dade-city": {
-   "file": "public/place-photos/batch-2026-11-18-creators/snowcat-ridge-dade-city/cp_452dfa740dd5a48a.jpg",
-   "page": "https://snowcatridge.com/attractions/snowy-slopes/",
-   "basis": "official website",
-   "sha256_16": "452dfa740dd5a48a"
-  },
   "santas-christmas-tree-forest-eustis": {
    "file": "public/place-photos/batch-2026-11-18-creators/santas-christmas-tree-forest-eustis/cp_0e4c8735b734f4a7.jpg",
    "page": "https://santaschristmastreeforest.com/",
@@ -63,5 +57,7 @@
    "sha256_16": "e460bf751970eead"
   }
  },
- "skipped": {}
+ "skipped": {
+  "snowcat-ridge-dade-city": "removed 2026-12-27: official-site photo, no owner permission on record; card stays on the designed no-photo tile"
+ }
 }

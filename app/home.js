@@ -1,4 +1,5 @@
 "use client";
+import { searchOutingAction, saveSearchPlannerDraft, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
@@ -8,6 +9,7 @@ import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, dis
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
 import CardPhoto from "./components/CardPhoto";
+import SafeImg from "./components/SafeImg";
 import PortraitAwareImg from "./components/PortraitAwareImg";
 import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
 import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
@@ -11297,6 +11299,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               sheet on demand, forever, and must never consult introSeen(). */}
         </div>
         )}
+        {(screen !== "map" || mapSearchOpen) && searchOutingAction(query, greenvilleHome) === "greenville" && (
+          <div className="wf-search-recovery"><a href={GREENVILLE_HREF}>Explore Greenville</a></div>
+        )}
+        {(screen !== "map" || mapSearchOpen) && searchOutingAction(query, greenvilleHome) === "planner" && (
+          <div className="wf-search-recovery">
+            <button type="button" onClick={() => {
+              let saved = false;
+              try { saved = saveSearchPlannerDraft(window.sessionStorage, query, locName); } catch { /* storage unavailable */ }
+              if (saved) window.location.assign(SEARCH_PLANNER_PATH);
+              else showToast("Could not carry your search over. Your text is still here.");
+            }}>Build a plan with AI</button>
+          </div>
+        )}
         {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
@@ -12408,7 +12423,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
             return (
               <a key={t.code} href={href} target="_blank" rel="nofollow sponsored noreferrer" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || href; log("tickets_out", { kind: "exp_rail", cat, code: t.code }); openExternal(_live); }} style={{ position: "relative", background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", textDecoration: "none" }}>
                 {t.sellingOut ? <span style={{ position: "absolute", top: 7, left: 7, zIndex: 2, fontSize: 10, fontWeight: 800, padding: "2px 7px", borderRadius: 999, background: "rgba(13,17,23,.82)", color: "#FF8A3D", backdropFilter: "blur(4px)" }}>🔥 Selling out</span> : null}
-                {t.image ? <img src={t.image} alt="" loading="lazy" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} /> : <div style={{ width: "100%", height: 96, background: C.adim }} />}
+                {t.image ? <SafeImg src={t.image} alt="" loading="lazy" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} /> : <div style={{ width: "100%", height: 96, background: C.adim }} />}
                 <div style={{ padding: "8px 10px" }}>
                   <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.title}</div>
                   {t.city ? <div style={{ fontSize: 10.5, fontWeight: 700, color: C.light, marginTop: 4 }}>{t.city}</div> : null}

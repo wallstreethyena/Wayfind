@@ -8,6 +8,7 @@ import { siteHourFloat } from "../../lib/nowContext.js";
 import { readOneMoveEnabled, readOneMoveSample } from "../../lib/oneMoveFlags.js";
 import { mintRecId, readOutcomeLoopEnabled, withRec } from "../../lib/outcomeLoopFlags.js";
 import CommerceClickBeacon from "./CommerceClickBeacon";
+import SafeImg from "./SafeImg";
 import {
   ONE_MOVE_COPY as COPY,
   ONE_MOVE_CITIES,
@@ -514,7 +515,7 @@ export default function OneMoveSheet({
         </div>
         {sample ? <p style={{ color: "#FBBF24", fontSize: 13, marginTop: 0 }}>{COPY.sample}</p> : null}
         <div style={{ borderRadius: 16, overflow: "hidden", background: "#1C2230", minHeight: 180, marginBottom: 12 }}>
-          {pick.photo ? <img src={pick.photo} alt={pick.name} style={{ width: "100%", height: 220, objectFit: "cover", display: "block" }} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <div style={{ height: 180 }} />}
+          {pick.photo ? <SafeImg src={pick.photo} alt={pick.name} style={{ width: "100%", height: 220, objectFit: "cover", display: "block" }} /> : <div style={{ height: 180 }} />}
         </div>
         <div style={{ fontSize: 12, fontWeight: 750, letterSpacing: "0.04em", textTransform: "uppercase", color: "#94A3B8" }}>{kindLabel(pick.kind)}</div>
         <h2 style={{ fontSize: 26, margin: "4px 0 8px" }}>{pick.name}</h2>

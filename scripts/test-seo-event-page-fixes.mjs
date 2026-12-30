@@ -235,7 +235,7 @@ const hotel = (id, name) => ({ id, name, rating: 4.4, reviews: 300, types: ["hot
 const noPhoto = hotel("wfh-ker-downey-africa-27374", "Ker & Downey Africa");
 {
   const fallback = renderToStaticMarkup(React.createElement(Iconic, { place: noPhoto, rank: 2, href: noPhoto.detailHref }));
-  ok(fallback.includes("wf-place-photo-unavailable") && fallback.includes(">Photo unavailable<"), "control: by default a photo-less card keeps the labelled fallback");
+  ok(fallback.includes("wf-place-photo-unavailable") && fallback.includes('data-photo-fallback="unavailable"') && !fallback.includes("Photo unavailable"), "control: by default a photo-less card keeps the labelled fallback");
   const hidden = renderToStaticMarkup(React.createElement(Iconic, { place: noPhoto, rank: 2, href: noPhoto.detailHref, hideMissingPhoto: true }));
   ok(!hidden.includes("wf-place-card-media") && !hidden.includes("Photo unavailable") && hidden.includes("is-no-media"), "hideMissingPhoto: no image box at all");
   ok(/class="wf-place-card-listno" aria-label="Rank 2">2</.test(hidden) && hidden.includes("Ker &amp; Downey Africa"), "hideMissingPhoto: the rank number and the card text stay");

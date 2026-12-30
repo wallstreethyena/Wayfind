@@ -326,6 +326,43 @@ try {
    eq(calls,["suggest","ai_setup"]);
    h.dispose();
  });
+ await test("organizers can replace suggestions without losing manual choices, time or title",async()=>{
+   const seed={id:"ChIJstart",name:"Original"}, manual={id:"ChIJmanual",name:"My pick"};
+   const first={id:"ChIJfirst",name:"First suggestion"}, next={id:"ChIJnext",name:"Other cruise"};
+   const data={seed,places:[first,manual],experiences:[]}, calls=[];
+   const late=deferred();
+   const request=async(path,body)=>{
+     calls.push(body);
+     if(body.action==="suggest")return data;
+     if(!body.excludeIds)return {...data,setup:{source:"ai",pickIds:[first.id],title:"My vote"}};
+     if(calls.length>3)return late.promise;
+     return {seed,places:[next,first],setup:{source:"ai",pickIds:[next.id,first.id,"unknown"],title:"Overwrite",why:{[next.id]:"Sunset cruise"}}};
+   };
+   const h=hooks(UI.GroupQuickCreate,{placeId:seed.id,session:{access_token:"test-only"},request});
+   h.render();await flush();
+   const options=()=>nodes(h.render()).filter((n)=>n.props?.item);
+   const picked=()=>options().filter((n)=>n.props.on).map((n)=>n.props.item.id).sort();
+   const toggle=(item)=>options().find((n)=>n.props.item.id===item.id).props.onToggle(item);
+   eq(picked(),[first.id,seed.id].sort());
+   toggle(manual);
+   button(h.render(),"Family friendly").props.onClick();
+   const input=(id)=>nodes(h.render()).find((n)=>n.props?.id===id);
+   eq(input("gq-preference").props.value,"Family friendly");
+   input("gq-preference").props.onChange({target:{value:"Sunset cruise"}});
+   input("gq-time-0").props.onChange({target:{value:"2030-03-15T16:00"}});
+   await button(h.render(),"Find matches with AI").props.onClick();
+   eq(calls[2].preference,"Sunset cruise");
+   eq(calls[2].excludeIds,[seed.id,first.id,manual.id]);
+   eq(picked(),[manual.id,next.id,seed.id].sort());
+   eq(input("gq-time-0").props.value,"2030-03-15T16:00");
+   yes(nodes(h.render()).some((n)=>n.props?.value==="My vote"),"title stays put");
+   const pending=button(h.render(),"Find matches with AI").props.onClick();
+   toggle(next);
+   late.resolve({...data,setup:{source:"ai",pickIds:[first.id]}});
+   await pending;
+   eq(picked(),[manual.id,seed.id].sort(),"a late refresh never overwrites a manual edit");
+   h.dispose();
+ });
  await test("the AI answer alone still shows the pick when the quick answer fails",async()=>{
    const placeId="ChIJanchor", placeName="Selected place";
    const request=async(path,body)=>{if(body.action==="suggest")throw new Error("network");return {seed:{id:placeId,name:placeName},places:[{id:"ChIJother",name:"Other"}],experiences:[],setup:null};};

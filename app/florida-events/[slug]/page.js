@@ -27,6 +27,7 @@ import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
 // The answer box comes FIRST. Nobody wants 500 words before the date.
 import EventPlacePhoto from "../../components/EventPlacePhoto.js";
 import { EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
+import { loadEventHeroPhoto } from "../../../lib/eventHeroPhotoServer.js";
 import EventDetailShell from "../../components/EventDetailShell.js";
 import { easternEndMs } from "../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../components/FeedbackSlot.js";
@@ -52,6 +53,7 @@ import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
 import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../../../lib/eventSeoTitle.js";
+import { eventTitleContext } from "../../../lib/eventTitleContext.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
@@ -110,13 +112,6 @@ import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING
 import { eventTicketmasterExactNights } from "../../../lib/eventTicketmasterExact.js";
 import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
 
-// Same two-letter monogram convention as RailCard/IconicPlaceCard's card
-// fallback (app/components/css.js .wf-place-card-monogram) — the letters an
-// event with no photo shows instead of a blank panel (S.heroFallback below).
-function heroInitials(name) {
-  return String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
-
 // A hook stored without an end stop ran into the next sentence of the search
 // snippet ("... Blue Christmas Wayfind's verdict"). Empty stays empty.
 function asSentence(text) {
@@ -143,17 +138,20 @@ export async function generateMetadata({ params }) {
     const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug)) || christmasEndedResearchPageRow(params.slug);
     if (!ended) return {};
     const word = endedStatusWord(ended);
-    const endedTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
+    const shareTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
     const endedDesc = endedEventDescription(ended);
     const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
       + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
     // 2026-12-04: the <title> fits a phone (lib/seoTitleFit.js); "(Ended)" always stays.
-    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (${word})`;
+    const baseName = `${eventTitleWithYear(ended.event_name, ended.year)} (${word})`;
+    const local = eventTitleContext(ended, baseName, word);
+    const endedTitle = local || shareTitle;
+    const endedName = local || baseName;
     return {
       title: fitSeoTitle([endedTitle, endedName]),
       description: endedDesc,
-      openGraph: { type: "article", title: endedTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: endedTitle }] },
-      twitter: { card: "summary_large_image", title: endedTitle, images: [endedOg] },
+      openGraph: { type: "article", title: shareTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: shareTitle }] },
+      twitter: { card: "summary_large_image", title: shareTitle, images: [endedOg] },
       alternates: { canonical: `${SITE_URL}/florida-events/${ended.slug}` },
     };
   }
@@ -164,7 +162,10 @@ export async function generateMetadata({ params }) {
   const publishedTitle = article && !ticketsUnavailable(e) ? article.seoTitle : title;
   // 2026-12-04 (sitemap crawl): the <title> keeps the name and year first and
   // only the extras that fit a phone; the share cards keep the full title.
-  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle]) : eventDocumentTitle(e);
+  const ordinary = eventDocumentTitle(e);
+  const local = eventTitleContext(e, ordinary);
+  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle])
+    : local ? fitSeoTitle([local]) : ordinary;
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
@@ -404,6 +405,10 @@ export default async function CuratedEventPage({ params }) {
   const venueCandidate = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(venueRow));
   const venueImage = isUnservablePhotoSrc(venueCandidate) ? "" : venueCandidate;
   const heroSrc = (detailPhotos[0] && detailPhotos[0].src) || (shots && shots.hero ? shots.hero.src : (e.hero_image || venueImage || null));
+  // A Google place hero is read here, free and bounded, so the phone gets the
+  // picture in the first HTML instead of a loading tile (PostHog web_vitals
+  // 2026-12-29; lib/eventHeroPhotoServer.js). null keeps the browser lookup.
+  const heroPhoto = await loadEventHeroPhoto(heroSrc);
   // SERVER-resolved, never window.location — on a preview deploy that is a host
   // the recipient cannot open (lib/site.js canonicalShareUrl).
   const shareUrl = SITE_URL + "/florida-events/" + params.slug;
@@ -513,13 +518,15 @@ export default async function CuratedEventPage({ params }) {
   const soldOut = ticketsUnavailable(e);
   // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16). Same
   // gates and inputs as the <EventWhere> stay box below.
-  const stayTop = soldOut || e.venue_pending ? null : stayOptions({
+  const stayTopInput = soldOut || e.venue_pending ? null : {
+    slug: params.slug,
     surface: "florida_event_stay_top", homesSurface: homesSurfaceFor("florida_event_stay_top"),
     content: e.event_id || params.slug, ...staySchedule,
     lat: mapPoint ? mapPoint.lat : null, lng: mapPoint ? mapPoint.lng : null,
     address: [e.venue || e.event_name, where].filter(Boolean).join(", "),
     approximate: isApproximateLocation(e), city: e.city,
-  });
+  };
+  const stayTop = stayTopInput && stayOptions(stayTopInput);
   let availability = partnerAvailabilityNote(e.event_id);
   if (soldOut) {
     const today = siteTodayStr();
@@ -731,6 +738,7 @@ export default async function CuratedEventPage({ params }) {
   return (
     <EditorialStandard
       heroSrc={heroSrc}
+      heroPhoto={heroPhoto}
       beacon={crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}
       homeLink={<ReturnToWayfind style={S.back} />}
       brandLink={false}
@@ -837,7 +845,7 @@ export default async function CuratedEventPage({ params }) {
         ) : null}
         actions={<>
       <EventOfferExposure key={params.slug} admission={eventIsFree(e) || e.admission_offer === "free_admission_paid_activities" ? "free" : e.is_free === false ? "paid" : "unknown"} />
-      {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="florida_event_stay_top" homesSurface={homesSurfaceFor("florida_event_stay_top")} contentId={e.event_id || params.slug} place={e.venue || e.city || ""} /> : null}
+      {stayTop ? <StayNearbyStrip stayInput={stayTopInput.eligibleDates?.length ? stayTopInput : null} hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="florida_event_stay_top" homesSurface={homesSurfaceFor("florida_event_stay_top")} contentId={e.event_id || params.slug} place={e.venue || e.city || ""} /> : null}
       {nearbyPicksTop ? nearbyPicksSection("top") : null}
       {availability ? (
         <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
@@ -901,17 +909,13 @@ export default async function CuratedEventPage({ params }) {
         <div className="wf-event-photo"><EventPlacePhoto hero priority src={e.hero_image} name={e.image_alt || `${e.event_name} at ${e.venue || e.city}`} /></div>
       ) : venueImage ? (
         <div className="wf-event-photo"><EventPlacePhoto hero priority src={venueImage} name={`${e.venue || e.event_name}, venue photo`} /></div>
-      ) : e.christmas_rail ? (
-        // A Christmas listing with no verified photo: the same labelled
-        // illustration tile its card shows (lib/eventPlaceholder.js), never stock.
+      ) : (
+        // No verified photo: the designed category tile, never monogram letters
+        // or "Photo unavailable" copy that Google can pick up as the snippet.
         (() => { const tile = eventPlaceholder("community", { name: e.event_name, tags: e.tags, christmasRail: e.christmas_rail });
           return <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${tile.label} illustration`} data-artwork="illustration" style={{ background: tile.tint, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <span aria-hidden="true" style={{ fontSize: 46 }}>{tile.icon}</span><span style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#FFE9C7" }}>{tile.label}</span>
+            <span aria-hidden="true" style={{ fontSize: 46 }}>{tile.icon}</span>
           </div>; })()
-      ) : (
-        <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${e.event_name} — no photo available yet`}>
-          <div style={S.heroFallbackRing}><span style={S.heroFallbackMark}>{heroInitials(e.short_title || e.event_name)}</span></div>
-        </div>
       )}
 
       {!detailPhotos.length && shots && shots.photos.filter((p) => p.src !== shots.hero?.src).map((p) => (
