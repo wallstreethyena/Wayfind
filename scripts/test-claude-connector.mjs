@@ -221,6 +221,31 @@ c = await closedOn({ start_date: "2026-12-31", end_date: "2027-01-02" });
 ok(c && !["2026-12-31", "2027-01-01"].includes(c.next_date_in_range) && /Closed Dec 24, 25, 31 and Jan 1/.test(c.schedule), "a window across closed nights still lists the open night after them, with its schedule");
 e = await call("get_event_details", { event_id: "closed-nights" }, withClosed);
 ok(/Closed Dec 24, 25, 31 and Jan 1/.test(JSON.stringify(e.structuredContent)), "details still carry the written schedule with its closed nights");
+// 2026-12-30, real data (Tampa, Dec 31): find_events said "Check admission" for
+// the Victorian Christmas Stroll (its page: adults $20, seniors $18, ages 4 to
+// 18 $14) and for Holiday Lights in the Gardens (its page: no tickets, $10
+// suggested donation). The connector prints the page's own price line; a page
+// line with no price never hides a price the row holds; "Check admission" stays
+// only when neither has a price. Ids are the live wf_events ones.
+const priced = [
+  event("victorian-christmas-stroll-henry-b-plant-museum-2026", { event_name: "45th Annual Victorian Christmas Stroll", venue: "Henry B. Plant Museum", category: "holiday", city: "Tampa", lat: 27.9463553, lng: -82.4640404, start_date: "2026-11-27", end_date: "2026-12-31", start_time: null, end_time: null, is_free: false, price_min: null, admission_offer: "paid", official_ticket_url: null }),
+  event("holiday-lights-florida-botanical-gardens-2026", { event_id: "holiday-lights-florida-botanical-2026", event_name: "Holiday Lights in the Gardens", venue: "Florida Botanical Gardens", category: "holiday", city: "Largo", lat: 27.8831, lng: -82.80861, start_date: "2026-11-27", end_date: "2027-01-03", start_time: null, end_time: null, is_free: false, price_min: null, official_ticket_url: null }),
+  event("glowing-gardens-2026", { event_name: "Glowing Gardens", venue: "Jacksonville Arboretum & Botanical Gardens", category: "holiday", city: "Jacksonville", lat: 30.3505, lng: -81.5453, start_date: "2026-11-27", end_date: "2027-01-03", start_time: null, end_time: null, is_free: false, price_min: 12 }),
+  event("unpriced-walk-in", { event_name: "Corner shop walk in", venue: "Corner Shop", city: "Tampa", lat: 27.95, lng: -82.46, start_date: "2026-11-27", end_date: "2026-12-31", start_time: null, end_time: null, is_free: null, price_min: null, official_ticket_url: null }),
+];
+const withPriced = { with: { ...deps, readEvents: async () => priced } };
+const tampaNye = (await call("find_events", { city: "Tampa", start_date: "2026-12-31", limit: 20 }, withPriced)).structuredContent.events || [];
+const costOf = (id) => (tampaNye.find((x) => x.event_id === id) || {}).cost;
+ok(/\$20\b/.test(costOf("victorian-christmas-stroll-henry-b-plant-museum-2026") || "") && /\$14\b/.test(costOf("victorian-christmas-stroll-henry-b-plant-museum-2026") || ""), "the Victorian Christmas Stroll shows its page's prices, not \"Check admission\"");
+ok(/\$10 suggested donation/.test(costOf("holiday-lights-florida-botanical-gardens-2026") || ""), "Holiday Lights in the Gardens shows its page's $10 suggested donation, not \"Check admission\"");
+ok(costOf("unpriced-walk-in") === "Check admission", "\"Check admission\" stays when the page has no price either");
+ok(tampaNye.length === 3 && tampaNye.every((x) => x.event_id === "unpriced-walk-in" || x.cost !== "Check admission"), "no event with a page price says \"Check admission\"");
+e = await call("get_event_details", { event_id: "victorian-christmas-stroll-henry-b-plant-museum-2026" }, withPriced);
+ok(/Adults \$20/.test(e.structuredContent.cost || ""), "event details carry the same page price line");
+e = await call("get_event_details", { event_id: "glowing-gardens-2026" }, withPriced);
+ok(e.structuredContent.cost === "From $12 · check fees", "a page line that names no price never hides the price the row holds");
+const freeTampa = (await call("find_events", { city: "Tampa", start_date: "2026-12-31", free_only: true, limit: 20 }, withPriced)).structuredContent.events || [];
+ok(!freeTampa.some((x) => ["victorian-christmas-stroll-henry-b-plant-museum-2026", "holiday-lights-florida-botanical-gardens-2026"].includes(x.event_id)), "a suggested donation or a paid ticket is never listed as free");
 c = await cardOn({ start_date: "2026-12-25", end_date: "2026-12-26" }, "saturday-street");
 ok(c && c.next_date_in_range === "2026-12-26", "a window answers the first day we can promise, not an unconfirmed day before it");
 c = await cardOn({ start_date: "2026-12-26" }, "select-nights");
