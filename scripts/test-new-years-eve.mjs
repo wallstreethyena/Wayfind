@@ -280,7 +280,7 @@ ok(adultCard.family === false, "an explicit 21+ restriction overrides conflictin
   const live = cm.regions.filter((r) => r.hasPage);
   const inGuides = live.reduce((sum, r) => sum + r.count, 0);
   const listed = [...areaQ.a.matchAll(/\((\d+)\)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
-  ok(listed === inGuides && new RegExp(`covering ${inGuides} of its ${cm.all.length} verified listings`).test(areaQ.a),
+  ok(listed === inGuides && new RegExp(cm.all.length === inGuides ? `covering all ${inGuides} verified listings` : `covering ${inGuides} of its ${cm.all.length} verified listings`).test(areaQ.a),
     "the area answer's numbers add up: " + areaQ.a.slice(0, 120));
   ok(cm.all.length === inGuides || new RegExp(`The other ${cm.all.length - inGuides} `).test(areaQ.a), "the area answer names the listings outside the guides");
   const rowsHere = nyeHolidayTicketRows(cm);
