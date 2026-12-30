@@ -116,10 +116,13 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   const ES = await lc(path.join(REPO, "lib/newsletterServer.js"), REPO);
   ok(ES.eventEmailPhoto({ event_id: "x", event_name: "X", hero_image: "/api/photo?ref=places%2Fabc", hero_image_kind: "venue" }) === null, "a Google event photo was allowed in email");
   ok(ES.eventEmailPhoto({ event_id: "selby-lights-in-bloom-2026", event_name: "Lights in Bloom" })?.src === "/events/christmas/selby-lights-in-bloom-2026.jpg", "a licensed event photo was not used");
-  const vault = "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75";
+  const vault = "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJnewsletter01/y.jpg") + "&w=640&q=75";
   const pp = (o) => ES.placeEmailPhoto("ChIJx", { findPhoto: async () => o });
   const okPhoto = await pp({ url: vault, license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://commons.wikimedia.org/x" });
-  ok(okPhoto && /width=152&height=152&resize=cover/.test(okPhoto.src) && /Jane Doe, CC BY SA 4\.0/.test(okPhoto.credit), "a licensed vault place photo was not cropped and credited");
+  ok(okPhoto && okPhoto.src === "https://www.gowayfind.com/api/vault-crop?p=ChIJnewsletter01%2Fy.jpg&s=152x152" && okPhoto.wide === "https://www.gowayfind.com/api/vault-crop?p=ChIJnewsletter01%2Fy.jpg&s=1120x560" && /Jane Doe, CC BY SA 4\.0/.test(okPhoto.credit), "a licensed vault place photo was not cropped and credited: " + JSON.stringify(okPhoto));
+  // A legacy Supabase render URL still maps to the same vault file, and the crop never goes back to Supabase's billed resizer.
+  const legacy = await pp({ url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/ChIJnewsletter01/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" });
+  ok(legacy && legacy.src === okPhoto.src && !/render\/image|supabase\.co/.test(legacy.src + legacy.wide), "a legacy render URL was not cropped by Wayfind's own route: " + JSON.stringify(legacy));
   const once = await pp({ url: vault, license: "cc-by-sa-4.0", attributionText: "Adog, CC BY-SA-4.0, via Wikimedia Commons", attributionUrl: "https://x" });
   ok(once && once.credit === "Adog, CC BY-SA-4.0, via Wikimedia Commons", "a Commons credit repeats its licence: " + (once && once.credit));
   ok(await pp({ url: vault, license: "cc-by-nc-4.0", attributionText: "J", attributionUrl: "https://x" }) === null, "a non commercial licence reached the email");
@@ -179,7 +182,7 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
     { id: "d", name: "Escape B", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "e", name: "Lowry Park Zoo", rating: 4.7, reviews: 9000, primaryType: "zoo", types: ["zoo", "tourist_attraction"] },
   ].map((row) => ({ ...row, locality: "Tampa" }));
-  const vaultRow = { url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
+  const vaultRow = { url: "https://www.gowayfind.com/_next/image?url=" + encodeURIComponent("https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJnewsletter01/y.jpg") + "&w=640&q=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
   const picks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async () => vaultRow });
   const noPhotoPicks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async ({ placeId }) => placeId === "e" ? vaultRow : null });
   ok((noPhotoPicks.eat || []).length === 0 && (noPhotoPicks.explore || []).map((p) => p.href).join() === "/places/e", "a place with no licensed photo was picked for the email");
