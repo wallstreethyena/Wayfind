@@ -296,7 +296,8 @@ const vaultRealSrc = readFileSync(vaultSrcPath, "utf8");
 async function loadVaultMutant(mutatedSrc) {
   const rewritten = mutatedSrc
     .replace(/from "\.\/popularity\.js"/, `from ${JSON.stringify(new URL("../lib/popularity.js", import.meta.url).href)}`)
-    .replace(/from "\.\/photoLicense\.js"/, `from ${JSON.stringify(new URL("../lib/photoLicense.js", import.meta.url).href)}`);
+    .replace(/from "\.\/photoLicense\.js"/, `from ${JSON.stringify(new URL("../lib/photoLicense.js", import.meta.url).href)}`)
+    .replace(/from "\.\/site\.js"/, `from ${JSON.stringify(new URL("../lib/site.js", import.meta.url).href)}`);
   const tmp = join(mkdtempSync(join(tmpdir(), "wf-photo-vault-rendition-mut-")), "photoVault.mjs");
   writeFileSync(tmp, rewritten);
   try {

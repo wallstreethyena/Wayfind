@@ -98,7 +98,7 @@ try {
   const live = await loadThemeParks({ env, mode: "flagship", intent: null, loadPicks: () => null });
   ok(photoCalls === 1, "ONE batched photo read for the whole rail");
   const usf = live.find((p) => p.id === USF);
-  ok(usf && usf.photoAttr === credUSF.attribution_text && /place-photos\//.test(usf.photo), "the served card carries the credit of the exact vault file it shows");
+  ok(usf && usf.photoAttr === credUSF.attribution_text && decodeURIComponent(usf.photo).includes(`/place-photos/${credUSF.storage_path}`), "the served card carries the credit of the exact vault file it shows");
 
   globalThis.fetch = async (url) => (String(url).includes("/rest/v1/wf_place_photo") ? Response.json({ error: "slow down" }, { status: 429 }) : Response.json([invRow]));
   const degraded = await loadThemeParks({ env, mode: "flagship", intent: null, loadPicks: () => null });
