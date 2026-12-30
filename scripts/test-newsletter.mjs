@@ -114,6 +114,26 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   const heroBlock = miamiJan.html.split("Your weekend in")[0];
   ok(heroBlock.includes("p=spp&amp;s=1120x560") && heroBlock.includes("South Pointe Park, Miami Beach") && heroBlock.includes("utm_content=hero"), "the Miami hero is not its own captioned, linked explore place");
   ok((miamiJan.html.match(/p=spp&amp;s=1120x560/g) || []).length === 1 && miamiJan.html.includes("p=ww&amp;s=1120x560") && miamiJan.html.includes("p=cafe&amp;s=1120x560"), "the hero place repeats as a card, or the other places went missing");
+  // The hero never costs the email its cards, and never repeats an event's photo.
+  const ocalaOne = NL.buildWeeklyIssue({ ...jan, region: weekendRegionByKey("ocala"), places: { explore: [{ name: "Silver Springs", where: "Ocala", href: "/places/ss", score: "9.5", photo: { ...PH("Silver Springs"), wide: "https://www.gowayfind.com/api/vault-crop?p=ss&s=1120x560" } }] } });
+  ok(ocalaOne && (ocalaOne.html.match(/p=ss&amp;s=1120x560/g) || []).length === 1 && !ocalaOne.html.split("Your weekend in")[0].includes("p=ss"), "a one place email lost its only card to the hero");
+  const venue = "https://www.gowayfind.com/api/vault-crop?p=edison&s=1120x560";
+  const fm = NL.buildWeeklyIssue({ ...jan, region: weekendRegionByKey("fort-myers"),
+    events: [{ label: "Wayfind pick", name: "Holiday Nights", day: "2027-01-01", where: "Edison and Ford", detailsHref: "/florida-events/hn", photo: { src: venue, wide: venue, alt: "Edison and Ford", credit: "A, CC BY 2.0" } }],
+    places: { explore: [{ name: "Edison and Ford Winter Estates", where: "Fort Myers", href: "/places/ef", score: "9.6", photo: { ...PH("Edison"), wide: venue } },
+      { name: "Lovers Key", where: "Fort Myers Beach", href: "/places/lk", score: "9.3", photo: { ...PH("Lovers Key"), wide: "https://www.gowayfind.com/api/vault-crop?p=lk&s=1120x560" } }] } });
+  ok(fm && fm.html.split("Your weekend in")[0].includes("p=lk&amp;s=1120x560"), "the hero reused a photo an event card shows");
+  ok(fm.subject === "This weekend in Fort Myers & Naples: Holiday Nights and places worth the trip" || /: Holiday Nights and places worth the trip$/.test(fm.subject), "subject wrong for one event plus places: " + fm.subject);
+  const wpbOnly = NL.buildWeeklyIssue({ ...jan, region: weekendRegionByKey("west-palm-beach"), events: [{ label: "Wayfind pick", name: "Aglow", day: "2027-01-02", where: "Boca", detailsHref: "/florida-events/a", photo: { src: venue, wide: venue, alt: "A", credit: "A, CC BY 2.0" } }], places: {} });
+  ok(wpbOnly && /: Aglow$/.test(wpbOnly.subject), "a one event, no place email still promises places: " + (wpbOnly && wpbOnly.subject));
+  // Credit lines read clean (Dec 30 preview).
+  const T = NL.tidyPhotoCredit;
+  ok(T("Photo: John O'Neill (Wikimedia Commons) · Venue photo of Williams Park") === "John O'Neill (Wikimedia Commons) · Venue photo of Williams Park", "doubled Photo: prefix kept");
+  ok(T("Photo by Jeremy Thompson, CC BY 2.0") === "Jeremy Thompson, CC BY 2.0", "Photo by prefix kept");
+  ok(T("Unknown authorUnknown author or not provided, Public domain, via Wikimedia Commo") === "Public domain, via Wikimedia Commons", "Unknown author filler or cut credit kept: " + T("Unknown authorUnknown author or not provided, Public domain, via Wikimedia Commo"));
+  ok(T("Averette, CC BY sa 3.0, via Wikimedia Com") === "Averette, CC BY SA 3.0, via Wikimedia Commons", "licence case or cut tail not fixed: " + T("Averette, CC BY sa 3.0, via Wikimedia Com"));
+  ok(T("Phillip Pessar, CC BY 2.0, via Wikimedia Commons") === "Phillip Pessar, CC BY 2.0, via Wikimedia Commons", "a clean credit changed");
+  ok(!miamiJan.html.includes("Photo: Photo"), "a doubled Photo: reached the email");
 }
 // Owner 2026-11-28: "The email has not pictures does not look premium". A
 // hero photo, section photos and event photos, but only photos Wayfind may
