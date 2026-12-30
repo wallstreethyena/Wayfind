@@ -2128,3 +2128,20 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Reel's places were checked for facts and photo rights, never against wf_events and wf_inventory before posting.
 - Rule or check that prevents it: before a Reel or carousel is delivered, look up every place and night it names in the catalog, and add what is missing first.
 - Status: NEW
+
+### 2026-12-30 · claude (Wayfind lane) · Connector said "Check admission" for events whose pages show a price
+- What happened: find_events for Tampa on Dec 31 listed the Victorian Christmas Stroll (page: adults $20, seniors $18, ages 4 to 18 $14) and Holiday Lights in the Gardens (page: no tickets, $10 suggested donation) as "Check admission".
+- Real cause: the event page prints `christmas_price_line` from its Christmas research layer (lib/christmasEventPage.js) before eventCostSummary; the connector read the raw wf_events row and called eventCostSummary only, so verified research prices never reached it.
+- Rule or check that prevents it: connector cost comes from eventPageCost (lib/connectorTools.js), the page's own price line first; a page line with no price ("Price not announced", "Ticketed") never hides a price the row holds. Checked against all 721 live scheduled rows: 33 lines gain the page's price, none lose one. Locked in scripts/test-claude-connector.mjs.
+
+### 2026-12-30 · claude.exe (Wayfind lane) · New Year's Eve page listed shows twice and its counts disagreed
+- What happened: Salute to Vienna (Ruth Eckerd Hall, Dec 31, 3 PM) showed as two cards, Ticketmaster's and the hand-checked one; David Guetta at the Fontainebleau was doubled the same way. The FAQ said 142 listings while its area counts added to 140, and it counted 22 family listings while the Family filter and family page showed 55.
+- Real cause: a Ticketmaster listing folded into a hand-checked one only when someone added the pair by hand (TICKETED_BY_CURATED_SLUG). Two cities (Lutz, Sunrise) were in no area. The FAQ used its own family test instead of the Family filter's.
+- Rule or check that prevents it: lib/newYearsEve.js nyeSameShow folds a partner copy into the hand-checked card when city, venue and start time match and the names share an act word, keeping the tracked button; nyeIsFamily is the one family rule for filter, topic page and FAQ; the area FAQ's numbers must add up. Locked in scripts/test-new-years-eve.mjs (red-proved on each fix).
+- Status: NEW
+
+### 2026-12-30 · claude.exe (Wayfind lane) · App home header jumped while loading
+- What happened: on "/?app=1" the This weekend / New Year's / Valentine's / Spring Break chips were in the server HTML, then vanished on hydration; at 390px search moved from y=168 to y=105 and Group Vote slid under a quick tap meant for search.
+- Real cause: Vercel ISR prerenders the force-static "/" with the internal pathname "/index" (flight data "c":["","index"]), and lib/siteQuickNav.js hid the row only for "/", so server and browser disagreed and React rebuilt the root (#418).
+- Rule or check that prevents it: any usePathname rule that singles out the home page treats "/index" exactly like "/" (SiteFeedbackEntry already did). Locked in scripts/test-site-quick-nav.mjs, which renders the row at "/index" and "/" and needs the same markup.
+- Status: NEW
