@@ -2185,3 +2185,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a second `${}` in the joined template chain of WF_SEARCH_CSS made the production minifier drop everything between the two, leaving "@media(min-width:900@media(max-width:899px){". The browser then ignored the rest of that stylesheet. The source was right, so the source guards, the build and the rendered audit all passed.
 - Rule or check that prevents it: write a width out in a joined CSS chain instead of adding a second `${}`, and look at the app home from a production build after the last CSS change, not before it. `scripts/check-bundle.mjs` now reads every stylesheet inside the built pages (scripts/lib/builtCssCheck.mjs) and fails the build on a break, on GitHub and on Vercel, so a page like that cannot deploy.
 - Status: PROMOTED → scripts/check-bundle.mjs
+
+### 2026-12-31 · claude.exe · Trending Now proof read a cache wrapper as the document
+- What happened: the first live check found the proven shelf empty in every area, and the audit reporting "shown=0, removed=0" as a pass. The stored list held 17 items, two of them Disney water parks that were closed.
+- Real cause: `cget()` answers `{ v, stale, ... }`. Both new routes used that wrapper as the document, so `items` was undefined. The tests called the library with a document and never ran the routes through the cache. The water parks passed because a closure makes people read about a park more.
+- Rule or check that prevents it: read a stored list with `storedDoc(await cget(key))`; the test now runs both real routes through the real cache, and an audit that is handed a list but serves none of it reports a failure. A theme park, or a ride in one, needs its own public calendar to show it open today and through the week (`lib/parkCalendar.js`).
+- Status: PROMOTED → scripts/test-trending-proof.mjs
