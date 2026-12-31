@@ -14,9 +14,11 @@ import { safeSessionStorage } from "../../lib/safeStorage.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import {
   PLANNER_OPEN_EVENT,
+  PLANNER_THREAD_KEY,
   openWayfindPlanner,
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
+import { chatEntryIsBare } from "../../lib/browseHistory.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen, wayfindHostsChat } from "./companionCharacter.js";
 
@@ -119,8 +121,17 @@ export default function WayfindPlannerLoader() {
         setSheetMounted(true);
       }
     } catch { /* ignore */ }
+    // Back from a guide the chat linked, or from a plan it just saved, lands where the chat was open: show that chat
+    // again with its messages, so no Back press does nothing.
+    const onReturn = () => {
+      if (!chatEntryIsBare(window) || !safeSessionStorage()?.getItem(PLANNER_THREAD_KEY)) return;
+      openWayfindPlanner({ surface: "return", resume: true, pathname: window.location.pathname, hello: true });
+    };
+    onReturn();
+    window.addEventListener("popstate", onReturn);
 
     return () => {
+      window.removeEventListener("popstate", onReturn);
       window.removeEventListener(PLANNER_OPEN_EVENT, onOpen);
       window.removeEventListener("wf:planner-context", onContext);
     };

@@ -57,6 +57,8 @@ import { weekdayIsAmbiguous } from "../../lib/reserveDates.js";
 import { formatReserveTime } from "../../lib/reserveFormat.js";
 import { allergyNote, heldConstraints, readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
+import PlannerFinds from "./PlannerFinds.js";
+import { CHAT_STATE, openBrowseHistory } from "../../lib/browseHistory.js";
 import PlannerVibeChips from "./PlannerVibeChips.js";
 import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
 
@@ -64,7 +66,7 @@ import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plann
 const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
 // Santa's line above the follow up buttons under an answer. Confident, short, no dashes.
 const FOLLOW_UP_LINE = "Want more like these, or should I switch it up?";
-import { asksOwnLocation, resolveSearchArea, visitorSpot } from "../../lib/santaArea.js";
+import { asksOwnLocation, lateAnswer, movedNote, resolveSearchArea, visitorSpot } from "../../lib/santaArea.js";
 import { fixTakenAt, requestLocationOnce } from "../../lib/locationAskOnce.js";
 import { parsePlannerCity, ruledOutCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
@@ -515,6 +517,10 @@ export default function WayfindPlannerSheet() {
   const preferDeviceRef = useRef(false);
   const ruledOutRef = useRef(null);
   const lastTownRef = useRef(null);
+  const toldTownRef = useRef(null);
+  const movedTownRef = useRef(false); // a place picked since a town was typed: the typed one no longer counts
+  const typedTownRef = useRef(null); // { at, loc }: when a town was typed, and the place picked at that moment
+  const saidWhereAt = useRef(0); // when they last said "near me" or "I'm not in Orlando"; a pick after that is newer
   const cityStatedRef = useRef(false);
   const lastScrolledPlan = useRef(null);
   const messagesRef = useRef([]);
@@ -531,10 +537,20 @@ export default function WayfindPlannerSheet() {
   const [vv, setVv] = useState(null);
 
   /** One answer to "where are they", for every part of the chat (lib/santaArea.js visitorSpot). */
-  const currentSpot = useCallback(() => visitorSpot({
-    stored: readStoredCenter(), device: deviceRef.current, ruledOut: ruledOutRef.current,
-    preferDevice: preferDeviceRef.current, nowMs: Date.now(),
-  }), []);
+  const currentSpot = useCallback(() => {
+    const stored = readStoredCenter();
+    if (stored?.manual && saidWhereAt.current && (window.__wfPickedAt || 0) > saidWhereAt.current) {
+      preferDeviceRef.current = false;
+      if (parsePlannerCity(stored.loc || "")?.name === ruledOutRef.current) ruledOutRef.current = null;
+    }
+    return visitorSpot({ stored, device: deviceRef.current, ruledOut: ruledOutRef.current, preferDevice: preferDeviceRef.current, nowMs: Date.now() });
+  }, []);
+
+  /** True when a place was picked, or "Current location" tapped, after the last town they typed. */
+  const pickedAfterTyping = useCallback((spot) => {
+    const typed = typedTownRef.current;
+    return Boolean(typed && spot && ((window.__wfPickedAt || 0) > typed.at || (spot.from === "picked" && spot.loc !== typed.loc)));
+  }, []);
 
   /** Reads the phone's location. Resolves when it answers, says no, or `waitMs` passes; it never blocks the chat. */
   const readDevice = useCallback(({ force = false, waitMs = 0 } = {}) => {
@@ -555,6 +571,9 @@ export default function WayfindPlannerSheet() {
   const resetSession = useCallback(() => {
     sessionGenerationRef.current += 1;
     outingRef.current = null;
+    lastTownRef.current = null;
+    movedTownRef.current = false;
+    typedTownRef.current = null;
     recentRef.current = [];
     submittingRef.current = false;
     messagesRef.current = [];
@@ -624,7 +643,8 @@ export default function WayfindPlannerSheet() {
     const prior = santaDiscoveryRef.current;
     const candidate = areaFor(text);
     // Only a town or place they chose is held between turns; "where I am" is always read again.
-    const heldArea = prior?.area && !["unknown", "stored_location"].includes(prior.area.source) ? prior.area : null;
+    // A town typed for the last table gives way to a place picked since.
+    const heldArea = prior?.area && !["unknown", "stored_location"].includes(prior.area.source) && !(movedTownRef.current && prior.area.source === "message_city") ? prior.area : null;
     const area = candidate.source === "message_city" ? candidate : heldArea || candidate;
     const intent = mergeSantaReserveDetails(prior?.intent, details, text, siteTodayStr());
     const entryKey = Date.now();
@@ -823,6 +843,7 @@ export default function WayfindPlannerSheet() {
     const ruled = ruledOutCity(text);
     if (ruled) {
       ruledOutRef.current = ruled;
+      saidWhereAt.current = Date.now();
       if (outingRef.current?.city === ruled) outingRef.current = { ...outingRef.current, city: null };
       // A draft for the town they just refused is not theirs to keep looking at.
       if (proposedRef.current && !savedRef.current && parsePlannerCity(proposedRef.current.city || "")?.name === ruled) {
@@ -833,7 +854,7 @@ export default function WayfindPlannerSheet() {
       }
     } else if (ruledOutRef.current && parsePlannerCity(text)?.name === ruledOutRef.current) ruledOutRef.current = null;
     const aboutHere = asksOwnLocation(text);
-    if (aboutHere) preferDeviceRef.current = true;
+    if (aboutHere) { preferDeviceRef.current = true; saidWhereAt.current = Date.now(); }
     if (aboutHere || deviceAskRef.current) {
       submittingRef.current = true;
       setLocating(true);
@@ -842,12 +863,18 @@ export default function WayfindPlannerSheet() {
       if (sessionGenerationRef.current !== sessionGeneration) return;
     } else readDevice();
     const spot = currentSpot();
-    // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays.
-    if (spot?.loc && lastTownRef.current && lastTownRef.current !== spot.loc
-      && outingRef.current?.city && outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name) {
+    // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays, unless they have
+    // since picked another place in the location control: the newest choice is theirs too (owner 2026-12-31).
+    const pickedSince = pickedAfterTyping(spot);
+    if (spot?.loc && outingRef.current?.city && (pickedSince || (lastTownRef.current && lastTownRef.current !== spot.loc
+      && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)))) {
       outingRef.current = { ...outingRef.current, city: null };
+      movedTownRef.current = true;
     }
-    if (spot?.loc) lastTownRef.current = spot.loc;
+    if (pickedSince) movedTownRef.current = true; // a table search keeps the town only in the words, never in the outing
+    if (parsePlannerCity(text)) movedTownRef.current = false;
+    if (parsePlannerCity(text)) typedTownRef.current = { at: Date.now(), loc: spot?.from === "picked" ? spot.loc : null };
+    if (spot?.loc) { lastTownRef.current = spot.loc; toldTownRef.current = null; }
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
     const answerClock = firstAnswerClock.current ??= { start: performance.now(), answered: false };
@@ -1043,6 +1070,7 @@ export default function WayfindPlannerSheet() {
           point: spot ? { lat: spot.lat, lng: spot.lng } : null,
           locatedBy: spot?.from || null,
           ruledOut: ruledOutRef.current,
+          movedTown: movedTownRef.current,
           activeTrip: currentActiveTrip,
           seedPlace: effSeed,
           recent: recentRef.current,
@@ -1057,6 +1085,8 @@ export default function WayfindPlannerSheet() {
       });
       const data = await res.json().catch(() => null);
       if (sessionGenerationRef.current !== sessionGeneration) return;
+      // They picked another place while this was on its way: the answer says which town it is about.
+      if (data?.ok) data.reply = lateAnswer(data.reply, { askedAt: spot?.loc, now: currentSpot()?.loc, about: data.outing?.city });
       if (!res.ok || !data || !data.ok) {
         if (proposedRef.current && !savedRef.current) {
           setPlanState("revision_failed");
@@ -1071,7 +1101,10 @@ export default function WayfindPlannerSheet() {
         ]);
         return;
       }
-      if (plannerFullHost(effVoice) && Object.hasOwn(data, "outing")) outingRef.current = sanitizePlannerOuting(data.outing);
+      if (plannerFullHost(effVoice) && Object.hasOwn(data, "outing")) {
+        outingRef.current = sanitizePlannerOuting(data.outing);
+        if (outingRef.current?.city) movedTownRef.current = false;
+      }
 
       if (["propose_trip", "revise_plan", "empty_inventory", "recommend"].includes(data.mode)) {
         recordFirstAnswer(answerClock, data.mode, effVoice);
@@ -1093,6 +1126,14 @@ export default function WayfindPlannerSheet() {
       if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
         setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null, followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 6) : [] }]);
         trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "recommend", voice: effVoice, has_active_trip: false });
+      }
+      // The guide, event page or coupon the search box would have shown for the same words, right under the answer. It goes
+      // in before the picks' own entry so the "What next" buttons still find the newest picks last.
+      if (Array.isArray(data.finds) && data.finds.length) {
+        setMessages((prev) => {
+          const entry = { role: "finds", k: Date.now(), finds: data.finds.slice(0, 3) };
+          return prev.at(-1)?.role === "recs" ? [...prev.slice(0, -1), entry, prev.at(-1)] : [...prev, entry];
+        });
       }
 
       if (data.mode === "propose_trip" && data.proposedPlan) {
@@ -1259,7 +1300,7 @@ export default function WayfindPlannerSheet() {
         today: siteTodayStr(),
         now: openedAtMs,
       });
-      const resolvedCity = arrival.city || null;
+      const resolvedCity = (detail.resume && loadPlannerThread(safeSessionStorage())?.city) || arrival.city || null;
       const reset = shouldResetPlannerSession(sessionMetaRef.current, {
         ...detail,
         authUserId: currentAuthId,
@@ -1332,9 +1373,20 @@ export default function WayfindPlannerSheet() {
         const v = plannerPersona(nextVoice);
         setMessages((prev) => [...prev, { role: "user", text: String(detail.choosePrompt) }, { role: "assistant", text: v.whichTrip }, { role: "tripchoice", trips: detail.chooseTrips.slice(0, 6), prompt: String(detail.choosePrompt) }]);
       } else if (decision.mode === "keep") {
-        // The thread is already on screen. Reopening Itinerary resumes it.
+        // The thread is already on screen. Reopening Itinerary resumes it. A place picked since the last answer is said once,
+        // so the answers above are never read as being about the new one.
+        const spot = currentSpot(), town = spot?.loc || null;
+        // Not while a town they typed is still the one in use.
+        const note = heard && (!outingRef.current?.city || pickedAfterTyping(spot) || spot?.from === "picked") ? movedNote({ last: lastTownRef.current, now: town, told: toldTownRef.current }) : null;
+        if (note) {
+          toldTownRef.current = town;
+          setMessages((prev) => [...prev, { role: "assistant", text: note }]);
+        }
       } else if (decision.mode === "resume") {
         outingRef.current = decision.outing;
+        lastTownRef.current = decision.town;
+        movedTownRef.current = decision.movedTown;
+        typedTownRef.current = decision.typedTown;
         setMessages([...decision.messages, ...(decision.proposedPlan ? [{ role: "plan", k: openedAtMs }] : [])]);
         if (decision.proposedPlan) setProposedPlan(decision.proposedPlan);
         setDraft("");
@@ -1367,7 +1419,7 @@ export default function WayfindPlannerSheet() {
       }
     } catch {}
     return () => window.removeEventListener(PLANNER_OPEN_EVENT, onOpen);
-  }, [pathname, resetSession, submitPlannerPrompt]);
+  }, [pathname, resetSession, submitPlannerPrompt, currentSpot, pickedAfterTyping]);
 
   // The thread lives in the tab, not only in React, so a reload of Itinerary
   // resumes the same conversation instead of the stock hello.
@@ -1380,6 +1432,9 @@ export default function WayfindPlannerSheet() {
       messages,
       proposedPlan,
       outing: outingRef.current,
+      town: lastTownRef.current,
+      movedTown: movedTownRef.current,
+      typedTown: typedTownRef.current,
       now: Date.now(),
     });
     if (!packed) return;
@@ -1398,6 +1453,12 @@ export default function WayfindPlannerSheet() {
   }, [surface, voice]);
 
   useDialogFocus(open && fullHost, dialogRef, handleClose);
+  // The phone's Back button closes the chat instead of leaving the page under it.
+  const closeRef = useRef(handleClose);
+  closeRef.current = handleClose;
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => (open && fullHost ? openBrowseHistory(window, { state: CHAT_STATE, isOpen: () => openRef.current, close: () => closeRef.current() }) : undefined), [open, fullHost]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -1586,6 +1647,7 @@ export default function WayfindPlannerSheet() {
         </>
       );
     }
+    if (m.role === "finds") return <PlannerFinds finds={m.finds} />;
     if (m.role === "picks") {
       return (
         <Suspense fallback={null}>

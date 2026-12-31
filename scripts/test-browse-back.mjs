@@ -9,7 +9,7 @@
 // releases the pressed tab on every close. The whole flow was also verified
 // in Chromium at 390px against a production build (see the PR).
 import { readFileSync } from "node:fs";
-import { openBrowseHistory, BROWSE_STATE } from "../lib/browseHistory.js";
+import { backFromChat, chatEntryIsBare, openBrowseHistory, BROWSE_STATE, CHAT_STATE } from "../lib/browseHistory.js";
 
 let pass = 0;
 const fail = (m) => { console.error("test-browse-back: FAIL — " + m); process.exit(1); };
@@ -95,14 +95,37 @@ function app(win) {
   ok(a.closes === 0, "a category already closed by the position restore is not closed again");
 }
 
+// 7. The chat (2026-12-31): Back closes it and keeps the page under it, without putting an older saved city back.
+{
+  const chat = (w) => { const s = { open: true, closes: 0 }; s.close = () => { s.open = false; s.closes += 1; s.release(); }; s.release = openBrowseHistory(w, { state: CHAT_STATE, isOpen: () => s.open, close: s.close }); return s; };
+  let w = fakeWindow({ wf: "home", __wfPositionKey: "home-key" }); let c = chat(w);
+  ok(w.history.state.wf === CHAT_STATE && w.entries.length === 3, "opening the chat pushes one entry of its own");
+  ok(!backFromChat(w), "control: while the chat is open nothing says it was closed");
+  w.history.back(); w.flush();
+  ok(c.closes === 1 && w.index === 1, "Back closes the chat and stays on the page under it");
+  ok(backFromChat(w) && !backFromChat(w), "the page under the chat is told once, so a later Back still restores its saved view");
+  w = fakeWindow({ wf: "home", __wfPositionKey: "home-key" }); c = chat(w); c.close(); w.flush();
+  ok(w.index === 1 && backFromChat(w), "the X steps back over the chat entry too");
+  w = fakeWindow({ wf: "home", __wfPositionKey: "home-key" }); c = chat(w); c.close(); w.history.pushState({ wf: "screen" }, ""); w.flush();
+  ok(w.history.state.wf === "screen", "saving a plan closes the chat and leaves the Itinerary screen on top");
+  w.history.back(); w.flush();
+  ok(chatEntryIsBare(w), "Back from Itinerary lands where the chat was open, so the chat is shown again instead of a dead press");
+  const again = chat(w); ok(!chatEntryIsBare(w) && w.entries.length === 4, "shown again on its own entry, never a second one"); again.close(); w.flush();
+  ok(w.index === 1, "and closing it goes back to the page");
+  w = fakeWindow({ wf: BROWSE_STATE, __wfPositionKey: "food" }); const food = app(w); food.openCategory(); c = chat(w); w.history.back(); w.flush();
+  ok(c.closes === 1 && food.open, "Back from the chat over an open category closes only the chat");
+}
+
 // Static: home.js wires the real module, keyed on open/closed, and releases the pressed tab.
 const src = readFileSync("app/home.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
 ok(src.length > 400000, "positive control: home.js read intact");
-ok(/import \{ openBrowseHistory \} from "\.\.\/lib\/browseHistory";/.test(src), "home.js imports lib/browseHistory");
+ok(/import \{ backFromChat, openBrowseHistory \} from "\.\.\/lib\/browseHistory";/.test(src), "home.js imports lib/browseHistory");
 ok(/useEffect\(\(\) => \{\s*if \(!browseCat\) return undefined;\s*return openBrowseHistory\(window, \{ isOpen: \(\) => browseOpenRef\.current, close: \(\) => closeBrowse\(\) \}\);[\s\S]{0,120}\}, \[!!browseCat\]\);/.test(src),
   "home.js calls openBrowseHistory while a category is open, keyed on open/closed only (Food → Nightlife never pushes twice)");
 ok(/useEffect\(\(\) => \{ if \(!browseCat\) setNavOpenCat\(null\); \}, \[browseCat\]\);/.test(src),
   "every close path releases the pressed tab, so the next tap on it reopens instead of deselecting");
+ok(/if \(own && window\.history\.state\?\.__wfPositionKey === own\) return;\s*setDetail\(null\);/.test(src) && /!own \|\| window\.history\.state\?\.__wfPositionKey !== own\) setSocialFind\(null\)/.test(src), "closing the chat over a place sheet keeps the sheet open");
+ok(/if \(backFromChat\(window\)\) \{[\s\S]{0,120}return;/.test(src), "home.js keeps the city on screen when the chat closes over it");
 ok(/window\.history\.pushState\(\{ wf: "detail" \}, ""\);/.test(src), "the detail sheet still pushes its own entry");
 
 console.log(`test-browse-back: OK — ${pass} assertions (real lib/browseHistory driven against a simulated history: Back stays in-app, detail-on-top, in-app close, restore, double-close)`);

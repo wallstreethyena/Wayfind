@@ -17,7 +17,7 @@ import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/car
 import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
 import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "../lib/placeDedupe";
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
-import { openBrowseHistory } from "../lib/browseHistory";
+import { backFromChat, openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
 import { GREENVILLE_CENTER, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
@@ -8338,6 +8338,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // filters and search center are newer than a saved history snapshot.
         // Only bypass restoration for the exact entry beneath that sheet;
         // real screen traversal must still restore its destination position.
+        if (backFromChat(window)) {
+          activeEntryKey.current = window.history.state.__wfPositionKey;
+          return;
+        }
         if (detailReturnEntryRef.current && window.history.state?.__wfPositionKey === detailReturnEntryRef.current) {
           activeEntryKey.current = detailReturnEntryRef.current;
           return;
@@ -8836,7 +8840,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // address bar does not collapse to "/".
     detailReturnEntryRef.current = positionEntryKey();
     window.history.pushState({ wf: "detail" }, "");
+    const own = positionEntryKey();
     const onPop = () => {
+      // Back closed the chat that was open over this sheet; the sheet itself is still the page.
+      if (own && window.history.state?.__wfPositionKey === own) return;
       setDetail(null);
       // v8.14 / v8.28: first close leaves /p/{id} when the reader came from
       // a same-origin surface (rail, homepage, guide). Consumed once.
@@ -8881,7 +8888,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (!socialFind) return;
     window.history.pushState({ wf: "socialFind" }, "");
-    const onPop = () => setSocialFind(null);
+    const own = positionEntryKey();
+    const onPop = () => { if (!own || window.history.state?.__wfPositionKey !== own) setSocialFind(null); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -9214,6 +9222,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   function goToSearchCity(g, attempt) {
     manualRef.current = true;
+    window.__wfPickedAt = Date.now(); // the chat: this place is newer than a town typed before it
     setCenter(g);
     setLocResolved(true);
     const name = g.name.split(",").slice(0, 2).join(",").trim();
@@ -9424,6 +9433,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const request = {};
     requestedCurrentLocationRef.current = request;
     manualRef.current = false;
+    window.__wfPickedAt = Date.now();
     try { localStorage.removeItem("wf_center"); } catch (e) {}
     const stillRequested = () => requestedCurrentLocationRef.current === request && !manualRef.current;
     const resumeStartupLocation = () => {
@@ -9550,11 +9560,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [screen, center, gateStatus, greenvilleHome]);
 
 
-  function askFromSearch() {
+  function askFromSearch({ surface = "ask_search_box", submitted = false } = {}) {
     cancelMainSearch();
     setSuggestions([]);
     setSugIdx(-1);
-    openAskChat({ surface: "ask_search_box", text: query, city: cityNow || "" });
+    openAskChat({ surface, text: query, city: cityNow || "", submitted });
+    setSearchFeedback("");
+    setSearchRecovery(false);
     // The words went with the visitor. Left in the box, the next tap on Ask Wayfind would send them again.
     setQuery("");
   }
@@ -11220,6 +11232,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                           // survive the next auto-geo pass exactly like a
                           // searched pin does.
                           manualRef.current = true;
+                          window.__wfPickedAt = Date.now(); // the chat: this place is newer than a town typed before it
                           setCenter({ lat: r.lat, lng: r.lng });
                           setLocName(r.loc);
                           setLocResolved(true);
@@ -11344,6 +11357,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRetryOptionsRef.current)}>Try again</button>
+          {screen !== "map" && !greenvilleHome && <button type="button" data-wf-ask="search_recovery" onClick={() => askFromSearch({ surface: "ask_search_miss", submitted: true })}>{ASK_LABEL}</button>}
           <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
         </div>}
         {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>

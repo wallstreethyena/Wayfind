@@ -21,6 +21,13 @@ export default function AiConsentHost() {
     return () => window.removeEventListener(AI_CONSENT_EVENT, on);
   }, []);
   useEffect(() => { if (ask && okRef.current) { try { okRef.current.focus({ preventScroll: true }); } catch {} } }, [ask]);
+  // Back closed the chat that asked, so the question goes with it. Nothing is sent and nothing is remembered.
+  useEffect(() => {
+    if (!ask) return undefined;
+    const onPop = () => { ask.resolve(false); setAsk(null); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [ask]);
   if (!ask) return null;
   const answer = (yes) => {
     saveAiConsent(yes);

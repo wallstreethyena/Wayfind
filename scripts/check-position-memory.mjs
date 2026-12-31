@@ -20,6 +20,7 @@
  * whole complaint is about a navigation that never fires a React cleanup.
  */
 import vm from "node:vm";
+import { backFromChat } from "../lib/browseHistory.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -271,7 +272,7 @@ function browser(code, live, standalone = false) {
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
     useEffect(fn) { cleanup.push(fn()); },
     activeEntryKey: { current: 'map' }, positionWriter: { current: () => {} },
-    detailReturnEntryRef: { current: null }, detail: { id: 'venue' },
+    backFromChat, detailReturnEntryRef: { current: null }, detail: { id: 'venue' },
     placeRouteReturnRef: { current: standalone }, placeActionHomeRef: { current: false },
     posRestore: { current: null }, browseReturn: { current: null }, manualRef: { current: false },
     prevScreenRef: { current: 'map' }, PATH_SCREEN: { '/map': 'map', '/events': 'events' }, SCREEN_PATH: { map: '/map', events: '/events' },

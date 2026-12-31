@@ -23,7 +23,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
-import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
+import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity, withoutTownNames } from "../../../lib/plannerParse.js";
 import { outingForAsk, startsFreshPlan, applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
@@ -57,7 +57,7 @@ import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
-import { askedCount, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, withAllergyCheck, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
+import { allergyNote, askedCount, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, statedAllergies, withAllergyCheck, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -72,6 +72,8 @@ import {
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek, tzForPoint } from "../../../lib/nowContext.js";
 import { eventLocalClock } from "../../../lib/eventVisitFacts.js";
+import { findFits, findsReply, isKindAsk, leftOutLine, leftOutReason, namedPlaces, namedReply, nearbyDeals, pickFinds, readSiteAsk, titleTopic, townAlone, withHeldFinds } from "../../../lib/siteFinds.js";
+import { buildSearchCatalog } from "../../../lib/searchCatalog.js";
 import {
   confirmedLiveMusicShows, datedLiveMusicReply, liveMusicRestaurant, pickWithLiveMusicShow,
   requestedLiveMusicDates, showMatchesPlace,
@@ -225,7 +227,7 @@ function sanitizeActiveTrip(raw) {
   };
 }
 
-async function runOwnedSearchQuery(q, originPoint, { facets = [], similar = null } = {}) {
+async function ownedSearchAnswer(q, originPoint, { facets = [], similar = null } = {}) {
   const qs = new URLSearchParams({ q });
   for (const facet of facets) qs.append("facet", facet);
   if (similar) qs.set("similar", similar);
@@ -238,13 +240,62 @@ async function runOwnedSearchQuery(q, originPoint, { facets = [], similar = null
     // "hours not listed" for a place Wayfind already checked (live Dec 1: Brick & Mortar, verified that day).
     const res = await siteSearch(new Request("https://wayfind.internal/api/search?" + qs.toString()), { includePlannerHours: true });
     const data = await res.json();
-    const out = [];
-    if (Array.isArray(data && data.cards)) out.push(...data.cards);
-    if (!facets.length && !similar && Array.isArray(data && data.places)) out.push(...data.places);
-    return out;
+    const rows = [];
+    if (Array.isArray(data && data.cards)) rows.push(...data.cards);
+    if (!facets.length && !similar && Array.isArray(data && data.places)) rows.push(...data.places);
+    // Guides, dated events, section pages and coupons: what the search box lists beside the places.
+    return { rows, results: Array.isArray(data && data.results) ? data.results : [] };
   } catch {
-    return [];
+    return { rows: [], results: [] };
   }
+}
+
+async function runOwnedSearchQuery(q, originPoint, options) {
+  return (await ownedSearchAnswer(q, originPoint, options)).rows;
+}
+
+// Whether a link fits what the chat holds. The allergies ride on the menu notes rule every `refused` list carries.
+const heldBy = (refused) => ({ refused: refused || [], allergies: (refused || []).find((kind) => kind.key === "listed_allergen")?.allergies || [] });
+const heldFilter = (refused) => { const held = heldBy(refused); return (find) => findFits(find, held); };
+
+// The search box's own answer to a name or a topic (owner 2026-12-31: the chat and the search work as one). Owned data
+// only: no Google call and no AI call. `area` may be missing; an exact known name then still finds its own town.
+async function lookUpOnSite(siteAsk, { area, nowMs, refused = [] }) {
+  const today = siteTodayStr(new Date(nowMs));
+  const allow = heldFilter(refused);
+  // The links that fit, and whether any that matched were left out for an allergy or a refusal.
+  const linksFrom = (rows, origin) => ({ finds: pickFinds(rows, siteAsk, { origin, allow }), leftOut: leftOutReason(pickFinds(rows, siteAsk, { origin, max: 50 }), heldBy(refused)) });
+  if (siteAsk.want === "coupon") {
+    // "Any coupons?" means here. "Coupon for Busch Gardens" means Busch Gardens, wherever they are standing.
+    const near = !siteAsk.topic || isKindAsk(siteAsk.topic) ? area : null;
+    return { ...linksFrom(nearbyDeals(buildSearchCatalog({ today }), { origin: near }), near), picks: [], refusedPlace: null };
+  }
+  const first = await ownedSearchAnswer(siteAsk.topic, area);
+  let { finds, leftOut } = linksFrom(first.results, area);
+  const plainTopic = isKindAsk(siteAsk.topic) ? siteAsk.topic : titleTopic(siteAsk.topic);
+  if (!finds.length && !leftOut && plainTopic !== siteAsk.topic) ({ finds, leftOut } = linksFrom((await ownedSearchAnswer(plainTopic, area)).results, area));
+  const read = (rows, near) => namedPlaces(buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }],
+    { destination: near, maxRadiusKm: 90, today }), siteAsk).map((c) => withVerifiedHours(c, nowMs));
+  let places = siteAsk.named ? read(first.rows, area) : [];
+  if (siteAsk.named && !places.length && !finds.length && area) places = read((await ownedSearchAnswer(siteAsk.topic, null)).rows, null);
+  if (!places.length) return { finds, leftOut, picks: [], refusedPlace: null };
+  const hard = refused.filter((kind) => kind.hard);
+  const kept = places.filter((c) => !hard.length || !isRefusedPlace(c, hard));
+  if (!kept.length) return { finds, leftOut, picks: [], refusedPlace: places[0] };
+  const localHour = siteHourFloat(new Date(nowMs), tzForPoint(kept[0].lat ?? area?.lat, kept[0].lng ?? area?.lng));
+  // `similar` keeps the order given and drops nothing for its kind: they named the place, so its kind is not judged.
+  const options = { subject: "fun", similar: true, count: 1, nowMs, localHour, origin: area || null, maxKm: 1000 };
+  const picks = kept.map((c) => {
+    const now = rankRecommendations([c], options).picks[0];
+    if (now) return now;
+    // The picks reader leaves out a closed place. One they asked for by name is shown, and says so.
+    const closed = rankRecommendations([c], { ...options, when: { when: "later" } }).picks[0];
+    return closed ? { ...closed, status: "closed", statusLabel: "Closed right now" } : null;
+  }).filter(Boolean).map((pick) => {
+    const call = firstPartyCall(pick.id);
+    return call ? { ...pick, call } : pick;
+  });
+  return { finds, leftOut, picks, refusedPlace: null };
 }
 
 function searchExperienceCatalog(area, { facets, similar, topic = "" }) {
@@ -1152,11 +1203,11 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const cheapFood = !similar && subject.food && mods.cheap;
   const queries = [...new Set([...(craving ? [craving.q] : []), ...(cheapFood ? ["cheap eats"] : []), ...subject.q].map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
   if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
-  const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
+  const searches = similar ? [] : queries.map((query) => ownedSearchAnswer(query, area));
   if (facets.length || similar) {
     const topic = subject.key === "fun" ? "" : subject.q[0];
     const scopedFacets = subject.food ? [...new Set([...facets.slice(0, 5), "category:food"])] : facets;
-    searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }));
+    searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }).then((rows) => ({ rows, results: [] })));
   }
   // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
   // so close places are judged on what they are, not on what a text search happened to return.
@@ -1165,12 +1216,16 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // verified hours), which is what a craving match and an honest why line need. Text search rows carry almost none.
   const closeFood = !similar && Boolean(subject.food);
   const wantsHoliday = !similar && HOLIDAY_SUBJECTS.has(subject.key) && inHolidayWindow(localDate);
-  const [lists, liveWeather, nearFood, holiday] = await Promise.all([
+  const [answers, liveWeather, nearFood, holiday] = await Promise.all([
     Promise.all(searches),
     future ? fetchForecast(area, undefined, 1800).then(days => weatherLean(days, [forecastDate])) : fetchCurrentWeather(area),
     closeFood ? nearFoodRows(anchor || area, { quick: Boolean(subject.quick) }) : Promise.resolve([]),
     wantsHoliday ? holidayCards(area) : Promise.resolve([]),
   ]);
+  const lists = answers.map((answer) => answer.rows);
+  // The guide, page or live deal the same search already found on this subject goes out under the picks.
+  const findTopic = craving?.key ? craving.key.replace(/_/g, " ") : subject.key === "fun" ? "" : subject.q[0];
+  const finds = findTopic ? pickFinds(answers.flatMap((answer) => answer.results), { topic: findTopic, want: null }, { origin: area, max: 2, allow: heldFilter(refused) }) : [];
   // "it's raining" from the visitor wins over a dry reading: they are looking out the window.
   const weather = saidWet(whole) && !future && !liveWeather?.wet ? { ...(liveWeather || {}), wet: true, saidWet: true } : liveWeather;
   const ctaById = new Map(holiday.map((card) => [String(card.id), ticketCtaOf(card)]).filter(([, cta]) => cta));
@@ -1241,7 +1296,9 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
   const listedNote = subject.food && ranked.picks.length < ask.count ? listedAllergenNote(listed, listedKind?.allergies) : "";
   const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
-  const reply = [easedNote, baseReply, afterNote].filter(Boolean).join(" ");
+  // No place to show, but the search has a page on it: the line points at the link under it instead of stopping.
+  const pageNote = !ranked.picks.length && finds.length ? `${finds.length === 1 ? "This page" : "These pages"} might help.` : "";
+  const reply = [easedNote, baseReply, pageNote, afterNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -1250,6 +1307,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     // Said whoever writes the words: what was relaxed, and that holiday hours are unconfirmed.
     notes: { before: easedNote, listed: listedNote, after: holidayNote },
     picks: ranked.picks,
+    ...(finds.length ? { finds } : {}),
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
     context: {
@@ -1480,6 +1538,9 @@ export async function POST(req) {
     ? body.recent.filter((t) => typeof t === "string").map((t) => t.trim().slice(0, 300)).filter(Boolean).slice(-3)
     : [];
   const conversationHistory = sanitizeConversationHistory(body && body.conversationHistory);
+  // A place picked in the location control after a town was typed is the newer choice, so the earlier turns no longer say
+  // where (review of #3955, 2026-12-31: "I'm staying in Tampa", then Orlando picked, still answered for Tampa).
+  const beforeMove = (texts) => (body?.movedTown === true ? texts.map(withoutTownNames).filter(Boolean) : texts);
   // The picks already on the visitor's screen (ids only), so "show me more" never repeats them.
   const shown = Array.isArray(body && body.shown)
     ? [...new Set(body.shown.filter((id) => typeof id === "string" && id.length >= 3 && id.length <= 200))].slice(-40)
@@ -1510,7 +1571,7 @@ export async function POST(req) {
   const outing = !fullHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
     today,
     contextCity: pageCity,
-    history: [...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)]
+    history: beforeMove([...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)])
       .filter((turn) => classifySantaMessage(turn, { today }).kind !== "reserve"),
     keepDates: (hasRawDraft && !replanningDate) || weatherQuestion,
     keepCity: weatherQuestion,
@@ -1528,9 +1589,10 @@ export async function POST(req) {
   const { held, allergies, refused: said } = chatConstraints(priorHeld, conversationHistory, message);
   // Plus every food place whose own menu notes name the allergen, for picks, new plans, plan edits and the last check.
   const listedAllergen = allergies.length ? await listedAllergenKind(allergies) : null;
-  const refused = listedAllergen ? [...said, listedAllergen] : said;
+  // An allergy no note can speak to ("a food allergy") still counts for coupons and the call ahead line.
+  const refused = allergies.length ? [...said, listedAllergen || { key: "listed_allergen", hard: true, allergies, lists: () => false }] : said;
   const outingOut = fullHost ? withHeldConstraints(outing, held) : outing;
-  const withAllergyNote = (rawPayload) => withAllergyCheck(rawPayload, allergies, refused);
+  const withAllergyNote = (rawPayload) => withHeldFinds(withAllergyCheck(rawPayload, allergies, refused), { allergies, refused });
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
   const okJsonNow = (rawPayload) => {
     // The noted payload's picks go out: the allergy pass may have dropped a pick or a safety claim.
@@ -1577,7 +1639,10 @@ export async function POST(req) {
   const town = parsePlannerCity(topicText);
   const subjectText = splitRefused(town ? topicText.toLowerCase().replace(town.name.toLowerCase(), "") : topicText).wanted;
   const facets = catalogFacets(subjectText);
-  const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(requestText, {
+  // Just a town's name, as the first thing said: they want to see what is there, not a three day trip nobody asked for.
+  const opensOnTown = fullHost && !activeTrip && !hasRawDraft && !priorOuting?.startDate && !priorOuting?.dayCount
+    && !conversationHistory.some((turn) => turn.role === "user") && Boolean(townAlone(message));
+  const ask = routed.kind === "reserve" ? { kind: "other" } : opensOnTown ? { kind: "picks", count: DEFAULT_PICKS, countGiven: false, subject: "fun" } : readAsk(requestText, {
     plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }),
     catalogIntent: facets.length > 0,
     subjectText: resolveSearchCity({ query: subjectText }).text,
@@ -1595,6 +1660,34 @@ export async function POST(req) {
   // before any word pattern can turn the city or dish they just refused into a request for it (owner 2026-12-23).
   const correction = fullHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
     && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message));
+  // A name or a topic the search box would find is answered from the search box (owner 2026-12-31): the place's own card,
+  // its guide, its event page or the live deals. No model call, so these answers cost nothing and come back faster.
+  const siteAsk = fullHost && !correction && !budgetTurn && !dateOnlyReply && !reference && !parts && !explicitPlan
+    && !["reserve", "plan"].includes(routed.kind) && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message)) ? readSiteAsk(requestText) : null;
+  if (siteAsk?.asks && (siteAsk.named || ["coupon", "guide"].includes(siteAsk.want) || !isKindAsk(siteAsk.topic))) {
+    const at = parsePlannerCity(requestText) || parsePlannerCity(contextCity || "") || (point && { ...point, name: homeCity }) || parsePlannerCity(homeCity || "");
+    const area = at && Number.isFinite(at.lat) && Number.isFinite(at.lng) ? { lat: at.lat, lng: at.lng, name: at.name ? String(at.name).split(",")[0] : null } : null;
+    const nothing = { finds: [], picks: [], refusedPlace: null };
+    const found = await withinBudget(lookUpOnSite(siteAsk, { area, nowMs, refused }).catch(() => nothing), 4500, nothing);
+    const base = { voice, source: "deterministic", metrics: { candidateCount: found.picks.length, tripLength: 0 } };
+    if (found.refusedPlace) {
+      return okJson({ ...base, mode: "clarify", answerKind: "talk",
+        reply: `${found.refusedPlace.name} is on Wayfind, but it doesn't fit the allergy you told me about, so I won't suggest it. Want something else nearby?` });
+    }
+    if (found.picks.length) {
+      return okJson({ ...base, mode: "recommend", answerKind: "named_place", reply: namedReply(found.picks, { areaName: area?.name || null }), picks: found.picks,
+        ...(found.finds.length ? { finds: found.finds } : {}), planPrompt: null, followUps: [] });
+    }
+    if (found.finds.length && (siteAsk.want || ask.kind !== "picks")) {
+      return okJson({ ...base, mode: "clarify", answerKind: "finds", finds: found.finds,
+        reply: [findsReply(found.finds, siteAsk), found.leftOut === "allergy" && siteAsk.want === "coupon" ? leftOutLine("allergy", { allergies, want: "coupon", some: true }) : ""].filter(Boolean).join(" ") });
+    }
+    if (found.leftOut && (siteAsk.want || ask.kind !== "picks")) return okJson({ ...base, mode: "clarify", answerKind: "talk", reply: leftOutLine(found.leftOut, { allergies, want: siteAsk.want }) });
+    if (siteAsk.want === "coupon" && siteAsk.topic) {
+      const all = await withinBudget(lookUpOnSite({ ...siteAsk, topic: "", named: false }, { area, nowMs, refused }).catch(() => nothing), 3000, nothing);
+      if (all.finds.length) return okJson({ ...base, mode: "clarify", answerKind: "finds", reply: "I don't see a live deal for that right now. These are the ones Wayfind has near you.", finds: all.finds });
+    }
+  }
   if (parts && !correction) {
     return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing: askOuting, refused }), message));
   }
@@ -1656,16 +1749,23 @@ export async function POST(req) {
     const daysToChristmas = Math.round((xmas - todayUtc) / 86_400_000);
     const talkCity = (area && area.name) || (typeof contextCity === "string" ? contextCity.split(",")[0].trim() : "") || null;
     let answer = null;
+    let onSite = [];
     let source = "deterministic";
     let fallbackReason = null;
     if (isRateLimited(clientIp(req))) {
       fallbackReason = "rate_limited";
     } else {
-      const weather = located ? await fetchCurrentWeather(located) : null;
+      const asked = fullHost ? readSiteAsk(requestText) : null;
+      const [weather, known] = await Promise.all([
+        located ? fetchCurrentWeather(located) : null,
+        asked?.topic && !isKindAsk(asked.topic) ? withinBudget(lookUpOnSite({ ...asked, named: false }, { area: located, nowMs, refused }).catch(() => null), 900, null) : null,
+      ]);
+      onSite = known?.finds || [];
       const result = await askPlannerModel({
-        system: conversationSystem(voice, { city: talkCity, clock, daysToChristmas, from: talkCity && homeCity && talkCity === parsePlannerCity(homeCity)?.name ? locatedBy : null, ruledOut }, { hasDraft: Boolean(draft) }),
+        system: conversationSystem(voice, { city: talkCity, clock, daysToChristmas, from: talkCity && homeCity && talkCity === parsePlannerCity(homeCity)?.name ? locatedBy : null, ruledOut }, { hasDraft: Boolean(draft), onWayfind: onSite.length > 0 }),
         user: conversationUser({
           today, dayPart, weather,
+          onWayfind: onSite.map((find) => find.title),
           draft: draftForConversation(draft),
           history: conversationHistory.length ? conversationHistory : recent,
           message,
@@ -1684,6 +1784,7 @@ export async function POST(req) {
     }
     const talk = (reply, src) => okJson({
       mode: "clarify", answerKind: "talk", voice, reply,
+      ...(onSite.length ? { finds: onSite } : {}),
       metrics: { tripLength: 0, candidateCount: 0 },
       source: src,
       ...(src === "deterministic" ? { fallbackReason } : {}),
@@ -1692,6 +1793,9 @@ export async function POST(req) {
       // No model: a polite plan request still gets its plan; every other turn gets a hand written line, never a plan.
       if (ask.kind === "plan" && /^(?:can|could|would|will)\b/i.test(message)) return null;
       if (judged) return null;
+      // Said with the model down or its monthly limit used up: the allergy is held either way, so the visitor hears that.
+      const saidNow = statedAllergies(message);
+      if (saidNow.length) return talk(`Got it. I'll leave out places whose name or menu notes show ${saidNow.includes("food") ? "it" : saidNow.join(" or ")}. ${allergyNote(allergies)}`, "deterministic");
       return talk(conversationFallback(voice, message, hostSaid), "deterministic");
     }
     if (answer.action === "plan") return null;
@@ -1920,7 +2024,7 @@ export async function POST(req) {
   let parsed = applyPlannerOuting(parseRequest(message), outing);
   if (!fullHost && parsed.clarificationQuestion && !activeTrip) {
     const priorUserTexts = hasRawDraft ? [] : conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text);
-    for (const history of [recent, priorUserTexts]) {
+    for (const history of [beforeMove(recent), beforeMove(priorUserTexts)]) {
       if (!history.length) continue;
       const combined = parseRequest([...history, message].join(". "));
       if (combined.clarificationQuestion) continue;

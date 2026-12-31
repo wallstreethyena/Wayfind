@@ -178,7 +178,7 @@ ok(/if \(sheetMounted \|\| wayfindHostsChat\(siteTodayStr\(\)\) \|\|/.test(loade
 const sheet = strip(readFileSync(path.join(root, "app/components/WayfindPlannerSheet.js"), "utf8"));
 ok(/const nextVoice = wayfindHostsChat\(siteTodayStr\(\)\) \? "wayfind" : detail\.voice/.test(sheet), "no caller can bring Santa back into the chat window");
 // 2026-12-31 review: the box kept the question, so tapping Ask Wayfind to go back to the answer sent (and paid for) it again.
-ok(/function askFromSearch\(\) \{[\s\S]{0,260}openAskChat\(\{[^}]*text: query[^}]*\}\);\s*setQuery\(""\);/.test(home), "the box is emptied once its words went to the chat");
+ok(/function askFromSearch\([^)]*\) \{[\s\S]{0,260}openAskChat\(\{[^}]*text: query[^}]*\}\);[\s\S]{0,260}setQuery\(""\);/.test(home), "the box is emptied once its words went to the chat");
 ok(/const hello = sayHello \? sayHello\(arrival\.cityStated \? resolvedCity : ""\) : "";/.test(sheet), "the hello never calls a saved trip's town the place they are in");
 ok(/inMemoryMessages: reset \|\| \(hello && !heard\) \? \[\]/.test(sheet), "a thread nobody has spoken in is greeted afresh, so an old city never sticks");
 ok(/setDraft\(decision\.submitPrompt\);\s*window\.setTimeout\(submitOpenedPrompt, 20\);/.test(sheet), "a question stays in the box until it is accepted");

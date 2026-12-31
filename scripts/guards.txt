@@ -3344,6 +3344,10 @@ node scripts/test-trending-proof.mjs
 node scripts/test-trending-open-page.mjs
 # The owner's coffee and breakfast poster is on the home page row every morning (2026-12-31).
 node scripts/test-breakfast-poster-mornings.mjs
+# The chat and the search box are one (owner, 2026-12-31): names, guides, coupons and the picked location, both hosts, no paid call.
+node scripts/test-chat-uses-search.mjs
+# With the month's AI limit used up, both chats still hold several allergies, exceptions and ruled out kinds, links included (2026-12-31).
+node scripts/test-chat-safety-at-cap.mjs
 
 # An event whose tickets are cancelled or postponed is off every list, by CALL (2026-12-31).
 node scripts/test-event-called-off-lists.mjs
