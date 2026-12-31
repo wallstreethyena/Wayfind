@@ -79,6 +79,7 @@ export default async function Page() {
       <NewsletterSignup source="valentines" theme="holiday" back={VALENTINES_HUB_PATH} heading="Never miss a holiday weekend" style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
       <HolidayFaq id="vday-faq" title={<>Valentine&rsquo;s Day in Florida: common questions</>} faq={faq} />
       <HolidayLinks id="vday-more" title="More ways to plan" links={[
+        { href: "/festivals-in-florida", label: "Festivals in Florida 2027" },
         { href: "/spring-break-in-florida", label: "Spring break 2027 in Florida" },
         { href: "/florida/weekend/florida-state-fair-tampa", label: "Florida State Fair weekend in Tampa" },
         { href: "/florida/weekend/daytona-500", label: "Daytona 500 weekend plan" },

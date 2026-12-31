@@ -43,8 +43,8 @@ const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true
 // Every module that builds or draws a holiday or event card.
 const CARD_FILES = [
   ...walk("app/components").filter((f) => /(?:Holiday|Christmas|NewYears|Valentines|Halloween|SpringBreak|Fall|Rail|Event|Ticket)/.test(path.basename(f))),
-  ...walk("lib").filter((f) => /(?:Holiday\.js|holidayRows\.js|newYearsEve[\w]*\.js|springBreak[\w]*\.js|valentines[\w]*\.js|halloween[\w]*\.js|fall[\w]*\.js|eventPlaceholder\.js)$/.test(path.basename(f))),
-  ...["app/new-years-in-florida", "app/valentines-day-in-florida", "app/spring-break-in-florida", "app/halloween-in-florida", "app/fall-in-florida", "app/christmas-in-florida", "app/florida-events", "app/events"]
+  ...walk("lib").filter((f) => /(?:Holiday\.js|holidayRows\.js|newYearsEve[\w]*\.js|springBreak[\w]*\.js|valentines[\w]*\.js|halloween[\w]*\.js|fall[\w]*\.js|festivals[\w]*\.js|eventPlaceholder\.js)$/.test(path.basename(f))),
+  ...["app/new-years-in-florida", "app/valentines-day-in-florida", "app/spring-break-in-florida", "app/festivals-in-florida", "app/halloween-in-florida", "app/fall-in-florida", "app/christmas-in-florida", "app/florida-events", "app/events"]
     .filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(walk),
 ];
 ok(CARD_FILES.length >= 20, `found the card modules (${CARD_FILES.length})`);

@@ -309,6 +309,7 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
               <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day 2027 in Florida</a></li>
               <li><a href="/florida-events/january">January 2027 events in Florida</a></li>
+              <li><a href="/festivals-in-florida">Festivals in Florida 2027</a></li>
               <li><a href="/spring-break-in-florida">Spring break 2027 in Florida</a></li>
               <li><a href="/florida/weekend/gasparilla-tampa">Gasparilla 2027 weekend plan in Tampa</a></li>
               <li><a href="/florida/weekend/manatees-crystal-river">Manatee season 2027 weekend in Crystal River</a></li>

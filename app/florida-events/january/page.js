@@ -42,6 +42,7 @@ export async function generateMetadata() {
 const MORE_LINKS = [
   { href: "/new-years-in-florida", label: "New Year's Eve in Florida: fireworks and countdowns" },
   { href: "/valentines-day-in-florida", label: "Valentine's Day 2027 in Florida" },
+  { href: "/festivals-in-florida", label: "Festivals in Florida 2027" },
   { href: "/spring-break-in-florida", label: "Spring break 2027 in Florida" },
   { href: "/guides/tampa-gasparilla-parades-2027", label: "Gasparilla 2027 in Tampa: dates, route and parking" },
   { href: "/florida/this-weekend", label: "This weekend in Florida, city by city" },

@@ -33,6 +33,7 @@ import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS
 import { siteTodayStr } from "../lib/siteTime";
 import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
 import { nyeLiveTopics } from "../lib/newYearsEveTopics.js";
+import { FESTIVALS_CONTENT_UPDATED, FESTIVALS_PATH, festivalsModel } from "../lib/festivals.js";
 import { SPRING_BREAK_CONTENT_UPDATED, SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { BEST_OF_AREAS, BEST_OF_CONTENT_UPDATED, bestOfPath } from "../lib/bestOfAreas.js";
 import { JANUARY_PATH, januaryContentUpdated, januaryModel } from "../lib/floridaMonthEvents.js";
@@ -187,6 +188,9 @@ export default async function sitemap() {
     const topics = nyeLive ? nyeLiveTopics(nye).map((t) => ({ url: SITE_URL + t.path, ...nyeLastModified })) : [];
     nyeRegions = [...nyeRegionPageIds(nye).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })), ...topics];
   } catch { nyeRegions = []; }
+  // Festivals in Florida (lib/festivals.js): listed only while the page has enough listings to be indexed.
+  let festivals = [];
+  try { if (festivalsModel(eventRows, siteTodayStr()).indexable) festivals = [{ url: SITE_URL + FESTIVALS_PATH, lastModified: new Date(`${FESTIVALS_CONTENT_UPDATED}T12:00:00Z`) }]; } catch { festivals = []; }
   // Spring break 2027 (lib/springBreak.js): the hub, plus areas with enough listings.
   let springBreak = [];
   try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH, ...springBreakLastModified }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id), ...springBreakLastModified }))]; } catch { springBreak = []; }
@@ -259,5 +263,5 @@ export default async function sitemap() {
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
   // Never offer 301-redirected consolidation sources in the sitemap.
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...bestOfAreas, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...festivals, ...bestOfAreas, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }

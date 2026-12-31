@@ -321,7 +321,7 @@ export function isEventListing(pathname) {
   if (pathname === "/florida-events") return true;
   if (pathname === "/events" || pathname.startsWith("/events/")) return true;
   if (pathname === "/florida/this-weekend") return true;
-  return /^\/(christmas-in-florida|new-years-in-florida|halloween-in-florida|valentines-day-in-florida|spring-break-in-florida|fall-in-florida)(\/|$)/.test(pathname);
+  return /^\/(christmas-in-florida|new-years-in-florida|halloween-in-florida|valentines-day-in-florida|spring-break-in-florida|festivals-in-florida|fall-in-florida)(\/|$)/.test(pathname);
 }
 
 export function isMarketPage(pathname) {
