@@ -819,7 +819,7 @@ scripts/test-event-hero-server-photo.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	
 scripts/test-event-mobile-repair.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f135c76c61c0bef452e306a6b37e5318bc387478fc36b5d476b3932dab1f5808
 scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	2b6ce4d3f4eb60bfe8650796dd7d62c0d851daad94919d28db7d2b9424b4b29d
 scripts/test-event-nearby-isr-safe.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	b0dab6cbce64a87f0f83af7211a4a288d705aa41272049f7e4a295df73a9a042
-scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	77	0	0	79510cb3047ccd3cfd27a2d97ac795c82d885a1003478ce901891b1e7ba55ecd
+scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	83	0	0	5b2c33f6df41a3dff4d8d1e64419dbd831a468828cbcb6c020535981deedb12d
 scripts/test-event-next-date.mjs	0	CALL	blocks-ci-and-deploy	1	-	70	0	0	85621855cbef0844a5ccfdc27fac7767c0b17d2acfb59acab48f5a58a7da1548
 scripts/test-event-page-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	19601da89e533cf6587c905d71c03940733febc471a8f70af53a26838f07f499
 scripts/test-event-page-flow.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	7409c9d2934998f44e98b2867c3c7323cf3643ace031d350ae7c592f523c0c6c
