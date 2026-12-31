@@ -129,7 +129,29 @@ for (const [label, props] of CASES) {
     const settled = withSettledBuzz.replace("const [intelligence, setIntelligence] = useState(null);",
       'const [intelligence, setIntelligence] = useState(center ? { url: "/api/intelligence/florida?" + new URLSearchParams({ lat: center.lat, lng: center.lng, mi: NIGHT_OUT_MAX_MI }), packet: null } : null);');
     if (settled === withSettledBuzz) throw new Error("Missing settled regional intelligence fixture");
-    const FallbackTrending = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, settled]]) })).default;
+    const withProof = (known, items) => {
+      const out = settled.replace("const [proof, setProof] = useState(null);",
+        `const [proof, setProof] = useState(center ? { url: "/api/trending-now/proof?" + new URLSearchParams({ lat: center.lat, lng: center.lng }), known: ${known}, items: ${JSON.stringify(items)} } : null);`);
+      if (out === settled) throw new Error("Missing settled proof fixture");
+      return out;
+    };
+    const FallbackTrending = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, withProof(true, [])]]) })).default;
+    // Owner, 2026-12-31: only a measured rise is called trending, and its proof is on the card.
+    {
+      const proven = { ...ordinary, id: "proven-fixture", name: "Proven Gardens", primaryType: "botanical_garden", trending: true, trend_reason: "Wikipedia reads up 62% this week" };
+      const row = { kind: "place", id: proven.id, proof: proven.trend_reason, source: "wikipedia", measuredAt: "2026-11-30T10:00:00Z", place: proven };
+      const ProvenTrending = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, withProof(true, [row])]]) })).default;
+      const html = renderToStaticMarkup(createElement(ProvenTrending, { center, city: "Parrish, FL", places: [{ ...ordinary, trending: true, trend_reason: "Two creators" }, proven] }));
+      const [top, below] = html.split("data-not-trending");
+      ok(top.includes("Trending now near Parrish") && top.includes("Proven Gardens") && top.includes("Wikipedia reads up 62% this week") && top.includes("is-trending"),
+        "a proven place leads the panel with its proof on the card");
+      ok(below && below.includes("Worth a look near Parrish") && below.includes(ordinary.name) && !below.includes("Proven Gardens") && !below.includes("is-trending"),
+        "unproven places sit below, never pulse, and the proven one is not repeated");
+      const none = renderToStaticMarkup(createElement(FallbackTrending, { center, city: "Parrish, FL", places: [ordinary] }));
+      ok(!none.includes("Trending now near") && none.includes("Nothing nearby is proven trending right now."), "with nothing proven the panel says so and claims nothing");
+      const Unknown = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, withProof(false, [])]]) })).default;
+      ok(!renderToStaticMarkup(createElement(Unknown, { center, city: "Parrish, FL", places: [ordinary] })).includes("Nothing nearby is proven"), "a failed check is not reported as a finding");
+    }
     const nearbyPlaces = [
       ordinary,
       { ...ordinary, id: "far", name: "Outside local radius", lat: 28.5, distMi: 1 },

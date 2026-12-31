@@ -168,7 +168,7 @@ const EQUIVALENT = {
   "app/family/page.js": { via: "app/family/client.js", file: "app/components/FamilyDayPage.js", label: /Share this list/ },
   "app/date-night/page.js": { via: "app/date-night/client.js", file: "app/components/DateNightIntentPage.js", label: /Share this list/ },
   "app/tonight/page.js": { via: "app/tonight/client.js", file: "app/components/NightOutIntentPage.js", label: /Share this list/ },
-  "app/trending-now/page.js": { via: "app/trending-now/client.js", file: "app/components/TrendingNowClient.js", label: /Share what's trending/ },
+  "app/trending-now/page.js": { via: "app/trending-now/client.js", file: "app/components/TrendingNowClient.js", label: /Share this list/ },
   "app/hidden-gems/page.js": { via: "app/hidden-gems/client.js", file: "app/components/IntentPageClient.js", label: /Share this list/ },
   "app/worth-the-drive/page.js": { via: "app/worth-the-drive/client.js", file: "app/components/IntentPageClient.js", label: /Share this list/ },
   "app/seasonal/page.js": { via: "app/seasonal/client.js", file: "app/components/IntentPageClient.js", label: /Share this list/ },
