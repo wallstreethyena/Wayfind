@@ -114,8 +114,17 @@ for (const tail of [
   ". Closed on weekdays.", ". Jan 1: closed.", ". New Year's Day: closed.", ". Christmas Day and New Year's Day are closed.", " except Christmas Day and New Year.",
   ". Closed New Year's Eve and Day.", ". Closed 12/25 and 1/1.", ". Lights off on New Year's Day.", ". No lights Jan 1st.", ". Will not take place on December 24, 25 & January 1.",
   "; Jan 1 is a private event.", ". Sold out Jan 1.", ". Cancelled.", ". The rest of the season is canceled.", ". Closed for the season.", ". Closed until Jan 2.",
+  // Second review: shorthand closures, ended runs and hedges a list of bad words had missed.
+  ". Closed December 24, 25, 31 and 1.", ". Closed Dec 31, 1.", ". Closed Dec 30 to 2.", ". Closed Dec 31-1.", ", except Dec 24, 25, 31 and 1.", " (closed Dec 24, 25, 31 and 1).",
+  ". Final show Dec 30.", ". Last show Dec 30.", ". Now through Dec 30.", ". Runs through Dec 30.", ". Concludes December 30.", ". Shut down Dec 28.", ". Season over.",
+  ". Discontinued.", ". Paused after a fire.", ". Alternate nights.", ". Blackouts apply.", ". Performances M-Th.", ", 24 shows.", ". See website for dates.",
+  ". Call ahead to confirm.", ". Unconfirmed.", " excl. NYD.", ". Closed Dec 24, 25, 31. Also Jan 1.", ". Gates shut Jan 1.",
+  ". Closed Dec 24, 25 & 31; Jan 1.", ". Ticketed gala on January 1.", ". Excl. Jan 1.",
   ". Weather permitting.", ". The final night is Dec 30.", ". 24 nights in all.",
 ]) no(run(`Nightly Nov 27 to Jan 3${tail}`), ny, `Nightly Nov 27 to Jan 3${tail}`);
+for (const tail of [".", ", 6 PM to 10 PM.", ". Closed Dec 24, 25 and 31.", " except Christmas Eve and Christmas Day.", " (closed Dec 24 and 25).", ". Closed Nov 30, Dec 7 and Dec 24-25.", ". $31 per car. Free parking."]) {
+  yes(run(`Nightly Nov 27 to Jan 3${tail}`), ny, `Nightly Nov 27 to Jan 3${tail}`);
+}
 for (const part of ["nightly through Dec 30", "nightly Dec 15 to 30", "nightly in December", "nightly until Christmas", "every night but Jan 1"]) no(run(`Nov 27 to Jan 3, ${part}.`), ny, `Nov 27 to Jan 3, ${part}`);
 
 // Two runs whose stored note gives a season but not its nights: the organizer's own calendar
