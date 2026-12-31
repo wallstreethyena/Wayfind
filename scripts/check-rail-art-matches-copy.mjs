@@ -151,8 +151,13 @@ const PAIRS = {
   // YOUR BEST DAY EVER / happy birthday". It opens Birthday Plans, Solved;
   // the promise and destination agree without asserting an unsupported deal.
   birthday: { copy: "e30656dbabf938e6", art: "bc6e72ccb1f16676" },
-  // breakfast: artStale 2026-12-28. Owner poster still reads "BEST BREAKFAST PICKS."
-  // Looked at public/cards-v8/breakfast-760.jpg before leaving the pin off.
+  // 2026-12-31 re-pin, pixels read at 760px: "BEST BREAKFAST PICKS. / HANDPICKED.
+  // LOCAL. WORTH WAKING UP FOR." on the owner's yellow coffee cup poster. The rail
+  // is titled "Breakfast Picks", short "Worth waking up for", so the promise and
+  // the drop agree. The art's extra "BEST" is the owner's own wording and ships as
+  // supplied, like BEST BLOGS below. #3922 marked this artStale over that word and
+  // the poster vanished from every morning; do not do that again.
+  breakfast: { copy: "bb75504ebb530dad", art: "502233352f9fc2aa" },
   // 2026-09-10 — A DELIBERATE MISMATCH, PINNED WITH THE OWNER'S EYES OPEN.
   // His replacement poster reads "BEST BLOGS" over a typewriter. The rail is
   // called "Local Guides", its button says "Read the guides", and it opens

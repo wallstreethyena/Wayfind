@@ -17,7 +17,7 @@ const breakfast = RAILS.find((rail) => rail.id === "breakfast");
 ok(today && today.title === "Today's Picks" && today.cta === "Show today's picks", "today rail title and button no longer say best");
 ok(breakfast && breakfast.title === "Breakfast Picks", "breakfast rail title no longer says best");
 ok(today && today.artStale !== true, "the today poster stays on the track because its pixels do not say best");
-ok(breakfast && breakfast.artStale === true, "the breakfast poster stays off the track while its pixels still say best");
+ok(breakfast && breakfast.artStale !== true, "the breakfast poster stays on the track: this rule covers words in code, never the owner's supplied art (owner, 2026-12-31)");
 
 for (const rail of RAILS.filter((row) => row.id === "today" || row.id === "breakfast")) {
   for (const field of ["title", "short", "sub", "cta", "emptyWhy"]) {

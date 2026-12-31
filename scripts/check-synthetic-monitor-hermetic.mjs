@@ -154,8 +154,8 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); };
   // The four excluded records, named, so a future reader does not have to
   // re-derive why the record count and the tile count differ.
   const excluded = RAILS.filter((r) => r && (r.posterHidden || r.artStale || r.retiredInto)).map((r) => r.id).sort();
-  ok(excluded.join(",") === "breakfast,chef,drive,events,lunchcity",
-    `exactly five RAILS records stay off the homepage menu — events (retiredInto Night Out), lunchcity and drive (posterHidden by #1196), chef (posterHidden by the owner on 2026-09-10), and breakfast (artStale 2026-12-28 while the owner poster still reads BEST BREAKFAST PICKS). Got: [${excluded.join(", ")}]. If this list changed, say so deliberately here and in menuPosterIntegrity's header.`);
+  ok(excluded.join(",") === "chef,drive,events,lunchcity",
+    `exactly four RAILS records stay off the homepage menu — events (retiredInto Night Out), lunchcity and drive (posterHidden by #1196), and chef (posterHidden by the owner on 2026-09-10; the record and Ron's seven picks stay, only the tile comes off the track). Got: [${excluded.join(", ")}]. If this list changed, say so deliberately here and in menuPosterIntegrity's header.`);
 }
 
 ok(Array.isArray(SCENARIOS) && SCENARIOS.length > 0, "SCENARIOS is a non-empty array");
@@ -274,9 +274,9 @@ for (const s of SCENARIOS) {
   // Mutation red: remove the historical Breakfast tile from an otherwise
   // healthy menu. If this predicate stopped checking the required set, this
   // would turn green while the homepage lost its morning entry point.
-  const eatRemoved = posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "eat"), "2026-10-31");
-  ok(eatRemoved.missingIds.includes("eat"),
-    "menu-poster MUTATION RED: removing eat is detected as a missing visible poster id");
+  const breakfastRemoved = posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "breakfast"), "2026-10-31");
+  ok(breakfastRemoved.missingIds.includes("breakfast"),
+    "menu-poster MUTATION RED: removing breakfast is detected as a missing visible poster id");
   const duplicateMenu = posterMenuDiff([...EXPECTED_VISIBLE_POSTER_IDS, "eat"], "2026-10-31");
   ok(duplicateMenu.duplicateIds.includes("eat"),
     "menu-poster negative control: a duplicated poster id is detected");
