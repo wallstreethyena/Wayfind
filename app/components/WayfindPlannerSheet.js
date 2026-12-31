@@ -546,6 +546,12 @@ export default function WayfindPlannerSheet() {
     return visitorSpot({ stored, device: deviceRef.current, ruledOut: ruledOutRef.current, preferDevice: preferDeviceRef.current, nowMs: Date.now() });
   }, []);
 
+  /** True when a place was picked, or "Current location" tapped, after the last town they typed. */
+  const pickedAfterTyping = useCallback((spot) => {
+    const typed = typedTownRef.current;
+    return Boolean(typed && spot && ((window.__wfPickedAt || 0) > typed.at || (spot.from === "picked" && spot.loc !== typed.loc)));
+  }, []);
+
   /** Reads the phone's location. Resolves when it answers, says no, or `waitMs` passes; it never blocks the chat. */
   const readDevice = useCallback(({ force = false, waitMs = 0 } = {}) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve();
@@ -637,7 +643,8 @@ export default function WayfindPlannerSheet() {
     const prior = santaDiscoveryRef.current;
     const candidate = areaFor(text);
     // Only a town or place they chose is held between turns; "where I am" is always read again.
-    const heldArea = prior?.area && !["unknown", "stored_location"].includes(prior.area.source) ? prior.area : null;
+    // A town typed for the last table gives way to a place picked since.
+    const heldArea = prior?.area && !["unknown", "stored_location"].includes(prior.area.source) && !(movedTownRef.current && prior.area.source === "message_city") ? prior.area : null;
     const area = candidate.source === "message_city" ? candidate : heldArea || candidate;
     const intent = mergeSantaReserveDetails(prior?.intent, details, text, siteTodayStr());
     const entryKey = Date.now();
@@ -858,8 +865,7 @@ export default function WayfindPlannerSheet() {
     const spot = currentSpot();
     // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays, unless they have
     // since picked another place in the location control: the newest choice is theirs too (owner 2026-12-31).
-    const typedTown = typedTownRef.current;
-    const pickedSince = Boolean(typedTown && spot?.from === "picked" && (spot.loc !== typedTown.loc || (window.__wfPickedAt || 0) > typedTown.at));
+    const pickedSince = pickedAfterTyping(spot);
     if (spot?.loc && outingRef.current?.city && (pickedSince || (lastTownRef.current && lastTownRef.current !== spot.loc
       && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)))) {
       outingRef.current = { ...outingRef.current, city: null };
@@ -1294,7 +1300,7 @@ export default function WayfindPlannerSheet() {
         today: siteTodayStr(),
         now: openedAtMs,
       });
-      const resolvedCity = arrival.city || null;
+      const resolvedCity = (detail.resume && loadPlannerThread(safeSessionStorage())?.city) || arrival.city || null;
       const reset = shouldResetPlannerSession(sessionMetaRef.current, {
         ...detail,
         authUserId: currentAuthId,
@@ -1369,8 +1375,9 @@ export default function WayfindPlannerSheet() {
       } else if (decision.mode === "keep") {
         // The thread is already on screen. Reopening Itinerary resumes it. A place picked since the last answer is said once,
         // so the answers above are never read as being about the new one.
-        const town = currentSpot()?.loc || null;
-        const note = heard ? movedNote({ last: lastTownRef.current, now: town, told: toldTownRef.current }) : null;
+        const spot = currentSpot(), town = spot?.loc || null;
+        // Not while a town they typed is still the one in use.
+        const note = heard && (!outingRef.current?.city || pickedAfterTyping(spot) || spot?.from === "picked") ? movedNote({ last: lastTownRef.current, now: town, told: toldTownRef.current }) : null;
         if (note) {
           toldTownRef.current = town;
           setMessages((prev) => [...prev, { role: "assistant", text: note }]);
@@ -1412,7 +1419,7 @@ export default function WayfindPlannerSheet() {
       }
     } catch {}
     return () => window.removeEventListener(PLANNER_OPEN_EVENT, onOpen);
-  }, [pathname, resetSession, submitPlannerPrompt, currentSpot]);
+  }, [pathname, resetSession, submitPlannerPrompt, currentSpot, pickedAfterTyping]);
 
   // The thread lives in the tab, not only in React, so a reload of Itinerary
   // resumes the same conversation instead of the stock hello.

@@ -125,7 +125,7 @@ export default function WayfindPlannerLoader() {
     // again with its messages, so no Back press does nothing.
     const onReturn = () => {
       if (!chatEntryIsBare(window) || !safeSessionStorage()?.getItem(PLANNER_THREAD_KEY)) return;
-      openWayfindPlanner({ surface: "return", pathname: window.location.pathname, hello: true });
+      openWayfindPlanner({ surface: "return", resume: true, pathname: window.location.pathname, hello: true });
     };
     onReturn();
     window.addEventListener("popstate", onReturn);

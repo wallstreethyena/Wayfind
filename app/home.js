@@ -9433,6 +9433,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const request = {};
     requestedCurrentLocationRef.current = request;
     manualRef.current = false;
+    window.__wfPickedAt = Date.now();
     try { localStorage.removeItem("wf_center"); } catch (e) {}
     const stillRequested = () => requestedCurrentLocationRef.current === request && !manualRef.current;
     const resumeStartupLocation = () => {

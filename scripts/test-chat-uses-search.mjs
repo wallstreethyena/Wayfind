@@ -151,7 +151,7 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   eq([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]), ["/guides/robinson-preserve-bradenton"], "a find is a real link on this site and nothing else");
   eq(renderToStaticMarkup(createElement(finds.default, { finds: [] })), "", "nothing found draws nothing");
   const sheet = readFileSync(path.join(REPO, "app/components/WayfindPlannerSheet.js"), "utf8");
-  ok(/const pickedSince = Boolean\(typedTown && spot\?\.from === "picked" && \(spot\.loc !== typedTown\.loc \|\| \(window\.__wfPickedAt \|\| 0\) > typedTown\.at\)\);/.test(sheet) && /outingRef\.current\?\.city && \(pickedSince \|\|/.test(sheet), "a location picked after a typed town is the one the next answer uses");
+  ok(/return Boolean\(typed && spot && \(\(window\.__wfPickedAt \|\| 0\) > typed\.at \|\| \(spot\.from === "picked" && spot\.loc !== typed\.loc\)\)\);/.test(sheet) && /outingRef\.current\?\.city && \(pickedSince \|\|/.test(sheet), "a location picked after a typed town is the one the next answer uses");
   ok(/if \(pickedSince\) movedTownRef\.current = true;[^\n]*\n\s*if \(parsePlannerCity\(text\)\) movedTownRef\.current = false;/.test(sheet), "a pick after a typed town drops it, and a town typed after the pick counts again");
   ok(/role: "finds"/.test(sheet) && /m\.role === "finds"\) return <PlannerFinds/.test(sheet), "the chat draws what the search found");
   // Location mismatch and late answers.
@@ -161,6 +161,7 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   eq(lateAnswer("Three good ones.", { askedAt: "Orlando, FL", now: "Orlando, FL" }), "Three good ones.", "control: nothing is added when the place did not change");
   ok(/set to Orlando now/.test(movedNote({ last: "Bradenton, FL", now: "Orlando, FL" })), "reopening the chat after a new pick says the new place");
   eq(movedNote({ last: "Bradenton, FL", now: "Orlando, FL", told: "Orlando, FL" }), null, "and says it once");
+  ok(/set to Sarasota now/.test(movedNote({ last: "Sarasota, FL", now: "Sarasota, FL", told: "Orlando, FL" })), "going back to the first place is said too, so the last line is never wrong");
   eq(movedNote({ last: "Orlando, FL", now: "Orlando, FL" }), null, "control: the same place says nothing");
   eq(movedNote({ last: null, now: "Orlando, FL" }), null, "control: a chat with no answers yet says nothing");
   ok(/lateAnswer\(data\.reply, \{ askedAt: spot\?\.loc, now: currentSpot\(\)\?\.loc/.test(sheet) && /movedNote\(\{ last: lastTownRef\.current/.test(sheet), "the chat uses both");
@@ -168,6 +169,11 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   const thread = packPlannerThread({ voice: "wayfind", messages: [{ role: "user", text: "dinner in Tampa" }], outing: { city: "Tampa" }, town: "Bradenton, FL", movedTown: true, typedTown: { at: now - 5, loc: null }, now });
   const back = resolvePlannerOpen({ voice: "wayfind", storedThread: thread, authUserId: null, arrival: {}, detail: {}, now });
   eq([back.mode, back.town, back.movedTown, back.typedTown], ["resume", "Bradenton, FL", true, { at: now - 5, loc: null }], "a reload keeps which place the last answer was for");
+  const elsewhere = { voice: "wayfind", storedThread: { ...thread, city: "Sarasota" }, authUserId: null, arrival: { city: "Parrish" }, now };
+  eq(resolvePlannerOpen({ ...elsewhere, detail: { resume: true } }).mode, "resume", "Back to an open chat shows it again even when a saved trip is in another town");
+  ok(resolvePlannerOpen({ ...elsewhere, detail: {} }).mode !== "resume", "control: opening the chat for another town still starts fresh");
+  ok(/surface: "return", resume: true/.test(readFileSync(path.join(REPO, "app/components/WayfindPlannerLoader.js"), "utf8")), "the way back asks for that chat");
+  ok(/!\(movedTownRef\.current && prior\.area\.source === "message_city"\)/.test(sheet), "a table search follows the newer place too");
   const home = readFileSync(path.join(REPO, "app/home.js"), "utf8");
   ok(/data-wf-ask="search_recovery" onClick=\{\(\) => askFromSearch\(\{ surface: "ask_search_miss", submitted: true \}\)\}/.test(home), "a search that finds nothing hands its words to the chat");
 }
