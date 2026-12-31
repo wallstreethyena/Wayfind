@@ -32,9 +32,10 @@ ok(plannerFullHost("wayfind") && plannerFullHost("santa") && !plannerFullHost("b
   for (const key of ["askCity", "findFood", "chooseFood", "noFit", "planAsk", "hello"]) ok(p[key], "Wayfind has a line for " + key);
   for (const m of ["what can you do", "hmm"]) ok(!FESTIVE.test(personaTalkFallback("wayfind", m)), "the no model reply is Wayfind's: " + m);
   ok(!FESTIVE.test(personaTalkSystem("wayfind", { city: "Tampa", daysToChristmas: 3 })) && !FESTIVE.test(conversationSystem("wayfind", { city: "Tampa" })), "the model is never told about Santa or Christmas when Wayfind hosts");
-  ok(FESTIVE.test(personaTalkSystem("santa", {})), "control: the probe finds Santa in Santa's instructions");
+  ok(FESTIVE.test(personaTalkSystem("santa", {})), "positive control: the probe finds Santa in Santa's instructions");
   const said = [];
-  for (let i = 0; i < 3; i += 1) { const j = hostSocialReply("tell me a joke", said.map((text) => ({ role: "assistant", text })), "wayfind"); ok(!FESTIVE.test(j) && !said.includes(j), "a new joke with no Santa: " + j); said.push(j); }
+  for (let i = 0; i < 3; i += 1) { const j = hostSocialReply("tell me a joke", said.map((text) => ({ role: "assistant", text })), "wayfind"); ok(!FESTIVE.test(j), "a joke with no Santa: " + j); said.push(j); }
+  eq(new Set(said).size, 3, "three jokes asked for, three different ones told");
   ok(!FESTIVE.test(hostSocialReply("no thanks", [], "wayfind")) && /sleigh/.test(hostSocialReply("no thanks", [])), "a no is taken in Wayfind's words; control: Santa's own line is unchanged");
 }
 

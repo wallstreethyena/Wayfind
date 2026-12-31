@@ -337,7 +337,8 @@ const PLANNER_CSS = `
 .wfp-field:focus-within{border-color:#48484A}
 .wfp-send{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:30px;height:30px;border-radius:50%;background:#0A84FF;color:#fff;display:grid;place-items:center}
 .wfp-send:disabled{background:#3A3A3C;color:#8E8E93;cursor:default}
-.wfp-modal.is-santa .wfp-head .wfp-av{width:54px;height:54px;background:#3B1220}
+.wfp-modal.is-santa .wfp-head .wfp-av{width:54px;height:54px}
+.wfp-modal.is-santa .wfp-head .wfp-av:not(.wf){background:#3B1220}
 .wfp-av.face svg{position:static;width:100%!important;height:100%!important;left:0;top:0}
 .wfp-host.face{width:28px;height:28px;border-radius:50%;overflow:hidden;margin-bottom:0;background:#3B1220}
 .wfp-modal.is-santa .wfp-plan{margin-left:35px;max-width:min(84%,calc(100% - 35px))}
