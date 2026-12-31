@@ -156,6 +156,14 @@ const rl = renderToStaticMarkup(React.createElement(RailCard, {
   award: { icon: "3", label: "Top breakfast pick", tone: 3 },
 }));
 ok(rl.includes("Top breakfast pick") && !rl.includes("is-wayfind-award"), "RailCard keeps the caller's band for a non-winner");
+// The trending shelf calls a place trending, so its proof has to be readable on a
+// winner too (live 2026-12-31: Gatorland was listed as trending with only its award).
+const rt = renderToStaticMarkup(React.createElement(RailCard, {
+  place: WIN, title: WIN.name, rank: 1, score: 9.6,
+  award: { tone: 1, icon: "📈", label: "Wikipedia reads up 32% this week", leads: true },
+}));
+ok(rt.includes("<span>Wikipedia reads up 32% this week</span>") && !rt.includes("is-wayfind-award") && rt.includes("wf-award-sticker"),
+  "a leading line shows its text on a winner, which keeps its photo badge");
 
 // ── 2a. A Best Cafés 2026 winner renders the café award on both cards ───────
 {
