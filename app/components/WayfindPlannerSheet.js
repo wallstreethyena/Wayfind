@@ -519,6 +519,7 @@ export default function WayfindPlannerSheet() {
   const lastTownRef = useRef(null);
   const toldTownRef = useRef(null);
   const movedTownRef = useRef(false); // a place picked since a town was typed: the typed one no longer counts
+  const typedTownRef = useRef(null); // { at, loc }: when a town was typed, and the place picked at that moment
   const saidWhereAt = useRef(0); // when they last said "near me" or "I'm not in Orlando"; a pick after that is newer
   const cityStatedRef = useRef(false);
   const lastScrolledPlan = useRef(null);
@@ -538,7 +539,7 @@ export default function WayfindPlannerSheet() {
   /** One answer to "where are they", for every part of the chat (lib/santaArea.js visitorSpot). */
   const currentSpot = useCallback(() => {
     const stored = readStoredCenter();
-    if (stored?.manual && saidWhereAt.current && stored.ts > saidWhereAt.current) {
+    if (stored?.manual && saidWhereAt.current && (window.__wfPickedAt || 0) > saidWhereAt.current) {
       preferDeviceRef.current = false;
       if (parsePlannerCity(stored.loc || "")?.name === ruledOutRef.current) ruledOutRef.current = null;
     }
@@ -566,6 +567,7 @@ export default function WayfindPlannerSheet() {
     outingRef.current = null;
     lastTownRef.current = null;
     movedTownRef.current = false;
+    typedTownRef.current = null;
     recentRef.current = [];
     submittingRef.current = false;
     messagesRef.current = [];
@@ -856,11 +858,16 @@ export default function WayfindPlannerSheet() {
     const spot = currentSpot();
     // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays, unless they have
     // since picked another place in the location control: the newest choice is theirs too (owner 2026-12-31).
-    if (spot?.loc && lastTownRef.current && lastTownRef.current !== spot.loc && outingRef.current?.city
-      && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)) {
+    const typedTown = typedTownRef.current;
+    const pickedSince = Boolean(typedTown && spot?.from === "picked" && (spot.loc !== typedTown.loc || (window.__wfPickedAt || 0) > typedTown.at));
+    if (spot?.loc && outingRef.current?.city && (pickedSince || (lastTownRef.current && lastTownRef.current !== spot.loc
+      && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)))) {
       outingRef.current = { ...outingRef.current, city: null };
       movedTownRef.current = true;
     }
+    if (pickedSince) movedTownRef.current = true; // a table search keeps the town only in the words, never in the outing
+    if (parsePlannerCity(text)) movedTownRef.current = false;
+    if (parsePlannerCity(text)) typedTownRef.current = { at: Date.now(), loc: spot?.from === "picked" ? spot.loc : null };
     if (spot?.loc) { lastTownRef.current = spot.loc; toldTownRef.current = null; }
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
@@ -1372,6 +1379,7 @@ export default function WayfindPlannerSheet() {
         outingRef.current = decision.outing;
         lastTownRef.current = decision.town;
         movedTownRef.current = decision.movedTown;
+        typedTownRef.current = decision.typedTown;
         setMessages([...decision.messages, ...(decision.proposedPlan ? [{ role: "plan", k: openedAtMs }] : [])]);
         if (decision.proposedPlan) setProposedPlan(decision.proposedPlan);
         setDraft("");
@@ -1419,6 +1427,7 @@ export default function WayfindPlannerSheet() {
       outing: outingRef.current,
       town: lastTownRef.current,
       movedTown: movedTownRef.current,
+      typedTown: typedTownRef.current,
       now: Date.now(),
     });
     if (!packed) return;

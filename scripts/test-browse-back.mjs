@@ -124,7 +124,7 @@ ok(/useEffect\(\(\) => \{\s*if \(!browseCat\) return undefined;\s*return openBro
   "home.js calls openBrowseHistory while a category is open, keyed on open/closed only (Food → Nightlife never pushes twice)");
 ok(/useEffect\(\(\) => \{ if \(!browseCat\) setNavOpenCat\(null\); \}, \[browseCat\]\);/.test(src),
   "every close path releases the pressed tab, so the next tap on it reopens instead of deselecting");
-ok(/if \(window\.history\.state\?\.wf === "detail"\) return;\s*setDetail\(null\);/.test(src) && /window\.history\.state\?\.wf !== "socialFind"\) setSocialFind\(null\)/.test(src), "closing the chat over a place sheet keeps the sheet open");
+ok(/if \(own && window\.history\.state\?\.__wfPositionKey === own\) return;\s*setDetail\(null\);/.test(src) && /!own \|\| window\.history\.state\?\.__wfPositionKey !== own\) setSocialFind\(null\)/.test(src), "closing the chat over a place sheet keeps the sheet open");
 ok(/if \(backFromChat\(window\)\) \{[\s\S]{0,120}return;/.test(src), "home.js keeps the city on screen when the chat closes over it");
 ok(/window\.history\.pushState\(\{ wf: "detail" \}, ""\);/.test(src), "the detail sheet still pushes its own entry");
 

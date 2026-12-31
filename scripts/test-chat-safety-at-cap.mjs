@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { findFits, leftOutReason, withHeldFinds } from "../lib/siteFinds.js";
-import { chatConstraints, splitRefused, statedAllergies, withAllergyCheck } from "../lib/plannerAsk.js";
+import { chatConstraints, heldConstraints, releasedAllergies, splitRefused, statedAllergies, withAllergyCheck } from "../lib/plannerAsk.js";
 import { listedAllergenKind, resetMenuNotes } from "../lib/placeMenuNotes.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,8 +32,25 @@ for (const [said, held] of [
   ["seafood restaurants near me", ""], ["why can't we be friends", ""], ["egg, dairy, and tree nut allergies", "eggs,dairy,tree nuts"],
   ["severe allergy to peanuts plus soy", "peanuts,soy"], ["allergic to peanuts as well as shellfish", "peanuts,shellfish"], ["allergic to peanuts and also shellfish", "peanuts,shellfish"],
   ["peanut-allergic kid", "peanuts"], ["we have allergies to fish, eggs; where can we eat", "fish,eggs"], ["I'm allergic to all shellfish and most nuts", "shellfish,nuts"],
-  ["allergic to cats", ""], ["fishing charter for someone with allergies", ""],
+  ["I have a shellfish and a peanut allergy", "shellfish,peanuts"], ["food allergies: shellfish and peanuts", "shellfish,peanuts"], ["allergic to: shellfish", "shellfish"],
+  ["allergic to cats and shellfish", "shellfish"], ["allergic to fresh shellfish", "shellfish"], ["allergic to Brazil nuts", "nuts"],
+  ["any shellfish allergy friendly places", "shellfish"], ["we don't have any shellfish allergies", ""], ["we can't do seafood tonight, too pricey", ""],
+  ["I can't have chicken wings again", ""], ["allergic to shellfish, not oysters", "shellfish"], ["allergies are peanuts and soy", "peanuts,soy"],
+  ["tree-nut allergy", "tree nuts"], ["my son has a severe egg allergy", "eggs"], ["food allergy", "food"],
+  ["shrimp allergy, dinner", "shrimp"], ["allergic to cats", ""], ["fishing charter for someone with allergies", ""],
 ]) eq(statedAllergies(said).join(","), held, `"${said}" holds ${held || "nothing"}`);
+// Taking one food out of a group never clears the group (second review, 1815c2804).
+for (const [turns, held] of [
+  [["I'm allergic to shellfish, not oysters"], "shellfish"], [["I'm allergic to shellfish", "I'm not allergic to oysters, just shrimp and crab"], "shellfish"],
+  [["I'm allergic to tree nuts, not walnuts"], "tree nuts"], [["I'm allergic to peanuts, not shellfish"], "peanuts"], [["I'm allergic to shellfish", "I meant peanuts, not shellfish"], "peanuts"],
+  [["shellfish and peanut allergy", "I'm not allergic to shellfish anymore"], "peanuts"], [["peanut allergy", "we have no allergies"], ""],
+]) eq(heldConstraints(null, turns).allergies.join(","), held, `${JSON.stringify(turns)} leaves ${held || "nothing"} held`);
+// No message can make the reader hang: the second review got 12.9 seconds out of 65 characters.
+for (const unit of [" , ", "& , ", "( ", "and ", "peanuts ", "to ", "allergic to ", "allergy ", "- "]) {
+  const text = `I'm allergic to peanuts${unit.repeat(200)}x`, from = performance.now();
+  heldConstraints(null, [text]); releasedAllergies(text); splitRefused(text);
+  ok(performance.now() - from < 1500, `"${unit}" repeated 200 times is read at once`);
+}
 eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "no shellfish means no seafood house");
 {
   // A model's own sentence is read too, not only the pick list.
@@ -42,6 +59,8 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
   eq(wrote("Try Harbor Oyster Bar, it is great. Harbor Garden Grill is close too."), "Harbor Garden Grill is close too.", "a sentence that recommends the oyster bar is taken out, the next one stays");
   ok(/can't check a kitchen for shellfish and dairy/.test(wrote("Check out Harbor Oyster Bar tonight!")), "nothing left: the call ahead line goes out");
   ok(/Oyster Bar/.test(wrote("I left out Harbor Oyster Bar because its menu shows shellfish.")), "control: a sentence that warns about it stays");
+  for (const line of ["You won't regret Harbor Oyster Bar.", "Don't miss Harbor Oyster Bar tonight.", "Harbor Oyster Bar has a great menu.", "Try St. Armands Oyster Bar tonight."]) ok(!/Oyster|^Try/.test(wrote(line)), `"${line}" is a recommendation: ${wrote(line)}`);
+  eq(wrote("Walk the pier at Oyster Bay Park at sunset."), "Walk the pier at Oyster Bay Park at sunset.", "control: a park with oyster in its name stays");
   ok(hard.at(-1).lists({ name: "Harbor Cheese Shop", type: "store" }) && hard.at(-1).lists({ name: "Cortez Seafood Market", type: "store" }), "a cheese shop and a seafood market are food too");
   ok(!hard.at(-1).lists({ name: "Oyster Bay Park", type: "park" }), "control: a park is not a menu");
 }

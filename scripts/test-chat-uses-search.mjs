@@ -27,7 +27,7 @@ for (const [text, topic, named, want] of [
   ["Mote Aquarium", "mote aquarium", true, null], ["is Mote Aquarium open today?", "mote aquarium", true, null],
   ["tell me about Anna Maria Oyster Bar", "anna maria oyster bar", true, null], ["is Mote Aquarium good for toddlers?", "mote aquarium", true, null],
   ["any coupons?", "", false, "coupon"], ["coupons near sarasota", "", false, "coupon"], ["manatees", "manatees", false, null],
-  ["Mote Aquarium Sarasota", "mote aquarium", true, null], ["harbor garden grill sarasota fl", "harbor garden grill", true, null], ["Hard Rock Cafe Tampa", "hard rock cafe", true, null],
+  ["Mote Aquarium Sarasota", "mote aquarium", true, null], ["harbor garden grill sarasota fl", "harbor garden grill", true, null], ["Hard Rock Cafe Tampa", "hard rock cafe", true, null], ["Cafe Venice", "cafe venice", true, null], ["Dali Museum St Pete", "dali museum", true, null],
   ["gasparilla festival saturday", "gasparilla festival", true, "event"], ["Ruby Tuesday", "ruby tuesday", true, null],
 ]) {
   const ask = readSiteAsk(text);
@@ -151,7 +151,8 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   eq([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]), ["/guides/robinson-preserve-bradenton"], "a find is a real link on this site and nothing else");
   eq(renderToStaticMarkup(createElement(finds.default, { finds: [] })), "", "nothing found draws nothing");
   const sheet = readFileSync(path.join(REPO, "app/components/WayfindPlannerSheet.js"), "utf8");
-  ok(/spot\.from === "picked" \|\| outingRef\.current\.city === parsePlannerCity\(lastTownRef\.current\)\?\.name/.test(sheet), "a location picked after a typed town is the one the next answer uses");
+  ok(/const pickedSince = Boolean\(typedTown && spot\?\.from === "picked" && \(spot\.loc !== typedTown\.loc \|\| \(window\.__wfPickedAt \|\| 0\) > typedTown\.at\)\);/.test(sheet) && /outingRef\.current\?\.city && \(pickedSince \|\|/.test(sheet), "a location picked after a typed town is the one the next answer uses");
+  ok(/if \(pickedSince\) movedTownRef\.current = true;[^\n]*\n\s*if \(parsePlannerCity\(text\)\) movedTownRef\.current = false;/.test(sheet), "a pick after a typed town drops it, and a town typed after the pick counts again");
   ok(/role: "finds"/.test(sheet) && /m\.role === "finds"\) return <PlannerFinds/.test(sheet), "the chat draws what the search found");
   // Location mismatch and late answers.
   eq(lateAnswer("Three good ones.", { askedAt: "Bradenton, FL", now: "Orlando, FL" }), "For Bradenton: Three good ones.", "an answer that lands after the location changed says which town it is about");
@@ -164,9 +165,9 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   eq(movedNote({ last: null, now: "Orlando, FL" }), null, "control: a chat with no answers yet says nothing");
   ok(/lateAnswer\(data\.reply, \{ askedAt: spot\?\.loc, now: currentSpot\(\)\?\.loc/.test(sheet) && /movedNote\(\{ last: lastTownRef\.current/.test(sheet), "the chat uses both");
   const now = Date.now();
-  const thread = packPlannerThread({ voice: "wayfind", messages: [{ role: "user", text: "dinner in Tampa" }], outing: { city: "Tampa" }, town: "Bradenton, FL", movedTown: true, now });
+  const thread = packPlannerThread({ voice: "wayfind", messages: [{ role: "user", text: "dinner in Tampa" }], outing: { city: "Tampa" }, town: "Bradenton, FL", movedTown: true, typedTown: { at: now - 5, loc: null }, now });
   const back = resolvePlannerOpen({ voice: "wayfind", storedThread: thread, authUserId: null, arrival: {}, detail: {}, now });
-  eq([back.mode, back.town, back.movedTown], ["resume", "Bradenton, FL", true], "a reload keeps which place the last answer was for");
+  eq([back.mode, back.town, back.movedTown, back.typedTown], ["resume", "Bradenton, FL", true, { at: now - 5, loc: null }], "a reload keeps which place the last answer was for");
   const home = readFileSync(path.join(REPO, "app/home.js"), "utf8");
   ok(/data-wf-ask="search_recovery" onClick=\{\(\) => askFromSearch\(\{ surface: "ask_search_miss", submitted: true \}\)\}/.test(home), "a search that finds nothing hands its words to the chat");
 }

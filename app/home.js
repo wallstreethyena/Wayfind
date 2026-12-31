@@ -8839,9 +8839,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // address bar does not collapse to "/".
     detailReturnEntryRef.current = positionEntryKey();
     window.history.pushState({ wf: "detail" }, "");
+    const own = positionEntryKey();
     const onPop = () => {
       // Back closed the chat that was open over this sheet; the sheet itself is still the page.
-      if (window.history.state?.wf === "detail") return;
+      if (own && window.history.state?.__wfPositionKey === own) return;
       setDetail(null);
       // v8.14 / v8.28: first close leaves /p/{id} when the reader came from
       // a same-origin surface (rail, homepage, guide). Consumed once.
@@ -8886,7 +8887,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (!socialFind) return;
     window.history.pushState({ wf: "socialFind" }, "");
-    const onPop = () => { if (window.history.state?.wf !== "socialFind") setSocialFind(null); };
+    const own = positionEntryKey();
+    const onPop = () => { if (!own || window.history.state?.__wfPositionKey !== own) setSocialFind(null); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -9219,6 +9221,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   function goToSearchCity(g, attempt) {
     manualRef.current = true;
+    window.__wfPickedAt = Date.now(); // the chat: this place is newer than a town typed before it
     setCenter(g);
     setLocResolved(true);
     const name = g.name.split(",").slice(0, 2).join(",").trim();
@@ -11226,6 +11229,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                           // survive the next auto-geo pass exactly like a
                           // searched pin does.
                           manualRef.current = true;
+                          window.__wfPickedAt = Date.now(); // the chat: this place is newer than a town typed before it
                           setCenter({ lat: r.lat, lng: r.lng });
                           setLocName(r.loc);
                           setLocResolved(true);
