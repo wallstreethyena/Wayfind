@@ -899,7 +899,7 @@ scripts/test-first-screen.mjs	0	RENDER	blocks-ci-and-deploy	1	-	63	0	0	a25c771d9
 scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6bb29c934f7ce5d96324eb0bd9e0f3af318105bd35be674a4f95ddbcc0571cb8
 scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	102	0	0	e62676459b0786cfe61a2c54b6adf67e7ea635963138a63e72f4e32177102363
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
-scripts/test-florida-pulse-20261223.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	1d3eadb0df1b516063b31c9e1b03090c7868b4c0555b466c5d967c9cec706f7e
+scripts/test-florida-pulse-20261223.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	d82d44db892a941e2a6ba26723fee7ca0b6f9117801fa4280bd3dfabb9cf735c
 scripts/test-florida-pulse-20261228.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	71b01732bfa56db71145898161344027138f2ef242eb40887b896212aab63ddf
 scripts/test-florida-town-shared-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	54c5e287161aba1e89b81823c4b612d2d04b141fd7db8eb378814ccf86dfd6c8
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
@@ -1512,8 +1512,9 @@ scripts/test-trend-order.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	05529853cee9
 scripts/test-trend-rights.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	1	2	f6c5d94eb0fe66f363bc43dbddc46ac28701aed4e4af6b6e1b94a3eb6edc7217
 scripts/test-trend-vocab.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	1	3	cc06ea5948730f2fd3d09ce66bad1fea721b6329235b6f3fa9b3bb6fb2ed689d
 scripts/test-trending-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	78c7e047763e428f00b1a1ac584c4fff17c9e776c504cf4b93ad01de47486373
+scripts/test-trending-open-page.mjs	0	RENDER	blocks-ci-and-deploy	1	-	33	0	0	3b5a135fd6bf4b5eab4b312b883bfa4b16403ff9f1ca4b5ceca2bc710a62e5b5
 scripts/test-trending-page.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	66674f278be51f96152448ab51c599f3060faa4c88b8e426f73cbc958d9166ae
-scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	143	0	0	de4384bc18ff61aa8759e1b5ac5d304b2f1de1b150369da5164ea5bd249b23d0
+scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	265	0	0	f700c267df9c877136d2406bc25a6a1ebba51becee4c1574b63b3eae04a55174
 scripts/test-trending-rails.mjs	0	CALL	blocks-ci-and-deploy	1	-	76	0	0	63947b510ab4061b2ed3314c2249b51ec19151bf38798cbdf7fe9a217980dcbb
 scripts/test-trending-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	69d889111fe501eff9b5d09e3ba9a6793e2be537ac311fdc911c499d74319e96
 scripts/test-trip-connections.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	413f6ce0353bab239f53a94dbfbd32ecb9d1d0db414900575e223f6caf0b2a4b

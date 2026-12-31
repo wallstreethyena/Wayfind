@@ -131,7 +131,7 @@ for (const [label, props] of CASES) {
     if (settled === withSettledBuzz) throw new Error("Missing settled regional intelligence fixture");
     const withProof = (known, items) => {
       const out = settled.replace("const [proof, setProof] = useState(null);",
-        `const [proof, setProof] = useState(center ? { url: "/api/trending-now/proof?" + new URLSearchParams({ lat: center.lat, lng: center.lng }), known: ${known}, items: ${JSON.stringify(items)} } : null);`);
+        `const [proof, setProof] = useState(center ? { url: "/api/trending-now/proof?" + new URLSearchParams({ lat: center.lat, lng: center.lng }), asked: { at: Date.now(), tick: performance.now() }, settled: true, goodForMs: 1800000, known: ${known}, items: ${JSON.stringify(items)} } : null);`);
       if (out === settled) throw new Error("Missing settled proof fixture");
       return out;
     };
@@ -139,7 +139,7 @@ for (const [label, props] of CASES) {
     // Owner, 2026-12-31: only a measured rise is called trending, and its proof is on the card.
     {
       const proven = { ...ordinary, id: "proven-fixture", name: "Proven Gardens", primaryType: "botanical_garden", trending: true, trend_reason: "Wikipedia reads up 62% this week" };
-      const row = { kind: "place", id: proven.id, proof: proven.trend_reason, source: "wikipedia", measuredAt: "2026-11-30T10:00:00Z", place: proven };
+      const row = { kind: "place", id: proven.id, proof: proven.trend_reason, source: "wikipedia", measuredAt: "2026-11-30T10:00:00Z", goodForMs: 1800000, place: proven };
       const ProvenTrending = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, withProof(true, [row])]]) })).default;
       const html = renderToStaticMarkup(createElement(ProvenTrending, { center, city: "Parrish, FL", places: [{ ...ordinary, trending: true, trend_reason: "Two creators" }, proven] }));
       const [top, below] = html.split("data-not-trending");
