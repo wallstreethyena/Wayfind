@@ -35,6 +35,15 @@ const place = (o) => ({
 });
 
 ok(!SELBY_LIGHTS_IN_BLOOM_2026_DAYS.includes("2026-12-31"), "the verified Lights in Bloom day list already excludes Dec 31");
+ok(SELBY_LIGHTS_IN_BLOOM_2026_DAYS.at(-1) === "2027-01-03", "Lights in Bloom's last night is Jan 3, as selby.org prints it (read Dec 31)");
+// Dec 31, 2026 corrections. The zoo's lantern countdowns are off until the festival
+// reopens Jan 2, and Sushi has retired from the shoe.
+{
+  const all = [...NYE_ADDITIONAL_2026, ...NYE_RESEARCHED_2026];
+  ok(!all.some((e) => /central florida zoo/i.test(`${e.name} ${e.venue}`)), "no Central Florida Zoo countdown is listed for Dec 31");
+  const shoe = all.find((e) => e.id === "key-west-red-shoe-2026");
+  ok(shoe && /^Jada Pinkett Fox rides/.test(shoe.hook), "the Red Shoe card names this year's rider, Jada Pinkett Fox");
+}
 ok(SELBY_LIGHTS_IN_BLOOM_2026_DAYS.includes("2026-12-30") && SELBY_LIGHTS_IN_BLOOM_2026_DAYS.includes("2027-01-01"),
   "Lights in Bloom stays open on Dec 30 and Jan 1");
 
@@ -47,10 +56,10 @@ const lights = {
   category: "holiday",
   event_status: "scheduled",
   start_date: "2026-12-05",
-  end_date: "2027-01-02",
+  end_date: "2027-01-03",
   start_time: "17:30",
   hero_image: photo,
-  schedule_note: "Lights in Bloom runs December 5 through January 2, except December 24, 25 and 31",
+  schedule_note: "Lights in Bloom runs December 5 through January 3, except December 24, 25 and 31",
   ...off(SARASOTA, 1),
 };
 ok(!(occurrenceDatesFor(lights) || []).includes("2026-12-31"), "occurrenceDatesFor drops Lights in Bloom on Dec 31 even without a stored day list");
