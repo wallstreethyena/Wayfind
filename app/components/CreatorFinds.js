@@ -32,7 +32,7 @@
 // This is that rule, applied to the one surface that never got it.
 import { useEffect, useState } from "react";
 import { PLATFORM, FEATURED_CREATOR } from "../../lib/creatorVideos";
-import { hasFeaturedCreatorVideoAt, hasScoringCreatorVideoAt } from "../../lib/creatorBoost";
+import { hasFeaturedCreatorVideoAt, hasScoringCreatorVideoAt, resolveDisplayedWayfindScore } from "../../lib/creatorBoost";
 import { CREATOR_FINDS_MAX, CREATOR_FINDS_MIN, CREATOR_BRIDGE_MAX_MI, CREATOR_FINDS_RADIUS_MI, orderFinds, bridgeCity, scoutedSpots, mergeCreatorInventory } from "../../lib/creatorFinds";
 import { C, TYPE } from "./kit";
 // v7.02: the row renders the canonical place card (see RailCard.js). The chip
@@ -62,7 +62,7 @@ const compactCount = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 1
 // ranked by, so the badge can never disagree with the card's position.
 function cardScore(p) {
   if (!p) return null;
-  return toDisplayScore(Number.isFinite(p.governed_score) ? p.governed_score : p.wfScore != null ? p.wfScore : wayfindScore(p.rating, p.reviews));
+  return toDisplayScore(resolveDisplayedWayfindScore(p));
 }
 
 // NO DISTANCE HERE, deliberately — the /best-of card's facts row prints one and

@@ -178,7 +178,7 @@ ok(/provenCard\(item\.event, item\.proof, rank\)/.test(surfaceCode) && /filter\(
   "a proven event is the feed's real event card and is not repeated on its shelf");
 ok(/proof\?\.url === proofUrl/.test(surfaceCode) && /session\.close\(\);\s*setProof\(null\);/.test(surfaceCode), "proof from a previous location is never shown (by CALL in test-trending-open-page.mjs)");
 ok(/row\.trending \? \{ \.\.\.row, trending: false \} : row/.test(surfaceCode), "a card on an unproven shelf never carries the trending pulse");
-ok(/provenCard: mode === "trending" \? \(row, proof, rank\) =>/.test(home) && /e\.curatedSlug === row\.curatedSlug/.test(home),
+ok(/provenCard: mode === "trending" \? \(row, proof, rank\) =>/.test(home) && /provenEventRow\(feedRowOf\(posterPool, row\), row\)/.test(home),
   "home hands Trending the event card for a proven event");
 // 2026-11-27 (owner screenshot): Dry Dock's #1 Trending Food card showed only
 // sky because a centered crop of its wide cover photo fills a 96 x 268 column.

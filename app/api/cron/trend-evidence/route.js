@@ -8,7 +8,9 @@ import { recordPulse } from "../../../../lib/jobPulse.js";
 import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
-import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import { runWithTraffic, TRAFFIC } from "../../../../lib/spendGate.js";
+import { SHOW_MAX_AGE_MS, TREND_DOC_KEY, TREND_SHOWS_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import { currentShows } from "../../../../lib/trendShows.js";
 import {
   TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, placeReader, publicEnv, storedDoc,
 } from "../../../../lib/trendEvidenceRun.js";
@@ -19,7 +21,12 @@ export const maxDuration = 60;
 const WORK_BUDGET_MS = 36000;
 const NO_STORE = { "Cache-Control": "no-store" };
 
+// Traffic class (lib/spendGate.js human traffic reserve): a scheduled job, no visitor waiting.
 export async function GET(req) {
+  return runWithTraffic(TRAFFIC.BACKGROUND, () => runTrendEvidence(req));
+}
+
+async function runTrendEvidence(req) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";
   if (!secret || auth !== "Bearer " + secret) {
@@ -38,9 +45,16 @@ export async function GET(req) {
     const shown = storedDoc(shownHit), prevWiki = storedDoc(wikiHit);
     const readPlaces = placeReader(env);
 
+    const shows = async () => {
+      const prev = storedDoc(await cget(TREND_SHOWS_KEY));
+      const got = await currentShows(prev, { nowMs: now.getTime() });
+      if (got.list && got.list !== prev) await cset(TREND_SHOWS_KEY, got.list, SHOW_MAX_AGE_MS);
+      return got;
+    };
+
     // What visitors have been seeing since the last run, checked before it is replaced.
     const before = await auditServed(shown, { events, readPlaces, now });
-    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss } });
+    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss, shows } });
     // The new document is held to the same check before anyone sees it.
     const after = await auditServed(doc, { events, readPlaces, now });
     const bad = new Set(after.violations.map((v) => v.id));
@@ -62,7 +76,7 @@ export async function GET(req) {
     // its note, so a number that moves every run would mail the same one hourly.
     const well = stored && working === src.length;
     const heldNames = doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ");
-    const sourceNote = src.map(([k, v]) => `${k}:` + (!v.ok ? v.error : well && v.read != null ? `ok=${v.read}` : "ok")).join(" ");
+    const sourceNote = src.map(([k, v]) => `${k}:` + (!v.ok ? v.error : well && v.read != null ? `ok=${v.read}` : "ok") + (v.namesFailed ? ` new places: ${v.namesFailed}` : "")).join(" ");
     // Counts first: a pulse note is cut at 200 characters.
     const evidenceNote = (stored ? `items=${doc.items.length} ` : "NOT STORED; ") + sourceNote + (well ? ` ms=${Date.now() - started}` : "")
       + (stored ? ` held=${doc.held.length}` + (heldNames ? ` (${heldNames})` : "") : "");

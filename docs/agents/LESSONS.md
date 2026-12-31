@@ -2233,3 +2233,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `inJanuary()` counted the after-midnight tail as a January day, and `test-january-occurrence-truth-2026` asserted that wrong label as a "positive control", so every run said it was right.
 - Rule or check that prevents it: a page that turns an event's dates into a day asks `overnightNightOf()` first. When fixing a rule, search the tests for assertions of the old behavior too. The same test now asserts the party is absent and that a real New Year's Day opening stays.
 - Status: PROMOTED → scripts/test-january-occurrence-truth-2026.mjs
+
+### 2026-12-31 · claude.exe · More trending picks without a looser rule
+- What happened: the owner asked for more trending picks. Shows, concerts and games could never qualify, and neither could good places such as Jacksonville Zoo and Gardens, so whole cities showed none.
+- Real cause: only curated events and places with a mapped Wikipedia article were ever measured. Many real articles carry no map point, and the ticket feed was never asked who is performing.
+- Rule or check that prevents it: widen what is MEASURED, never the bar. An act counts only through the article Ticketmaster links on it, with the same name on the event, the act and the article, and Wikipedia's own line calling it something that performs or plays. A place without a map point counts only under its exact name in its own Florida city. Rows with no slug are matched by id, because two missing slugs compare equal. Locked by `scripts/test-trending-proof.mjs`.
+- Status: NEW
