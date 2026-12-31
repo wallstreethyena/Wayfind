@@ -2221,3 +2221,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `lib/connectorNoteDays.js` never trusts a cadence on New Year's Day. That is right for "Tue to Sat" or "daily", and wrong for "every night from this date to that one".
 - Rule or check that prevents it: a holiday rule may doubt a cadence, never a dated run that spans the day. A row whose note gives only dates needs the organizer's own calendar, recorded in `lib/eventOccurrencesVerified202612.js`. A "yes" read from prose fails closed: any other word that could narrow or end the run leaves the day unconfirmed, and "Jan." with a dot must not cut a closure in half. Locked in scripts/test-connector-note-days.mjs.
 - Status: PROMOTED → scripts/test-connector-note-days.mjs
+
+### 2026-12-31 · claude.exe (Wayfind lane) · A cancelled ticket is a cancelled event
+- What happened: the Trending Now review found that an event with only its tickets cancelled would keep its regular card. Checked live the same afternoon: none of the listed events for Dec 31 or Jan 1 that the connector can read was in that state.
+- Real cause: the daily ticket sweep writes a cancellation to `ticket_status` and never edits `event_status`. `isTrusted()` and the searches read `event_status` alone, and seven reads did not even select the other column.
+- Rule or check that prevents it: ask `eventCalledOff()` in `lib/ticketAvailability.js` before listing an event, and select `ticket_status` beside `event_status`. Sold out is not called off. Locked in scripts/test-event-called-off-lists.mjs, which runs each list with the same row on and off.
+- Status: PROMOTED → scripts/test-event-called-off-lists.mjs
