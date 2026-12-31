@@ -13,10 +13,9 @@ import { RAYS_POSTER, raysCampaignLive } from "../../../lib/raysWorldSeriesPoste
 // were deliberately un-promoted by #1196 (`posterHidden: true`), and `chef`
 // was hidden by the owner on 2026-09-10 (`posterHidden: true` — the record,
 // the id, and Ron Duprat's seven picks all stay; only the tile comes off the
-// track). `breakfast` is artStale as of 2026-12-28: the owner poster still
-// reads BEST BREAKFAST PICKS, so that tile stays off the track until new art
-// is pinned. The today poster stays on the track: its pixels say DO SOMETHING
-// BETTER, not the old rail title.
+// track). `breakfast` is required all year (owner, 2026-12-31): #3922 dropped
+// it from this list while hiding the tile, so the monitor stayed green with
+// his morning poster gone.
 // These are the approved tiles, with Halloween required only during
 // its campaign. This explicit
 // product contract catches both a disappeared tile and a quietly-added tile
@@ -40,7 +39,7 @@ import { RAYS_POSTER, raysCampaignLive } from "../../../lib/raysWorldSeriesPoste
 export const EXPECTED_VISIBLE_POSTER_IDS = Object.freeze([
   "season", "today", "halloween", "trending", "eat", "beach", "family",
   "locals", "cindy", "tonight", "datenight", "break",
-  "birthday", "blog", "augtober", "christmas", "newyear",
+  "breakfast", "birthday", "blog", "augtober", "christmas", "newyear",
   // Grand Openings (owner 2026-12-10): on the track all year.
   "openings",
 ]);

@@ -2166,4 +2166,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: review of the Santa to Wayfind change found that the held allergies, the forecast, the dinner budget and the outing memory were all switched on by `voice === "santa"`. Changing the name alone turned them off, and every test still passed because each one asked as Santa.
 - Real cause: a feature gate was written as a character's name.
 - Rule or check that prevents it: gate chat features on `plannerFullHost(voice)`, never on a name. Locked by scripts/test-wayfind-full-host.mjs, which calls the real /api/planner with both hosts and compares the answers.
+### 2026-12-31 · claude.exe (Wayfind lane) · Breakfast poster missing every morning
+- What happened: the owner's coffee and breakfast poster disappeared from the home page row on Dec 29 and he found it, not us.
+- Real cause: #3922 (remove "best" from shared labels) renamed the rail, then set `artStale` because his poster's artwork says BEST, which hides the poster. It also took breakfast off the monitor's required list and asserted the poster must stay hidden, so every check stayed green.
+- Rule or check that prevents it: a wording rule covers words in code, never the owner's supplied art; only he takes a poster down. Locked by scripts/test-breakfast-poster-mornings.mjs, which runs every morning of three years through the row's own filter.
 - Status: NEW
