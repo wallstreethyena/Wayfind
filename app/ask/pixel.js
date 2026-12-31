@@ -3,10 +3,13 @@
 // Drawn directly as crisp, zero-latency SVG vectors matching the Official Mascot
 // Bible (Holiday Tour Guide Elf & Boo_Character_Sheet proportions): warm vinyl
 // skin (#FFF8F0 -> #FFE4CE -> #FFD0B0), perky pointed elf ears with inner blush,
-// emerald/berry/mint pointed elf hat with scalloped fluffy brim and golden
-// jingle bell (#FFD166), dual-tone neon forehead shades (#FF2A85 + #00F5D4),
-// festive tunic with gold belt buckle, stubby curled boots, and expressive
+// a pointed nightcap in Wayfind orange, violet or aqua with a band of its own
+// color and a gold heart on the tip (#FFD166), dual-tone neon forehead shades (#FF2A85 + #00F5D4),
+// matching tunic with gold belt buckle, stubby curled boots, and expressive
 // anime/chibi faces for every mood state.
+//
+// The outfits were red and green with white fur and a jingle bell until Christmas
+// 2026 ended: a red suit under a fur hat reads as Santa (owner 2026-12-31).
 //
 // The compact pixel-grid tables are preserved alongside the vector layers so
 // every mood diff and guard invariant remains inspectable in source.
@@ -206,11 +209,11 @@ export function Cat({ tone = "cream", mood = "hopeful", size = 96, flip = false,
   const brimId = "elf-brim-" + idSuffix;
   const auraId = "elf-aura-" + idSuffix;
 
-  // Festive Elf Hat & Tunic palette per tone
-  const hatTop = isRosy ? "#FF3B8D" : isAqua ? "#00E5B8" : "#18C98E";
-  const hatBot = isRosy ? "#C81964" : isAqua ? "#00997D" : "#0B845C";
-  const brimTop = isRosy ? "#FFF2F7" : "#FFFFFF";
-  const brimBot = isRosy ? "#FFC8E2" : "#DFFCEF";
+  // Hat & tunic palette per tone. The band is the outfit's own color, never white fur.
+  const hatTop = isRosy ? "#A78BFA" : isAqua ? "#22D3EE" : "#FF9A3D";
+  const hatBot = isRosy ? "#6D28D9" : isAqua ? "#0E7490" : "#E8590C";
+  const brimTop = isRosy ? "#DDD0FF" : isAqua ? "#B5F1FA" : "#FFD9A0";
+  const brimBot = isRosy ? "#B79CFF" : isAqua ? "#67D8EA" : "#FFB55E";
   const hairCol = isRosy ? "#9E3B62" : "#6B3824";
 
   const showShades = !isRosy;
@@ -371,7 +374,7 @@ export function Cat({ tone = "cream", mood = "hopeful", size = 96, flip = false,
         d="M 74 156 C 66 172 64 188 66 198 C 84 203 156 203 174 198 C 176 188 174 172 166 156 Z"
         fill={"url(#" + hatId + ")"} stroke="#23143B" strokeWidth="7.2" strokeLinejoin="round"
       />
-      {/* Zigzag Festive Elf Collar */}
+      {/* Zigzag Collar */}
       <path
         d="M 74 162 L 90 174 L 105 163 L 120 176 L 135 163 L 150 174 L 166 162 Z"
         fill={"url(#" + brimId + ")"} stroke="#23143B" strokeWidth="5.2" strokeLinejoin="round"
@@ -425,7 +428,7 @@ export function Cat({ tone = "cream", mood = "hopeful", size = 96, flip = false,
         fill={hairCol} stroke="#23143B" strokeWidth="5.2" strokeLinejoin="round"
       />
 
-      {/* ── POINTED ELF HAT + SCALLOPED BRIM + SWINGING GOLDEN JINGLE BELL ── */}
+      {/* ── POINTED ELF HAT + SCALLOPED BRIM + SWINGING GOLD HEART ── */}
       <g>
         {/* Tall perky pointed Elf Hat curving to the right */}
         <path
@@ -437,18 +440,16 @@ export function Cat({ tone = "cream", mood = "hopeful", size = 96, flip = false,
           d="M 72 68 C 84 44 108 33 136 34"
           fill="none" stroke="#FFFFFF" strokeWidth="4.8" strokeLinecap="round" opacity="0.58"
         />
-        {/* Scalloped Fluffy Elf Hat Brim */}
+        {/* Scalloped Hat Band */}
         <path
           d="M 48 89 C 48 75 68 69 88 74 C 108 68 132 68 152 74 C 172 69 192 75 192 89 C 192 100 174 104 156 98 C 136 104 104 104 84 98 C 66 104 48 100 48 89 Z"
           fill={"url(#" + brimId + ")"} stroke="#23143B" strokeWidth="7" strokeLinejoin="round"
         />
-        {/* Swinging Golden Jingle Bell on Hat Tip */}
+        {/* Swinging Gold Heart on Hat Tip */}
         <g transform={"translate(210 " + (78 + earDroop) + ")"}>
-          <g className="wfc-bell" style={{ transformOrigin: "0px -8px" }}>
-            <circle cx="0" cy="0" r="12" fill="#FFD166" stroke="#23143B" strokeWidth="5.5" />
-            <circle cx="-3.5" cy="-4" r="3.5" fill="#FFFFFF" opacity="0.9" />
-            <circle cx="1.5" cy="2.5" r="2.6" fill="#23143B" />
-            <line x1="1.5" y1="2.5" x2="5" y2="7" stroke="#23143B" strokeWidth="2.8" strokeLinecap="round" />
+          <g className="wfc-charm" style={{ transformOrigin: "0px -8px" }}>
+            <path d="M 0 12 C -18 0 -13 -13 -5 -12 C -2 -12 0 -9 0 -7 C 0 -9 2 -12 5 -12 C 13 -13 18 0 0 12 Z" fill="#FFD166" stroke="#23143B" strokeWidth="5" strokeLinejoin="round" />
+            <ellipse cx="-5" cy="-5" rx="2.6" ry="1.8" fill="#FFFFFF" opacity="0.9" />
           </g>
         </g>
       </g>

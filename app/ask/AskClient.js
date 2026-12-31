@@ -696,7 +696,7 @@ export default function AskClient({ inv, bad = false }) {
     "Wait—your finger slipped, right?! 👀",
     "Deploying emergency puppy eyes 🥺",
     "EMOTIONAL DAMAGE: 999% 😭",
-    "Even my hat bell stopped jingling 💔",
+    "Even the heart on my hat stopped bouncing 💔",
     "Plot twist: “No” is purely decorative ✨",
   ];
   const ACTIVITY_BUBBLES = {
@@ -738,7 +738,7 @@ export default function AskClient({ inv, bad = false }) {
             data-plan-tweak="spot"
             aria-pressed={tweakMode === "spot"}
             onClick={() => toggleMode("spot")}>
-            📍 Pick a spot
+            📍 Spot
           </button>
           <button
             type="button"
@@ -746,7 +746,7 @@ export default function AskClient({ inv, bad = false }) {
             data-plan-tweak="day"
             aria-pressed={tweakMode === "day"}
             onClick={() => toggleMode("day")}>
-            📅 Switch day
+            📅 Day
           </button>
           <button
             type="button"
@@ -754,7 +754,7 @@ export default function AskClient({ inv, bad = false }) {
             data-plan-tweak="vibe"
             aria-pressed={tweakMode === "vibe"}
             onClick={() => toggleMode("vibe")}>
-            ✨ Switch vibe
+            ✨ Vibe
           </button>
         </div>
 
@@ -1008,7 +1008,7 @@ export default function AskClient({ inv, bad = false }) {
             <p className="wfx-sub">
               {hasProposedPreview && from
                 ? `${from} suggested ${inv.place || suggestedActivityLabel || "an outing"} — keep it or tap any vibe!`
-                : "Tap any vibe to see the Elf react, then lock it in!"}
+                : "Tap any vibe to see my reaction, then lock it in!"}
             </p>
             <div className="wfx-grid">
               {ordered.map((a) => (
@@ -1237,7 +1237,7 @@ export default function AskClient({ inv, bad = false }) {
                   ? "SHARE YOUR ANSWER"
                   : (planWasModified
                       ? ("SEND UPDATED PLAN TO " + (from ? from.toUpperCase() : "YOUR DATE"))
-                      : ("TELL " + (from ? from.toUpperCase() : "THEM") + " · SHARE YOUR ANSWER"))}
+                      : ("SEND " + (from ? from.toUpperCase() : "THEM") + " YOUR ANSWER"))}
             </button>
             {sent ? (
               <p className="wfx-sub" role="status" aria-live="polite">

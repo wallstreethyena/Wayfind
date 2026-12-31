@@ -342,8 +342,8 @@ export const ASK_CSS = `
   0%,100%{transform:translate(-2%,3%) scale(1.02,.97)}
   50%{transform:translate(2%,3%) scale(.98,1.02)}}
 
-/* Articulated bell, ears, arms, star-wink, pleading hands, and held props */
-.wfc-bell{animation:wfcBellSwing .68s ease-in-out infinite}
+/* Articulated hat charm, ears, arms, star-wink, pleading hands, and held props */
+.wfc-charm{animation:wfcCharmSwing .68s ease-in-out infinite}
 .wfc-earL{animation:wfcEarL .72s ease-in-out infinite}
 .wfc-earR{animation:wfcEarR .72s ease-in-out infinite}
 .wfc-armL{animation:wfcArmL .68s ease-in-out infinite}
@@ -407,7 +407,7 @@ export const ASK_CSS = `
 .wfc-mood-worried .wfc-earR,.wfc-mood-teary .wfc-earR,.wfc-mood-crying .wfc-earR,
 .wfc-mood-heartbroken .wfc-earR,.wfc-mood-curled .wfc-earR{animation:wfcEarDroopR .85s ease-in-out infinite}
 
-@keyframes wfcBellSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+@keyframes wfcCharmSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
 @keyframes wfcEarL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(8deg) translateY(-1px)}}
 @keyframes wfcEarR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-8deg) translateY(-1px)}}
 @keyframes wfcEarDroopL{0%,100%{transform:rotate(-8deg) translateY(2px)}50%{transform:rotate(-14deg) translateY(4px)}}
@@ -474,7 +474,7 @@ export const ASK_CSS = `
 @media (prefers-reduced-motion: reduce){
   .wfx-portrait,.wfx-portrait:before,.wfx-portrait:after,.wfx-heart,.wfx-sparkle,.wfx-h1,.wfx-plea,.wfx-bubble,.wfx-yes,.wfx-call-ring,
   .wfc,.wfc-eager,.wfc-hugL,.wfc-hugR,.wfc-heart,.wfc-heart-smL,.wfc-heart-smR,
-  .wfc-bell,.wfc-earL,.wfc-earR,.wfc-armL,.wfc-armR,.wfc-starwink,.wfc-plead-hands,
+  .wfc-charm,.wfc-earL,.wfc-earR,.wfc-armL,.wfc-armR,.wfc-starwink,.wfc-plead-hands,
   .wfc-blush,.wfc-browL,.wfc-browR,.wfc-eye-shine,.wfc-tear-pool,.wfc-stream,.wfc-splashL,.wfc-splashR,
   .wfc-mouth-joy,.wfc-mouth-gasp,.wfc-mouth-quiver,.wfc-mouth-wail,.wfc-bootL,.wfc-bootR,.wfc-shades,.wfc-fx-shock,
   .wfc-prop-pop,
