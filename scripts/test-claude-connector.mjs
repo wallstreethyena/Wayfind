@@ -231,6 +231,7 @@ const priced = [
   event("victorian-christmas-stroll-henry-b-plant-museum-2026", { event_name: "45th Annual Victorian Christmas Stroll", venue: "Henry B. Plant Museum", category: "holiday", city: "Tampa", lat: 27.9463553, lng: -82.4640404, start_date: "2026-11-27", end_date: "2026-12-31", start_time: null, end_time: null, is_free: false, price_min: null, admission_offer: "paid", official_ticket_url: null }),
   event("holiday-lights-florida-botanical-gardens-2026", { event_id: "holiday-lights-florida-botanical-2026", event_name: "Holiday Lights in the Gardens", venue: "Florida Botanical Gardens", category: "holiday", city: "Largo", lat: 27.8831, lng: -82.80861, start_date: "2026-11-27", end_date: "2027-01-03", start_time: null, end_time: null, is_free: false, price_min: null, official_ticket_url: null }),
   event("glowing-gardens-2026", { event_name: "Glowing Gardens", venue: "Jacksonville Arboretum & Botanical Gardens", category: "holiday", city: "Jacksonville", lat: 30.3505, lng: -81.5453, start_date: "2026-11-27", end_date: "2027-01-03", start_time: null, end_time: null, is_free: false, price_min: 12 }),
+  event("miracle-on-orange-2026", { event_name: "Miracle on Orange at The Courtesy", venue: "The Courtesy", category: "holiday", city: "Winter Park", lat: 28.587212, lng: -81.3627143, start_date: "2026-11-10", end_date: "2027-01-02", start_time: null, end_time: null, is_free: false, price_min: 12 }),
   event("unpriced-walk-in", { event_name: "Corner shop walk in", venue: "Corner Shop", city: "Tampa", lat: 27.95, lng: -82.46, start_date: "2026-11-27", end_date: "2026-12-31", start_time: null, end_time: null, is_free: null, price_min: null, official_ticket_url: null }),
 ];
 const withPriced = { with: { ...deps, readEvents: async () => priced } };
@@ -243,6 +244,8 @@ ok(tampaNye.length === 3 && tampaNye.every((x) => x.event_id === "unpriced-walk-
 e = await call("get_event_details", { event_id: "victorian-christmas-stroll-henry-b-plant-museum-2026" }, withPriced);
 ok(/Adults \$20/.test(e.structuredContent.cost || ""), "event details carry the same page price line");
 e = await call("get_event_details", { event_id: "glowing-gardens-2026" }, withPriced);
+ok(/^\$22 adults ages 16 and up/.test(e.structuredContent.cost), "Glowing Gardens carries the arboretum's printed price, not the member child floor");
+e = await call("get_event_details", { event_id: "miracle-on-orange-2026" }, withPriced);
 ok(e.structuredContent.cost === "From $12 · check fees", "a page line that names no price never hides the price the row holds");
 const freeTampa = (await call("find_events", { city: "Tampa", start_date: "2026-12-31", free_only: true, limit: 20 }, withPriced)).structuredContent.events || [];
 ok(!freeTampa.some((x) => ["victorian-christmas-stroll-henry-b-plant-museum-2026", "holiday-lights-florida-botanical-gardens-2026"].includes(x.event_id)), "a suggested donation or a paid ticket is never listed as free");

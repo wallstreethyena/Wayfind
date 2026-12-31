@@ -159,5 +159,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
+  },
+  {
+    "file": "supabase/migrations/20261231160000_wf_events_new_years_fact_fixes.sql",
+    "sha256": "efe8ffeb95083c53f47a30d577faab7ff8ca17e593f000eed3480dc34a39739b",
+    "decision_owner": "claude.exe (Wayfind lane)",
+    "tracking": "#3950 (owner ask 2026-12-31: fix the flagged wrong listings before tonight)",
+    "reason": "Corrects five wf_events rows from the organizers' own pages (zoo lantern reopening, Red Shoe rider, Selby last night, Kissimmee name and start time, Putt the Pier price). Applied right after this merges, before the evening of 2026-12-31; the receipt then replaces this entry. Reverse: supabase/data-fixes/20261231160000_wf_events_new_years_fact_fixes_REVERSE.sql."
   }
 ]

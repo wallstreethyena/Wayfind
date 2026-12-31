@@ -147,13 +147,23 @@ for (const [db, when] of DATED) {
     && ld.location?.name === db.venue && ld.location.address.addressLocality === db.city && (!db.address || ld.location.address.streetAddress === db.address)
     && ld.eventStatus === "https://schema.org/EventScheduled", `${db.slug}: Event JSON-LD carries name, the shown dates and the shown location`);
 }
-// ZOOLights: the page's Cost line says "Price not announced" (research price),
-// so the offer keeps its ticket link and states no price.
+// Winter Village: the page's Cost line says "Price not announced" (research price),
+// so the offer keeps its ticket link and states no price, even with a floor in the row.
 {
-  const zoo = christmasEventPageRow(DATED[2][0], DATED[2][0].slug);
-  const ld = eventJsonLd(zoo, {});
-  ok(zoo.christmas_price_line === "Price not announced" && ld.offers && ld.offers.url === DATED[2][0].official_ticket_url && !("price" in ld.offers),
+  const village = { ...DATED[1][0], price_min: 17, is_free: false };
+  const shown = christmasEventPageRow(village, village.slug);
+  const ld = eventJsonLd(shown, {});
+  ok(shown.christmas_price_line === "Price not announced" && ld.offers && ld.offers.url === village.official_ticket_url && !("price" in ld.offers),
     "a Christmas offer whose price the page does not show carries the ticket link but no price");
+  // Dec 31: these pages said "Price not announced" while the organizer printed the price.
+  const zoo = christmasEventPageRow(DATED[2][0], DATED[2][0].slug);
+  ok(/^\$30 online or \$35 at the gate/.test(zoo.christmas_price_line), `ZOOLights shows the zoo's printed price (${zoo.christmas_price_line})`);
+  const gardens = christmasEventPageRow({ event_id: "glowing-gardens-2026", slug: "glowing-gardens-2026", event_name: "Glowing Gardens", event_status: "scheduled", start_date: "2026-11-27", end_date: "2027-01-03", city: "Jacksonville", state: "FL", last_verified_at: V }, "glowing-gardens-2026");
+  ok(/^\$22 adults ages 16 and up, \$15 children/.test(gardens.christmas_price_line) && gardens.start_date === "2026-11-27", `Glowing Gardens shows the arboretum's printed price (${gardens.christmas_price_line})`);
+  // The zoo's lantern festival reopens Jan 2: a verified row leads, the older postponed row does not.
+  const lanterns = { event_id: "asian-lantern-festival-central-florida-zoo-2026", slug: "asian-lantern-festival-central-florida-zoo-2026", event_name: "Asian Lantern Festival", event_status: "scheduled", start_date: "2027-01-02", end_date: "2027-02-14", city: "Sanford", state: "FL", last_verified_at: "2026-12-31T15:50:00+00:00" };
+  const open = christmasEventPageRow(lanterns, lanterns.slug);
+  ok(open.start_date === "2027-01-02" && open.end_date === "2027-02-14" && !open.christmas_excluded, "the reopened lantern festival carries its new dates");
   // Control: a plain (non Christmas) row keeps its price in the offer.
   const plain = eventJsonLd({ event_id: "plain-x", slug: "plain-x", event_name: "Plain", event_status: "scheduled", start_date: "2026-12-12", city: "Tampa", state: "FL", price_min: 25, official_ticket_url: "https://example.org/tix" }, {});
   ok(plain.offers && plain.offers.price === "25", "control: a non Christmas row keeps its price floor");
