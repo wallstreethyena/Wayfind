@@ -44,7 +44,12 @@ for (const [said, held] of [
   ["peanuts and shellfish, I'm allergic to both", "peanuts,shellfish"], ["allergic to anything with shellfish", "shellfish"], ["allergic to calamari", "shellfish"],
   ["my allergies are acting up, any indoor seafood?", ""], ["allergic to bad food lol, best oyster bar", ""], ["can't have fish tacos two nights in a row", ""],
   ["I am not allergic to fish, only shellfish", "shellfish"], ["allergic to peanuts and mustard", "peanuts,mustard"], ["no peanut, shellfish or dairy allergies", ""],
-  ["allergic to cats", ""], ["fishing charter for someone with allergies", ""],
+  ["No - shellfish allergy", "shellfish"], ["No pork - shellfish allergy", "shellfish"], ["No pork and a shellfish allergy", "shellfish"],
+  ["No seafood (shellfish allergy)", "shellfish"], ["No seafood; peanut allergy", "peanuts"], ["no nuts (severe nut allergy)", "nuts"],
+  ["No dairy (milk allergy)", "milk"], ["no eggs dairy allergy", "dairy"], ["No pork & shellfish allergy", "shellfish"],
+  ["no peanut, soy or shellfish allergies", ""], ["No\nshellfish allergy", "shellfish"], ["no peanut allergy, just shellfish", "shellfish"],
+  ["no known food allergies", ""], ["no known peanut allergy", ""], ["allergic to cats", ""],
+  ["fishing charter for someone with allergies", ""],
 ]) eq(statedAllergies(said).join(","), held, `"${said}" holds ${held || "nothing"}`);
 // Taking one food out of a group never clears the group (second review, 1815c2804).
 for (const [turns, held] of [
@@ -56,6 +61,22 @@ for (const [turns, held] of [
   [["I am not allergic to fish, only shellfish"], "shellfish"], [["fish and shellfish allergy", "I am not allergic to fish, only shellfish"], "fish,shellfish"], [["allergic to peanuts and mustard"], "peanuts,mustard"],
   [["allergic to shrimp, crab, lobster, peanuts, tree nuts, eggs, wheat, soy and milk"], "shrimp,crab,lobster,peanuts,tree nuts,eggs,wheat,soy,milk"], [["peanut allergy", "no peanut or shellfish allergies"], ""],
 ]) eq(heldConstraints(null, turns).allergies.join(","), held, `${JSON.stringify(turns)} leaves ${held || "nothing"} held`);
+for (const [turns, held] of [[["shellfish allergy", "no shrimp & shellfish allergy"], "shellfish"], [["shellfish allergy", "No pork - shellfish allergy"], "shellfish"], [["shellfish allergy", "no shellfish or peanut allergies"], ""]])
+  eq(heldConstraints(null, turns).allergies.join(","), held, `${JSON.stringify(turns)} leaves ${held || "nothing"} held`);
+// Fourth review (1bb2a7b27): whatever stands between a "no" and an allergy, the allergy is held, fresh and carried.
+{
+  const lost = [];
+  for (const no of ["No", "Oh no", "Not", "Without", "No thanks"]) for (const what of ["", " pork", " seafood", " shrimp", " bars"]) {
+    for (const gap of [", ", " - ", " – ", "; ", " (", ". ", "\n", " and a ", " & ", " / ", " + ", ": "]) for (const [allergy, names] of [["shellfish allergy", ["shellfish"]], ["severe peanut allergy", ["peanuts"]], ["I'm allergic to peanuts and shellfish", ["peanuts", "shellfish"]]]) {
+      if (!what && /and|&|\/|\+/.test(gap)) continue;
+      for (const before of [null, { allergies: ["shellfish"], refused: [] }]) {
+        const text = `${no}${what}${gap}${allergy}`, held = heldConstraints(before, [text]).allergies;
+        if (!names.every((name) => held.includes(name))) lost.push(text);
+      }
+    }
+  }
+  eq(lost, [], "no wording of a refusal before an allergy drops it");
+}
 // No message can make the reader hang: the second review got 12.9 seconds out of 65 characters.
 for (const unit of [" , ", "& , ", "( ", "and ", "peanuts ", "to ", "allergic to ", "allergy ", "- "]) {
   const text = `I'm allergic to peanuts${unit.repeat(200)}x`, from = performance.now();
@@ -218,7 +239,9 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     await plain("I have peanut and shellfish allergies");
     for (const name of ["Harbor Oyster Bar", "Harbor Satay House", "Harbor Shrimp Festival"]) ok(!UNSAFE.test(everything(await plain(name))), `${voice}: "peanut and shellfish allergies" holds both, so ${name} stays out`);
     // Skynet's two cases (1:45 PM ET), fresh and carried into later turns.
-    for (const said of ["I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
+    const once = await chat(voice)("10 dinner spots. No seafood (shellfish allergy)");
+    ok(!UNSAFE.test(everything(once).replace(/Harbor Satay House/, "")) && /kitchen for shellfish/.test(once.reply), `${voice}: said together with the ask it still holds: ${everything(once)}`);
+    for (const said of ["No pork - shellfish allergy", "No seafood (shellfish allergy)", "I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
       const one = chat(voice);
       const first = await one(said);
       ok(/kitchen for shellfish/.test(first.reply), `${voice}: "${said}" is acknowledged: ${first.reply}`);
