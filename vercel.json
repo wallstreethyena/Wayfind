@@ -119,7 +119,7 @@
     },
     {
       "path": "/api/cron/trend-evidence",
-      "schedule": "42 * * * *"
+      "schedule": "12,42 * * * *"
     },
     {
       "path": "/api/cron/scout?limit=50",

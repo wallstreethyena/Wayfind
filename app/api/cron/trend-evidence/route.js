@@ -1,4 +1,4 @@
-// Hourly: measure what is really rising in Florida, store it with its date, and
+// Twice an hour: measure what is really rising in Florida, store it with its date, and
 // check what Trending Now is showing visitors (lib/trendEvidenceRun.js).
 //
 // Two pulses, because "it measured" and "what it shows is right" are separate
