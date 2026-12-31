@@ -3069,7 +3069,7 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
       facts={facts}
       award={award}
       chips={chips}
-      ariaLabel={event.name + " — " + when.label}
+      ariaLabel={event.name + " — " + when.label + (proof ? ". Trending: " + proof : "")}
       href={href}
       external={!internal}
       onOpen={() => {

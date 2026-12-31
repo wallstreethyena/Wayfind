@@ -1,9 +1,12 @@
 // GET /api/trending-now/proof?lat&lng — what is really trending near a point.
-// Reads the stored measurements and one set of inventory rows. Every item is
-// put through the admission rule again, now (lib/trendEvidence.js). No metered call.
+// Reads the stored measurements, then the current record of the few places and
+// events near that point. Every item is put through the admission rule again, now
+// (lib/trendEvidence.js). A kind whose records cannot be read is left out, and
+// `complete` says so, so the page never turns a failed read into "nothing is
+// trending". No metered call.
 import { cget } from "../../../../lib/serverCache.js";
-import { TREND_DOC_KEY } from "../../../../lib/trendEvidence.js";
-import { placeReader, publicEnv, serveTrending, storedDoc } from "../../../../lib/trendEvidenceRun.js";
+import { PROOF_SCREEN_MS, TREND_DOC_KEY } from "../../../../lib/trendEvidence.js";
+import { eventReader, placeReader, publicEnv, serveTrending, storedDoc } from "../../../../lib/trendEvidenceRun.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,8 +23,11 @@ export async function GET(req) {
     if (!doc) return Response.json({ ok: false, reason: "no_measurement", items: [] }, { headers });
     const env = publicEnv();
     if (!env) throw new Error("unconfigured");
-    const items = await serveTrending(doc, { center: { lat, lng }, readPlaces: placeReader(env) });
-    return Response.json({ ok: true, measuredAt: doc.at, items }, { headers });
+    let failed = 0;
+    const orNone = (read) => async (ids) => { try { return await read(ids); } catch { failed++; return []; } };
+    const items = await serveTrending(doc, { center: { lat, lng }, readPlaces: orNone(placeReader(env)), readEvents: orNone(eventReader(env)) });
+    if (failed && !items.length) throw new Error("records unavailable");
+    return Response.json({ ok: true, complete: failed === 0, measuredAt: doc.at, goodForMs: PROOF_SCREEN_MS, items }, { headers });
   } catch {
     return Response.json({ ok: false, reason: "unavailable", items: [] }, { status: 503, headers });
   }

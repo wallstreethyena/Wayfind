@@ -2203,3 +2203,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: no check runs a wf_events change against the table's own rules before merge.
 - Rule or check that prevents it: before the pull request, run the statements against a temporary copy (`create temp table t (like public.wf_events including constraints)`), filled with the rows they touch. Moving `start_date` into a new year moves `year` with it.
 - Status: NEW
+
+### 2026-12-31 · claude.exe · Trending Now says only what is still true
+- What happened: a rise in visits from Instagram, YouTube and AI links was printed as "Searches for this are up", an open page kept its first answer for ever, and a cancelled event could stay listed until the next run.
+- Real cause: the proof line named a wider thing than was counted, and "true when it was served" was treated as "true while it is on the screen".
+- Rule or check that prevents it: a served claim carries its own end (`goodForMs`) and the page drops it by itself; events and places are read again at the moment of the answer. Locked by `scripts/test-trending-proof.mjs` (fake clock) and `scripts/test-trending-open-page.mjs` (mounted panel).
+- Status: NEW

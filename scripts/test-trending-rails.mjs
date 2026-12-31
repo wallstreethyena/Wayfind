@@ -176,7 +176,7 @@ const surfaceCode = surface.replace(/^\s*\/\/.*$/gm, "");
 ok(!/Coming up nearby|Local standout|leadEvent|leadCard/.test(surfaceCode), "the hand picked lead above the shelves is gone");
 ok(/provenCard\(item\.event, item\.proof, rank\)/.test(surfaceCode) && /filter\(\(card\) => !provenIds\.has\(card\?\.key\)\)/.test(surfaceCode),
   "a proven event is the feed's real event card and is not repeated on its shelf");
-ok(/proof\?\.url === proofUrl/.test(surfaceCode) && /if \(current\) setProof/.test(surfaceCode), "proof from a previous location is never shown");
+ok(/proof\?\.url === proofUrl/.test(surfaceCode) && /session\.close\(\);\s*setProof\(null\);/.test(surfaceCode), "proof from a previous location is never shown (by CALL in test-trending-open-page.mjs)");
 ok(/row\.trending \? \{ \.\.\.row, trending: false \} : row/.test(surfaceCode), "a card on an unproven shelf never carries the trending pulse");
 ok(/provenCard: mode === "trending" \? \(row, proof, rank\) =>/.test(home) && /e\.curatedSlug === row\.curatedSlug/.test(home),
   "home hands Trending the event card for a proven event");

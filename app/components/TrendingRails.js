@@ -6,7 +6,9 @@
 //
 //   1. Trending now. Only items /api/trending-now/proof returns: each one has a
 //      dated measurement that interest rose this week, and passed the admission
-//      rule at that moment (lib/trendEvidence.js). Its proof is on the card.
+//      rule at that moment (lib/trendEvidence.js). Its proof is on the card,
+//      and the card leaves by itself when that proof runs out on an open page
+//      (lib/trendProofClient.js).
 //   2. Five shelves in his order (Food, Festivals, Parties, Shows, More), titled
 //      for what they are: what is on now or soon, and well rated places nearby.
 //      Nothing on them is called trending, so a card there never pulses.
@@ -22,6 +24,7 @@ import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces, nea
 import { openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
+import { createProofSession, liveProof } from "../../lib/trendProofClient.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { toHookLine } from "../../lib/editorialHook";
@@ -124,7 +127,7 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
       score={toDisplayScore(railScoreOf(place))}
       facts={[place.reviews ? compact(place.reviews) + " reviews" : null].filter(Boolean)}
       award={{ tone: 1, icon: "📈", label: item.proof, leads: true }}
-      take={toHookLine(place.editorial, place.name) || null} cta={null} ariaLabel={`Open ${place.name}. ${item.proof}`}
+      take={toHookLine(place.editorial, place.name) || null} cta={null} ariaLabel={`Open ${place.name}`}
       onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
       saved={isSaved ? !!isSaved(place.id) : undefined}
       liked={isLiked ? !!isLiked(place.id) : undefined}
@@ -137,7 +140,7 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
   if (!cards.length) return null;
   return (
     <section aria-label={title} style={{ marginTop: 16 }} data-trending-proven={cards.length}>
-      <RailHeading title={title} description="Interest in each one rose this week.">
+      <RailHeading title={title} description="Each card says what went up online this week.">
         <RailNav railId={PROVEN_RAIL} count={cards.length} total={cards.length} loaded={cards.length} unit={cards.length === 1 ? "pick" : "picks"} />
       </RailHeading>
       <div className="wf-rail wf-rail-exploding" data-rail={PROVEN_RAIL} tabIndex={0} role="region" aria-label={title}>
@@ -186,11 +189,18 @@ export default function TrendingRails({
   const proofUrl = intelUrl ? `/api/trending-now/proof?${new URLSearchParams({ lat, lng })}` : null;
   useEffect(() => {
     if (!proofUrl) return undefined;
-    let current = true;
-    fetchJsonWithDeadline(proofUrl, { retries: 1 })
-      .then((data) => { if (current) setProof({ url: proofUrl, items: data?.ok === true && Array.isArray(data.items) ? data.items : [], known: data?.ok === true }); })
-      .catch(() => { if (current) setProof({ url: proofUrl, items: [], known: false }); });
-    return () => { current = false; };
+    const session = createProofSession({ url: proofUrl, load: (url) => fetchJsonWithDeadline(url, { retries: 1 }), onChange: setProof });
+    const wake = () => { if (document.visibilityState !== "hidden") session.wake(); };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
+    window.addEventListener("focus", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("pageshow", wake);
+      window.removeEventListener("focus", wake);
+      session.close();
+      setProof(null); // a reopened panel starts from a new answer, never this one
+    };
   }, [proofUrl]);
   useEffect(() => {
     if (intelUrl) refreshWeather?.();
@@ -232,11 +242,15 @@ export default function TrendingRails({
   if (!active) return null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
-  const currentProof = proofUrl && proof?.url === proofUrl ? proof : null;
+  const shownProof = proofUrl && proof?.url === proofUrl ? liveProof(proof, Date.now()) : null;
+  const currentProof = shownProof?.settled ? shownProof : null;
   // A card proven above is not repeated on a shelf below.
-  const provenItems = eventSurface?.pending
-    ? (currentProof?.items || []).filter((item) => item.kind === "place")
-    : currentProof?.items || [];
+  const provenAll = currentProof?.items || [];
+  const provenItems = eventSurface?.pending ? provenAll.filter((item) => item.kind === "place") : provenAll;
+  // Events join in FRONT of places when they load. A shelf that is already on
+  // screen keeps its place cards in view, so the visitor would start at the
+  // third pick. A new key is a new shelf, which starts at its first.
+  const provenKey = `${proofUrl} ${currentProof?.askedAt} ${provenItems.length < provenAll.length ? "places" : "all"}`;
   const provenIds = new Set(provenItems.map((item) => (item.kind === "event" ? item.event?.id : item.id)));
   const shelfEvents = (id) => (Array.isArray(eventsByRail[id]) ? eventsByRail[id] : []).filter((card) => !provenIds.has(card?.key));
   const shelfPlaces = (id) => byPlaceRail[id].filter((place) => !provenIds.has(place.id));
@@ -271,7 +285,7 @@ export default function TrendingRails({
 
   return <>
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
-    {hasProven ? <ProvenShelf key={proofUrl} items={provenItems} title={town ? `Trending now near ${town}` : "Trending now near you"}
+    {hasProven ? <ProvenShelf key={provenKey} items={provenItems} title={town ? `Trending now near ${town}` : "Trending now near you"}
       eventSurface={eventSurface} city={city} onOpenPlace={onOpenPlace} isSaved={isSaved}
       isLiked={isLiked || (liked ? (id) => liked[id] : undefined)} isDisliked={isDisliked || (disliked ? (id) => disliked[id] : undefined)}
       onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} /> : null}
