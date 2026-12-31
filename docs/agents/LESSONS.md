@@ -2204,6 +2204,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: before the pull request, run the statements against a temporary copy (`create temp table t (like public.wf_events including constraints)`), filled with the rows they touch. Moving `start_date` into a new year moves `year` with it.
 - Status: NEW
 
+### 2026-12-31 · claude.exe (Wayfind lane) · Last night's parties offered for New Year's Day
+- What happened: asked what is on January 1, the public connector answered with Dec 31 parties, and /florida-events, its January page and the home strip would have kept them up all day on January 1. (The January page still lists them on Dec 31, on purpose: scripts/test-january-occurrence-truth-2026.mjs.)
+- Real cause: a party that ends after midnight is stored as Dec 31 to Jan 1. #3939 taught the weekend pages that this is one night, but `isEligible`, the connector and the home strip still read the second date as a show day, and a party with no stored end time was not recognised at all.
+- Rule or check that prevents it: ask `lib/overnightRun.js` (`overnightNightOf`, `overnightNightIsOver`) before treating `end_date` as a show day. Locked in scripts/test-weekend-overnight-shows.mjs.
+- Status: PROMOTED → scripts/test-weekend-overnight-shows.mjs
+
 ### 2026-12-31 · claude.exe · Trending Now says only what is still true
 - What happened: a rise in visits from Instagram, YouTube and AI links was printed as "Searches for this are up", an open page kept its first answer for ever, and a cancelled event could stay listed until the next run.
 - Real cause: the proof line named a wider thing than was counted, and "true when it was served" was treated as "true while it is on the screen".

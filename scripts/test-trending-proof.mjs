@@ -116,6 +116,12 @@ ok(has(why({ occurrences: ["2026-12-20", "2027-02-20"] }), "not_on_now_or_soon")
 ok(has(why({ hasPhoto: false }), "no_photo") && has(why({ lat: null }), "no_location"), "no photo or no location is out");
 ok(has(why({}, { center: { lat: 28.5384, lng: -81.3789 } }), "too_far") && has(why({ state: "GA", lat: 32.08, lng: -81.09 }), "not_florida"), "Orlando does not get Sarasota's, and Georgia gets none");
 const oneDay = { date: today, endDate: today, visitFacts: { start_date: today, end_date: today, start_time: "10:00", end_time: "14:00", timezone: "America/New_York" } };
+{
+  const party = { name: "Downtown Rooftop Party", date: today, endDate: "2027-01-01", time: "21:00", endTime: "01:00", timezone: "America/New_York", visitFacts: { start_date: today, end_date: "2027-01-01", start_time: "21:00", end_time: "01:00", timezone: "America/New_York" } };
+  ok(why(party).length === 0 && why(party, { now: new Date("2027-01-01T05:30:00Z") }).length === 0, "a New Year's Eve party may trend that day and until it closes");
+  const late = { ...fresh, observedAt: "2027-01-01T10:00:00Z" };
+  ok(has(why(party, { now: new Date("2027-01-01T15:00:00Z"), signal: late }), "over"), "and never on New Year's morning");
+}
 ok(why(oneDay).length === 0 && has(why(oneDay, { now: new Date("2026-12-31T23:00:00Z") }), "over"), "a morning event is over that evening");
 const allWeek = (open, close) => ({ periods: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ open: { day, hour: open, minute: 0 }, close: { day, hour: close, minute: 0 } })) });
 const museum = { id: "ChIJmuseum", name: "The Museum", lat: 27.38, lng: -82.56, status: "OPERATIONAL", hasPhoto: true, oh: allWeek(7, 17), utcOffset: -300 };
@@ -219,6 +225,8 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   ok((await serveTrending(doc, { center: parrish, now, readPlaces })).map((i) => i.id).join() === "ChIJrising", "with no way to check an event, no event is claimed");
 }
 {
+  const holiday = eventForTrend({ event_id: "harbor-walk-of-lights-key-west-2026", slug: "harbor-walk-of-lights-key-west-2026", event_name: "Harbor Walk of Lights", tags: ["christmas"], event_status: "scheduled", start_date: "2026-11-27", end_date: "2027-01-04", city: "Key West", state: "FL", lat: 24.56, lng: -81.8, official_event_url: "https://example.org/h" });
+  ok(holiday.image && holiday.visitFacts.photoAttr && holiday.photoAttrHref, "a holiday event's photo is served with its credit");
   // The reader itself, on catalog rows, through the same request the route sends.
   const row = (over = {}) => ({ event_id: "ev-1", slug: "rising-event", event_name: "Bayfront Light Nights", event_status: "scheduled", start_date: "2026-12-20", end_date: "2027-01-03", venue: "Bayfront", city: "Sarasota", state: "FL", lat: 27.387, lng: -82.46, hero_image: "/guides/x.jpg", official_event_url: "https://example.org/e", ...over });
   const asked = [];
@@ -248,9 +256,11 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   // The feed's copy of the card may have been loaded hours before the proof was checked.
   const served = { ...rising, date: "2027-01-05", endDate: "2027-01-05", hook: "" };
   ok(provenEventRow({ ...rising, date: "2027-01-03", endDate: "2027-01-03" }, served).date === "2027-01-05", "a moved event prints its new date, never the feed's old one");
-  const kept = provenEventRow({ ...rising, image: "/feed.jpg", hook: "Santa's Grand Arrival Parade", venue: "Old Pier", feedOnly: 1 }, { ...rising, hook: "", venue: "New Hall" });
-  ok(kept.venue === "New Hall" && kept.hook === "", "an event moved to another venue on the same night prints the new one");
-  ok(kept.image === "/feed.jpg" && kept.feedOnly === 1 && provenEventRow(undefined, served) === served, "control: an unmoved one keeps what only the feed knows");
+  const feedCard = { ...rising, image: "/feed.jpg", url: "https://partner.example/t", ticketed: true, hook: "Santa's Grand Arrival Parade", visitFacts: { photoAttr: "Jo Lee" } };
+  const record = { ...rising, url: "", hook: "", visitFacts: {} };
+  ok(provenEventRow(feedCard, { ...record, venue: "New Hall" }).venue === "New Hall", "an event moved to another venue on the same night prints the new one");
+  const kept = provenEventRow(feedCard, record);
+  ok(kept.image === "/feed.jpg" && kept.visitFacts.photoAttr === "Jo Lee" && kept.url === feedCard.url && kept.ticketed === true && kept.hook === "" && provenEventRow(undefined, served) === served, "control: an unmoved one keeps the feed's photo, its credit and its ticket link, with the checked line");
   let threw = false;
   try { await reads([], 500)(["rising-event"]); } catch { threw = true; }
   ok(threw, "a failed read is an error, never an empty answer");
