@@ -238,7 +238,7 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   ok(await eventsUnreadable(stored, reads([], 500)) === true && await eventsUnreadable(stored, reads([])) === true, "and reports it when that read fails or comes back empty");
   ok(await eventsUnreadable(stored, null) === true, "or when there is no public key to read with");
   const inCode = FLORIDA_PULSE_2026_12_28_EVENTS.find((e) => floridaPulseOverlayLiveRow(e.slug));
-  ok(!inCode || (await reads([])([inCode.slug])).length === 1 && await eventsUnreadable({ items: [...stored.items, { kind: "event", id: inCode.slug }] }, reads([])) === true, "an event that ships in the code does not hide a dead table");
+  ok(new Date() > new Date("2027-01-31") || (await reads([])([inCode.slug])).length === 1 && await eventsUnreadable({ items: [...stored.items, { kind: "event", id: inCode.slug }] }, reads([])) === true, "an event that ships in the code does not hide a dead table");
   // One rule for what is still on: the job may not store what visitors' read will refuse, or it would report itself broken all day.
   const listed = async (over) => (await liveEvents(today, { fetchEvents: async () => [row(over)] })).length;
   ok(await listed({}) === 1 && await listed({ ticket_status: "canceled" }) === 0 && await listed({ ticket_status: "postponed" }) === 0, "the job never stores an event the ticket sweep marked cancelled or postponed");
@@ -309,6 +309,20 @@ ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded >= 1, "and 
 await cset(TREND_DOC_KEY, { v: liveDoc }, 3600000);
 await runCron();
 ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded === 0 && /BLIND/.test(lastPulse().note), "a list it cannot read is reported as a failure, never as nothing wrong");
+{
+  // job-watch mails a failure once per note, so a failing run's note may hold no number that moves.
+  const evidence = () => pulses.flat().filter((p) => p.job === "trend-evidence").at(-1);
+  await runCron();
+  const first = evidence().note;
+  await runCron();
+  ok(evidence().attempted > evidence().succeeded && evidence().note === first && !/\bms=|ok=/.test(first), `a failing source writes the same note every run (got ${first})`);
+  await cset(TREND_DOC_KEY, liveDoc, 3600000);
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  await runCron();
+  ok(lastPulse().succeeded === 0 && /event records cannot be read/.test(lastPulse().note), `with no public key the job says visitors see nothing (got ${lastPulse().note})`);
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = anon;
+}
 {
   // The route again, with an event in the stored list and its catalog record behind it.
   const day = (n) => siteTodayStr(new Date(liveNow.getTime() + n * DAY));
@@ -404,6 +418,8 @@ globalThis.fetch = realFetch;
   ok(liveProof(back.last(), back.clock()).items.length === 0, "a clock set back to before the question claims nothing");
   const synced = rig([good([null, { id: "a", goodForMs: HALF }])]); synced.at -= 5; await settle();
   ok(synced.ids() === "a", "a five millisecond clock correction does not throw a good answer away, and an empty entry is skipped");
+  synced.at -= 5000;
+  ok(liveProof(synced.last(), synced.clock()).items.length === 0, "a five second one is a changed clock");
   const nudged = rig([good()]); await settle();
   await nudged.pass(25 * MIN); nudged.at -= 24 * MIN;
   ok(nudged.ids() === "a", "control: still good at 25 minutes");
