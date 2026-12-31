@@ -72,7 +72,7 @@ import {
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek, tzForPoint } from "../../../lib/nowContext.js";
 import { eventLocalClock } from "../../../lib/eventVisitFacts.js";
-import { findsReply, isKindAsk, namedPlaces, namedReply, nearbyDeals, pickFinds, readSiteAsk, townAlone } from "../../../lib/siteFinds.js";
+import { findsReply, isKindAsk, namedPlaces, namedReply, nearbyDeals, pickFinds, readSiteAsk, titleTopic, townAlone } from "../../../lib/siteFinds.js";
 import { buildSearchCatalog } from "../../../lib/searchCatalog.js";
 import {
   confirmedLiveMusicShows, datedLiveMusicReply, liveMusicRestaurant, pickWithLiveMusicShow,
@@ -264,7 +264,9 @@ async function lookUpOnSite(siteAsk, { area, nowMs, refused = [] }) {
     return { finds: pickFinds(nearbyDeals(buildSearchCatalog({ today }), { origin: near }), siteAsk, { origin: near }), picks: [], refusedPlace: null };
   }
   const first = await ownedSearchAnswer(siteAsk.topic, area);
-  const finds = pickFinds(first.results, siteAsk, { origin: area });
+  let finds = pickFinds(first.results, siteAsk, { origin: area });
+  const plainTopic = isKindAsk(siteAsk.topic) ? siteAsk.topic : titleTopic(siteAsk.topic);
+  if (!finds.length && plainTopic !== siteAsk.topic) finds = pickFinds((await ownedSearchAnswer(plainTopic, area)).results, siteAsk, { origin: area });
   const read = (rows, near) => namedPlaces(buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }],
     { destination: near, maxRadiusKm: 90, today }), siteAsk).map((c) => withVerifiedHours(c, nowMs));
   let places = siteAsk.named ? read(first.rows, area) : [];
@@ -1287,7 +1289,9 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
   const listedNote = subject.food && ranked.picks.length < ask.count ? listedAllergenNote(listed, listedKind?.allergies) : "";
   const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
-  const reply = [easedNote, baseReply, afterNote].filter(Boolean).join(" ");
+  // No place to show, but the search has a page on it: the line points at the link under it instead of stopping.
+  const pageNote = !ranked.picks.length && finds.length ? `${finds.length === 1 ? "This page" : "These pages"} might help.` : "";
+  const reply = [easedNote, baseReply, pageNote, afterNote].filter(Boolean).join(" ");
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -1649,7 +1653,7 @@ export async function POST(req) {
   // its guide, its event page or the live deals. No model call, so these answers cost nothing and come back faster.
   const siteAsk = fullHost && !correction && !budgetTurn && !dateOnlyReply && !reference && !parts && !explicitPlan
     && !["reserve", "plan"].includes(routed.kind) && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message)) ? readSiteAsk(requestText) : null;
-  if (siteAsk?.asks && (siteAsk.named || siteAsk.want || !isKindAsk(siteAsk.topic))) {
+  if (siteAsk?.asks && (siteAsk.named || ["coupon", "guide"].includes(siteAsk.want) || !isKindAsk(siteAsk.topic))) {
     const at = parsePlannerCity(requestText) || parsePlannerCity(contextCity || "") || (point && { ...point, name: homeCity }) || parsePlannerCity(homeCity || "");
     const area = at && Number.isFinite(at.lat) && Number.isFinite(at.lng) ? { lat: at.lat, lng: at.lng, name: at.name ? String(at.name).split(",")[0] : null } : null;
     const nothing = { finds: [], picks: [], refusedPlace: null };

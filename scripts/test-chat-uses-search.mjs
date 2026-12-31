@@ -24,6 +24,7 @@ for (const [text, topic, named, want] of [
   ["Mote Aquarium", "mote aquarium", true, null], ["is Mote Aquarium open today?", "mote aquarium", true, null],
   ["tell me about Anna Maria Oyster Bar", "anna maria oyster bar", true, null], ["is Mote Aquarium good for toddlers?", "mote aquarium", true, null],
   ["any coupons?", "", false, "coupon"], ["coupons near sarasota", "", false, "coupon"], ["manatees", "manatees", false, null],
+  ["gasparilla festival saturday", "gasparilla festival", true, "event"], ["Ruby Tuesday", "ruby tuesday", true, null],
 ]) {
   const ask = readSiteAsk(text);
   eq([ask?.topic, ask?.named, ask?.want], [topic, named, want], `"${text}" is read as ${topic || want}`);
@@ -47,8 +48,9 @@ eq(nearbyDeals(deals, { origin: { lat: 27.336, lng: -82.531 } }).map((d) => d.ti
 ok(townAlone("Tampa, FL")?.name === "Tampa" && !townAlone("Tampa Bay Brewing") && !townAlone("dinner in Tampa"), "a town by itself is told apart from a name or an ask that holds one");
 
 // 2. Choices, not one timed stop.
-for (const text of ["somewhere for dinner with kids tonight", "where can we eat tonight", "a good place for lunch tomorrow", "restaurants near Bradenton tonight"]) eq(readAsk(text, { plannerIntent: true }).kind, "picks", `"${text}" gets places to choose from`);
-for (const text of ["plan my saturday in Sarasota", "3 days in Sarasota with good restaurants near the beach", "build me an itinerary"]) eq(readAsk(text, { plannerIntent: true }).kind, "plan", `control: "${text}" is still a plan`);
+for (const text of ["somewhere for dinner with kids tonight", "where can we eat tonight", "a good place for lunch tomorrow", "restaurants near Bradenton tonight",
+  "events this weekend", "things to do in Sarasota tomorrow", "what's happening tonight"]) eq(readAsk(text, { plannerIntent: true }).kind, "picks", `"${text}" gets places to choose from`);
+for (const text of ["plan my saturday in Sarasota", "3 days in Sarasota with good restaurants near the beach", "build me an itinerary", "3 days of things to do in Tampa", "things to do on a weekend trip"]) eq(readAsk(text, { plannerIntent: true }).kind, "plan", `control: "${text}" is still a plan`);
 ok(looksLikeChatQuestion("somewhere for dinner with kids"), "that sentence typed in the search box goes to the chat");
 for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "Sarasota", "coffee"]) ok(!looksLikeChatQuestion(text), `control: "${text}" still searches`);
 
@@ -105,6 +107,8 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
     const dinner = await post({ voice, message: "somewhere for dinner tonight", outing: held });
     ok(dinner.mode === "recommend" && !(dinner.picks || []).some((p) => /oyster/i.test(p.name)), `${voice}: nor does a dinner ask bring it back`);
 
+    const events = await post({ voice, message: "events in Sarasota this weekend" });
+    ok(events.mode === "recommend" && !events.proposedPlan && ((events.picks || []).length || (events.finds || []).some((f) => /^\/events\/sarasota/.test(f.href))), `${voice}: an events ask gets events, or the town's events page, never a timed trip (${events.mode})`);
     const town = await post({ voice, message: "Sarasota" });
     ok(town.mode === "recommend" && !town.proposedPlan, `${voice}: a town by itself shows what is there, not a trip (${town.mode})`);
   }
