@@ -11,7 +11,8 @@ import {
 } from "../lib/trendEvidence.js";
 import { auditServed, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
 import { selectPosterEvents } from "../lib/posterEvents.js";
-import { TRENDING_RAIL_DEFS, trendingEventRail } from "../lib/trendingRails.js";
+import { TRENDING_RAIL_DEFS, trendingEventRail, trendingPlaceRail } from "../lib/trendingRails.js";
+import { needsParkCheck, openDaysFrom, parkOf, parkProblems, readParks, rideIsDown } from "../lib/parkCalendar.js";
 
 let pass = 0;
 const fail = [];
@@ -110,6 +111,41 @@ const museum = { id: "ChIJmuseum", name: "The Museum", lat: 27.38, lng: -82.56, 
 const place = (over, at = now) => trendingProblems({ kind: "place", id: museum.id, signal: fresh, place: { ...museum, ...over } }, { center: parrish, now: at });
 ok(place({}).length === 0 && has(place({}, new Date("2026-12-31T23:30:00Z")), "closed_now") && has(place({ status: "CLOSED_TEMPORARILY" }), "closed_for_good"), "a place has to be open right now");
 
+// ── a closed park is read about more, not less ──────────────────────────────
+const parkRow = (id, name, lat, lng, primaryType) => ({ id, name, lat, lng, primaryType, city: "Orlando", state: "FL", hasPhoto: true, status: "OPERATIONAL" });
+const blizzard = parkRow("p-blizzard", "Disney's Blizzard Beach Water Park", 28.352247, -81.5738988, "water_park");
+const typhoon = parkRow("p-typhoon", "Disney's Typhoon Lagoon Water Park", 28.3663565, -81.5284507, "water_park");
+const studios = parkRow("p-studios", "Universal Studios Florida", 28.4793754, -81.4685422, "tourist_attraction");
+const gringotts = parkRow("p-gringotts", "Harry Potter and the Escape from Gringotts", 28.4797801, -81.4699913, "tourist_attraction");
+const dec = (list) => ({ schedule: list.map((d) => ({ date: `2026-12-${String(d).padStart(2, "0")}`, type: "OPERATING" })) });
+const all31 = Array.from({ length: 31 }, (_, i) => i + 1);
+// The real calendars that morning: Blizzard Beach lost Dec 25 to 27, Typhoon Lagoon has no December at all.
+const calendars = {
+  "ead53ea5-22e5-4095-9a83-8c29300d7c63": dec([20, 21, 22, 23, 24, 28, 29, 30, 31]),
+  "b070cbc5-feaa-4b87-a8c1-f94cca037a18": dec([]), "eb3f4560-2383-4a36-9152-6b3e5ed6bc57": dec(all31),
+};
+const parkFetch = (over = {}) => async (url) => {
+  const [, id, what] = /entity\/([^/]+)\/(schedule|live)/.exec(String(url)) || [];
+  if (!what) throw new Error("unexpected read " + url);
+  if (what === "live") return { ok: true, json: async () => ({ liveData: [{ name: "Harry Potter and the Escape from Gringotts\u2122", status: over.ride || "CLOSED" }] }) };
+  return calendars[id] && !over.down ? { ok: true, json: async () => calendars[id] } : { ok: false, status: 503 };
+};
+const parkRows = [blizzard, typhoon, studios, gringotts];
+const readCal = (over) => readParks(parkRows, { today, nowMs, fetchImpl: parkFetch(over), userAgent: "test" });
+const parkWhy = (checks, place) => trendingProblems({ kind: "place", signal: fresh, place, park: checks.get(place.id) }, { now });
+const cal = await readCal({});
+ok(parkWhy(cal.checks, blizzard).join() === "park_closed_this_week", "Blizzard Beach, closed most of the week its reads rose, is not trending");
+ok(parkWhy(cal.checks, typhoon).join() === "park_closed_today", "Typhoon Lagoon, closed since September, is not trending");
+ok(parkWhy(cal.checks, studios).length === 0 && parkWhy(cal.checks, gringotts).length === 0, `a park open all week, and a ride in it, still pass (got ${parkWhy(cal.checks, studios)} / ${parkWhy(cal.checks, gringotts)})`);
+ok(parkWhy((await readCal({ ride: "REFURBISHMENT" })).checks, gringotts).join() === "ride_closed", "a ride down for refurbishment is not trending even in an open park");
+ok(parkRows.every((p) => has(parkWhy(new Map(), p), "open_unconfirmed")) && (await readCal({ down: true })).checks.size === 0, "with no calendar a park is held, never assumed open");
+ok(has(parkProblems(studios, { ...cal.checks.get("p-studios"), checkedAt: "2026-12-29T10:00:00Z" }, { today, nowMs }), "open_unconfirmed"), "an old calendar check confirms nothing");
+ok(needsParkCheck(parkRow("x", "Rapids Water Park", 26.77, -80.1, "water_park")) && !parkOf({ name: "Gatorland", lat: 28.3556496, lng: -81.4022109 }) && !parkOf({ name: "Fun Spot America", lat: 28.4652343, lng: -81.4556616 }), "an uncovered water park needs proof it is open; Gatorland and Fun Spot are not inside someone else's park");
+ok(openDaysFrom([{ schedule: [{ date: "2026-12-31", type: "EXTRA_HOURS" }] }]).length === 0 && !rideIsDown(null, "x"), "hotel guest hours alone are not an open day");
+ok(trendingPlaceRail({ id: "m", name: "St. Armands Circle", primaryType: "shopping_mall", types: ["shopping_mall", "restaurant", "food"] }) === "more"
+  && trendingPlaceRail({ id: "r", name: "Tide Tables", primaryType: "seafood_restaurant", types: ["seafood_restaurant", "bar", "restaurant"] }) === "food"
+  && trendingPlaceRail({ id: "b", name: "Brewery", primaryType: "brewery", types: ["brewery", "restaurant"] }) === "parties", "a shopping center is not food, a restaurant with a bar is");
+
 // ── collector, read path and audit, end to end ──────────────────────────────
 const invRow = (id, over = {}) => ({
   place_id: id, name: "Bok Tower Gardens", lat: 27.387, lng: -82.46, category: "attractions", primary_type: "botanical_garden", google_types: ["botanical_garden", "tourist_attraction"],
@@ -157,6 +193,43 @@ const moved = await auditServed(doc, { events: [{ ...rising, status: "postponed"
 ok(moved.violations.some((v) => v.id === "rising-event" && has(v.reasons, "not_on_sale_or_moved")), "the audit catches an event that was postponed after it was stored");
 const planted = { ...doc, items: [...doc.items, event(rising, fresh), event({ ...utc, curatedSlug: "gone" }, fresh)] };
 ok((await auditServed(planted, { events: [rising], readPlaces, now })).violations.some((v) => v.id === "gone"), "the audit catches a card with no live row behind it");
+
+// ── the real routes, through the real cache ─────────────────────────────────
+// Everything above passed on 2026-12-31 while the live panel showed nobody
+// anything: both routes read cget()'s wrapper as if it were the document. So
+// the routes themselves run here, against the cache they really use.
+const realFetch = globalThis.fetch;
+const { cset } = await import("../lib/serverCache.js");
+const { TREND_DOC_KEY } = await import("../lib/trendEvidence.js");
+const pulses = [];
+const liveNow = new Date();
+// An indoor place, so the answer is the same whatever hour the tests run.
+const indoor = (row) => ({ ...row, name: "City Science Museum", primary_type: "museum", google_types: ["museum"] });
+Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://db.example", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", CRON_SECRET: "s" });
+globalThis.fetch = async (url, init = {}) => {
+  const u = String(url);
+  if (/\/rest\/v1\/wf_inventory/.test(u)) return json(/offset=[1-9]/.test(u) ? [] : db.wf_inventory.map(indoor));
+  if (/\/rest\/v1\/wf_job_pulse/.test(u)) { pulses.push(JSON.parse(init.body)); return json([]); }
+  return json([]);
+};
+const liveDoc = { ...doc, at: liveNow.toISOString(), items: doc.items.filter((i) => i.kind === "place").map((i) => ({ ...i, signal: { ...i.signal, observedAt: liveNow.toISOString() } })) };
+await cset(TREND_DOC_KEY, liveDoc, 3600000);
+const { GET: proofGet } = await import("../app/api/trending-now/proof/route.js");
+const answer = await (await proofGet(new Request("https://www.gowayfind.com/api/trending-now/proof?lat=27.5859&lng=-82.4254"))).json();
+ok(answer.ok === true && answer.items.map((i) => i.id).join() === "ChIJrising" && answer.items[0].proof, `the read route serves the stored list (got ${JSON.stringify(answer).slice(0, 160)})`);
+
+// NEXT_PHASE stands in for the event table, which reads as empty during a build.
+Object.assign(process.env, { SUPABASE_SERVICE_ROLE_KEY: "service", NEXT_PHASE: "phase-production-build" });
+const { GET: cronGet } = await import("../app/api/cron/trend-evidence/route.js");
+const runCron = () => cronGet(new Request("https://www.gowayfind.com/api/cron/trend-evidence", { headers: { authorization: "Bearer s" } })).then((r) => r.json());
+const ran = await runCron();
+const lastPulse = () => [].concat(pulses.at(-1))[0];
+ok(ran.audit?.checked >= 1 && ran.audit.violations.length === 0, `the job really checks what visitors are served (got ${JSON.stringify(ran).slice(0, 200)})`);
+ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded >= 1, "and says so in its pulse");
+await cset(TREND_DOC_KEY, { v: liveDoc }, 3600000);
+await runCron();
+ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded === 0 && /BLIND/.test(lastPulse().note), "a list it cannot read is reported as a failure, never as nothing wrong");
+globalThis.fetch = realFetch;
 
 // ── wiring ──────────────────────────────────────────────────────────────────
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
