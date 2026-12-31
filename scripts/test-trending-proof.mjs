@@ -50,7 +50,7 @@ ok(TRENDING_RAIL_DEFS.every((r) => !/trending|eating this week|biggest crowds|ta
 
 // ── text that is over ───────────────────────────────────────────────────────
 const run = { start: "2026-11-14", end: "2027-01-03", today };
-for (const text of ["Nov 14 to Jan 3 at the mall", "Open since Nov 14", "Nightly parade at 7", "Parade Jan 2 at noon", "Lights nightly through Jan 3", "Free market in Santa Rosa Beach"]) {
+for (const text of ["Nov 14 to Jan 3 at the mall", "Open since Nov 14", "Nightly parade at 7", "Parade Jan 2 at noon", "Lights nightly through Jan 3", "Free market in Santa Rosa Beach", "Santa's SNOW! Adventure", "Parade of Trees"]) {
   ok(pastMoments(text, run).length === 0, `still true today: "${text}"`);
 }
 for (const text of ["Tree lighting and ice rink", "Opening night fireworks", "Photos with Santa", "Concert Dec 12", "Lights Dec 5 to Dec 23"]) {
