@@ -10984,8 +10984,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       {shellStyles}
       {/* Header */}
       <div className="wf-topbar" style={{ background: "#040810", borderBottom: `1px solid ${C.border}`, padding: screen === "map" ? "8px 12px" : "12px 14px", paddingTop: screen === "map" ? "max(8px, env(safe-area-inset-top))" : "max(12px, env(safe-area-inset-top))", flexShrink: 0, position: "relative", zIndex: 20 }}>
+        {/* minHeight 40 = the signed-in account circle, the tallest control that
+            arrives after hydration; without it the row grew from the wordmark's
+            39px to 40px and nudged search down 1px (scripts/test-home-header-steady.mjs). */}
         {screen !== "map" && (
-        <div className="wf-topbar-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+        <div className="wf-topbar-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10, minHeight: 40 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
             {/* The owner-supplied original artwork renders as one complete image.
                 The logo remains the home control after Home leaves the menu. */}
