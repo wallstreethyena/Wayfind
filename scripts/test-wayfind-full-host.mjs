@@ -23,6 +23,8 @@ const TODAY = "2027-01-06";
 
 ok(plannerFullHost("wayfind") && plannerFullHost("santa") && !plannerFullHost("boo"), "Wayfind and Santa have the whole chat; Boo keeps his short one");
 
+ok(FESTIVE.test("I’ll park the sleigh here.") && !FESTIVE.test("I’m right here when you need me."), "control: the probe finds a Santa line and passes a plain one");
+
 // 1. Words: every line Wayfind can say on its own, and every instruction the model gets in his voice.
 {
   const p = plannerPersona("wayfind");
