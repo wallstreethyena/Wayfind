@@ -4,7 +4,7 @@
 // pass-through guarantee, all against lib/eventsPipeline.js directly.
 import { processEvents, validateEvent, dedupeAcrossProviders, resolveDestination, isFabricatedSearchUrl } from "../lib/eventsPipeline.js";
 import { cachedTicketmasterEventFromRows, generateStaples, idFromSlug, resolveEventById, stapleDoesNotRun, isNoRunStaple } from "../lib/eventResolve.js";
-import { eventStoryFallback, validateEventStory } from "../lib/eventStory.js";
+import { eventMetaDescription, validateEventStory } from "../lib/eventStory.js";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -252,12 +252,17 @@ const run = (events, provider = "Ticketmaster") => processEvents([{ provider, co
   }
 }
 
-// 9. Event storytelling is useful before the optional model responds, and the
+// 9. An event shows a story only when one was written for it, and the
 //    model may only replace it with a complete, concise, non-hype structure.
 {
-  const comedy = eventStoryFallback(base({ name: "Des Bishop", segment: "Arts & Theatre", genre: "Comedy", venue: "Funny Bone Comedy Club" }));
-  if (!/shared laugh/i.test(comedy.whyGo) || !/low-pressure/i.test(comedy.bestFor)) fail("comedy fallback does not explain the experience benefit");
-  if (!/Funny Bone Comedy Club/.test(comedy.expect)) fail("event fallback does not preserve the grounded venue context");
+  // Owner 2026-12-29 ("super wack and provides no value at all"): no stock paragraph per category, anywhere.
+  const storySources = ["../lib/eventStory.js", "../app/api/events/story/route.js", "../app/events/[city]/[slug]/page.js"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const cannedRx = /built-in rhythm|shared laugh|feel chosen instead of improvised|CATEGORY_COPY|eventStoryFallback/;
+  if (!cannedRx.test('whyGo: "A live game gives the night a built-in rhythm"')) fail("control: the canned story probe misses the old copy");
+  if (storySources.some((src) => cannedRx.test(src))) fail("a canned category story is back on the event page");
+  if (!/\} : \{\};/.test(storySources[2])) fail("an event with no written story must pass {} (draws nothing, starts no model call)");
+  const meta = eventMetaDescription({ name: "ReliaQuest Bowl", when: "Thursday, December 31, 2026", where: "Raymond James Stadium, Tampa", ticketed: true });
+  if (!/^ReliaQuest Bowl on Thursday, December 31, 2026 at Raymond James Stadium, Tampa\. Tickets/.test(meta) || /undefined|null/.test(eventMetaDescription({ name: "X" }))) fail("the search description is not this event's own facts: " + meta);
   const valid = validateEventStory({ eyebrow: "Why go", whyGo: "A live comedy plan with a shared laugh at the center of the night.", bestFor: "A low-pressure night out", expect: "A ticketed comedy set." });
   if (!valid) fail("complete concise event story was rejected");
   if (validateEventStory({ eyebrow: "Why go", whyGo: "A world-class must-see show everyone will love.", bestFor: "Everyone", expect: "A show." })) fail("hype-heavy event story passed validation");
