@@ -8,6 +8,7 @@ import { recordPulse } from "../../../../lib/jobPulse.js";
 import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
+import { runWithTraffic, TRAFFIC } from "../../../../lib/spendGate.js";
 import { SHOW_MAX_AGE_MS, TREND_DOC_KEY, TREND_SHOWS_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
 import { currentShows } from "../../../../lib/trendShows.js";
 import {
@@ -26,6 +27,10 @@ export async function GET(req) {
   if (!secret || auth !== "Bearer " + secret) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+  return runWithTraffic(TRAFFIC.BACKGROUND, () => runTrendEvidence());
+}
+
+async function runTrendEvidence() {
   const started = Date.now();
   const now = new Date(started);
   const env = sbEnv();
@@ -70,7 +75,7 @@ export async function GET(req) {
     // its note, so a number that moves every run would mail the same one hourly.
     const well = stored && working === src.length;
     const heldNames = doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ");
-    const sourceNote = src.map(([k, v]) => `${k}:` + (!v.ok ? v.error : well && v.read != null ? `ok=${v.read}` : "ok")).join(" ");
+    const sourceNote = src.map(([k, v]) => `${k}:` + (!v.ok ? v.error : well && v.read != null ? `ok=${v.read}` : "ok") + (v.namesFailed ? ` new places: ${v.namesFailed}` : "")).join(" ");
     // Counts first: a pulse note is cut at 200 characters.
     const evidenceNote = (stored ? `items=${doc.items.length} ` : "NOT STORED; ") + sourceNote + (well ? ` ms=${Date.now() - started}` : "")
       + (stored ? ` held=${doc.held.length}` + (heldNames ? ` (${heldNames})` : "") : "");
