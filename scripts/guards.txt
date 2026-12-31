@@ -706,6 +706,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-universal-link
 node scripts/check-push-registration.mjs
 node scripts/check-apns-sender.mjs
 node scripts/check-ios-shell-wiring.mjs
+node scripts/test-ios-webkit-102-proxy.mjs
 node scripts/test-account-delete.mjs
 node scripts/check-map-pin-glyph.mjs
 node scripts/check-map-place-card.mjs
