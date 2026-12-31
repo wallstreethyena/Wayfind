@@ -16,10 +16,9 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 const CSS = `
 .wf-qnav{position:relative;z-index:5;background:rgba(7,11,22,.86);border-bottom:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.wf-qnav-row{display:flex;gap:8px;align-items:center;max-width:1120px;margin:0 auto;padding:8px 14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.wf-qnav-row::-webkit-scrollbar{display:none}
-.wf-qnav a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;text-decoration:none;color:#F8FAFC;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
-.wf-qnav button.wf-qnav-ask{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 15px;border-radius:999px;border:1px solid #F97316;background:rgba(249,115,22,.16);color:#FFF7ED;font:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.wf-qnav-row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;width:100%;max-width:1120px;margin:0 auto;padding:8px 12px;box-sizing:border-box}
+.wf-qnav a{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-height:44px;max-width:100%;padding:0 13px;box-sizing:border-box;border-radius:999px;font-size:14px;font-weight:700;line-height:1;white-space:nowrap;text-decoration:none;color:#F8FAFC;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+.wf-qnav button.wf-qnav-ask{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;margin:0;padding:0 13px;box-sizing:border-box;border-radius:999px;border:1px solid #F97316;background:rgba(249,115,22,.16);color:#FFF7ED;font:inherit;font-size:14px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
 .wf-qnav button.wf-qnav-ask svg{color:#FDBA74;flex:none}
 .wf-qnav button.wf-qnav-ask:hover{background:rgba(249,115,22,.28)}
 .wf-qnav button.wf-qnav-ask:focus-visible{outline:2px solid #FACC15;outline-offset:2px}
@@ -28,7 +27,7 @@ const CSS = `
 .wf-qnav a.wf-qnav-primary{background:#FACC15;border-color:#FACC15;color:#111827}
 .wf-qnav a.wf-qnav-primary:hover{background:#FDE047}
 .wf-qnav a[aria-current="page"]{box-shadow:inset 0 0 0 2px #FFFFFF}
-@media(min-width:720px){.wf-qnav-row{justify-content:center;padding:10px 20px}}
+@media(min-width:720px){.wf-qnav-row{flex-wrap:nowrap;justify-content:center;gap:8px;padding:10px 20px}.wf-qnav a{gap:6px;padding:0 16px;font-size:15px}.wf-qnav button.wf-qnav-ask{gap:7px;padding:0 15px;font-size:15px}}
 #wf-scroll>.wf-qnav{margin-top:calc(var(--wf-fixed-top,0px) + var(--wf-nav-gap,0px))}
 #wf-scroll>.wf-qnav+#wf-main{padding-top:0!important}
 `;

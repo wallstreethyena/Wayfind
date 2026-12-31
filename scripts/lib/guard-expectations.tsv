@@ -690,7 +690,7 @@ scripts/test-christmas-topic-pages.mjs	0	RENDER	blocks-ci-and-deploy	1	-	103	0	0
 scripts/test-christmas-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	71	0	0	eb5dffdd9a239a7589efca8a249e5f726009c2dda76ff354541590718f5d4b09
 scripts/test-christmas-twins.mjs	0	CALL	blocks-ci-and-deploy	1	-	116	0	0	c595f8701ecd8e237529e8a53a6e889163c74a579b45bc9aa43d24971df7ba96
 scripts/test-christmas-unservable-photo.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	de04257d5b85d82cfe75b9ecefb2c0b79ee2fd1b0da8f4ff380aa6ac0af30e49
-scripts/test-christmas-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	94	0	0	93fbcf553573b6a963fa767eaa4de92e6691ee591c101f3cced4f3231b701d46
+scripts/test-christmas-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	97	0	0	71616ac2ca2aa8de446846eaf5720593bf10cfbe521c6ac40d6e86d9d7a04ee7
 scripts/test-chunk-recovery.mjs	0	RENDER	blocks-ci-and-deploy	1	-	101	0	0	6a1c686bba788f3e43547e7da0c2671bd2ee77026bf425d8bdcb31effed75575
 scripts/test-chunk-warmup.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	34cfae56b42c0d4c9970b557ae1bf1ff05cdd03f2976a84bc9335f95ccd37b06
 scripts/test-ci-monitor.mjs	0	CALL	blocks-ci-and-deploy	1	-	156	0	0	e2724fbd5ac7b2105f07ebd635157d35566a58b0d8ba81dd92b8890c2dcf573b
@@ -1371,6 +1371,7 @@ scripts/test-richness-loading-path.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	f7
 scripts/test-root-has-selectors.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	116b57d5bc97bea12b5f1064b2b50c05309e78c1890dce0377c29ae7067946dd
 scripts/test-route-js-budget-wave2.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	53abd86d7e4c2b011624305e967ef8107e0061deff19e7e484e3dd72ea21437d
 scripts/test-run-guards.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	f740fb2fff07dd0a589144bd5b651165279e2f0f703e688b9e7e178015185e46
+scripts/test-s04-s05-u03-reliability.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	571d5956eaa1a22a813e0b0e8371b7ea0b6c94e1868bbf0679d053722ae2a050
 scripts/test-safe-force-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	09804c6ab5a9bf5154763b7c14e422d56ec58f4fdbaab039ef805a0b1e0566d2
 scripts/test-santa-chat.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3d82acd2e5f95fbb37dc1333d95c00987e247ba8b8c252aefc0a2218048f4658
 scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3edf5e5f47ae6f879d7f54316bedfe8ea0c06ad5ea69a4267d3d89042cdc4
