@@ -9,8 +9,10 @@ import {
   TREND_RADIUS_MI, googleSignal, isOutsideReferrer, isRising, isSameName, proofLine, provenForMs, signalProblems, trendingProblems,
   visitCounts, visitSignal, wikiSignal, wikiWeeks, PROOF_SCREEN_MS, VISIT_RISE,
 } from "../lib/trendEvidence.js";
-import { auditServed, eventForTrend, eventReader, eventsUnreadable, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
+import { auditServed, eventForTrend, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
 import { siteTodayStr } from "../lib/siteTime.js";
+import { FLORIDA_PULSE_2026_12_28_EVENTS } from "../lib/floridaPulse20261228.js";
+import { floridaPulseOverlayLiveRow } from "../lib/floridaPulseOverlay.js";
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, trendingEventRail, trendingPlaceRail } from "../lib/trendingRails.js";
 import { WAKE_GAP_MS, createProofSession, liveProof, provenEventRow } from "../lib/trendProofClient.js";
@@ -234,6 +236,12 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   const stored = { items: [event(rising, fresh)] };
   ok(await eventsUnreadable(stored, reads([row()])) === false && await eventsUnreadable({ items: [] }, reads([], 500)) === false, "control: the job is content when visitors' read works, or when there is no event to read");
   ok(await eventsUnreadable(stored, reads([], 500)) === true && await eventsUnreadable(stored, reads([])) === true, "and reports it when that read fails or comes back empty");
+  ok(await eventsUnreadable(stored, null) === true, "or when there is no public key to read with");
+  const inCode = FLORIDA_PULSE_2026_12_28_EVENTS.find((e) => floridaPulseOverlayLiveRow(e.slug));
+  ok(!inCode || (await reads([])([inCode.slug])).length === 1 && await eventsUnreadable({ items: [...stored.items, { kind: "event", id: inCode.slug }] }, reads([])) === true, "an event that ships in the code does not hide a dead table");
+  // One rule for what is still on: the job may not store what visitors' read will refuse, or it would report itself broken all day.
+  const listed = async (over) => (await liveEvents(today, { fetchEvents: async () => [row(over)] })).length;
+  ok(await listed({}) === 1 && await listed({ ticket_status: "canceled" }) === 0 && await listed({ ticket_status: "postponed" }) === 0, "the job never stores an event the ticket sweep marked cancelled or postponed");
   asked.length = 0;
   await reads([])(["rising-event"]);
   ok(asked.every((u) => u.startsWith("https://db.example/rest/v1/wf_events?select=event_id,") && decodeURIComponent(u).includes('slug.in.("rising-event")') && !/event_status=/.test(u)), "it reads those slugs whatever their status, and nothing else");
@@ -394,6 +402,8 @@ globalThis.fetch = realFetch;
   ok(empty.last().known === false, "and that knowledge runs out too");
   const back = rig([good()]); await settle(); back.at -= 60 * MIN;
   ok(liveProof(back.last(), back.clock()).items.length === 0, "a clock set back to before the question claims nothing");
+  const synced = rig([good([null, { id: "a", goodForMs: HALF }])]); synced.at -= 5; await settle();
+  ok(synced.ids() === "a", "a five millisecond clock correction does not throw a good answer away, and an empty entry is skipped");
   const nudged = rig([good()]); await settle();
   await nudged.pass(25 * MIN); nudged.at -= 24 * MIN;
   ok(nudged.ids() === "a", "control: still good at 25 minutes");

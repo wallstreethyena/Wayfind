@@ -1513,7 +1513,7 @@ scripts/test-trend-vocab.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	1	3	cc06ea594873
 scripts/test-trending-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	78c7e047763e428f00b1a1ac584c4fff17c9e776c504cf4b93ad01de47486373
 scripts/test-trending-open-page.mjs	0	RENDER	blocks-ci-and-deploy	1	-	29	0	0	949de9d2d39cdd32ecfbbfaa908bae4c214355149be33a59849b7d1d75bfa32d
 scripts/test-trending-page.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	66674f278be51f96152448ab51c599f3060faa4c88b8e426f73cbc958d9166ae
-scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	244	0	0	53bdf2b4c93fe9711eedcaa6415987f64eefa4f0b9c6a7525eb923ce79b4d37e
+scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	252	0	0	ed9210890c2e580b712fb767d23d2852c3659b46e30e578582f2409229b52a10
 scripts/test-trending-rails.mjs	0	CALL	blocks-ci-and-deploy	1	-	76	0	0	63947b510ab4061b2ed3314c2249b51ec19151bf38798cbdf7fe9a217980dcbb
 scripts/test-trending-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	69d889111fe501eff9b5d09e3ba9a6793e2be537ac311fdc911c499d74319e96
 scripts/test-trip-connections.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	413f6ce0353bab239f53a94dbfbd32ecb9d1d0db414900575e223f6caf0b2a4b

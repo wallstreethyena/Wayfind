@@ -54,13 +54,15 @@ export async function GET(req) {
     // Visitors read each event's own record through the public key. If that read
     // breaks, every event quietly leaves the panel, so the job tries it too.
     const publicRead = publicEnv();
-    const unread = publicRead ? await eventsUnreadable(doc, eventReader(publicRead, { today })) : false;
+    const unread = await eventsUnreadable(doc, publicRead && eventReader(publicRead, { today }));
 
     const src = Object.entries(doc.sources);
     const working = src.filter(([, s]) => s.ok).length;
     await recordPulse("trend-evidence", {
       attempted: src.length, succeeded: stored ? working : 0,
-      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} held=${doc.held.length}${doc.held.length ? ` (${doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ")})` : ""} ` + src.map(([k, s]) => `${k}:${s.ok ? "ok" : s.error}`).join(" "),
+      // Counts first: a pulse note is cut at 200 characters.
+      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} ` + src.map(([k, s]) => `${k}:${s.ok ? `ok${s.read == null ? "" : `=${s.read}`}` : s.error}`).join(" ")
+        + ` ms=${Date.now() - started} held=${doc.held.length}${doc.held.length ? ` (${doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ")})` : ""}`,
     });
     const names = overTextIssues(events, today).filter((i) => i.where === "name");
     const wrong = before.violations.length + after.violations.length;
