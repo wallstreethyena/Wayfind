@@ -17,7 +17,7 @@ import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/car
 import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
 import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "../lib/placeDedupe";
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
-import { openBrowseHistory } from "../lib/browseHistory";
+import { backFromChat, openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
 import { GREENVILLE_CENTER, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
@@ -8337,6 +8337,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // filters and search center are newer than a saved history snapshot.
         // Only bypass restoration for the exact entry beneath that sheet;
         // real screen traversal must still restore its destination position.
+        if (backFromChat(window)) {
+          activeEntryKey.current = window.history.state.__wfPositionKey;
+          return;
+        }
         if (detailReturnEntryRef.current && window.history.state?.__wfPositionKey === detailReturnEntryRef.current) {
           activeEntryKey.current = detailReturnEntryRef.current;
           return;

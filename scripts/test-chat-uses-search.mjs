@@ -13,6 +13,7 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import { readAsk } from "../lib/plannerAsk.js";
 import { isKindAsk, namedPlaces, nearbyDeals, pickFinds, readSiteAsk, townAlone } from "../lib/siteFinds.js";
 import { looksLikeChatQuestion } from "../lib/askChat.js";
+import { lateAnswer, movedNote } from "../lib/santaArea.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
@@ -136,6 +137,16 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   const sheet = readFileSync(path.join(REPO, "app/components/WayfindPlannerSheet.js"), "utf8");
   ok(/spot\.from === "picked" \|\| outingRef\.current\.city === parsePlannerCity\(lastTownRef\.current\)\?\.name/.test(sheet), "a location picked after a typed town is the one the next answer uses");
   ok(/role: "finds"/.test(sheet) && /m\.role === "finds"\) return <PlannerFinds/.test(sheet), "the chat draws what the search found");
+  // Location mismatch and late answers.
+  eq(lateAnswer("Three good ones.", { askedAt: "Bradenton, FL", now: "Orlando, FL" }), "For Bradenton: Three good ones.", "an answer that lands after the location changed says which town it is about");
+  eq(lateAnswer("Three good ones.", { askedAt: "Bradenton, FL", now: "Orlando, FL", about: "Tampa" }), "For Tampa: Three good ones.", "a town typed in the question is the one it names");
+  eq(lateAnswer("Three in Bradenton.", { askedAt: "Bradenton, FL", now: "Orlando, FL" }), "Three in Bradenton.", "a town already said is not said twice");
+  eq(lateAnswer("Three good ones.", { askedAt: "Orlando, FL", now: "Orlando, FL" }), "Three good ones.", "control: nothing is added when the place did not change");
+  ok(/set to Orlando now/.test(movedNote({ last: "Bradenton, FL", now: "Orlando, FL" })), "reopening the chat after a new pick says the new place");
+  eq(movedNote({ last: "Bradenton, FL", now: "Orlando, FL", told: "Orlando, FL" }), null, "and says it once");
+  eq(movedNote({ last: "Orlando, FL", now: "Orlando, FL" }), null, "control: the same place says nothing");
+  eq(movedNote({ last: null, now: "Orlando, FL" }), null, "control: a chat with no answers yet says nothing");
+  ok(/lateAnswer\(data\.reply, \{ askedAt: spot\?\.loc, now: currentSpot\(\)\?\.loc/.test(sheet) && /movedNote\(\{ last: lastTownRef\.current/.test(sheet), "the chat uses both");
   const home = readFileSync(path.join(REPO, "app/home.js"), "utf8");
   ok(/data-wf-ask="search_recovery" onClick=\{\(\) => askFromSearch\(\{ surface: "ask_search_miss", submitted: true \}\)\}/.test(home), "a search that finds nothing hands its words to the chat");
 }

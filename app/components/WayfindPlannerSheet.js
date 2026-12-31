@@ -58,6 +58,7 @@ import { formatReserveTime } from "../../lib/reserveFormat.js";
 import { allergyNote, heldConstraints, readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
 import PlannerFinds from "./PlannerFinds.js";
+import { CHAT_STATE, openBrowseHistory } from "../../lib/browseHistory.js";
 import PlannerVibeChips from "./PlannerVibeChips.js";
 import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
 
@@ -65,7 +66,7 @@ import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plann
 const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
 // Santa's line above the follow up buttons under an answer. Confident, short, no dashes.
 const FOLLOW_UP_LINE = "Want more like these, or should I switch it up?";
-import { asksOwnLocation, resolveSearchArea, visitorSpot } from "../../lib/santaArea.js";
+import { asksOwnLocation, lateAnswer, movedNote, resolveSearchArea, visitorSpot } from "../../lib/santaArea.js";
 import { fixTakenAt, requestLocationOnce } from "../../lib/locationAskOnce.js";
 import { parsePlannerCity, ruledOutCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
@@ -516,6 +517,7 @@ export default function WayfindPlannerSheet() {
   const preferDeviceRef = useRef(false);
   const ruledOutRef = useRef(null);
   const lastTownRef = useRef(null);
+  const toldTownRef = useRef(null);
   const cityStatedRef = useRef(false);
   const lastScrolledPlan = useRef(null);
   const messagesRef = useRef([]);
@@ -849,7 +851,7 @@ export default function WayfindPlannerSheet() {
       && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)) {
       outingRef.current = { ...outingRef.current, city: null };
     }
-    if (spot?.loc) lastTownRef.current = spot.loc;
+    if (spot?.loc) { lastTownRef.current = spot.loc; toldTownRef.current = null; }
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
     const answerClock = firstAnswerClock.current ??= { start: performance.now(), answered: false };
@@ -1059,6 +1061,8 @@ export default function WayfindPlannerSheet() {
       });
       const data = await res.json().catch(() => null);
       if (sessionGenerationRef.current !== sessionGeneration) return;
+      // They picked another place while this was on its way: the answer says which town it is about.
+      if (data?.ok) data.reply = lateAnswer(data.reply, { askedAt: spot?.loc, now: currentSpot()?.loc, about: data.outing?.city });
       if (!res.ok || !data || !data.ok) {
         if (proposedRef.current && !savedRef.current) {
           setPlanState("revision_failed");
@@ -1342,7 +1346,14 @@ export default function WayfindPlannerSheet() {
         const v = plannerPersona(nextVoice);
         setMessages((prev) => [...prev, { role: "user", text: String(detail.choosePrompt) }, { role: "assistant", text: v.whichTrip }, { role: "tripchoice", trips: detail.chooseTrips.slice(0, 6), prompt: String(detail.choosePrompt) }]);
       } else if (decision.mode === "keep") {
-        // The thread is already on screen. Reopening Itinerary resumes it.
+        // The thread is already on screen. Reopening Itinerary resumes it. A place picked since the last answer is said once,
+        // so the answers above are never read as being about the new one.
+        const town = currentSpot()?.loc || null;
+        const note = heard ? movedNote({ last: lastTownRef.current, now: town, told: toldTownRef.current }) : null;
+        if (note) {
+          toldTownRef.current = town;
+          setMessages((prev) => [...prev, { role: "assistant", text: note }]);
+        }
       } else if (decision.mode === "resume") {
         outingRef.current = decision.outing;
         setMessages([...decision.messages, ...(decision.proposedPlan ? [{ role: "plan", k: openedAtMs }] : [])]);
@@ -1377,7 +1388,7 @@ export default function WayfindPlannerSheet() {
       }
     } catch {}
     return () => window.removeEventListener(PLANNER_OPEN_EVENT, onOpen);
-  }, [pathname, resetSession, submitPlannerPrompt]);
+  }, [pathname, resetSession, submitPlannerPrompt, currentSpot]);
 
   // The thread lives in the tab, not only in React, so a reload of Itinerary
   // resumes the same conversation instead of the stock hello.
@@ -1408,6 +1419,12 @@ export default function WayfindPlannerSheet() {
   }, [surface, voice]);
 
   useDialogFocus(open && fullHost, dialogRef, handleClose);
+  // The phone's Back button closes the chat instead of leaving the page under it.
+  const closeRef = useRef(handleClose);
+  closeRef.current = handleClose;
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => (open && fullHost ? openBrowseHistory(window, { state: CHAT_STATE, isOpen: () => openRef.current, close: () => closeRef.current() }) : undefined), [open, fullHost]);
 
   useEffect(() => {
     if (!open) return undefined;
