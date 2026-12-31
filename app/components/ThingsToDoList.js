@@ -20,6 +20,7 @@ import { spookyOverFall } from "../../lib/spookySkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { toDisplayScore } from "../../lib/score";
+import { resolveDisplayedWayfindScore } from "../../lib/creatorBoost.js";
 // v7.06 — the ONE editorial-line compressor, shared by every place surface.
 import { toHookLine } from "../../lib/editorialHook";
 import { wayfindScore } from "../../lib/google";
@@ -139,7 +140,7 @@ export function Card({ r, first, rank, city, blurb, beachSignal, onOpenPlace, on
   };
   const ds = Number.isFinite(r.governed_score)
     ? toDisplayScore(r.governed_score)
-    : Number(r.rating) > 0 ? toDisplayScore(wayfindScore(Number(r.rating), Number(r.reviews) || 0)) : null;
+    : toDisplayScore(resolveDisplayedWayfindScore(r));
   const waterBadge = r.category === "beach" && beachSignal && beachSignal.water ? (() => {
     const w = beachSignal.water;
     const key = waterQualityKey(w);

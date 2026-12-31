@@ -1344,8 +1344,12 @@ export default function DetailSheet({ ctx }) {
     if (!detail || !isLivePlaceId(liveId)) return undefined;
     if (detail._live || detail._liveDone) return undefined;
     const id = detail.id;
-    return acquireDetailPhoto(liveId, (live) => {
-      setDetail((d) => (d && d.id === id && (d.placeId || d.id) === liveId ? (live ? { ...d, _live: live, _liveDone: true } : { ...d, _liveDone: true }) : d));
+    return acquireDetailPhoto(liveId, (live, meta) => {
+      const validLive = live && live.placeId === liveId && typeof live.src === "string" && live.src.trim() ? live : null;
+      const liveState = validLive ? "decoded" : (meta?.removed ? "removed" : "terminal-unavailable");
+      setDetail((d) => (d && d.id === id && (d.placeId || d.id) === liveId
+        ? (validLive ? { ...d, _live: validLive, _liveDone: true, _liveState: liveState } : { ...d, _liveDone: true, _liveState: liveState })
+        : d));
     });
     // The settled flag is a dependency: a second open of the same place swaps in a
     // fresh object without it, and the lookup must run again or the hero says
@@ -1355,10 +1359,17 @@ export default function DetailSheet({ ctx }) {
   // detailGalleryPhotos normalizes storage object and render/image URLs so the
   // vault file and the /api/photo resize of that same file count once.
   const galleryPhotos = detailGalleryPhotos(detail);
-  const showHero = galleryPhotos.length > 0 && (hasRealPlacePhoto(detail) || !!(detail && detail._live));
+  const hasSamePlaceLive = !!(detail && detail._live && (!detail._live.placeId || !liveId || detail._live.placeId === liveId));
+  const showHero = galleryPhotos.length > 0 && (hasRealPlacePhoto(detail) || hasSamePlaceLive);
   const photoPending = !showHero && isLivePlaceId(liveId) && !detail._liveDone;
   const heroLayoutRef = useRef(null);
-  heroLayoutRef.current = detailHeroLayout(heroLayoutRef.current, detail.id, showHero, photoPending);
+  heroLayoutRef.current = detailHeroLayout(
+    heroLayoutRef.current,
+    detail.id,
+    showHero,
+    photoPending,
+    detail && detail._liveState === "removed" ? "removed" : null,
+  );
   const { expanded: expandedHero, compact: compactHero } = heroLayoutRef.current;
   // Pending acquisition keeps the short strip. A visible photo uses the full
   // frame, edge to edge, with one credit line on the picture.
@@ -1425,18 +1436,18 @@ export default function DetailSheet({ ctx }) {
         <div style={isSharedPlaceArrival ? { ...sheetBg, background: "#050608" } : sheetBg} onClick={() => window.history.back()}>
           <div style={{ ...sheet, overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => window.history.back())} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
             <Grabber />
-            <div data-detail-hero style={{ position: "relative" }}>
+            <div data-detail-hero data-detail-hero-state={showHero ? "decoded" : expandedHero ? "pending" : (detail && detail._liveState === "removed" ? "removed" : "terminal-unavailable")} style={{ position: "relative" }}>
               <button onClick={() => window.history.back()} aria-label="Back" style={{ position: "absolute", top: "max(8px, env(safe-area-inset-top))", left: 12, zIndex: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: showHero ? "1px solid rgba(255,255,255,.28)" : `1px solid ${C.border}`, background: showHero ? "rgba(13,17,23,.55)" : C.card, backdropFilter: showHero ? "blur(6px)" : "none", color: showHero ? "#fff" : C.text, cursor: "pointer" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg></button>
-              {expandedHero || compactHero ? (
+              {expandedHero ? (
                 <div data-detail-photo-gallery style={{ position: "relative", paddingTop: compactHero ? "env(safe-area-inset-top)" : "calc(52px + env(safe-area-inset-top))", minHeight: compactHero ? `calc(${PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height}px + env(safe-area-inset-top))` : undefined }}>
-                  {expandedHero ? <div data-detail-photo-media style={{ ...(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: C.bg }}>
+                  <div data-detail-photo-media style={{ ...(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: C.bg }}>
                     {showHero ? <div ref={galleryRef} onScroll={onGalleryScroll} style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
                     {galleryPhotos.map((src, i) => (
                       <FallbackImg portraitFit defer={i >= 2} hideCredit={!!heroCredit && src === detail._live?.src} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
                     {heroCredit ? <PhotoCredit onPhoto credit={heroCredit} /> : null}
-                  </div> : null}
+                  </div>
                   {galleryPhotos.length > 1 && (
                     <>
                       {galleryIdx > 0 && (
@@ -1450,18 +1461,18 @@ export default function DetailSheet({ ctx }) {
                   )}
                 </div>
               ) : null}
-              <div data-detail-headline style={{ padding: expandedHero || compactHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
+              <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-                  {(expandedHero || compactHero) && creditCommission ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
-                    {expandedHero && creditCommission ? <div data-detail-credit-line style={{ fontSize: 12, lineHeight: 1.45, color: "#C9D1D9" }}>
+                  {expandedHero && creditCommission ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
+                    <div data-detail-credit-line style={{ fontSize: 12, lineHeight: 1.45, color: "#C9D1D9" }}>
                       {creditCommission}
-                    </div> : null}
+                    </div>
                   </div> : null}
                   <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
               </div>
             </div>
-            <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))", paddingTop: expandedHero || compactHero ? 8 : 16 }}>
+            <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))", paddingTop: expandedHero ? 8 : 16 }}>
               {/* 1. Basics */}
 
               {(() => {
