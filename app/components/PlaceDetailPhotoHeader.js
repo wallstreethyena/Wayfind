@@ -152,39 +152,64 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const initial = usableInitial(initialPhoto, placeId, name) || (!multi ? singleServerPhoto(valid, placeId, name) : null);
   const initialKey = initial ? initial.src + "|" + initial.subjectName + "|" + (initial.credit?.name || "") : "";
   const requestKey = placeId + "|" + initialKey;
-  const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false } : null;
+  const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false, removed: false } : null;
   const photo = current?.photo || null;
-  const compact = !multi && eligible && !photo;
-  const pending = compact && (!current || current.pending);
+  const pending = !multi && eligible && !photo && (!current || current.pending);
+  const compact = pending;
   const visible = !!photo && current.loaded;
+  const photoState = multi || visible
+    ? "decoded"
+    : (pending || !!photo)
+      ? "pending"
+      : (current?.removed ? "removed" : "terminal-unavailable");
   useEffect(() => {
     let disposed = false;
+    let retryTimer = null;
+    let retryUsed = false;
     setViewer(null);
     if (multi) {
-      setAnswer({ requestKey, placeId, photo: null, pending: false, loaded: true });
+      setAnswer({ requestKey, placeId, photo: null, pending: false, loaded: true, removed: false });
       return undefined;
     }
     if (initial) {
       // Catch both successful loads and failures that happened before hydration.
       const image = photoRef.current;
       const failed = image?.complete && image.naturalWidth === 0;
-      setAnswer({ requestKey, placeId, photo: failed ? null : initial, pending: false, loaded: !!image?.complete && !failed });
-    } else {
-      setAnswer({ requestKey, placeId, photo: null, pending: eligible, loaded: false });
+      setAnswer({ requestKey, placeId, photo: failed ? null : initial, pending: false, loaded: !!image?.complete && !failed, removed: false });
+      return undefined;
     }
-    if (eligible && !initial) {
-      getPlacePhoto(placeId, { surface: "detail", nospend: true }).then(result => {
-        if (!disposed) setAnswer({ requestKey, placeId, photo: usableAnswer(result, placeId), pending: false, loaded: false });
-      }).catch(() => {
-        if (!disposed) setAnswer({ requestKey, placeId, photo: null, pending: false, loaded: false });
-      });
+    setAnswer({ requestKey, placeId, photo: null, pending: eligible, loaded: false, removed: false });
+    if (eligible) {
+      const requestFree = () => {
+        getPlacePhoto(placeId, { surface: "detail", nospend: true }).then(result => {
+          if (disposed) return;
+          const usable = usableAnswer(result, placeId);
+          if (usable) {
+            setAnswer({ requestKey, placeId, photo: usable, pending: false, loaded: false, removed: false });
+            return;
+          }
+          const status = typeof getPlacePhoto.status === "function" ? getPlacePhoto.status(placeId, { nospend: true }) : null;
+          if (!retryUsed && status?.httpTransient && status.retryable) {
+            retryUsed = true;
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              if (!disposed) requestFree();
+            }, Math.max(1, status.retryAfterMs || 1));
+            return;
+          }
+          setAnswer({ requestKey, placeId, photo: null, pending: false, loaded: false, removed: !!status?.removed });
+        }).catch(() => {
+          if (!disposed) setAnswer({ requestKey, placeId, photo: null, pending: false, loaded: false, removed: false });
+        });
+      };
+      requestFree();
     }
-    return () => { disposed = true; };
+    return () => { disposed = true; if (retryTimer !== null) clearTimeout(retryTimer); };
   }, [placeId, eligible, initialKey, multi, requestKey]);
   const fail = () => {
     setViewer(previous => previous === photo ? null : previous);
     setAnswer(previous => previous?.requestKey === requestKey && previous.photo === photo
-      ? { requestKey, placeId, photo: null, pending: false, loaded: false } : previous);
+      ? { requestKey, placeId, photo: null, pending: false, loaded: false, removed: false } : previous);
   };
   const Title = titleAs === "h2" ? "h2" : "h1";
   const slide = multi && rail ? gallery[railAt] : null;
@@ -193,7 +218,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const primaryHeroSrc = multi ? gallery[0]?.src : photo?.src;
   const primaryHeroSrcSet = primaryHeroSrc ? placeHeroSrcSet(primaryHeroSrc) : undefined;
   return (
-    <header className={className} data-place-detail-photo-header style={{ minWidth: 0, paddingTop: compact && !pending && !photo ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height : undefined }}>
+    <header className={className} data-place-detail-photo-header data-place-detail-photo-state={photoState} style={{ minWidth: 0 }}>
       {primaryHeroSrcSet ? (
         <link rel="preload" as="image" imageSrcSet={primaryHeroSrcSet} imageSizes={PLACE_HERO_SIZES} fetchPriority="high" />
       ) : null}

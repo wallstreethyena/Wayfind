@@ -27,7 +27,9 @@ ok(detailHeroLayout(compact, "place-a", false, true).expanded === true, "pending
 const waiting = detailHeroLayout(null, "waiting", false, true);
 ok(waiting.compact && waiting.expanded, "no initial image uses the compact pending height");
 ok(!detailHeroLayout(waiting, "waiting", true).compact, "a late gallery fills the full frame edge to edge");
-ok(detailHeroLayout(waiting, "waiting", false).compact, "a miss keeps the headline in place");
+ok(!detailHeroLayout(waiting, "waiting", false).compact && !detailHeroLayout(waiting, "waiting", false).expanded, "a miss collapses cleanly without leaving a blank 96px hole");
+ok(detailHeroLayout(waiting, "waiting", false).state === "terminal-unavailable", "a miss carries explicit terminal-unavailable state");
+ok(detailHeroLayout(waiting, "waiting", false, false, "photo-removed").state === "removed", "a photo removal carries explicit removed state");
 ok(!detailHeroLayout(waiting, "other", true).compact, "a new place gets its own full-size gallery");
 ok(PLACE_DETAIL_PHOTO_STANDARD.compactFrame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height === 96, "compact strip reserves 96px across the sheet");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio === "16 / 9", "shared place-detail frame is full width and 16:9");
@@ -185,7 +187,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   ['no photo lookup', false, false, null, []],
 ]) {
   let openedPhoto, galleryDirection;
-  const compactHero = ['pending photo', 'terminal no-photo'].includes(label);
+  const compactHero = label === 'pending photo';
   const ctx = { compactHero, arrowTop: 26, expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
     detail: { name: 'Fixture place' }, heroCredit: null, creditCommission: null, PhotoCredit: 'fixture-credit', PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery(direction) { galleryDirection = direction; }, galleryBtn: () => ({}), setLightbox(src) { openedPhoto = src; },

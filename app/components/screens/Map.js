@@ -23,6 +23,7 @@ import { shareCard } from "../../../lib/cardActions";
 import { openShareFlow } from "../../../lib/shareFlow.js";
 import useAppleMapRecovery from "../useAppleMapRecovery.js";
 import { wayfindScore } from "../../../lib/google.js";
+import { resolveDisplayedWayfindScore } from "../../../lib/creatorBoost.js";
 import {
   MAX_AREA_PAGES,
   validPoint,
@@ -322,17 +323,20 @@ export default function MapScreen({ ctx }) {
         if (evCheck && (evCheck.state === "ended" || (lensForSearch === "tonight" && !evCheck.activeToday))) continue;
       }
       seen.add(card.id);
-      const baseScore = liveMatch && Number.isFinite(liveMatch.governed_score)
-        ? liveMatch.governed_score
-        : (card.wfScore != null ? card.wfScore : wayfindScore(card.rating, card.reviews));
-      out.push({
+      const merged = {
         ...(liveMatch || {}),
         ...card,
         _isEventCard: isEventCard,
         lat,
         lng,
+      };
+      const baseScore = liveMatch && Number.isFinite(liveMatch.governed_score)
+        ? liveMatch.governed_score
+        : resolveDisplayedWayfindScore(merged);
+      out.push({
+        ...merged,
         wfScore: baseScore,
-        governed_score: baseScore,
+        ...(Number.isFinite(baseScore) ? { governed_score: baseScore } : {}),
       });
     }
     return applyCuratorPicks(out, curatorSnap).sort(byGovernedScore);

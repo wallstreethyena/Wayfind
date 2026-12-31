@@ -3351,3 +3351,5 @@ node scripts/test-chat-safety-at-cap.mjs
 
 # An event whose tickets are cancelled or postponed is off every list, by CALL (2026-12-31).
 node scripts/test-event-called-off-lists.mjs
+# Shared detail photo 4-state contract (no blank terminal hole), #3935 vault-crop parity, and Wayfind Score card==detail parity (2026-12-30).
+node scripts/test-photo-score-reliability.mjs

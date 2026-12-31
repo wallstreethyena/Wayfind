@@ -115,6 +115,13 @@ assert.equal(placeRecommendationDisplayScore(pending), null, "unrated rows do no
 assert.deepEqual(ids(orderPlaceRecommendations([governed, pending, stored, formula])), ids([formula, stored, governed, pending]), "affinity cannot outrank a higher displayed badge and pending stays last");
 const contractHtml = renderToStaticMarkup(React.createElement(EventNearbyCards, { places: [governed, stored, formula] }));
 assert.deepEqual(htmlBadgeScores(contractHtml), [formula, stored, governed].map(placeRecommendationDisplayScore), "the ordering reader matches the actual IconicPlaceCard badge across governed, stored and formula rows");
+// Beyond 17 mi: reader and rendered IconicPlaceCard badge both apply the governed -0.2 term (shown == sorted).
+const farRow = row(27, 90, { governed_score: undefined, rating: 4.5, reviews: 3000, distMi: 30 });
+const nearTie = row(28, 89, { governed_score: undefined, rating: 4.4, reviews: 3000, distMi: 3 });
+assert.equal(placeRecommendationDisplayScore(farRow), 8.8, ">17mi row applies the governed -0.2 term in the recommendation reader");
+assert.deepEqual(ids(orderPlaceRecommendations([farRow, nearTie])), ids([nearTie, farRow]), "near 8.9 ranks ahead of >17mi 8.8 after the governed term");
+const farHtml = renderToStaticMarkup(React.createElement(EventNearbyCards, { places: [farRow, nearTie] }));
+assert.deepEqual(htmlBadgeScores(farHtml), [8.9, 8.8], "rendered IconicPlaceCard badges match the governed >17mi order");
 const roundedTies = [row(24, 90.1), row(25, 90.4), row(26, 90.2)];
 assert.deepEqual(ids(orderPlaceRecommendations(roundedTies)), ids(roundedTies), "equal displayed tenths keep stable order despite different hidden precision");
 assert.deepEqual(orderPlaceRecommendations(null), [], "an absent recommendation array is a total empty result");
