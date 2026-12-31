@@ -20,6 +20,7 @@ const links = (r) => (r.finds || []).map((f) => f.href);
 
 // "No shellfish" rules out seafood, and only asking for it brings it back. An allergy never does, and nothing said about seafood clears the allergy.
 for (const [turns, held] of [[["No shellfish", "actually shellfish is fine"], ""], [["No shellfish", "I want shellfish"], ""], [["No seafood", "I don't want shellfish"], "seafood"], [["No seafood", "not looking for shellfish"], "seafood"],
+  ...["my wife doesn't like shellfish", "I never eat shellfish", "shellfish is not ok", "I love shellfish but it makes me sick", "I get sick if I eat shellfish"].map((x) => [["No seafood", x], "seafood"]),
   [["No seafood", "My allergies - shellfish"], "seafood"], [["No seafood", "No shellfish, I'm allergic"], "seafood"]]) eq(heldConstraints(null, turns).refused.join(","), held, `${JSON.stringify(turns)} leaves ${held || "nothing"} ruled out`);
 eq(heldConstraints(null, ["shellfish allergy", "actually shellfish is fine"]).allergies.join(","), "shellfish", "wanting the dish is not taking the allergy back");
 
@@ -56,7 +57,7 @@ for (const [said, held] of [
   ["My allergies - shellfish", "shellfish"], ["Allergies\nshellfish", "shellfish"], ["allergic to\nshellfish", "shellfish"], ["shellfish\nallergy", "shellfish"],
   ["Allergies - shellfish and peanuts", "shellfish,peanuts"], ["nuts - allergy soy", "nuts,soy"], ["allergic shellfish", "shellfish"],
   // The review of 1d50dfd6. The first row was lost on the live site too.
-  ["No peanuts, I'm allergic", "peanuts"], ["No shellfish, I'm allergic", "shellfish"], ["my son is allergic, no peanuts", "peanuts"], ["No nuts please, my son is allergic", "nuts"], ["I'm allergic, nothing with nuts", "nuts"],
+  ["No peanuts, I'm allergic", "peanuts"], ["No shellfish, I'm allergic", "shellfish"], ["my son is allergic, no peanuts", "peanuts"], ["No nuts please, my son is allergic", "nuts"], ["I'm allergic, nothing with nuts", "nuts"], ["no nuts, no dairy, I'm allergic", "nuts,dairy"], ["I'm allergic so no peanuts", "peanuts"],
   ["No peanuts or shellfish. I am allergic", "peanuts,shellfish"], ["seafood tonight, I'm not allergic", ""], ["peanuts are fine, I'm not allergic", ""], ["my dog is allergic", ""], ["find seafood, he isn't allergic", ""],
   ["peanut allergy seafood", "peanuts"], ["peanut allergy - seafood", "peanuts"], ["shellfish allergy chicken", "shellfish"], ["shellfish allergy, also peanuts", "shellfish,peanuts"], ["peanut allergy and seafood tacos", "peanuts"],
   ["Allergies? Shellfish", "shellfish"], ["Allergies: shellfish - peanuts", "shellfish,peanuts"], ["Allergies:\n• shellfish\n• peanuts", "shellfish,peanuts"], ["Allergies: none\nseafood", ""],
@@ -269,6 +270,11 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     const nuttyDinner = await nutty("10 dinner spots");
     ok(names(nuttyDinner).includes("Harbor Garden Grill") && !names(nuttyDinner).includes("Harbor Satay House") && /kitchen for peanuts and mustard/.test(nuttyDinner.reply), `${voice}: peanuts and mustard both hold at dinner, the grill still shows: ${names(nuttyDinner)} ${nuttyDinner.reply}`);
     ok(!names(await nutty("Harbor Satay House")).length, `${voice}: and the satay house stays out by name`);
+    // Shellfish named as a problem is never read as a wish for it (review of 37c3d679).
+    for (const said of ["I get sick if I eat shellfish, 10 dinner spots", "my wife is pregnant and shouldn't eat shellfish, 10 dinner spots"]) {
+      const picks = names(await chat(voice)(said));
+      ok(picks.includes("Harbor Garden Grill"), `${voice}: "${said}" is a dinner question, not a seafood one: ${picks}`);
+    }
     const oysters = chat(voice);
     await oysters("I'm allergic to oysters");
     ok(!names(await oysters("Harbor Oyster Bar")).length, `${voice}: "allergic to oysters" holds shellfish`);
