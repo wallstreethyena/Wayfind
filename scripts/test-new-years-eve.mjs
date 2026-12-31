@@ -261,6 +261,14 @@ ok(adultCard.family === false, "an explicit 21+ restriction overrides conflictin
     "a folded partner pick keeps its place in the editors' ticket order: " + featuredRows.slice(0, 3).map((r) => r.id).join(", "));
 }
 
+// Dec 31: Sevendust at House of Blues Orlando starts at 7:30 PM (Ticketmaster's
+// feed and Orlando Weekly agree); the card never says 8 PM.
+{
+  const sevendust = nyeModel([], TODAY, { now: NOW }).all.find((c) => c.id === "tm_1AeFZ_3GknHG7xp");
+  ok(sevendust?.time === "19:30" && /7:30pm/.test(sevendust.when) && /T19:30:00-05:00$/.test(sevendust.jsonLd.startDate),
+    "Sevendust's card and schema say 7:30 PM: " + sevendust?.when);
+}
+
 // Dec 30: every count on the page comes from the same list. Two listings
 // (Lutz, Sunrise) had no area, so the area counts added to 140 of 142, and the
 // FAQ counted families another way (22) than the Family filter (33).
@@ -280,7 +288,7 @@ ok(adultCard.family === false, "an explicit 21+ restriction overrides conflictin
   const live = cm.regions.filter((r) => r.hasPage);
   const inGuides = live.reduce((sum, r) => sum + r.count, 0);
   const listed = [...areaQ.a.matchAll(/\((\d+)\)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
-  ok(listed === inGuides && new RegExp(`covering ${inGuides} of its ${cm.all.length} verified listings`).test(areaQ.a),
+  ok(listed === inGuides && new RegExp(cm.all.length === inGuides ? `covering all ${inGuides} verified listings` : `covering ${inGuides} of its ${cm.all.length} verified listings`).test(areaQ.a),
     "the area answer's numbers add up: " + areaQ.a.slice(0, 120));
   ok(cm.all.length === inGuides || new RegExp(`The other ${cm.all.length - inGuides} `).test(areaQ.a), "the area answer names the listings outside the guides");
   const rowsHere = nyeHolidayTicketRows(cm);

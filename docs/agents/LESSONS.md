@@ -2151,3 +2151,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the top row grew from the 39px wordmark to the 40px account circle that arrives after hydration, and the category tabs used line-height normal, which changes when the web font replaces the fallback.
 - Rule or check that prevents it: header rows reserve the height of their late controls, and header text sets a numeric line-height. Locked by scripts/test-home-header-steady.mjs.
 - Status: NEW
+
+## 2026-12-31: NYE Sevendust start time and the connector (claude.exe, Wayfind lane)
+- Sevendust at House of Blues Orlando moved from 8 PM to 7:30 PM only after two sources agreed: Wayfind's own cached Ticketmaster feed (19:30:00, read Dec 30) and Orlando Weekly (Dec 23). Locked by a test in scripts/test-new-years-eve.mjs.
+- The Claude connector's find_events reads wf_events only (connector rule 2: owned data). Ticketmaster imports in NYE_TICKETED_2026 are partner data, so they are not in the connector on purpose. Don't "fix" a missing partner event there; add it to wf_events through the normal curated flow if it should be findable.
