@@ -12,6 +12,7 @@ import PlaceCardPhotoFallback from "./PlaceCardPhotoFallback.js";
 import { businessStatus } from "../../lib/businessStatus";
 import { coarseCat, humanTypeFallback } from "../../lib/ranking";
 import { toDisplayScore } from "../../lib/score";
+import { resolveDisplayedWayfindScore } from "../../lib/creatorBoost.js";
 import { wayfindScore } from "../../lib/google";
 import { priceLabel } from "../../lib/price";
 import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
@@ -473,7 +474,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   // byVisibleScore carries governed_score (base +0.2 video −0.2 far +0.6
   // trending, disclosed below) — prefer it so the badge can never disagree
   // with the row's position. Un-ranked callers keep the canonical base.
-  const score = toDisplayScore(Number.isFinite(scoredPlace.governed_score) ? scoredPlace.governed_score : scoredPlace.wfScore != null ? scoredPlace.wfScore : wayfindScore(place.rating, place.reviews));
+  const score = toDisplayScore(Number.isFinite(scoredPlace.governed_score) ? scoredPlace.governed_score : resolveDisplayedWayfindScore(scoredPlace));
   const status = businessStatus({
     ...place,
     oh: place.oh || place.regularOpeningHours || null,
