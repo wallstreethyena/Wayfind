@@ -148,6 +148,9 @@ const nextConfig = {
     // the itinerary builder reaches the research through /api/christmas/browse (same as /api/planner).
     "/api/cron/ai-why-go": ["./data/christmas-2026-research.json"],
     "/api/plan-my-day": ["./data/christmas-2026-research.json"],
+    // 2026-12-31: a trending holiday event brings its photo credit from the same research (lib/trendEvidenceRun.js).
+    "/api/trending-now/proof": ["./data/christmas-2026-research.json"],
+    "/api/cron/trend-evidence": ["./data/christmas-2026-research.json"],
     // 2026-09-23 (v9) — app/api/og/card.jsx loads its Archivo fonts via
     // fs.readFileSync(path.join(process.cwd(), …)) when running on Node.js
     // (app/api/og/hero/route.js is the one Node caller; every other OG route
