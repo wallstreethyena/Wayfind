@@ -2161,3 +2161,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Dec 26 switch also needed a PostHog flag (`chatbot_year_round_v1`) that nobody ever created, so the date passed and nothing happened. The later fix (#3930) stayed unmerged and still drew a floating bar, which was not the place he asked for: inside "Search a place or city".
 - Rule or check that prevents it: a dated change ships by date alone, never behind a flag that somebody must remember to create. The chat has a fixed home in the page (search box, top row) and nothing chat related floats. Locked in scripts/test-wayfind-chatbot.mjs, which runs the loader on Dec 24 and Dec 31.
 - Status: NEW
+
+### 2026-12-31 · claude.exe (Wayfind lane) · Renaming the chat host would have dropped the allergy warning
+- What happened: review of the Santa to Wayfind change found that the held allergies, the forecast, the dinner budget and the outing memory were all switched on by `voice === "santa"`. Changing the name alone turned them off, and every test still passed because each one asked as Santa.
+- Real cause: a feature gate was written as a character's name.
+- Rule or check that prevents it: gate chat features on `plannerFullHost(voice)`, never on a name. Locked by scripts/test-wayfind-full-host.mjs, which calls the real /api/planner with both hosts and compares the answers.
+- Status: NEW

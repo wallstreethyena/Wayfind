@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { safeSessionStorage } from "../../lib/safeStorage.js";
 import { chatbotMounted, companionHidden, pickCharacter, wayfindHostsChat } from "./companionCharacter.js";
-import { openWayfindPlanner } from "../../lib/plannerCompanionBridge.js";
+import { openWayfindPlanner } from "../../lib/plannerOpen.js";
 
 const BooCompanion = dynamic(() => import("./BooCompanion"), { ssr: false });
 

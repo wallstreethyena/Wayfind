@@ -104,7 +104,8 @@ import {
   pickLine,
   personaChatSystem,
   personaPlanReply,
-  santaSocialReply,
+  hostSocialReply,
+  plannerFullHost,
   cleanPersonaChat,
 } from "../../../lib/plannerPersona.js";
 
@@ -608,7 +609,7 @@ async function selectOuting(prompt, options, deadline) {
 }
 
 async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, selector = false, health, signal, outputTokens = null } = {}) {
-  if (voice !== "santa") {
+  if (!plannerFullHost(voice)) {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
     // A failed check keeps the OpenAI answer. Only an explicit NO drops it,
@@ -730,7 +731,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
       reply: `I couldn't verify any options near ${city} ${period}. Say “tomorrow” and I’ll check that date.`,
       metrics: { tripLength: 0, candidateCount: 0 },
       source: "deterministic",
-      ...(voice === "santa" && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req)), deadline) : {}),
+      ...(plannerFullHost(voice) && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req)), deadline) : {}),
     };
   }
 
@@ -738,7 +739,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
   let source = "deterministic";
   let fallbackReason = options.length === 1 ? "not_needed" : "rate_limited";
   let focus;
-  if ((options.length > 1 || voice === "santa") && !isRateLimited(clientIp(req))) {
+  if ((options.length > 1 || plannerFullHost(voice)) && !isRateLimited(clientIp(req))) {
     const choices = options.slice(0, 12).map(({ candidate, slotLabel }, i) => ({
       id: deadline ? String.fromCharCode(65 + i) : candidate.id,
       name: candidate.name, type: candidate.type, time: slotLabel,
@@ -772,7 +773,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
   }
 
   const proposedPlan = addCalls(buildSameDayPlannerPlan(parsed, window, selected));
-  if (voice === "santa") {
+  if (plannerFullHost(voice)) {
     const place = selected.candidate;
     if (place.city && place.city.toLowerCase() !== city.toLowerCase()) {
       proposedPlan.explanation += ` It’s in nearby ${place.city}.`;
@@ -795,7 +796,7 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
     voice,
     reply: proposedPlan.explanation,
     proposedPlan,
-    ...(voice === "santa" ? { followUps: outingNext(city, window.date, window.tonight, false, focus) } : {}),
+    ...(plannerFullHost(voice) ? { followUps: outingNext(city, window.date, window.tonight, false, focus) } : {}),
     candidateCatalog: { [selected.candidate.id]: selected.candidate },
     confidenceSummary: proposedPlan.confidenceSummary,
     metrics: { tripLength: 1, candidateCount: options.length, proposedStopCount: 1 },
@@ -1039,7 +1040,7 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
       if (show) matching.set(place.id, show);
     }
   }
-  const unrestricted = (c) => voice !== "santa" || !hasRestrictedVisit(c);
+  const unrestricted = (c) => !plannerFullHost(voice) || !hasRestrictedVisit(c);
   const options = {
     count: ask.count, nowMs: now.getTime(),
     when: { when: "later" }, origin, facets: facets.filter((id) => id !== "livemusic"),
@@ -1190,11 +1191,11 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const listedKind = ruledOutKinds.find((k) => k.key === "listed_allergen");
   let listed = 0;
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
-    .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
+    .filter(c => !plannerFullHost(voice) || !hasRestrictedVisit(c))
     .filter((c) => { if (!listedKind?.lists(c) || (!similar && isWrongKind(c, subject.key, whole))) return true; listed += 1; return false; })
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
     .map((c) => withVerifiedHours(c, nowMs))
-    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
+    .filter(c => !plannerFullHost(voice) || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, areaKm: area.radiusKm || null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
   let rankedRaw = rankWith(candidates);
@@ -1214,7 +1215,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     if (dropped.length) {
       const rows = firm.length ? await searchExperienceCatalog(area, { facets: firm, similar: null, topic: "" }) : [];
       const wider = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }], { destination: area, maxRadiusKm: 40, today: localDate })
-        .filter((c) => (voice !== "santa" || !hasRestrictedVisit(c)) && !isRefusedPlace(c, ruledOutKinds) && !isWrongKind(c, subject.key, whole)).map((c) => withVerifiedHours(c, nowMs));
+        .filter((c) => (!plannerFullHost(voice) || !hasRestrictedVisit(c)) && !isRefusedPlace(c, ruledOutKinds) && !isWrongKind(c, subject.key, whole)).map((c) => withVerifiedHours(c, nowMs));
       const pool = [...new Map([...candidates, ...wider].map((c) => [c.id, c])).values()];
       tries.push({ dropped, extra: { facets: firm }, pool });
       if (laterToday.dayWindow) tries.push({ later: true, dropped, extra: { ...laterToday, facets: firm }, pool });
@@ -1351,8 +1352,8 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
   return { ...result, reply: [notes.before, checked.reply, notes.listed, notes.after].filter(Boolean).join(" "), picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
 }
 
-async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
-  const leaf = { voice: "santa", source: "deterministic" };
+async function answerDinnerBudget({ voice, message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
+  const leaf = { voice, source: "deterministic" };
   const area = parsePlannerCity(city);
   if (!area && !dinner) {
     const intro = amount == null ? "" : `I’ll look for dinner around ${dinnerDollars(amount)} per person. `;
@@ -1449,13 +1450,13 @@ export async function POST(req) {
   // The host on the page (Santa, Boo or plain Wayfind) owns the chat's voice.
   const voice = normalizePlannerVoice(body && body.voice);
   const persona = plannerPersona(voice);
-  const santaHost = voice === "santa";
-  const dateOnlyReply = santaHost ? isPlannerOutingDateReply(message) : /^(?:today|tonight|tomorrow)[.!?]*$/i.test(message);
+  const fullHost = plannerFullHost(voice);
+  const dateOnlyReply = fullHost ? isPlannerOutingDateReply(message) : /^(?:today|tonight|tomorrow)[.!?]*$/i.test(message);
   // The city the visitor picked on the site (the location picker, wf_center.loc) is where they are unless the
   // message or the page says otherwise (owner 2026-11-28: "It should know what the user location is").
   const homeCity = typeof body?.homeCity === "string" && body.homeCity.trim() ? body.homeCity.trim().slice(0, 80) : null;
   const draftCity = dateOnlyReply ? body?.proposedPlan?.city : null;
-  const requestedCity = (santaHost && draftCity) || body?.contextCity || draftCity || homeCity;
+  const requestedCity = (fullHost && draftCity) || body?.contextCity || draftCity || homeCity;
   const pageCity = typeof requestedCity === "string" ? requestedCity.slice(0, 80) : null;
   const point = sanitizePoint(body && body.point);
   // How the chat knows where they are ("phone" is live GPS), and a town they said they are not in.
@@ -1465,11 +1466,11 @@ export async function POST(req) {
   const seedPlace = body && body.seedPlace && typeof body.seedPlace === "object" ? body.seedPlace : null;
   const savedPlaces = Array.isArray(body && body.savedPlaces) ? body.savedPlaces.slice(0, 20) : [];
   // The chat's held allergies and ruled out kinds travel with the outing; the trip code reads the outing without them.
-  const priorHeld = santaHost ? sanitizePlannerOuting(body?.outing)?.held || null : null;
-  const priorOuting = santaHost ? outingWithoutHeld(sanitizePlannerOuting(body?.outing)) : null;
+  const priorHeld = fullHost ? sanitizePlannerOuting(body?.outing)?.held || null : null;
+  const priorOuting = fullHost ? outingWithoutHeld(sanitizePlannerOuting(body?.outing)) : null;
   const nowMs = Date.now();
   const now = new Date(nowMs);
-  const outingDestination = santaHost && (parsePlannerCity(message) || parsePlannerCity(priorOuting?.city || pageCity || ""));
+  const outingDestination = fullHost && (parsePlannerCity(message) || parsePlannerCity(priorOuting?.city || pageCity || ""));
   const outingClock = outingDestination && eventLocalClock({ timezone: tzForPoint(outingDestination.lat, outingDestination.lng) }, now);
   const today = outingClock?.day || siteTodayStr(now);
 
@@ -1497,15 +1498,15 @@ export async function POST(req) {
   // (owner 2026-12-01 example). A real weather question ("will it rain Saturday?") still gets the forecast.
   const statesWeather = saidWet(message) && !/\b(?:weather|forecast|will\s+it|is\s+it\s+going\s+to|chance\s+of|how\s+(?:hot|cold))\b/i.test(message)
     && readAsk(normalizeAskText(message)).kind === "picks";
-  const weatherQuestion = voice === "santa" && !isPlannerOutingDateCorrection(message) && !statesWeather
+  const weatherQuestion = plannerFullHost(voice) && !isPlannerOutingDateCorrection(message) && !statesWeather
     && (requestedWeatherDate || Boolean(requestedWeatherCity) || isOutingWeatherQuestion(message, { isForecastReply, dateOnlyReply }));
-  const replanningDate = hasRawDraft && !weatherQuestion && (dateOnlyReply || (santaHost && startsFreshPlan(message, body.proposedPlan, today)));
-  const socialReply = voice === "santa" ? santaSocialReply(message, conversationHistory) : null;
+  const replanningDate = hasRawDraft && !weatherQuestion && (dateOnlyReply || (fullHost && startsFreshPlan(message, body.proposedPlan, today)));
+  const socialReply = plannerFullHost(voice) ? hostSocialReply(message, conversationHistory, voice) : null;
 
   // Reservation details belong to the concierge and do not enter planner memory.
   const routed = classifySantaMessage(message, { today, hasActiveTrip: Boolean(activeTrip) });
-  const budgetTurn = voice === "santa" && routed.kind !== "reserve" ? readDinnerBudgetTurn(message, conversationHistory) : null;
-  const outing = !santaHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
+  const budgetTurn = plannerFullHost(voice) && routed.kind !== "reserve" ? readDinnerBudgetTurn(message, conversationHistory) : null;
+  const outing = !fullHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
     today,
     contextCity: pageCity,
     history: [...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)]
@@ -1516,7 +1517,7 @@ export async function POST(req) {
   });
   const contextCity = outing?.city || pageCity;
   // With a plan open the outing keeps the plan's day, so "what's open tonight" was answered for Saturday (live 2026-12-25).
-  const askOuting = santaHost && hasRawDraft && !replanningDate ? outingForAsk(outing, message, today) : outing;
+  const askOuting = fullHost && hasRawDraft && !replanningDate ? outingForAsk(outing, message, today) : outing;
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
   // Book buttons on every proposed plan (owner 2026-12-16): attached here from
   // Wayfind's own tracked partner routes, after the model picked the stops.
@@ -1527,19 +1528,19 @@ export async function POST(req) {
   // Plus every food place whose own menu notes name the allergen, for picks, new plans, plan edits and the last check.
   const listedAllergen = allergies.length ? await listedAllergenKind(allergies) : null;
   const refused = listedAllergen ? [...said, listedAllergen] : said;
-  const outingOut = santaHost ? withHeldConstraints(outing, held) : outing;
+  const outingOut = fullHost ? withHeldConstraints(outing, held) : outing;
   const withAllergyNote = (rawPayload) => withAllergyCheck(rawPayload, allergies, refused);
   const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
   const okJsonNow = (rawPayload) => {
     // The noted payload's picks go out: the allergy pass may have dropped a pick or a safety claim.
     const payload = withAllergyNote(rawPayload);
     return jsonNoStore({ ok: true, entitlement, ...payload,
-      ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
-        ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing: outingOut } : {}) });
+      ...(!payload.followUps && fullHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
+        ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(fullHost ? { outing: outingOut } : {}) });
   };
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
 
-  if (voice === "santa" && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {
+  if (plannerFullHost(voice) && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {
     return okJson({ mode: "clarify", voice, source: "deterministic", reply: "Got it. You can ask for a specific change whenever you’re ready." });
   }
 
@@ -1555,7 +1556,7 @@ export async function POST(req) {
     return okJson({ mode: "clarify", voice, source: "deterministic", reply: DINNER_BUDGET_QUESTION });
   }
   if (budgetTurn && !hasRawDraft) {
-    return okJson(await answerDinnerBudget({ message, amount: dinnerBudget, city: contextCity || homeCity, outing, nowMs, today }));
+    return okJson(await answerDinnerBudget({ voice, message, amount: dinnerBudget, city: contextCity || homeCity, outing, nowMs, today }));
   }
 
   // One Santa thread for planning AND tables (owner 2026-11-14). A table request is never answered by the
@@ -1591,7 +1592,7 @@ export async function POST(req) {
     && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message)) ? splitAsk(requestText) : null;
   // A correction or a refusal ("I am not in parrish", "no tacos", "too far") is read by the model with the whole thread,
   // before any word pattern can turn the city or dish they just refused into a request for it (owner 2026-12-23).
-  const correction = santaHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
+  const correction = fullHost && !dateOnlyReply && !budgetTurn && routed.kind !== "reserve" && isCorrection(message)
     && !((activeTrip || hasDraftForAsk) && asksToEditPlan(message));
   if (parts && !correction) {
     return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing: askOuting, refused }), message));
@@ -1635,7 +1636,7 @@ export async function POST(req) {
   });
   // Santa builds a trip only from words that ask for one. A message that merely holds a town, a day or a time is read by
   // the model first; with the model down it keeps the old path (owner 2026-12-23: "make it reason").
-  const judged = santaHost && !talkTurn && !correction && !dateOnlyReply && !budgetTurn && !activeTrip && !hasRawDraft
+  const judged = fullHost && !talkTurn && !correction && !dateOnlyReply && !budgetTurn && !activeTrip && !hasRawDraft
     && routed.kind !== "reserve" && !explicitPlan && !TRIP_WORDS.test(message) && !messageDates.dayCount;
   const conversationTurn = talkTurn || correction || judged;
   // Resolves the reply for a conversation turn, or null when the visitor does want the plan path below.
@@ -1721,14 +1722,14 @@ export async function POST(req) {
 
     const destination = draftParsed.destination;
     const draftDates = rawDraft.days.map(day => day.date);
-    if (voice === "santa" && /^(?:ok(?:ay)?|great|perfect|thanks(?: so much)?|thank you|sounds good)[!. ]*$/i.test(message)) {
+    if (plannerFullHost(voice) && /^(?:ok(?:ay)?|great|perfect|thanks(?: so much)?|thank you|sounds good)[!. ]*$/i.test(message)) {
       return okJson({ mode: "clarify", voice, source: "deterministic", reply: "You’re welcome. Your draft is here whenever you need it." });
     }
     if (conversationTurn) {
       const talk = await converse(rawDraft);
       if (talk) return talk;
     }
-    const forecastPromise = voice === "santa" && destination ? fetchForecast(destination, undefined, 1800) : Promise.resolve({});
+    const forecastPromise = plannerFullHost(voice) && destination ? fetchForecast(destination, undefined, 1800) : Promise.resolve({});
     const changesDraft = /\b(swap|move|replace|change|add|remove|reschedule|make|switch|schedule|undo|drop|adjust|revise|edit|skip|include|shift|keep)\b/i.test(message);
     const [gathered, forecast] = await Promise.all([
       gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { point, savedPlaces }),
@@ -1754,12 +1755,12 @@ export async function POST(req) {
       const targetDay = resolveTargetDayInTrip(message, rawDraft, today);
       const days = reval.draft.days.filter((day) => !targetDay || day.date === targetDay);
       const dinner = draftDinnerCandidate(days, candidates.filter((place) => place.sourceKind !== "user_saved"), message);
-      return okJson(await answerDinnerBudget({ message, amount: dinnerBudget, city: destination?.name || contextCity,
+      return okJson(await answerDinnerBudget({ voice, message, amount: dinnerBudget, city: destination?.name || contextCity,
         outing, nowMs, today, candidates, dinner }));
     }
 
     const discussion = /^(?:why|what|when|where|how|which|is|are|will|does|do you think|tell me|talk me through)\b/i.test(message);
-    if (voice === "santa" && discussion && !changesDraft) {
+    if (plannerFullHost(voice) && discussion && !changesDraft) {
       const target = resolveTargetDayInTrip(message, rawDraft, today);
       const days = reval.draft.days.filter(day => !target || day.date === target);
       const context = days.map(day => ({ date: day.date, stops: day.stops.map(stop => ({
@@ -1853,7 +1854,7 @@ export async function POST(req) {
     if (!rateLimited) {
       const promptObj = buildDraftRevisionClaudePrompt(intent, reval.draft, candidates, conversationHistory, {
         voice, today, forecast: tripForecast(forecast, draftDates),
-        maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+        maxPromptBytes: plannerFullHost(voice) ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
       });
       const modelResult = await askPlannerModel(promptObj, { voice });
       if (modelResult.ok) {
@@ -1916,7 +1917,7 @@ export async function POST(req) {
     seedPlace,
   });
   let parsed = applyPlannerOuting(parseRequest(message), outing);
-  if (!santaHost && parsed.clarificationQuestion && !activeTrip) {
+  if (!fullHost && parsed.clarificationQuestion && !activeTrip) {
     const priorUserTexts = hasRawDraft ? [] : conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text);
     for (const history of [recent, priorUserTexts]) {
       if (!history.length) continue;
@@ -2007,19 +2008,19 @@ export async function POST(req) {
   const sameDay = !parsed.edit && sameDayPlannerWindow({ ...parsed, raw: outing?.dayPart || message }, today, nowMs);
   // Overlap the read-only health check with inventory, never the paid call.
   if (sameDay) {
-    if (santaHost) outingDeadline.health = breakerOpen("openai").catch(() => null);
+    if (fullHost) outingDeadline.health = breakerOpen("openai").catch(() => null);
     const [candidates, dailyForecast] = await Promise.all([
-      gatherServerCandidates(parsed, { point, sameDay, quick: santaHost, refused }),
-      voice === "santa" ? fetchForecast(parsed.destination, undefined, 1150) : Promise.resolve({}),
+      gatherServerCandidates(parsed, { point, sameDay, quick: fullHost, refused }),
+      plannerFullHost(voice) ? fetchForecast(parsed.destination, undefined, 1150) : Promise.resolve({}),
     ]);
     parsed.forecast = tripForecast(dailyForecast, [sameDay.date]);
     parsed = leanParsed(parsed, weatherLean(parsed.forecast, [sameDay.date]));
-    const result = await planSameDay(parsed, sameDay, voice === "santa" ? candidates.map(c => withVerifiedHours(c, nowMs)) : candidates, { voice, req, deadline: santaHost ? outingDeadline : null });
+    const result = await planSameDay(parsed, sameDay, plannerFullHost(voice) ? candidates.map(c => withVerifiedHours(c, nowMs)) : candidates, { voice, req, deadline: fullHost ? outingDeadline : null });
     return okJson({ ...result, ...(replanningDate && !result.proposedPlan ? { resetDraft: true } : {}) });
   }
 
   // Safe public cache check ONLY when there is no private user trip, raw draft, history, seedPlace, or savedPlaces.
-  const timing = voice === "santa" && !parsed.edit ? verifiedPlannerTiming(parsed, today, nowMs) : null;
+  const timing = plannerFullHost(voice) && !parsed.edit ? verifiedPlannerTiming(parsed, today, nowMs) : null;
   const isPublicCacheable = !timing && !activeTrip && !hasRawDraft && !body?.outing && !recent.length
     && conversationHistory.length === 0 && !seedPlace && savedPlaces.length === 0
     && outing?.budgetPerPerson == null && outing?.partySize == null;
@@ -2036,7 +2037,7 @@ export async function POST(req) {
   if (quickDay) outingDeadline.health = breakerOpen("openai").catch(() => null);
   const [inventory, dailyForecast] = await Promise.all([
     gatherServerCandidates(parsed, { point, savedPlaces, quick: quickDay, refused }),
-    voice === "santa" && !parsed.edit ? fetchForecast(parsed.destination, undefined, quickDay ? 1150 : 1800) : Promise.resolve({}),
+    plannerFullHost(voice) && !parsed.edit ? fetchForecast(parsed.destination, undefined, quickDay ? 1150 : 1800) : Promise.resolve({}),
   ]);
   const enriched = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
   const local = timing && parsed.dates.days.length === 1
@@ -2073,7 +2074,7 @@ export async function POST(req) {
 
     if (!editPayload && !rateLimited) {
       const promptObj = buildPlannerClaudePrompt(parsed, candidates, {
-        activeTrip, voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+        activeTrip, voice, maxPromptBytes: plannerFullHost(voice) ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
       });
       const modelResult = await askPlannerModel(promptObj, { voice });
       if (modelResult.ok) {
@@ -2155,7 +2156,7 @@ export async function POST(req) {
   let focus;
   if (!rateLimited && (!simpleDay || shortPrompt)) {
     const promptObj = shortPrompt || buildPlannerClaudePrompt(parsed, candidates, {
-      voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+      voice, maxPromptBytes: plannerFullHost(voice) ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
     });
     const modelResult = shortPrompt ? await selectOuting(promptObj, { voice, maxTokens: 500 }, outingDeadline) : await askPlannerModel(promptObj, { voice });
     if (modelResult.ok) {
@@ -2167,7 +2168,7 @@ export async function POST(req) {
       if (validated.ok) {
         proposedPlan = validated.plan;
         source = modelResult.source;
-        if (voice === "santa") {
+        if (plannerFullHost(voice)) {
           const days = proposedPlan.days;
           proposedPlan.title = `${proposedPlan.city} Itinerary`;
           proposedPlan.explanation = personaPlanReply(voice, {

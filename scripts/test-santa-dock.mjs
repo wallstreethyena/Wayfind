@@ -156,7 +156,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
     ok(!audioRx.test(sheet) && !audioRx.test(boo) && !audioRx.test(strip(read("app/components/SantaDock.js"))) && !existsSync(path.join(root, "app/components/santaSpeech.js")),
       "Hear Santa is gone from the chat, the bar and the hand-off, and the speech helper file is deleted (owner 2026-12-09)");
   }
-  ok(sheet.includes('placeholder={santaHost ? "Message Santa"') && sheet.includes("Find Christmas tickets") && sheet.includes("Find a table") && sheet.includes("Plan a trip"), "the Santa conversation exposes typing, holiday tickets, restaurant help and Christmas trip planning");
+  ok(sheet.includes('placeholder={fullHost ? `Message ${persona.name}`') && sheet.includes("Find Christmas tickets") && sheet.includes("Find a table") && sheet.includes("Plan a trip"), "the Santa conversation exposes typing, holiday tickets, restaurant help and Christmas trip planning");
   const loader = strip(read("app/components/WayfindPlannerLoader.js"));
   ok(loader.includes("sheetMounted || wayfindHostsChat(siteTodayStr()) || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr()))") && sheet.includes("christmasPlanPrompt(extractCityFromPath(pathname)?.name)"), "an in-season Christmas offer lives behind the persistent chat entry without losing its scoped planning action");
 }

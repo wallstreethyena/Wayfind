@@ -2659,6 +2659,8 @@ node scripts/test-santa-companion.mjs
 node scripts/test-santa-dock.mjs
 # Year-round chatbot flag, Dec 25 / Dec 26 brand switch, route aliases, hide keys.
 node scripts/test-wayfind-chatbot.mjs
+# Wayfind keeps every chat skill Santa had (allergy, forecast, budget): the real route, both hosts.
+node scripts/test-wayfind-full-host.mjs
 node scripts/test-root-has-selectors.mjs
 node scripts/check-style-html-stable.mjs
 # 2026-10-27 (fix-affiliate-synthetic-traffic) - prefetch, QA opt-in and burst traffic never follow a

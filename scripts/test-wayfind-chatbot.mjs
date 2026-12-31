@@ -12,7 +12,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
-  chatbotBrandFor,
   chatbotMounted,
   companionHidden,
   CHATBOT_SANTA_LABEL,
@@ -22,8 +21,9 @@ import {
   WAYFIND_CHAT_HIDE_KEY,
   santaDockOnPath,
   wayfindHostsChat,
+  WAYFIND_CHAT_BRAND,
 } from "../app/components/companionCharacter.js";
-import { looksLikeChatQuestion, openAskChat, ASK_LABEL } from "../lib/askChat.js";
+import { looksLikeChatQuestion, namesASuggestion, openAskChat, ASK_LABEL } from "../lib/askChat.js";
 import { resolvePlannerOpen } from "../lib/plannerArrival.js";
 import { plannerPersona } from "../lib/plannerPersona.js";
 import { quickNavAsk } from "../lib/siteQuickNav.js";
@@ -34,14 +34,7 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { console.error("  FAIL: " + m); fails++; } };
 const DASH = /[-‐-―−]/;
 
-const santaBrand = { avatar: "santa", label: "Chat with Santa" };
-const wayfindBrand = { avatar: null, label: "Chat with Wayfind" };
 
-ok(JSON.stringify(chatbotBrandFor("2026-12-25")) === JSON.stringify(santaBrand), "Dec 25 2026 is Santa, label Chat with Santa");
-ok(JSON.stringify(chatbotBrandFor("2026-12-26")) === JSON.stringify(wayfindBrand), "Dec 26 2026 shows text-only Chat with Wayfind");
-ok(JSON.stringify(chatbotBrandFor("2027-10-15")) === JSON.stringify(wayfindBrand), "Oct 15 2027 shows text-only Chat with Wayfind");
-ok(chatbotBrandFor("2026-12-24").avatar === "santa" && chatbotBrandFor("2026-12-24").label === CHATBOT_SANTA_LABEL, "the day before Christmas is still Santa");
-ok(chatbotBrandFor("").avatar === "santa" && chatbotBrandFor(null).label === "Chat with Santa", "a missing date does not flip the brand early");
 ok(CHATBOT_SANTA_LABEL === "Chat with Santa" && CHATBOT_WAYFIND_LABEL === "Chat with Wayfind", "the two labels are exactly those strings");
 ok(!DASH.test(CHATBOT_SANTA_LABEL) && !DASH.test(CHATBOT_WAYFIND_LABEL), "neither label contains a dash");
 ok(!wayfindHostsChat("2026-12-25") && ["2026-12-26", "2026-12-31", "2027-01-01", "2027-07-04", "2027-10-15", "2027-12-24"].every(wayfindHostsChat), "Wayfind hosts from Dec 26 2026, every day after, by date alone");
@@ -54,7 +47,7 @@ ok(chatbotMounted({ siteDate: "2026-06-15", path: "/", character: "boo", hidden:
 ok(chatbotMounted({ siteDate: "2026-12-12", path: "/", character: "santa", hidden: true, reserved: false }) === false && chatbotMounted({ siteDate: "2026-12-12", path: "/", character: "santa", hidden: false, reserved: true }) === false, "a manual hide or a reserved path wins");
 for (const siteDate of ["2026-12-26", "2026-12-31", "2027-01-01", "2027-10-31", "2027-12-20"]) {
   for (const p of ["/", "/christmas-in-florida", "/new-years-in-florida", "/guides/christmas-lights", "/restaurants/parrish"]) {
-    for (const character of ["santa", "boo"]) ok(chatbotMounted({ siteDate, path: p, character, flagOn: true, hidden: false, reserved: false }) === false, "no floating " + character + " on " + p + " on " + siteDate);
+    for (const character of ["santa", "boo"]) ok(chatbotMounted({ siteDate, path: p, character, hidden: false, reserved: false }) === false, "no floating " + character + " on " + p + " on " + siteDate);
   }
 }
 
@@ -92,7 +85,7 @@ for (const route of ["/api/wayfind-chat", "/api/wayfind", "/api/wayfind-haunt", 
 const mod = await loadComponent(path.join(root, "app/components/SantaDock.js"), root);
 const action = mod.santaAction("/");
 const santaHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: null }));
-const wayfindHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: chatbotBrandFor("2026-12-26") }));
+const wayfindHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: WAYFIND_CHAT_BRAND }));
 const wayfindButton = JSDOM.fragment(wayfindHtml).querySelector(".wf-sd-chat");
 ok(santaHtml.includes("Chat with Santa") && !santaHtml.includes("Chat with Wayfind") && santaHtml.includes('class="wf-sd-av"'), "with no brand the bar still says Chat with Santa and keeps the Santa art");
 ok(wayfindButton?.textContent === "Chat with Wayfind" && !wayfindHtml.includes("Chat with Santa"), "from Dec 26 the bar says Chat with Wayfind");
@@ -141,8 +134,10 @@ ok(!wayfindHtml.includes("/brand/wayfind-pin.svg") && !wayfindHtml.includes('cla
 }
 
 // ── What goes to the chat and what stays a search ────────────────────────────────────────────────────────────────
-for (const q of ["where should we eat tonight?", "what is there to do in Sarasota this weekend", "find me a quiet dinner spot", "I want live music near the beach", "things for kids today?", "plan a day in St Pete", "Is there a good beach near Venice", "we’re looking for brunch", "any good tacos around here?"]) ok(looksLikeChatQuestion(q), "chat: " + q);
-for (const q of ["", "Sarasota", "St. Petersburg, FL", "4545 Fruitville Rd Sarasota", "What the Pho", "How Sweet It Is Bakery", "Where the Wild Things Grow Nursery", "Best Buy", "The Can Do Cafe Venice", "Tampa?", "Busch Gardens Tampa Bay", "I Love Pho", "pizza near me", "best brunch in Tampa", "what to do in greenville this weekend?", null]) ok(!looksLikeChatQuestion(q), "search: " + q);
+for (const q of ["where should we eat tonight?", "what is there to do in Sarasota this weekend", "find me a quiet dinner spot", "I want live music near the beach", "things for kids today?", "plan a day in St Pete", "Is there a good beach near Venice", "we’re looking for brunch", "any good tacos around here?", "what's open late tonight", "what to do in tampa this weekend", "do you know a quiet beach?", "somewhere fun for my kids?"]) ok(looksLikeChatQuestion(q), "chat: " + q);
+for (const q of ["", "Sarasota", "St. Petersburg, FL", "4545 Fruitville Rd Sarasota", "What the Pho", "How Sweet It Is Bakery", "Where the Wild Things Grow Nursery", "Best Buy", "The Can Do Cafe Venice", "Tampa?", "Busch Gardens Tampa Bay", "I Love Pho", "pizza near me", "best brunch in Tampa", "Build A Bear Workshop Orlando", "Can You Escape Orlando", "Do It Center Hardware Sarasota", "Do It Yourself Pest Control", "Where's the Beef Tampa", "What's The Scoop Ice Cream", "Who's On First Sports Bar", "I Love Pho Noodle House", "We Love Tacos Tampa", "Give Me a Break Cafe", "Find My Way Home Rescue", "Book A Boat Fort Myers", "Any Fun Rentals Clearwater", "Bern's Steak House Tampa?", "Mio's Grill and Cafe?", "First Watch The Daytime Cafe Sarasota?", "what to do in greenville this weekend?", null]) ok(!looksLikeChatQuestion(q), "search: " + q);
+const shown = [{ kind: "place", text: "Is It Good Today Diner" }, { kind: "city", text: "Is It Good" }];
+ok(looksLikeChatQuestion("is it good today diner") && namesASuggestion("is it good today diner", shown) && !namesASuggestion("is it going to rain today", shown) && !namesASuggestion("where should we eat tonight", []) && !namesASuggestion("is it", shown), "a name autocomplete already found is a search, however much it reads like a question");
 ok(!looksLikeOutingRequest("where should we eat"), "control: the old outing reader alone missed a plain question");
 
 {
@@ -169,11 +164,11 @@ ok(ASK_LABEL === "Ask Wayfind" && !DASH.test(ASK_LABEL), "one label for the butt
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const home = strip(readFileSync(path.join(root, "app/home.js"), "utf8"));
 const row = home.slice(home.indexOf('className={"wf-search-row'), home.indexOf('className="wf-search-submit"'));
-ok(/screen !== "map" && \(\s*<button type="button" className="wf-search-ask"[^>]*data-wf-ask="search"[^>]*aria-haspopup="dialog"/.test(row) && /onClick=\{askFromSearch\}/.test(row), "the app home's search box holds the Ask Wayfind button");
-ok(/async function submitSearch\(qOverride, opts\) \{\s*if \(typeof qOverride !== "string" && screen !== "map" && !greenvilleHome && looksLikeChatQuestion\(query\)\) \{ askFromSearch\(\); return; \}/.test(home), "Enter and the arrow hand a typed question to the chat; a call with its own words still searches");
+ok(/screen !== "map" && !greenvilleHome && \(\s*<button type="button" className="wf-search-ask"[^>]*data-wf-ask="search"[^>]*aria-haspopup="dialog"/.test(row) && /onClick=\{askFromSearch\}/.test(row), "the app home's search box holds the Ask Wayfind button");
+ok(/async function submitSearch\(qOverride, opts\) \{\s*if \(typeof qOverride !== "string" && screen !== "map" && !greenvilleHome && looksLikeChatQuestion\(query\) && !namesASuggestion\(query, suggestions\)\) \{ askFromSearch\(\); return; \}/.test(home), "Enter and the arrow hand a typed question to the chat; a call with its own words still searches");
 const css = readFileSync(path.join(root, "app/components/css.js"), "utf8");
 const askRules = css.match(/\.wf-search-ask[^{}]*\{[^}]*\}/g) || [];
-ok(askRules.length >= 6 && askRules.every((r) => !/position:\s*(?:fixed|sticky|absolute)/.test(r)) && /order:9;flex:0 0 100%;height:44px/.test(askRules.join("")), "the button is in the page flow (it cannot cover a card) and 44px tall on phones");
+ok(askRules.length >= 6 && askRules.every((r) => !/position:\s*(?:fixed|sticky|absolute)/.test(r)) && /order:9;flex:0 0 100%;min-width:0;height:44px/.test(askRules.join("")), "the button is in the page flow (it cannot cover a card) and 44px tall on phones");
 for (const p of ["/this-weekend", "/new-years-in-florida", "/christmas-in-florida", "/florida-events/x", "/start", "/"]) ok(quickNavAsk(p), "top row: Ask Wayfind on " + p);
 for (const p of ["/partners", "/partners/pricing", "/group-plans/abc", "/trips/live/x", "/share/x", ""]) ok(!quickNavAsk(p), "top row: no chat on " + JSON.stringify(p));
 ok(quickNavAsk("/partnership") === true, "control: only whole path segments are matched");
@@ -182,6 +177,13 @@ const loader = strip(readFileSync(path.join(root, "app/components/WayfindPlanner
 ok(/if \(sheetMounted \|\| wayfindHostsChat\(siteTodayStr\(\)\) \|\|/.test(loader), "no timed planner offer floats over the cards once Wayfind hosts");
 const sheet = strip(readFileSync(path.join(root, "app/components/WayfindPlannerSheet.js"), "utf8"));
 ok(/const nextVoice = wayfindHostsChat\(siteTodayStr\(\)\) \? "wayfind" : detail\.voice/.test(sheet), "no caller can bring Santa back into the chat window");
+// 2026-12-31 review: the box kept the question, so tapping Ask Wayfind to go back to the answer sent (and paid for) it again.
+ok(/function askFromSearch\(\) \{[\s\S]{0,260}openAskChat\(\{[^}]*text: query[^}]*\}\);\s*setQuery\(""\);/.test(home), "the box is emptied once its words went to the chat");
+ok(/const hello = sayHello \? sayHello\(arrival\.cityStated \? resolvedCity : ""\) : "";/.test(sheet), "the hello never calls a saved trip's town the place they are in");
+ok(/inMemoryMessages: reset \|\| \(hello && !heard\) \? \[\]/.test(sheet), "a thread nobody has spoken in is greeted afresh, so an old city never sticks");
+ok(/setDraft\(decision\.submitPrompt\);\s*window\.setTimeout\(submitOpenedPrompt, 20\);/.test(sheet), "a question stays in the box until it is accepted");
+ok(/useDialogFocus\(open && fullHost, dialogRef, handleClose\)/.test(sheet), "the open chat keeps keyboard focus and gives it back");
+ok(!/tripStoreMerge|plannerCompanionBridge/.test(readFileSync(path.join(root, "lib/askChat.js"), "utf8")), "the app home does not download the trip stores to draw a button");
 ok(!/feature_?[fF]lag|isFeatureEnabled/.test(strip(readFileSync(path.join(root, "app/components/companionCharacter.js"), "utf8"))), "the host never waits on a flag again");
 
 if (fails) { console.error("test-wayfind-chatbot: " + fails + " failure(s)"); process.exit(1); }

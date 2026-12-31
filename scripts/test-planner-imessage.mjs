@@ -83,10 +83,10 @@ ok(!/Checking Wayfind's verified places/.test(sheetRaw) && !/Searching Wayfind i
 ok(/@keyframes wfp-dot/.test(sheet), "the typing dots animate");
 ok(!/className="wfp-chip"/.test(sheet), "no suggestion pills (owner: don't give too many options; the reference thread has none)");
 ok(/className="wfp-chip"/.test('<button className="wfp-chip">x</button>'), "positive control: the chip probe finds a chip button");
-ok(/<b>iMessage<\/b>/.test(sheet) && /!santaHost && host !== "wayfind" && <><b>iMessage/.test(sheet), "the thread stamp reads iMessage / Today for Boo; Wayfind's own chat never calls itself iMessage");
+ok(/<b>iMessage<\/b>/.test(sheet) && /!fullHost && <><b>iMessage/.test(sheet), "the thread stamp reads iMessage / Today for Boo; Wayfind's own chat never calls itself iMessage");
 ok(/className="wfp-plan" data-wf-proposed-plan="1"/.test(sheet) && /stopEmoji\(stop, host\)/.test(sheet),
   "the plan is one gray text bubble with an emoji bullet per real stop");
-ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{santaHost \? "Message Santa" : host === "wayfind" \? "Message Wayfind" : "iMessage"\}/.test(sheet),
+ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{fullHost \? `Message \$\{persona\.name\}` : "iMessage"\}/.test(sheet),
   "the pill names whoever hosts the chat");
 ok(/className="wfp-send" aria-label="Send"/.test(sheet) && /M12 19V5M5 12l7-7 7 7/.test(sheet), "send is a round up arrow");
 ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
@@ -99,7 +99,7 @@ ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
   // 2026-12-29 review: the old check only proved the notch rule was written; a later base rule of equal specificity
   // beat it. Resolve the winner the way a browser does (a media query adds no specificity, the last rule wins).
   const sheetCss = /const PLANNER_CSS = `([\s\S]*?)`;/.exec(css)[1];
-  const winner = (text, selector, props, vw) => {
+  const winner = (text, selector, props, vw, vh = 850) => {
     let won = null;
     const walk = (t, live) => {
       for (let i = 0; i < t.length;) {
@@ -109,8 +109,8 @@ ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
         for (; j < t.length && depth; j++) depth += t[j] === "{" ? 1 : t[j] === "}" ? -1 : 0;
         const head = t.slice(i, open).trim(), body = t.slice(open + 1, j - 1);
         if (head.startsWith("@media")) {
-          const min = /min-width:(\d+)px/.exec(head), max = /max-width:(\d+)px/.exec(head);
-          if (!/height|prefers/.test(head)) walk(body, live && (!min || vw >= +min[1]) && (!max || vw <= +max[1]));
+          const fits = (q) => [...q.matchAll(/\((min|max)-(width|height):(\d+)px\)/g)].every(([, end, axis, n]) => (end === "min" ? (axis === "width" ? vw : vh) >= +n : (axis === "width" ? vw : vh) <= +n));
+          if (!/prefers/.test(head)) walk(body, live && head.replace("@media", "").split(",").some(fits));
         } else if (!head.startsWith("@") && live && head.split(",").some((x) => x.trim() === selector)) {
           for (const d of body.split(";")) { const k = d.slice(0, d.indexOf(":")).trim(); if (props.includes(k)) won = d.slice(d.indexOf(":") + 1).trim(); }
         }
@@ -124,12 +124,14 @@ ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
   ok([320, 390, 719].every((w) => headPad(sheetCss, w) === "calc(10px + env(safe-area-inset-top))" && closeTop(sheetCss, w) === "calc(14px + env(safe-area-inset-top))"), "phones: the rule that WINS clears the notch for the header and the back button");
   ok([720, 1440].every((w) => headPad(sheetCss, w) === "2px" && closeTop(sheetCss, w) === "8px"), "drawn phone: the rule that wins sits the header right under the status bar");
   ok(headPad(sheetCss + ".wfp-head{padding:8px 56px 8px}", 390) === "8px 56px 8px" && closeTop(sheetCss + ".wfp-close{top:22px}", 1440) === "22px", "control: a later base rule is caught as the winner");
+  // A phone on its side is wide enough for the drawn phone and far too short for it (review 2026-12-31).
+  ok(winner(sheetCss, ".wfp-device", ["display"], 844, 390) === "contents" && winner(sheetCss, ".wfp-modal", ["border-radius"], 844, 390) === "0" && winner(sheetCss, ".wfp-device", ["display"], 1024, 700) === "block", "a phone on its side keeps the full screen thread; a computer window still gets the drawn phone");
   const compact = [...sheetCss.matchAll(/\.wfp-modal\.[^{},]*\.wfp-head\{([^}]*)\}/g)].map((m) => m[1]);
   ok(compact.length === 2 && compact.every((d) => /^padding-top:calc\(4px \+ env\(safe-area-inset-top\)\);/.test(d)) && !/\.wfp-(?:head|close)\{[^}]*!important/.test(sheetCss), "Santa's compact headers (keyboard open, short screen) keep the notch room too");
   ok(/\.wfp-device\{display:contents\}\s*\.wfp-bar,\.wfp-homebar,\.wfp-key\{display:none\}/.test(css), "phones: no phone is drawn inside a phone");
-  ok(/@media \(min-width:720px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device" /.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
+  ok(/@media \(min-width:720px\) and \(min-height:561px\)\{\s*\.wfp-device\{--ph:min\(calc\(100dvh - 24px\),932px\);display:block/.test(css) && /<div className="wfp-device" /.test(css) && /<PhoneStatusBar \/>/.test(css) && /className="wfp-homebar"/.test(css), "computers: the thread sits in a drawn phone that always fits the window");
   // Review 2026-12-29: on a tablet the keyboard pushed the drawn phone's back button off the top of the screen.
-  ok(/<div className="wfp-device" style=\{vv \? \{ height: `min\(\$\{Math\.max\(0, Math\.round\(vv\.h\) - 24\)\}px, var\(--ph, 100dvh\)\)` \} : undefined\}>/.test(css) && /@media \(min-width:720px\)\{[\s\S]*?\.wfp-modal\.kb\{height:100%!important;max-height:none!important/.test(sheetCss), "keyboard open on a tablet: the drawn phone shrinks to the visible height");
+  ok(/<div className="wfp-device" style=\{vv \? \{ height: `min\(\$\{Math\.max\(0, Math\.round\(vv\.h\) - 24\)\}px, var\(--ph, 100dvh\)\)` \} : undefined\}>/.test(css) && /@media \(min-width:720px\) and \(min-height:561px\)\{[\s\S]*?\.wfp-modal\.kb\{height:100%!important;max-height:none!important/.test(sheetCss), "keyboard open on a tablet: the drawn phone shrinks to the visible height");
   ok(/@keyframes wfp-turn\{[^@]*to\{opacity:1;transform:none\}/.test(css) && /\.wfp-back,\.wfp-device,\.wfp-modal/.test(css), "the phone rests flat (sharp text) and reduced motion skips the turn");
 }
 

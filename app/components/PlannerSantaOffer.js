@@ -15,7 +15,6 @@
 
 import { useEffect, useState } from "react";
 import { styleHtml } from "../../lib/styleHtml.js";
-import { siteTodayStr } from "../../lib/siteTime.js";
 import { SantaSvg } from "./santaArt.js";
 
 export const OFFER_UP_CLASS = "wf-planner-offer-up";

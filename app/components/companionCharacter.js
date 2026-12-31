@@ -138,10 +138,6 @@ export const CHATBOT_SANTA_LABEL = "Chat with Santa";
 export const CHATBOT_WAYFIND_LABEL = "Chat with Wayfind";
 export const WAYFIND_CHAT_BRAND = Object.freeze({ avatar: null, label: CHATBOT_WAYFIND_LABEL });
 
-export function chatbotBrandFor(siteDate) {
-  return wayfindHostsChat(siteDate) ? WAYFIND_CHAT_BRAND : { avatar: "santa", label: CHATBOT_SANTA_LABEL };
-}
-
 /** THE one answer to "whose chat is this". Buttons, the chat's name and the voice that opens all use it, so a button can
  * never say Wayfind and open Santa. */
 export function wayfindHostsChat(siteDate) {

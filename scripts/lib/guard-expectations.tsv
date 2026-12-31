@@ -548,7 +548,7 @@ scripts/check-writes-fail-loudly.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	6	1	0
 scripts/test-account-delete.mjs	0	CALL	blocks-ci-and-deploy	1	-	100	0	0	9f1cbdfdc45c259baae7071604be45b622e255eb1c94c99e02ec55cd5176581a
 scripts/test-activation.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	411634c80791a2ec0007d7957f1547e95efbaad35134c165695e81179542a6b0
 scripts/test-adaptive-widen.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	93eaec882e8c59f405304cdbea58b34d97e73d1ff97735522415ea6284974d09
-scripts/test-address-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	120	0	0	70a7fe3647bde429bc5866064ba191420740f60e8a6e504750828e0445f93ed1
+scripts/test-address-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	124	0	0	da86fe2b89c4d9412112edf48dbfa7dad9c81a6dbd79ab5c39384ab8f0e77fba
 scripts/test-affiliate-chip.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	51b2e8430c66e6a504d795aed9e59e0ed3443bf36cdde234285e8b34ea068c2a
 scripts/test-affiliate-sales.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	44	0	0	df3dc02b706b149d76831eeea170b501a09b44a38525abef5a32372589205497
 scripts/test-affiliate-tags.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	c6816c329a1a3cefe2cf8e2aec37cfee8e0d871fb8082575e5c9e85c27635ffd
@@ -1276,7 +1276,7 @@ scripts/test-planner-daypart-evidence.mjs	0	CALL	blocks-ci-and-deploy	1	-	5	0	0	
 scripts/test-planner-daypart-runtime.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	d4d5d8a63153dace38a0d78169af5e72938031c24e28b21d0ad0e5cff5cc57bf
 scripts/test-planner-daypart-store.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	155a5f1cdc18f830fec693c750041798a069b71d8e3f5ae5338de387bc76501d
 scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	99	0	0	07a04dc12a1004ac580d603fbf3e611b847dcb9940c523bbb0b2f5d172b2c3c0
-scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	79	0	0	30f15ea1ecd9c9919355fed062eb405f87b84a46360f1a09bb079fb1cb818e5f
+scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	83	0	0	708264a625935401a517e2ca97951c0f26c4c5fe40a93ad32d065e60f141c1e7
 scripts/test-planner-picks-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	153	0	0	f399de2a3f1caaec6a535ca8c444db75d1cf3bdb1b20b1be49e9b5d992653836
 scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	160	0	0	0dcd9d121fc3887437030fce1898742daa819288a6dcad4760b0d977a44ec897
 scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	133	0	0	418b77e479783ad3bb5be299df27b76e6d79367255b5e78f94c430f2557baea0
@@ -1547,7 +1547,8 @@ scripts/test-visitor-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	0e024e2
 scripts/test-vitals-attribution.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	9f1223849f2faf480ee689775d31c65ce07fcc79a0dd3cdd4ae04333776da676
 scripts/test-wallet-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	703cdae8a01c89dddde2f007673e56e15cf79184967cfcceec3ceebf2fc48741
 scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	f0858b41ecb00fe41bb079dc3b8ce0ec27806fe3684554eb7501c47b165a9aaf
-scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	53	0	0	2d850e2d98748459e2bcd386a6b87cd6328728c5f049001abd1d21784ae56544
+scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	c32bed65798cfd8a375ef1f7e728cffdee5c1946d3d4ac0fcffa52ab86328d78
+scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	1	1	3e158bec1075ecb57e53d2459ee7a06e92549ed7565763724d914619754ab44b
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa
