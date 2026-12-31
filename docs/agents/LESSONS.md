@@ -2221,3 +2221,15 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `lib/connectorNoteDays.js` never trusts a cadence on New Year's Day. That is right for "Tue to Sat" or "daily", and wrong for "every night from this date to that one".
 - Rule or check that prevents it: a holiday rule may doubt a cadence, never a dated run that spans the day. A row whose note gives only dates needs the organizer's own calendar, recorded in `lib/eventOccurrencesVerified202612.js`. A "yes" read from prose fails closed: any other word that could narrow or end the run leaves the day unconfirmed, and "Jan." with a dot must not cut a closure in half. Locked in scripts/test-connector-note-days.mjs.
 - Status: PROMOTED → scripts/test-connector-note-days.mjs
+
+### 2026-12-31 · claude.exe (Wayfind lane) · A cancelled ticket is a cancelled event
+- What happened: the Trending Now review found that an event with only its tickets cancelled would keep its regular card. Checked live the same afternoon: none of the listed events for Dec 31 or Jan 1 that the connector can read was in that state.
+- Real cause: the daily ticket sweep writes a cancellation to `ticket_status` and never edits `event_status`. `isTrusted()` and the searches read `event_status` alone, and seven reads did not even select the other column.
+- Rule or check that prevents it: ask `eventCalledOff()` in `lib/ticketAvailability.js` before listing an event, and select `ticket_status` beside `event_status`. Sold out is not called off. Dropping a row is not enough where the code holds a second copy of the event (New Year's Eve picks, partner listings, Christmas facts): match first, then remove the row and its copy together, or the copy returns as a live card. Locked in scripts/test-event-called-off-lists.mjs, which runs each list with the same row on and off.
+- Status: PROMOTED → scripts/test-event-called-off-lists.mjs
+
+### 2026-12-31 · claude.exe (Wayfind lane) · A test that locked in the mistake
+- What happened: /florida-events/january listed New Year's Eve parties as "Jan 1 open" and "Still open from the holidays" after the weekend lists had been fixed the same day. Skynet found it on the live page.
+- Real cause: `inJanuary()` counted the after-midnight tail as a January day, and `test-january-occurrence-truth-2026` asserted that wrong label as a "positive control", so every run said it was right.
+- Rule or check that prevents it: a page that turns an event's dates into a day asks `overnightNightOf()` first. When fixing a rule, search the tests for assertions of the old behavior too. The same test now asserts the party is absent and that a real New Year's Day opening stays.
+- Status: PROMOTED → scripts/test-january-occurrence-truth-2026.mjs

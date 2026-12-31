@@ -16,8 +16,9 @@
 //      zero January dates -> excluded from /january (Eden Roc 148153 Jan 16 stays);
 //      detail When & FAQ label Feb 7 as 2027 (never 2026).
 //   5. General January occurrence truth + positive preservation controls:
-//      genuine continuous/daily events open Jan 1 and NYE midnight spillover
-//      keep their Jan 1 open / spillover labels; verified events that skip Jan 1
+//      genuine continuous/daily events keep Jan 1 open; a New Year's Eve party
+//      that ends after midnight is off the January page (2026-12-31: it read
+//      "Jan 1 open" for a party that was over); verified events that skip Jan 1
 //      show their true first January date; non-NYE December TM URLs never appear
 //      on /january cards.
 //
@@ -263,6 +264,16 @@ const NYE_SPILLOVER = makeRow({
   card_hook: "The free Dec 31 block party and carnival run from 1 p.m. to 1 a.m.",
 });
 
+// Dec 31 to Jan 1 too, and really open on New Year's Day.
+const NEW_YEARS_DAY_TOO = makeRow({
+  ...NYE_SPILLOVER,
+  event_id: "nye-and-new-years-day-control-2026",
+  slug: "nye-and-new-years-day-control-2026",
+  event_name: "New Year's Eve and New Year's Day Market",
+  start_time: "10:00",
+  end_time: "18:00",
+});
+
 const JOLLYWOOD = makeRow({
   event_id: "jollywood-nights-2026",
   slug: "disney-jollywood-nights-2026",
@@ -503,8 +514,14 @@ function stayPairFor(ev, today) {
     "any row with verified occurrence_dates containing zero January dates is excluded from January");
   ok(inJanuary(DAILY_LIGHTS, 2027) === true && inJanuary(UNLISTED_DAILY, 2027) === true && inJanuary(WINTER_VILLAGE_UNDATED, 2027) === true,
     "positive control: genuine continuous/daily and undated-season holiday events stay in January");
-  ok(inJanuary(NYE_SPILLOVER, 2027) === true,
-    "positive control: NYE midnight spillover (Dec 31 -> Jan 1) stays in January");
+  for (const [label, party] of [
+    ["1 PM to 1 AM", NYE_SPILLOVER],
+    ["8 PM, no stored close", { ...NYE_SPILLOVER, start_time: "20:00", end_time: null }],
+    ["no stored hours", { ...NYE_SPILLOVER, start_time: null, end_time: null }],
+    ["Central time", { ...NYE_SPILLOVER, event_name: "Baytowne NYE Countdown", city: "Miramar Beach", timezone: "America/Chicago", start_time: "18:00" }],
+  ]) ok(inJanuary(party, 2027) === false, `a New Year's Eve party that ends after midnight is not a January event (${label})`);
+  ok(inJanuary(NEW_YEARS_DAY_TOO, 2027) === true, "positive control: a Dec 31 to Jan 1 row that is open on New Year's Day stays in January");
+  ok(inJanuary({ ...NYE_SPILLOVER, end_date: "2027-01-02" }, 2027) === true, "positive control: a run from Dec 31 through Jan 2 stays in January");
 
   // All 5 Dec+Feb Fever catalog plans with zero January dates are excluded.
   const zeroJanFever = FEVER_OCCURRENCES_2026_12.filter((r) => {
@@ -519,7 +536,7 @@ function stayPairFor(ev, today) {
 
   const model = januaryModel([
     MARCELLO, BEAUTIFUL, SLAVA, FEVER_164778, FEVER_EDEN_ROC,
-    DAILY_LIGHTS, UNLISTED_DAILY, WINTER_VILLAGE_UNDATED, NYE_SPILLOVER,
+    DAILY_LIGHTS, UNLISTED_DAILY, WINTER_VILLAGE_UNDATED, NYE_SPILLOVER, NEW_YEARS_DAY_TOO,
     JOLLYWOOD, STETSON, MCKEE, DEC_ONLY_TM_MULTI,
   ], TODAY_DEC25, { now: NOW_DEC25 });
 
@@ -561,16 +578,13 @@ function stayPairFor(ev, today) {
   ok(mk && mk.shown === "2027-01-02" && mk.badge.top === "Jan 2" && mk.badge.bottom === "2027",
     `McKee Jungle Lights (closed Jan 1, ends Jan 2) shows Jan 2 / 2027, never Jan 1 open (got ${JSON.stringify(mk?.badge)})`);
 
-  // Positive controls: continuous daily events & NYE spillover preserved
-  for (const ev of [DAILY_LIGHTS, UNLISTED_DAILY, WINTER_VILLAGE_UNDATED]) {
+  // Positive controls: continuous daily events and a real New Year's Day opening preserved
+  for (const ev of [DAILY_LIGHTS, UNLISTED_DAILY, WINTER_VILLAGE_UNDATED, NEW_YEARS_DAY_TOO]) {
     const c = byId(ev.event_id);
     ok(c && c.ongoing === true && c.shown === "2027-01-01" && c.badge.top === "Jan 1" && c.badge.bottom === "open",
       `positive control (${ev.event_id}): continuous/daily event keeps Jan 1 open (got ${JSON.stringify(c?.badge)})`);
   }
-  const nye = byId(NYE_SPILLOVER.event_id);
-  ok(nye && nye.ongoing === true && nye.shown === "2027-01-01" && nye.badge.top === "Jan 1" && nye.badge.bottom === "open" &&
-     nye.when === "Dec 31, 2026 – Jan 1, 2027",
-    `positive control (NYE spillover): keeps Jan 1 open and Dec 31, 2026 – Jan 1, 2027 label (got ${JSON.stringify(nye?.badge)} / ${nye?.when})`);
+  ok(!byId(NYE_SPILLOVER.event_id), "last night's New Year's Eve party never shows as Jan 1 open on /january");
   const nyeStay = stayPairFor(NYE_SPILLOVER, "2026-12-31");
   ok(nyeStay.top?.hotels?.dates?.checkin === "2026-12-31" && nyeStay.top?.hotels?.dates?.checkout === "2027-01-01",
     `positive control (NYE spillover stay): Dec 31 midnight-crossing event prefills Dec 31->Jan 1 (got ${JSON.stringify(nyeStay.top?.hotels?.dates)})`);
@@ -604,8 +618,8 @@ function stayPairFor(ev, today) {
     "rendered Slava /january card CTA points to Jan 1 exact TM ID and never Dec 30");
   ok(!cardBySlug(FEVER_164778.slug) && Boolean(cardBySlug(FEVER_EDEN_ROC.slug)),
     "rendered /january DOM omits Fever 164778 and keeps Eden Roc 148153");
-  ok(Boolean(cardBySlug(UNLISTED_DAILY.slug)) && Boolean(cardBySlug(NYE_SPILLOVER.slug)),
-    "rendered /january DOM keeps genuine daily event and NYE spillover");
+  ok(Boolean(cardBySlug(UNLISTED_DAILY.slug)) && Boolean(cardBySlug(NEW_YEARS_DAY_TOO.slug)) && !cardBySlug(NYE_SPILLOVER.slug),
+    "rendered /january DOM keeps the genuine daily event and the New Year's Day opening, and drops the party");
   const allTmHrefs = [...doc.querySelectorAll("a[href*='/api/ticketmaster/go']")].map((a) => a.getAttribute("href") || "");
   ok(allTmHrefs.length >= 2 && allTmHrefs.every((h) => !h.includes("0D0064FEC9F781D4") && !h.includes("0D00652F8D144823") && !h.includes("0D00DECONLY99999")),
     "rendered /january DOM emits zero December Ticketmaster IDs");

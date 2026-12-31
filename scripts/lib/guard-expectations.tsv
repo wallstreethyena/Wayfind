@@ -807,6 +807,7 @@ scripts/test-ended-event-still-on.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	c
 scripts/test-enterprise-search-blocking.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	2da96e6e60ca6539a3d8347ce6933022c75e4906eff96f15e4c19a484ee112f5
 scripts/test-event-alerts.mjs	0	RENDER	blocks-ci-and-deploy	1	-	126	0	0	af6e9e4c673845e5d5083ec0832f98e6827e81a4d0378b419784aeff8b508cf1
 scripts/test-event-apple-maps.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	c16f35d3ad23651f5ac74f27a0a11b771bdcb375f2114f1545f3ffb7834475c3
+scripts/test-event-called-off-lists.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	d678ef852001615bea4a21495dea3acf84a7c5910ba0156b5706f595fad87dbc
 scripts/test-event-category-art.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	ff1c72c1fd4c33c33d27f5d61c9e3b5bda68bde4c308866c704d96129bbce03a
 scripts/test-event-detail-list-agreement.mjs	0	CALL	blocks-ci-and-deploy	1	-	36	0	0	828dc6aa7118f9e3930f2678b6425728fa8dd7ee7cbc2e6200aaf9f0a06e1cb7
 scripts/test-event-detail-standard.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	0	0	668b57570b551d25530bb8846ba8e7cb6e7cbb3f5e59c9314e90bb2e2ff9af4d
@@ -1061,7 +1062,7 @@ scripts/test-itinerary-dates-render.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0
 scripts/test-itinerary-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	302	0	0	0f73ad1bff179ee92297652d965a8aaf401ce91a63177e1ae52d35d4b4d85d71
 scripts/test-itinerary-rls.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	d991cbb7d6aa6e730b9496b5cb7330f6011eaa792a632c8279d3080dc0d6414c
 scripts/test-january-in-florida.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	75	0	0	4e75e2936a2f01002d4f30d7548d40096358786c615c2275fe182536816f70d4
-scripts/test-january-occurrence-truth-2026.mjs	0	RENDER	blocks-ci-and-deploy	1	-	76	0	0	b58ee0510faa83b2fccdf108b8e7c2bbe031ff69194edcd5965e884a244b7af7
+scripts/test-january-occurrence-truth-2026.mjs	0	RENDER	blocks-ci-and-deploy	1	-	78	0	0	c8fd27e8feeb6b4b8fbf0c91b619969c078f48bce0f6c8278ffc237f6da3d1e5
 scripts/test-jev-mcp.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	92b552a17c1ffe5ea593b0296922d167adf48e497cf0d6f736dff321b8786477
 scripts/test-job-pulse.mjs	0	CALL	blocks-ci-and-deploy	1	-	77	0	0	70bc7ef9e95a9e3f83d94fb11e8cf762fbe1586ab0dd215c73448434785f034b
 scripts/test-job-watch-delivery.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	df76dd94b6770dcfae50db47072103f726eb1c89dd9312d5bd6d2086fd47ae3d

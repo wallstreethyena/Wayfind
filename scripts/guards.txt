@@ -3348,3 +3348,6 @@ node scripts/test-breakfast-poster-mornings.mjs
 node scripts/test-chat-uses-search.mjs
 # With the month's AI limit used up, both chats still hold several allergies, exceptions and ruled out kinds, links included (2026-12-31).
 node scripts/test-chat-safety-at-cap.mjs
+
+# An event whose tickets are cancelled or postponed is off every list, by CALL (2026-12-31).
+node scripts/test-event-called-off-lists.mjs

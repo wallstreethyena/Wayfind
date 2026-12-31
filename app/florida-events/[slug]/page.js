@@ -56,7 +56,7 @@ import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, ev
 import { eventTitleContext } from "../../../lib/eventTitleContext.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
-import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
+import { eventCalledOff, ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { GULFPORT_PARADE, GULFPORT_ALIAS, matchesGulfportParade } from "../../../lib/gulfportParade.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
@@ -314,7 +314,7 @@ async function endedEventPage(slug) {
   try {
     rows = await readEventPageCatalog();
     const city = String(ended.city || "").toLowerCase();
-    upcoming = city ? rows.filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
+    upcoming = city ? rows.filter((u) => u && u.slug && !eventCalledOff(u) && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
   } catch { upcoming = []; }
   // Still happening near you (owner rule 2026-12-16, global): live options
