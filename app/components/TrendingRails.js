@@ -1,14 +1,18 @@
 "use client";
-// TrendingRails — what the TRENDING NOW poster opens (owner, 2026-11-05).
+// TrendingRails — what the TRENDING NOW poster opens.
 //
-// Five shelves, in his order: Food, Festivals, Parties, Shows and Events,
-// Everything Else. A dated happening leads its shelf (it is this week and it
-// will not wait), then the trending places that belong on the same shelf.
-// Events come from home.js's already-loaded feed through eventsSlot
-// ("trending" mode, lib/posterEvents.js); places come from the trending rail
-// pool the homepage already fetched. Every option is shown — no card cap —
-// and the shared paging keeps loading ranked places until the pool is done.
-// A shelf with nothing verified on it is not rendered; nothing is padded.
+// TWO THINGS, NEVER MIXED (owner, 2026-12-31: "make sure that the things that
+// are trending are really trending"):
+//
+//   1. Trending now. Only items /api/trending-now/proof returns: each one has a
+//      dated measurement that interest rose this week, and passed the admission
+//      rule at that moment (lib/trendEvidence.js). Its proof is on the card.
+//   2. Five shelves in his order (Food, Festivals, Parties, Shows, More), titled
+//      for what they are: what is on now or soon, and well rated places nearby.
+//      Nothing on them is called trending, so a card there never pulses.
+//
+// When nothing near the visitor is proven, the panel says so once and goes
+// straight to the shelves. A shelf with nothing on it is not rendered.
 import { useEffect, useMemo, useState } from "react";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
@@ -28,6 +32,8 @@ import { railScoreOf } from "../../lib/railRank.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 
 const C = { muted: "#8B93A1" };
+const PROVEN_RAIL = "trending-proven";
+const nameOfTown = (city) => String(city || "").split(",")[0].trim();
 const NEARBY_RAIL = { id: "nearby-alternatives", title: "Nearby things to do", deck: "Local places worth a stop." };
 const NO_AI_PICKS = new Map();
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
@@ -57,11 +63,13 @@ function TrendingShelf({ rail, lead = false, fallback = false, eventCards, place
   return (
     <section aria-label={rail.title} style={{ marginTop: 22 }} data-trending-rail={fallback ? undefined : rail.id} data-nearby-alternatives={fallback ? "" : undefined}>
       <RailHeading title={rail.title} description={rail.deck}>
-        <RailNav railId={railId} count={count} total={count} loaded={count} unit={fallback ? (count === 1 ? "place" : "places") : count === 1 ? "trending pick" : "trending picks"} />
+        <RailNav railId={railId} count={count} total={count} loaded={count} unit={fallback ? (count === 1 ? "place" : "places") : count === 1 ? "pick" : "picks"} />
       </RailHeading>
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
-        {places.map((place, index) => {
+        {places.map((row, index) => {
+          // The pulse is a trending claim, and this shelf does not make one.
+          const place = row.trending ? { ...row, trending: false } : row;
           const aiPickSource = aiPickSources.get(place.id);
           const facts = [
             place.reviews ? compact(place.reviews) + " reviews" : null,
@@ -99,6 +107,47 @@ function TrendingShelf({ rail, lead = false, fallback = false, eventCards, place
   );
 }
 
+/** Only items with a proof, each showing it. */
+function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+  const cards = [];
+  for (const item of items) {
+    const rank = cards.length + 1;
+    if (item.kind === "event") {
+      const card = typeof eventSurface?.provenCard === "function" ? eventSurface.provenCard(item.event, item.proof, rank) : null;
+      if (card) cards.push({ id: card.id, node: card.node });
+      continue;
+    }
+    const place = item.place;
+    cards.push({ id: place.id, node: <RailCard key={place.id} className="wf-exploding-primary"
+      photo={shelfCardPhoto(place) || null} eagerMedia={rank < 3} mediaPriority={rank === 1 ? "high" : "low"} place={place}
+      title={place.name} eyebrow={prettyType(place.primaryType)} rank={rank}
+      score={toDisplayScore(railScoreOf(place))}
+      facts={[place.reviews ? compact(place.reviews) + " reviews" : null].filter(Boolean)}
+      award={{ tone: 1, icon: "📈", label: item.proof }}
+      take={toHookLine(place.editorial, place.name) || null} cta={null} ariaLabel={`Open ${place.name}. ${item.proof}`}
+      onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
+      saved={isSaved ? !!isSaved(place.id) : undefined}
+      liked={isLiked ? !!isLiked(place.id) : undefined}
+      disliked={isDisliked ? !!isDisliked(place.id) : undefined}
+      onSave={onSave ? (event) => onSave(event, place) : undefined}
+      onLike={onLike ? (event) => onLike(event, place) : undefined}
+      onDislike={onDislike ? (event) => onDislike(event, place) : undefined}
+      onShare={onShare ? () => onShare(place, { city }) : undefined} /> });
+  }
+  if (!cards.length) return null;
+  return (
+    <section aria-label={title} style={{ marginTop: 16 }} data-trending-proven={cards.length}>
+      <RailHeading title={title} description="Interest in each one rose this week.">
+        <RailNav railId={PROVEN_RAIL} count={cards.length} total={cards.length} loaded={cards.length} unit={cards.length === 1 ? "pick" : "picks"} />
+      </RailHeading>
+      <div className="wf-rail wf-rail-exploding" data-rail={PROVEN_RAIL} tabIndex={0} role="region" aria-label={title}>
+        {cards.map((card) => card.node)}
+      </div>
+      {cards.length > 1 ? <RailDots railId={PROVEN_RAIL} count={cards.length} /> : null}
+    </section>
+  );
+}
+
 export default function TrendingRails({
   active = true, places = [], nearbyPlaces = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
@@ -127,12 +176,22 @@ export default function TrendingRails({
     return sources;
   }, [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
+  const [proof, setProof] = useState(null);
   const [buzz, setBuzz] = useState(null);
   const lat = center?.lat;
   const lng = center?.lng;
   const intelUrl = active && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
     ? `/api/intelligence/florida?${new URLSearchParams({ lat, lng, mi: NIGHT_OUT_MAX_MI })}`
     : null;
+  const proofUrl = intelUrl ? `/api/trending-now/proof?${new URLSearchParams({ lat, lng })}` : null;
+  useEffect(() => {
+    if (!proofUrl) return undefined;
+    let current = true;
+    fetchJsonWithDeadline(proofUrl, { retries: 1 })
+      .then((data) => { if (current) setProof({ url: proofUrl, items: data?.ok === true && Array.isArray(data.items) ? data.items : [], known: data?.ok === true }); })
+      .catch(() => { if (current) setProof({ url: proofUrl, items: [], known: false }); });
+    return () => { current = false; };
+  }, [proofUrl]);
   useEffect(() => {
     if (intelUrl) refreshWeather?.();
   }, [intelUrl, now, refreshWeather]);
@@ -160,15 +219,10 @@ export default function TrendingRails({
 
   const today = siteTodayStr();
   const currentIntelligence = intelUrl && intelligence?.url === intelUrl ? intelligence : null;
-  const { leadEvent, whyByPlaceId, available } = useMemo(() => localTrendingIntelligence(
+  const { whyByPlaceId, available } = useMemo(() => localTrendingIntelligence(
     currentIntelligence?.packet,
     { today, radiusMi: NIGHT_OUT_MAX_MI },
   ), [currentIntelligence, today]);
-  const leadPlace = !leadEvent && curated.find((place) => whyByPlaceId.has(place?.id));
-  const lead = leadEvent || (leadPlace && {
-    name: leadPlace.name,
-    why: whyByPlaceId.get(leadPlace.id),
-  });
   // Every option, not a first batch: keep pulling ranked pages until the
   // shared pool reports it is finished.
   useEffect(() => {
@@ -178,32 +232,31 @@ export default function TrendingRails({
   if (!active) return null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
-  // The lead is only shown as something a visitor can open (owner, 2026-11-27:
-  // "No placecard?"). An event lead is the real event card when the feed holds
-  // it, else a link to its published page; with neither it is not shown.
-  const leadCard = leadEvent && leadEvent.slug && eventSurface && typeof eventSurface.leadCard === "function"
-    ? eventSurface.leadCard(leadEvent.slug) : null;
-  const leadLink = leadEvent && !leadCard && leadEvent.href ? leadEvent.href : null;
-  const showLead = leadEvent
-    ? !eventSurface?.pending && !!(leadCard || leadLink)
-    : !!(leadPlace && onOpenPlace);
-  const withoutLead = (cards) => leadCard ? cards.filter((card) => card?.key !== leadCard.id) : cards;
+  const currentProof = proofUrl && proof?.url === proofUrl ? proof : null;
+  // A card proven above is not repeated on a shelf below.
+  const provenItems = eventSurface?.pending
+    ? (currentProof?.items || []).filter((item) => item.kind === "place")
+    : currentProof?.items || [];
+  const provenIds = new Set(provenItems.map((item) => (item.kind === "event" ? item.event?.id : item.id)));
+  const shelfEvents = (id) => (Array.isArray(eventsByRail[id]) ? eventsByRail[id] : []).filter((card) => !provenIds.has(card?.key));
+  const shelfPlaces = (id) => byPlaceRail[id].filter((place) => !provenIds.has(place.id));
+  const hasProven = provenItems.length > 0;
+  const town = nameOfTown(city);
   const total = TRENDING_RAIL_DEFS.reduce((n, rail) => n
-    + (Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id].length : 0)
-    + byPlaceRail[rail.id].length, 0);
+    + shelfEvents(rail.id).length + shelfPlaces(rail.id).length, 0);
 
   // Wayfind's own Reels are NOT a shelf of their own (owner, 2026-11-14: "not
   // as its own card"). Each one rides the business card it features, credited
   // @gowayfind.app (lib/creatorVideos.js, lib/eventSocial.js); the
   // reconciliation monitor checks every such post is on its card.
-  const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
+  const pending = placesPending || eventSurface?.pending || (intelUrl && (!currentIntelligence || !currentProof));
   const currentBuzz = buzz?.town === buzzTown ? buzz : null;
   const hasBuzz = currentBuzz?.items.length >= 3;
   const buzzEmpty = !hasBuzz && currentBuzz?.reason === "too_few";
-  if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
+  if (!hasProven && !total && !hasBuzz && (pending || !currentBuzz)) {
     return <RailLoading label="Finding what's trending" />;
   }
-  if (!showLead && !total && !hasBuzz) {
+  if (!hasProven && !total && !hasBuzz) {
     const nearby = nearbyTrendingAlternatives(nearbyPlaces, center);
     if (nearby.length) return <TrendingShelf rail={NEARBY_RAIL} fallback eventCards={[]} places={nearby}
       whyByPlaceId={NO_AI_PICKS} aiPickSources={NO_AI_PICKS} city={city} onOpenPlace={onOpenPlace}
@@ -218,38 +271,27 @@ export default function TrendingRails({
 
   return <>
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
-    {showLead && leadCard ? (
-      <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
-        <RailHeading title="Coming up nearby" description={lead.why} />
-        <div className="wf-rail wf-rail-exploding" data-rail="trending-lead" role="region" aria-label="Coming up nearby">
-          {leadCard.node}
-        </div>
-      </section>
-    ) : showLead && leadLink ? (
-      <a href={leadLink} data-trending-lead="link" aria-label={`Open ${lead.name}, dates and tickets`}
-        style={{ display: "block", margin: "16px 0 0", padding: "14px 16px", borderRadius: 14, background: "#151B26", border: "1px solid #2D3748", textDecoration: "none" }}>
-        <span style={{ display: "block", margin: "0 0 4px", color: "#FDBA74", fontSize: 12, fontWeight: 700 }}>Coming up nearby</span>
-        <strong style={{ display: "block", color: "#F8FAFC", fontWeight: 800, fontSize: 17 }}>{lead.name}</strong>
-        <span style={{ display: "block", margin: "4px 0 8px", color: "#AAB4C5", fontSize: 14, lineHeight: 1.5 }}>{lead.why}</span>
-        <span style={{ color: "#FB923C", fontSize: 14, fontWeight: 800 }}>See dates and tickets →</span>
-      </a>
-    ) : showLead && leadPlace ? (
-      <button type="button" onClick={() => onOpenPlace(leadPlace)} data-trending-lead="place" aria-label={`Open ${lead.name}`}
-        style={{ display: "block", width: "100%", textAlign: "left", margin: "16px 0 0", padding: "12px 14px", borderRadius: 14, background: "#151B26", border: "1px solid #2D3748", cursor: "pointer", font: "inherit" }}>
-        <span style={{ display: "block", margin: "0 0 4px", color: "#FDBA74", fontSize: 12, fontWeight: 700 }}>Local standout</span>
-        <strong style={{ display: "block", color: "#F8FAFC", fontWeight: 800 }}>{lead.name}</strong>
-        <span style={{ display: "block", margin: "4px 0 0", color: "#AAB4C5", fontSize: 14, lineHeight: 1.5 }}>{lead.why}</span>
-      </button>
+    {hasProven ? <ProvenShelf items={provenItems} title={town ? `Trending now near ${town}` : "Trending now near you"}
+      eventSurface={eventSurface} city={city} onOpenPlace={onOpenPlace} isSaved={isSaved}
+      isLiked={isLiked || (liked ? (id) => liked[id] : undefined)} isDisliked={isDisliked || (disliked ? (id) => disliked[id] : undefined)}
+      onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} /> : null}
+    {total > 0 ? (
+      <div style={{ marginTop: 24 }} data-not-trending="">
+        <RailHeading title={town ? `Worth a look near ${town}` : "Worth a look near you"}
+          description={!hasProven && currentProof?.known
+            ? "Nothing nearby is proven trending right now."
+            : "On now, coming up, or well rated."} />
+      </div>
     ) : null}
     {!total && pending ? <RailLoading label="Finding what's trending" /> : null}
-    {total > 0 && eventSurface && eventSurface.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach this week&rsquo;s event inventory. Trending places are still shown.</p> : null}
+    {total > 0 && eventSurface && eventSurface.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach this week&rsquo;s event inventory. Nearby places are still shown.</p> : null}
     {TRENDING_RAIL_DEFS.map((rail, railIndex) => (
       <TrendingShelf key={rail.id} rail={rail} lead={railIndex === 0}
-        eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
-        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
+        eventCards={shelfEvents(rail.id)}
+        places={shelfPlaces(rail.id)} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
         onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
     ))}
-    {loadingMore ? <p role="status" style={{ margin: "10px 0 0", fontSize: 12.5, color: C.muted }}>Loading more trending places…</p> : null}
+    {loadingMore ? <p role="status" style={{ margin: "10px 0 0", fontSize: 12.5, color: C.muted }}>Loading more places nearby…</p> : null}
   </>;
 }

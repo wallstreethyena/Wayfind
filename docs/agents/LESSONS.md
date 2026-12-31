@@ -2171,3 +2171,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: #3922 (remove "best" from shared labels) renamed the rail, then set `artStale` because his poster's artwork says BEST, which hides the poster. It also took breakfast off the monitor's required list and asserted the poster must stay hidden, so every check stayed green.
 - Rule or check that prevents it: a wording rule covers words in code, never the owner's supplied art; only he takes a poster down. Locked by scripts/test-breakfast-poster-mornings.mjs, which runs every morning of three years through the row's own filter.
 - Status: NEW
+
+### 2026-12-31 · claude.exe · Trending Now proof (owner: "make sure the things that are trending are really trending")
+- What happened: Trending Now led with a holiday run that opened Nov 14 and sold its opening parade, and put a New Year's cruise under Trending Food.
+- Real cause: nothing on the panel had a dated trend signal. A hand tag from early November never expired, a big venue or a high score counted as "trending", and a tag could file a cruise as food.
+- Rule or check that prevents it: only `lib/trendEvidence.js` may admit an item as trending, and it needs a measured week over week rise with a date. `/api/cron/trend-evidence` measures hourly, checks 15 Florida areas and reports to job-watch (`trending-accuracy`). `lib/pastMoments.js` catches text naming something over. Locked by `scripts/test-trending-proof.mjs`.
+- Status: PROMOTED → scripts/test-trending-proof.mjs

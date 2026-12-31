@@ -1,0 +1,77 @@
+// Twice an hour: measure what is really rising in Florida, store it with its date, and
+// check what Trending Now is showing visitors (lib/trendEvidenceRun.js).
+//
+// Two pulses, because "it measured" and "what it shows is right" are separate
+// facts. /api/cron/job-watch raises an incident when either one fails twice
+// running. No Google Places, model or paid provider call is made here.
+import { recordPulse } from "../../../../lib/jobPulse";
+import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache";
+import { siteTodayStr } from "../../../../lib/siteTime.js";
+import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
+import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import {
+  TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, liveEvents, measureTrends, overTextIssues, placeReader,
+} from "../../../../lib/trendEvidenceRun.js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+const WORK_BUDGET_MS = 36000;
+const NO_STORE = { "Cache-Control": "no-store" };
+
+export async function GET(req) {
+  const secret = process.env.CRON_SECRET;
+  const auth = req.headers.get("authorization") || "";
+  if (!secret || auth !== "Bearer " + secret) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const started = Date.now();
+  const now = new Date(started);
+  const env = sbEnv();
+  if (!env) {
+    await recordPulse("trend-evidence", { attempted: 1, succeeded: 0, note: "no Supabase service env" });
+    return Response.json({ ok: false, error: "unconfigured" }, { status: 503, headers: NO_STORE });
+  }
+  try {
+    const today = siteTodayStr(now);
+    const [shown, prevWiki, events] = await Promise.all([cget(TREND_DOC_KEY), cget(TREND_WIKI_KEY), liveEvents(today, {})]);
+    const readPlaces = placeReader(env);
+
+    // What visitors have been seeing since the last run, checked before it is replaced.
+    const before = await auditServed(shown, { events, readPlaces, now });
+    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss } });
+    // The new document is held to the same check before anyone sees it.
+    const after = await auditServed(doc, { events, readPlaces, now });
+    const bad = new Set(after.violations.map((v) => v.id));
+    doc.items = doc.items.filter((i) => !bad.has(i.id));
+    doc.audit = { at: doc.at, areas: TREND_AUDIT_AREAS.length, checked: before.checked, violations: before.violations.slice(0, 40), byArea: after.byArea };
+
+    if (wiki) await cset(TREND_WIKI_KEY, wiki, TREND_WIKI_TTL_MS);
+    await cset(TREND_DOC_KEY, doc, TREND_DOC_TTL_MS);
+    const stored = lastWrite()?.ok === true;
+
+    const src = Object.entries(doc.sources);
+    const working = src.filter(([, s]) => s.ok).length;
+    await recordPulse("trend-evidence", {
+      attempted: src.length, succeeded: stored ? working : 0,
+      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} held=${doc.held.length} ` + src.map(([k, s]) => `${k}:${s.ok ? "ok" : s.error}`).join(" "),
+    });
+    const names = overTextIssues(events, today).filter((i) => i.where === "name");
+    const wrong = before.violations.length + after.violations.length;
+    const first = before.violations[0] || after.violations[0];
+    await recordPulse("trending-accuracy", {
+      attempted: Math.max(1, before.checked), succeeded: wrong ? 0 : Math.max(1, before.checked),
+      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
+        + (names.length ? `; names to fix: ${names.map((n) => n.slug).join(", ")}` : ""),
+    });
+    return Response.json({
+      ok: stored, at: doc.at, items: doc.items.map((i) => ({ kind: i.kind, id: i.id, source: i.signal.source, growthPct: i.signal.growthPct })),
+      held: doc.held, overText: doc.overText, sources: doc.sources, audit: { ...doc.audit, newViolations: after.violations },
+      ms: Date.now() - started,
+    }, { status: stored ? 200 : 503, headers: NO_STORE });
+  } catch (error) {
+    const note = String(error?.message || error).slice(0, 160);
+    await recordPulse("trend-evidence", { attempted: 1, succeeded: 0, note: "FAILED: " + note });
+    return Response.json({ ok: false, error: "trend evidence failed" }, { status: 503, headers: NO_STORE });
+  }
+}

@@ -40,7 +40,7 @@ ok(Object.keys(rails).length === 5, "trending mode returns the five shelves");
 ok(where("a") === "festivals", `a scout-tagged festival lands on Festivals (got ${where("a")})`);
 ok(where("b") === "food", "a trend-food tag pins the row to Food even though its name is a festival-free food event");
 ok(where("c") === "shows", "a concert with a measured demand signal lands on Shows and Events");
-ok(where("d") === null, "a happening with no scout tag and no demand signal is NOT called trending");
+ok(where("d") === null, "a small happening with no tag and no demand signal is not on these shelves");
 ok(where("e") === "parties", "a party lands on Parties");
 ok(where("f") === null, "a happening outside the 10-day window is not on this week's shelves");
 ok(where("g") === "shows", `an arena concert with no score is trending on Shows (got ${where("g")})`);
@@ -125,19 +125,14 @@ ok(trendingPlaceRail({ types: ["restaurant", "bar"] }) === "parties", "a bar res
 const today = "2026-11-23";
 const nearbyEvent = {
   kind: "event", name: "Florida Turkey Trot", scope: "local", distMi: 14.8,
-  startDate: "2026-11-26", endDate: "2026-11-26", isHolidayMatch: true,
+  startDate: "2026-11-26", endDate: "2026-11-26", isHolidayMatch: true, isTrendingTagged: true,
   facts: "A Thanksgiving 5K around the rowing lake.",
-  why: "Unnecessary editorial rewrite", href: "/florida-events/no-published-page",
 };
 const nearbyPlace = { kind: "place", scope: "local", distMi: 27, placeId: "p1", sourcesCount: 2, why: "An actual sourced reason." };
 const options = { today, radiusMi: 27 };
 const packet = {
   ok: true, stale: false, today,
   trendingPicks: [
-    { ...nearbyEvent, scope: "statewide", name: "Far-away Turkey Trot" },
-    { ...nearbyEvent, endDate: "2026-11-22", name: "Finished event" },
-    { ...nearbyEvent, distMi: null, name: "Unknown location" },
-    { ...nearbyEvent, isHolidayMatch: false, name: "Uncorroborated calendar row" },
     nearbyEvent,
     { ...nearbyPlace, placeId: "too-far", distMi: 27.1 },
     { ...nearbyPlace, placeId: "review-only", sourcesCount: 0 },
@@ -146,29 +141,17 @@ const packet = {
   ],
 };
 const intel = localTrendingIntelligence(packet, options);
-ok(intel.leadEvent?.name === nearbyEvent.name && intel.leadEvent.why === nearbyEvent.facts && !intel.leadEvent.href,
-  "a current nearby event leads with verified facts and never exposes an unpublished URL");
-ok(localTrendingIntelligence({ ...packet, trendingPicks: [{ ...nearbyEvent, aiGrounded: true, why: "A grounded local event explanation." }] }, options).leadEvent?.why === "A grounded local event explanation.",
-  "the event lead can use validated intelligence even if there is no nearby venue match");
+// Owner, 2026-12-31: Holidays at UTC led the panel on a hand tag from November.
+// The packet has no dated rise in it, so it can no longer put any event forward.
+ok(!("leadEvent" in intel), "a tagged or holiday event in the packet never leads the panel");
 ok(intel.whyByPlaceId.size === 1 && intel.whyByPlaceId.get("p1") === nearbyPlace.why,
   "only locally measured place evidence is indexed by exact place ID, without duplicate overrides");
 for (const rejected of [{ ...packet, stale: true }, { ...packet, today: "2026-11-22" }, { ...packet, ok: false }, null]) {
   const result = localTrendingIntelligence(rejected, options);
-  ok(!result.available && !result.leadEvent && !result.whyByPlaceId.size, "an absent, failed, stale or previous-day packet cannot produce a lead or place note");
+  ok(!result.available && !result.whyByPlaceId.size, "an absent, failed, stale or previous-day packet cannot produce a place note");
 }
-// 2026-11-27 (owner: "No placecard for medieval?"): the lead carries the
-// published curated slug so the shelf can render the real event card.
-const fair = { ...nearbyEvent, name: "Sarasota Medieval Fair", slug: "sarasota-medieval-fair-2026", href: "/florida-events/sarasota-medieval-fair-2026" };
-const fairLead = localTrendingIntelligence({ ...packet, trendingPicks: [fair] }, options).leadEvent;
-ok(fairLead?.slug === fair.slug && fairLead.href === fair.href, "a published curated event lead carries its slug and its own page link");
-ok(localTrendingIntelligence({ ...packet, trendingPicks: [{ ...fair, href: "https://evil.example/x" }] }, options).leadEvent?.href === null,
-  "an href that is not the slug's own /florida-events page is never carried");
-ok(localTrendingIntelligence({ ...packet, trendingPicks: [{ ...fair, slug: "../x", href: "/florida-events/../x" }] }, options).leadEvent?.slug === null,
-  "a malformed slug is dropped");
 ok(localTrendingIntelligence({ ...packet, trendingPicks: [] }, options).available,
   "a healthy feed with no candidates is distinct from a failed feed");
-ok(localTrendingIntelligence({ ...packet, trendingPicks: [nearbyEvent] }, options).leadEvent?.name === nearbyEvent.name,
-  "the nearby lead is available with events only, without a place pool or AI-generated copy");
 
 const order = orderFor("afternoon", ["augtober", "christmas", "break", "trending", "season"], "2026-11-05");
 ok(order[0] === "christmas" && order[1] === "augtober" && order[2] === "trending", `Trending Now sits immediately right of Fall in Florida, Christmas first (got ${order.slice(0, 3)})`);
@@ -190,15 +173,13 @@ ok(/intelUrl = active &&/.test(surface) && /fetchJsonWithDeadline\(intelUrl\)/.t
 ok(/if \(current\) setIntelligence/.test(surface) && /return \(\) => \{ current = false; \}/.test(surface) && /intelligence\?\.url === intelUrl/.test(surface),
   "a closed or superseded request cannot write and a previous center cannot display");
 const surfaceCode = surface.replace(/^\s*\/\/.*$/gm, "");
-ok(!/<aside[^>]*Coming up nearby/.test(surfaceCode) && !/leadEvent \? "Coming up nearby"/.test(surfaceCode),
-  "the event lead is never a plain-text aside again");
-ok(/eventSurface\.leadCard\(leadEvent\.slug\)/.test(surfaceCode) && /\{leadCard\.node\}/.test(surfaceCode),
-  "the lead renders the feed's real event card when the feed holds it");
-ok(/href=\{leadLink\}/.test(surfaceCode) && /!!\(leadCard \|\| leadLink\)/.test(surfaceCode),
-  "otherwise it links to the event page, and with neither it is not shown");
-ok(/withoutLead\(Array\.isArray\(eventsByRail\[rail\.id\]\)/.test(surfaceCode), "the lead card is not repeated on its shelf");
-ok(/leadCard: mode === "trending" \? \(slug\) =>/.test(home) && /row\.curatedSlug === slug && row\.dest/.test(home),
-  "home hands Trending a lead card lookup by curated slug");
+ok(!/Coming up nearby|Local standout|leadEvent|leadCard/.test(surfaceCode), "the hand picked lead above the shelves is gone");
+ok(/provenCard\(item\.event, item\.proof, rank\)/.test(surfaceCode) && /filter\(\(card\) => !provenIds\.has\(card\?\.key\)\)/.test(surfaceCode),
+  "a proven event is the feed's real event card and is not repeated on its shelf");
+ok(/proof\?\.url === proofUrl/.test(surfaceCode) && /if \(current\) setProof/.test(surfaceCode), "proof from a previous location is never shown");
+ok(/row\.trending \? \{ \.\.\.row, trending: false \} : row/.test(surfaceCode), "a card on an unproven shelf never carries the trending pulse");
+ok(/provenCard: mode === "trending" \? \(row, proof, rank\) =>/.test(home) && /e\.curatedSlug === row\.curatedSlug/.test(home),
+  "home hands Trending the event card for a proven event");
 // 2026-11-27 (owner screenshot): Dry Dock's #1 Trending Food card showed only
 // sky because a centered crop of its wide cover photo fills a 96 x 268 column.
 {
