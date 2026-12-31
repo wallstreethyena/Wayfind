@@ -1,6 +1,6 @@
 -- Puts back the exact values that 20261231160000_wf_events_new_years_fact_fixes.sql replaced.
 -- verify_note keeps its history. Run only on purpose; nothing runs this file.
-update public.wf_events set event_status = 'postponed', start_date = date '2026-11-13',
+update public.wf_events set event_status = 'postponed', start_date = date '2026-11-13', year = 2026,
   schedule_note = 'Select nights, 6-10 p.m. Timed entry at 6, 7 and 8 p.m.; last admission 9:15 p.m.',
   why_go = 'Seventh year running, and it stays open deep into January after everything else has closed.',
   recheck_on = date '2026-12-28', recheck_reason = 'Zoo: cancelled through Dec 27, reopening ~new year but no firm date; NYE Dec 31 nights listed. Keep postponed until a dated reopening is printed.',
