@@ -108,10 +108,13 @@ export async function GET(request) {
           // the commerce_* events must carry (2026-09-16 live check: the badge
           // read "via The Dalí Museum" when this field was named `merchant`).
           venue: row.venue,
-          // Lane F, 2026-09-16 — the caller's UnifiedBrowseCommerceRail uses
-          // this to order RESERVED (unscored) menu rows by distance; never a
-          // ranking signal for scored rows. See lib/menuReserveSlots.js.
-          distMi: Number.isFinite(row.distMi) ? row.distMi : null,
+          // Only expose distMi for verified attraction-level coordinates. All
+          // current MENU_PARTNER_OFFERS rows carry city-centroid coords
+          // (coordVerified: false), so distMi is null for display and sortDistMi
+          // is kept solely for interleaveReserved() ordering.
+          coordVerified: row.coordVerified === true,
+          distMi: row.coordVerified === true && Number.isFinite(row.distMi) ? row.distMi : null,
+          sortDistMi: Number.isFinite(row.distMi) ? row.distMi : null,
         };
       })
       .filter(Boolean);

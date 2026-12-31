@@ -37,10 +37,10 @@ const MENU_RESERVE_CADENCE = 4;
 const REQUEST_MS = 15000;
 const eligibleExperiences = (rows, cat, sub) => (Array.isArray(rows) ? rows : []).filter((row) => row?.image && row.link_ok !== false && (row.code || row.product_code) && browseBookableMatches(row, cat, sub));
 
-export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub, includeExperiences = true, initialExperiences, categories = [], places = [], lat, lng, onSave, onLog = NOLOG, city, region }) {
+export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub, includeExperiences = true, initialExperiences, categories = [], places = [], lat, lng, onSave, onLog = NOLOG, radiusMi = 60, city, region }) {
   const plan = chipCommerce(browseCat, sub || "all");
   const cat = plan.catalogParam;
-  const [experiences, setExperiences] = useState(() => includeExperiences && !plan.noExperiences ? eligibleExperiences(initialExperiences, browseCat, sub || "all") : []);
+  const [experiences, setExperiences] = useState(() => includeExperiences && !plan.noExperiences && Number.isFinite(lat) && Number.isFinite(lng) ? eligibleExperiences(initialExperiences, browseCat, sub || "all") : []);
   const [expSettled, setExpSettled] = useState(false);
   const [viatorAsked, setViatorAsked] = useState(false);
   const [failedImages, setFailedImages] = useState(() => new Set());
@@ -156,6 +156,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
   // deals keep the exact -1 sentinel (sorts last, untouched by any bonus).
   const nowHour = siteHourFloat();
   const cards = useMemo(() => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
     const rows = [];
     for (const t of (Array.isArray(experiences) ? experiences : [])) {
       if (!t?.image || t.link_ok === false || !(t.code || t.product_code) || !browseBookableMatches(t, browseCat, sub || "all")) continue;
@@ -184,7 +185,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
       // tour edge past an EQUALLY-rated generic food tour under Dessert without
       // ever leapfrogging a clearly better one, which is what keeps the owner's
       // "ranked from highest score" true.
-      rows.push({ key: `viator:${offerId}`, provider: "viator", merchant: "Viator", offerId, title: t.title, image: t.image, rating: Number(t.rating || 0), reviews: Number(t.reviews || 0), price: t.fromPrice ? `from $${Math.round(t.fromPrice)}` : "", duration: t.duration || "", score: base, rankBonus: timeOfDayBonus(String(t.title || ""), nowHour) + chipAffinityBonus(browseCat, sub || "all", t.title), kind: "experience" });
+      rows.push({ key: `viator:${offerId}`, provider: "viator", merchant: "Viator", offerId, title: t.title, image: t.image, rating: Number(t.rating || 0), reviews: Number(t.reviews || 0), price: t.fromPrice ? `from $${Math.round(t.fromPrice)}` : "", duration: t.duration || "", score: base, rankBonus: timeOfDayBonus(String(t.title || ""), nowHour) + chipAffinityBonus(browseCat, sub || "all", t.title), kind: "experience", distMi: null, coordVerified: false });
     }
     for (const d of (Array.isArray(deals) ? deals : [])) {
       const image = d.image || (d.photoRef ? "/api/photo?ref=" + encodeURIComponent(d.photoRef) + "&g=2&w=600" : "");
@@ -206,7 +207,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
       // a scored place (quality10, the SAME number its rank already uses)
       // now SHOWS that score; a national deal with no place keeps no chip —
       // we never invent a score — and still sorts last.
-      rows.push({ key: `${d.provider || "deal"}:${d.id}`, provider: d.provider, merchant: d.providerLabel || "Verified partner", offerId: d.id, title: d.title, image, discount: discountText, score: dBase > 0 ? dBase : -1, rankBonus: dScore - (dBase > 0 ? dBase : -1), quality10: dBase > 0 ? dBase : null, href: dealHref, kind: "deal" });
+      rows.push({ key: `${d.provider || "deal"}:${d.id}`, provider: d.provider, merchant: d.providerLabel || "Verified partner", offerId: d.id, title: d.title, image, discount: discountText, score: dBase > 0 ? dBase : -1, rankBonus: dScore - (dBase > 0 ? dBase : -1), quality10: dBase > 0 ? dBase : null, href: dealHref, kind: "deal", distMi: d.coordVerified === true && Number.isFinite(d.distMi) ? d.distMi : null, coordVerified: d.coordVerified === true });
     }
     // Exact, already-loaded place pins add Klook/Tiqets without a new search.
     for (const place of places) {
@@ -223,7 +224,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
       const href = commerceHref({ provider: pin.provider, offerId: pin.offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}` });
       if (!href) continue;
       const quality10 = Number(place.rating) > 0 ? wayfindScore(place.rating, place.reviews || 0) / 10 : null;
-      rows.push({ key: `${pin.provider}:${pin.offerId}`, provider: pin.provider, merchant: pin.merchant, offerId: pin.offerId, title: place.name, image, quality10, score: quality10 ?? -1, rankBonus: 0, href, kind: "deal" });
+      rows.push({ key: `${pin.provider}:${pin.offerId}`, provider: pin.provider, merchant: pin.merchant, offerId: pin.offerId, title: place.name, image, quality10, score: quality10 ?? -1, rankBonus: 0, href, kind: "deal", distMi: meters / 1609.344, coordVerified: true });
     }
     // Lane B — MENU_PARTNER_OFFERS, independent of `places`/`deals`/`categories`
     // (see the fetch effect above). Same key shape (`${provider}:${offerId}`)
@@ -263,7 +264,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
       // capped, order-only shape (see lib/daypartCrossSell.js) keyed off the
       // chip (`browseCat`/`sub`) rather than a title guess, since these rows'
       // titles (venue names) rarely carry a time-of-day word at all.
-      rows.push({ key: `${m.provider}:${m.id}`, provider: m.provider, merchant: m.providerLabel || "Verified partner", offerId: m.id, title: m.title, image: m.image, quality10, score: quality10 ?? -1, rankBonus: daypartCrossSellBonus(crossSellKindFor({ cat: browseCat, sub: sub || "all", title: m.title, offerId: m.id }), nowHour), href, kind: "deal", source: "menu", distMi: Number.isFinite(m.distMi) ? m.distMi : null });
+      rows.push({ key: `${m.provider}:${m.id}`, provider: m.provider, merchant: m.providerLabel || "Verified partner", offerId: m.id, title: m.title, image: m.image, quality10, score: quality10 ?? -1, rankBonus: daypartCrossSellBonus(crossSellKindFor({ cat: browseCat, sub: sub || "all", title: m.title, offerId: m.id }), nowHour), href, kind: "deal", source: "menu", distMi: Number.isFinite(m.sortDistMi) ? m.sortDistMi : (m.coordVerified === true && Number.isFinite(m.distMi) ? m.distMi : null), verifiedDistMi: m.coordVerified === true && Number.isFinite(m.distMi) ? m.distMi : null, coordVerified: m.coordVerified === true });
     }
     const seen = new Set();
     const seenOffers = new Set();
@@ -289,18 +290,33 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
     return [{ key: `${choice.partner}:${offerId}`, provider: choice.partner, merchant: choice.label, offerId, title: choice.label, image, score: -1, rankBonus: 0, href, kind: "deal" }];
   }, [experiences, deals, menuOffers, places, pinQ, failedImages, nowHour, sub, browseCat, lat, lng, expSettled, viatorAsked, error, city]);
 
-  // v8.22 (owner, live screenshots: "the rail starts mid-way … starting at the
-  // cards with no score on all of the submenus"). ROOT CAUSE: the scroller
-  // <div> is the same DOM node across chip/submenu switches — React re-renders
-  // its children but never touches scrollLeft, so one right-swipe in any
-  // submenu leaves EVERY later submenu's rail opened mid-track. That reads as
-  // "unranked first" because unscored deals sort last (rightward). The rail
-  // must open at its own #1 whenever its content identity changes. GLOBAL
-  // RULE for horizontal rails whose content swaps under a persistent node;
-  // locked by scripts/check-rail-scroll-reset.mjs.
+  // Partition into three strictly honest buckets:
+  //   nearCards   — verified attraction coord <= effectiveRadiusMi ("Bookable near <city>", with distance)
+  //   driveCards  — verified attraction coord > effectiveRadiusMi && <= 60 ("Worth the drive, within 60 mi", with distance)
+  //   marketCards — no verified attraction coord (Viator unlocated, menu centroid, city-center deal)
+  //                 ("More bookable within 60 mi", NO distance shown — never labeled near or "Worth the drive")
+  const effectiveRadiusMi = Number.isFinite(Number(radiusMi)) && Number(radiusMi) > 0 ? Math.min(60, Number(radiusMi)) : 60;
+  const nearCards = [];
+  const driveCards = [];
+  const marketCards = [];
+  for (const card of cards) {
+    const verifiedDist = card.source === "menu" ? card.verifiedDistMi : card.distMi;
+    if (card.coordVerified === true && Number.isFinite(verifiedDist)) {
+      if (verifiedDist <= effectiveRadiusMi) nearCards.push(card);
+      else if (verifiedDist <= 60) driveCards.push(card);
+    } else {
+      marketCards.push(card);
+    }
+  }
+
+  const asideRef = useRef(null);
   const laneRef = useRef(null);
+  const driveLaneRef = useRef(null);
+  const marketLaneRef = useRef(null);
   const laneSig = (cards.length && cards[0].key) || "";
   useEffect(() => { const el = laneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
+  useEffect(() => { const el = driveLaneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
+  useEffect(() => { const el = marketLaneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
 
   // commerce_impression, once per offer per view — the IntentPartnerPick /
   // FoodTourRail pattern. Every card in this rail is now a measurable funnel
@@ -312,7 +328,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
   // category:sub, no manual reset required.
   const seenRef = useRef(new Set());
   useEffect(() => {
-    const root = laneRef.current;
+    const root = asideRef.current;
     if (!root || !cards.length || typeof IntersectionObserver === "undefined") return;
     const byKey = new Map(cards.map((c) => [c.key, c]));
     const io = new IntersectionObserver((entries) => {
@@ -354,57 +370,88 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
     const hit = ((SUBFILTERS[browseCat] || SUBFILTERS.attractions) || []).find((x) => x && x.id === sub);
     return hit ? hit.label : null;
   })();
+  const renderCard = (card, index) => {
+    const href = card.kind === "experience" ? commerceHref({ provider: "viator", offerId: card.offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}` }) : card.href;
+    if (!href) return null;
+    const verifiedDist = card.source === "menu" ? card.verifiedDistMi : card.distMi;
+    const distLabel = card.coordVerified === true && Number.isFinite(verifiedDist) && verifiedDist >= 0.5 ? `${Math.round(verifiedDist)} mi` : "";
+    return (
+      <a key={card.key} data-offer-id={card.key} data-rank={index + 1} href={href} target="_blank" rel="sponsored nofollow noopener" data-commerce-owner="UnifiedBrowseCommerceRail" onClick={(e) => {
+        e.preventDefault();
+        const clickId = mintClickId();
+        const clickHref = commerceHref({ provider: card.provider, offerId: card.offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}`, clickId }) || href;
+        try { e.currentTarget.href = clickHref; } catch {}
+        try {
+          emitCommerce("commerce_cta_clicked", {
+            surface: "browse_partner_rail",
+            content_id: `${browseCat}:${sub || "all"}`,
+            category: browseCat,
+            provider: card.provider,
+            merchant: card.merchant,
+            offer_id: card.offerId,
+            rank_bucket: rankBucket(index + 1),
+            click_id: clickId,
+            disclosure_version: RAIL_DISCLOSURE_VERSION,
+          });
+        } catch (er) {}
+        const live = (e.currentTarget && e.currentTarget.href) || clickHref;
+        try { onLog("tickets_out", null, { kind: "unified_browse_rail", provider: card.provider, id: card.offerId }); } catch (er) {}
+        openExternal(live);
+      }} style={{ flex: "0 0 200px", scrollSnapAlign: "start", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}>
+        <div style={{ position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
+          <CardPhoto inLink src={card.image} alt="" loading="lazy" onError={() => setFailedImages((old) => new Set([...old, card.image]))} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <span style={{ position: "absolute", top: 7, right: 7, padding: "3px 7px", borderRadius: 999, background: "rgba(7,12,20,.82)", border: "1px solid rgba(255,255,255,.24)", color: "#fff", fontSize: 8.5, fontWeight: 800 }}>via {card.merchant}</span>
+        </div>
+        <div style={{ padding: "8px 10px" }}>
+          <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{card.title}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 4, flexWrap: "wrap" }}>
+            {card.rating > 0 && card.reviews > 0 ? <PlaceScoreChip p={{ rating: card.rating, reviews: card.reviews }} size={12} />
+              : card.quality10 != null ? <PlaceScoreChip p={{ governed_score: Math.round(card.quality10 * 10) }} size={12} /> : null}
+            <span style={{ fontSize: 11, fontWeight: card.discount ? 800 : 500, color: card.discount ? "#7DD3A8" : C.muted }}>{card.discount || card.price}{card.duration ? ` · ${card.duration}` : ""}{distLabel ? `${(card.discount || card.price || card.duration) ? " · " : ""}${distLabel}` : ""}</span>
+            <button aria-label={"Save " + card.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { onSave && onSave({ item_type: card.kind, item_id: card.offerId, item_title: card.title, item_image: card.image, item_url: href, provider: card.provider }); } catch (er) {} }} style={{ marginLeft: "auto", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>♡</button>
+          </div>
+        </div>
+      </a>
+    );
+  };
   return (
-    <aside data-unified-browse-commerce-rail style={{ margin: "2px 0 14px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
-        <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>{chipLabel ? `${chipLabel} — bookable near ${city || "you"}` : `Bookable near ${city || "you"}`}</span>
-        <span style={{ fontSize: 9.5, color: C.muted }}>{cards.length} options · Affiliate links</span>
-      </div>
-      <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
-      <div ref={laneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
-        {cards.map((card, index) => {
-          const href = card.kind === "experience" ? commerceHref({ provider: "viator", offerId: card.offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}` }) : card.href;
-          if (!href) return null;
-          return (
-            <a key={card.key} data-offer-id={card.key} data-rank={index + 1} href={href} target="_blank" rel="sponsored nofollow noopener" data-commerce-owner="UnifiedBrowseCommerceRail" onClick={(e) => {
-              e.preventDefault();
-              const clickId = mintClickId();
-              const clickHref = commerceHref({ provider: card.provider, offerId: card.offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}`, clickId }) || href;
-              try { e.currentTarget.href = clickHref; } catch {}
-              try {
-                emitCommerce("commerce_cta_clicked", {
-                  surface: "browse_partner_rail",
-                  content_id: `${browseCat}:${sub || "all"}`,
-                  category: browseCat,
-                  provider: card.provider,
-                  merchant: card.merchant,
-                  offer_id: card.offerId,
-                  rank_bucket: rankBucket(index + 1),
-                  click_id: clickId,
-                  disclosure_version: RAIL_DISCLOSURE_VERSION,
-                });
-              } catch (er) {}
-              const live = (e.currentTarget && e.currentTarget.href) || clickHref;
-              try { onLog("tickets_out", null, { kind: "unified_browse_rail", provider: card.provider, id: card.offerId }); } catch (er) {}
-              openExternal(live);
-            }} style={{ flex: "0 0 200px", scrollSnapAlign: "start", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}>
-              <div style={{ position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
-                <CardPhoto inLink src={card.image} alt="" loading="lazy" onError={() => setFailedImages((old) => new Set([...old, card.image]))} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                <span style={{ position: "absolute", top: 7, right: 7, padding: "3px 7px", borderRadius: 999, background: "rgba(7,12,20,.82)", border: "1px solid rgba(255,255,255,.24)", color: "#fff", fontSize: 8.5, fontWeight: 800 }}>via {card.merchant}</span>
-              </div>
-              <div style={{ padding: "8px 10px" }}>
-                <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{card.title}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 4, flexWrap: "wrap" }}>
-                  {card.rating > 0 && card.reviews > 0 ? <PlaceScoreChip p={{ rating: card.rating, reviews: card.reviews }} size={12} />
-                    : card.quality10 != null ? <PlaceScoreChip p={{ governed_score: Math.round(card.quality10 * 10) }} size={12} /> : null}
-                  <span style={{ fontSize: 11, fontWeight: card.discount ? 800 : 500, color: card.discount ? "#7DD3A8" : C.muted }}>{card.discount || card.price}{card.duration ? ` · ${card.duration}` : ""}</span>
-                  <button aria-label={"Save " + card.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { onSave && onSave({ item_type: card.kind, item_id: card.offerId, item_title: card.title, item_image: card.image, item_url: href, provider: card.provider }); } catch (er) {} }} style={{ marginLeft: "auto", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>♡</button>
-                </div>
-              </div>
-            </a>
-          );
-        })}
-      </div>
+    <aside ref={asideRef} data-unified-browse-commerce-rail style={{ margin: "2px 0 14px" }}>
+      {nearCards.length > 0 && (
+        <section data-unified-browse-near aria-label={chipLabel ? `${chipLabel} — bookable near ${city || "you"}` : `Bookable near ${city || "you"}`}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>{chipLabel ? `${chipLabel} — bookable near ${city || "you"}` : `Bookable near ${city || "you"}`}</span>
+            <span style={{ fontSize: 9.5, color: C.muted }}>{nearCards.length} options · Affiliate links</span>
+          </div>
+          <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
+          <div ref={laneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
+            {nearCards.map((card, index) => renderCard(card, index))}
+          </div>
+        </section>
+      )}
+      {driveCards.length > 0 && (
+        <section data-unified-browse-drive aria-label="Worth the drive, within 60 mi" style={{ marginTop: nearCards.length > 0 ? 14 : 0 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>Worth the drive, within 60 mi</span>
+            <span style={{ fontSize: 9.5, color: C.muted }}>{driveCards.length} options · Affiliate links</span>
+          </div>
+          {nearCards.length === 0 && <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>}
+          <div ref={driveLaneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
+            {driveCards.map((card, index) => renderCard(card, nearCards.length + index))}
+          </div>
+        </section>
+      )}
+      {marketCards.length > 0 && (
+        <section data-unified-browse-market aria-label="More bookable within 60 mi" style={{ marginTop: (nearCards.length > 0 || driveCards.length > 0) ? 14 : 0 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>More bookable within 60 mi</span>
+            <span style={{ fontSize: 9.5, color: C.muted }}>{marketCards.length} options · Affiliate links</span>
+          </div>
+          {nearCards.length === 0 && driveCards.length === 0 && <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>}
+          <div ref={marketLaneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
+            {marketCards.map((card, index) => renderCard(card, nearCards.length + driveCards.length + index))}
+          </div>
+        </section>
+      )}
     </aside>
   );
 }
