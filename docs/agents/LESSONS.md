@@ -2166,6 +2166,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: review of the Santa to Wayfind change found that the held allergies, the forecast, the dinner budget and the outing memory were all switched on by `voice === "santa"`. Changing the name alone turned them off, and every test still passed because each one asked as Santa.
 - Real cause: a feature gate was written as a character's name.
 - Rule or check that prevents it: gate chat features on `plannerFullHost(voice)`, never on a name. Locked by scripts/test-wayfind-full-host.mjs, which calls the real /api/planner with both hosts and compares the answers.
+- Status: NEW
+
 ### 2026-12-31 · claude.exe (Wayfind lane) · Breakfast poster missing every morning
 - What happened: the owner's coffee and breakfast poster disappeared from the home page row on Dec 29 and he found it, not us.
 - Real cause: #3922 (remove "best" from shared labels) renamed the rail, then set `artStale` because his poster's artwork says BEST, which hides the poster. It also took breakfast off the monitor's required list and asserted the poster must stay hidden, so every check stayed green.
@@ -2177,6 +2179,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: nothing on the panel had a dated trend signal. A hand tag from early November never expired, a big venue or a high score counted as "trending", and a tag could file a cruise as food.
 - Rule or check that prevents it: only `lib/trendEvidence.js` may admit an item as trending, and it needs a measured week over week rise with a date. `/api/cron/trend-evidence` measures hourly, checks 15 Florida areas and reports to job-watch (`trending-accuracy`). `lib/pastMoments.js` catches text naming something over. Locked by `scripts/test-trending-proof.mjs`.
 - Status: PROMOTED → scripts/test-trending-proof.mjs
+
+### 2026-12-31 · claude.exe (Wayfind lane) · Home page went live without half its styles
+- What happened: #3947 went live at about 9:43 AM ET and the app home ("/?app=1") showed an unstyled search button and a giant poster. Production was rolled back within about 5 minutes of the first look.
+- Real cause: a second `${}` in the joined template chain of WF_SEARCH_CSS made the production minifier drop everything between the two, leaving "@media(min-width:900@media(max-width:899px){". The browser then ignored the rest of that stylesheet. The source was right, so the source guards, the build and the rendered audit all passed.
+- Rule or check that prevents it: write a width out in a joined CSS chain instead of adding a second `${}`, and look at the app home from a production build after the last CSS change, not before it. `scripts/check-bundle.mjs` now reads every stylesheet inside the built pages (scripts/lib/builtCssCheck.mjs) and fails the build on a break, on GitHub and on Vercel, so a page like that cannot deploy.
+- Status: PROMOTED → scripts/check-bundle.mjs
 
 ### 2026-12-31 · claude.exe · Trending Now proof read a cache wrapper as the document
 - What happened: the first live check found the proven shelf empty in every area, and the audit reporting "shown=0, removed=0" as a pass. The stored list held 17 items, two of them Disney water parks that were closed.

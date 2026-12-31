@@ -164,7 +164,7 @@ ok(ASK_LABEL === "Ask Wayfind" && !DASH.test(ASK_LABEL), "one label for the butt
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const home = strip(readFileSync(path.join(root, "app/home.js"), "utf8"));
 const row = home.slice(home.indexOf('className={"wf-search-row'), home.indexOf('className="wf-search-submit"'));
-ok(/screen !== "map" && !greenvilleHome && \(\s*<button type="button" className="wf-search-ask"[^>]*data-wf-ask="search"[^>]*aria-haspopup="dialog"/.test(row) && /onClick=\{askFromSearch\}/.test(row), "the app home's search box holds the Ask Wayfind button");
+ok(/screen !== "map" && !greenvilleHome && \(\s*<button type="button" className="wf-search-ask"[^>]*data-wf-ask="search"[^>]*aria-haspopup="dialog"/.test(row) && /onClick=\{\(e\) => \{ e\.currentTarget\.focus\(\{ preventScroll: true \}\); askFromSearch\(\); \}\}/.test(row), "the app home's search box holds the Ask Wayfind button");
 ok(/async function submitSearch\(qOverride, opts\) \{\s*if \(typeof qOverride !== "string" && screen !== "map" && !greenvilleHome && looksLikeChatQuestion\(query\) && !namesASuggestion\(query, suggestions\)\) \{ askFromSearch\(\); return; \}/.test(home), "Enter and the arrow hand a typed question to the chat; a call with its own words still searches");
 const css = readFileSync(path.join(root, "app/components/css.js"), "utf8");
 const askRules = css.match(/\.wf-search-ask[^{}]*\{[^}]*\}/g) || [];

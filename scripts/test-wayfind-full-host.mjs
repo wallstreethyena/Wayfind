@@ -120,4 +120,16 @@ ok(FESTIVE.test("I’ll park the sleigh here.") && !FESTIVE.test("I’m right he
   const sheet = gates("app/components/WayfindPlannerSheet.js");
   ok(sheet.length === 5 && sheet.every((l) => /^if \(voice === "santa"\) \{$|christmasThread|^if \(effVoice === "santa"\) \{$|openSanta/.test(l)), "the sheet names Santa only for his face, his Christmas tickets and his hello: " + sheet.join(" | "));
 }
+
+// The Ask Wayfind line sits under the search field below the desktop width. Its 899 is written out (see css.js), so it is
+// held one under the breakpoint here, and the chain keeps the single template value the minifier can fold.
+{
+  const css = readFileSync(path.join(REPO, "app/components/css.js"), "utf8");
+  const bp = Number(css.match(/export const WF_DESKTOP_BP = (\d+);/)[1]);
+  const search = css.slice(css.indexOf("export const WF_SEARCH_CSS"), css.indexOf("// Every place-card surface consumes"));
+  ok(search.includes(`@media(max-width:${bp - 1}px){.wf-search-row.has-ask`), "the phone line of Ask Wayfind starts one pixel under the desktop width");
+  // The chat hands focus back to whatever held it; the button must hold it first, or closing leaves a keyboard nowhere.
+  ok(/data-wf-ask="search"[^\n]*onClick=\{\(e\) => \{ e\.currentTarget\.focus\(\{ preventScroll: true \}\); askFromSearch\(\); \}\}/.test(readFileSync(path.join(REPO, "app/home.js"), "utf8")), "Ask Wayfind in the search box takes focus before it opens the chat");
+  eq((search.replace(/^ *\/\/.*$/gm, "").match(/\$\{/g) || []).length, 1, "one template value in the search CSS chain");
+}
 console.log(`test-wayfind-full-host: OK, ${count} assertions (real /api/planner with both hosts, zero spend)`);
