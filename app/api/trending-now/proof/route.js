@@ -23,8 +23,9 @@ export async function GET(req) {
     if (!doc) return Response.json({ ok: false, reason: "no_measurement", items: [] }, { headers });
     const env = publicEnv();
     if (!env) throw new Error("unconfigured");
-    // A source that was down when this list was measured may have missed a rise.
-    const measured = Object.values(doc.sources || {}).every((source) => source?.ok === true);
+    // A source that was down when this list was measured may have missed a rise,
+    // and so may one that has not got through its list yet.
+    const measured = Object.values(doc.sources || {}).every((source) => source?.ok === true && !source.partial);
     let failed = 0;
     const orNone = (kind, readRecords) => async (ids) => {
       try { return await readRecords(ids); } catch (error) {
