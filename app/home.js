@@ -378,7 +378,7 @@ import CreatorCardMark from "./components/CreatorCardMark";
 import { hasCreatorVideoAt, hasFeaturedCreatorVideoAt, displayedWfScore, creatorEvidenceTerm } from "../lib/creatorBoost";
 import { FAR_MILES, FAR_PENALTY, TRENDING_BONUS } from "../lib/wayfindScore";
 import { attachTrendSignals } from "../lib/trendSignal";
-import { provenEventRow } from "../lib/trendProofClient.js";
+import { feedRowOf, provenEventRow } from "../lib/trendProofClient.js";
 // THE ONE ARITHMETIC for ordering places (spec step 2). This file composed it
 // six times in six subtly different expressions; the terms are still computed
 // here — faveTier/featuredBoost/curatedFor stay put because
@@ -10758,7 +10758,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // the visitor disliked it.
         provenCard: mode === "trending" ? (row, proof, rank) => {
           const event = row && row.dest && eventSignals.disliked[row.id] !== true
-            ? provenEventRow(posterPool.find((e) => e.curatedSlug === row.curatedSlug), row) : null;
+            ? provenEventRow(feedRowOf(posterPool, row), row) : null;
           return event ? { id: event.id, node: renderEventCard(event, rank, "trending_proven", proof) } : null;
         } : undefined,
       };
