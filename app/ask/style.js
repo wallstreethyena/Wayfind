@@ -285,7 +285,7 @@ export const ASK_CSS = `
   background:rgba(12,7,24,.88);color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:650;outline:none}
 .wfx-tweak-input::placeholder{color:rgba(213,194,255,.55)}
 .wfx-tweak-input:focus{border-color:#FFD166}
-.wfx-tweak-send{flex-shrink:0;border:1px solid #FFD166;background:linear-gradient(135deg,#C2410C 0%,#EA580C 100%);
+.wfx-tweak-send{flex-shrink:0;border:1px solid #FFD166;background:linear-gradient(135deg,#9A3412 0%,#C2410C 100%);
   color:#FFFFFF;border-radius:10px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:850;
   cursor:pointer;letter-spacing:.02em}
 
