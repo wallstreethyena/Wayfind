@@ -1150,7 +1150,7 @@ scripts/test-nervous-system-health.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	d2
 scripts/test-new-years-eve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	163	0	0	e85a6e988e4039d3336003e241b382257ef5e05ceb908f69bdbff4b581e12a37
 scripts/test-new-years-parity.mjs	0	RENDER	blocks-ci-and-deploy	1	-	90	0	0	15f9468721fe8327f59bf4306e026aa591247cd219ac37c36f18bd79028314d5
 scripts/test-new-years-topics.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	726e709a7e015251112370f695ed34bc2d64a35bb40b2409431a0457fe3fc116
-scripts/test-newsletter.mjs	0	RENDER	blocks-ci-and-deploy	1	-	129	0	0	1133f3ab9e6a164451c701c41fdcf41da243349c09e9300bbd8e2b3cfd3459b3
+scripts/test-newsletter.mjs	0	RENDER	blocks-ci-and-deploy	1	-	130	0	0	b5ab61aa7e44b26bc23d0ba819f979804bd3169d24fb41de020e28f264365277
 scripts/test-night-out-identity-first.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	963731c128e78911fd088f109073e1229342a3b83b79539ec91459cc11907136
 scripts/test-night-out-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	119	0	0	813f05e1b0f8fdb9d9869c2e7498ebc1e6aa8a657c88837f20eee7f6b4f11a5f
 scripts/test-night-out-inventory-merge.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	4a2722d9865455336585d8c98aa6cfc1cd364dd0c0c4b014e1df470f1fef8a9d
