@@ -3341,3 +3341,5 @@ node scripts/test-florida-pulse-20261223.mjs
 node scripts/test-trending-proof.mjs
 # The owner's coffee and breakfast poster is on the home page row every morning (2026-12-31).
 node scripts/test-breakfast-poster-mornings.mjs
+# The chat and the search box are one (owner, 2026-12-31): names, guides, coupons and the picked location, both hosts, no paid call.
+node scripts/test-chat-uses-search.mjs

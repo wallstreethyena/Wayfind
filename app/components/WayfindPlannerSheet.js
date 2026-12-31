@@ -57,6 +57,7 @@ import { weekdayIsAmbiguous } from "../../lib/reserveDates.js";
 import { formatReserveTime } from "../../lib/reserveFormat.js";
 import { allergyNote, heldConstraints, readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
+import PlannerFinds from "./PlannerFinds.js";
 import PlannerVibeChips from "./PlannerVibeChips.js";
 import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
 
@@ -842,9 +843,10 @@ export default function WayfindPlannerSheet() {
       if (sessionGenerationRef.current !== sessionGeneration) return;
     } else readDevice();
     const spot = currentSpot();
-    // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays.
-    if (spot?.loc && lastTownRef.current && lastTownRef.current !== spot.loc
-      && outingRef.current?.city && outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name) {
+    // They moved: a town the chat only assumed from the old spot moves with them. A town they typed stays, unless they have
+    // since picked another place in the location control: the newest choice is theirs too (owner 2026-12-31).
+    if (spot?.loc && lastTownRef.current && lastTownRef.current !== spot.loc && outingRef.current?.city
+      && (spot.from === "picked" || outingRef.current.city === parsePlannerCity(lastTownRef.current)?.name)) {
       outingRef.current = { ...outingRef.current, city: null };
     }
     if (spot?.loc) lastTownRef.current = spot.loc;
@@ -1093,6 +1095,14 @@ export default function WayfindPlannerSheet() {
       if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
         setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null, followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 6) : [] }]);
         trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "recommend", voice: effVoice, has_active_trip: false });
+      }
+      // The guide, event page or coupon the search box would have shown for the same words, right under the answer. It goes
+      // in before the picks' own entry so the "What next" buttons still find the newest picks last.
+      if (Array.isArray(data.finds) && data.finds.length) {
+        setMessages((prev) => {
+          const entry = { role: "finds", k: Date.now(), finds: data.finds.slice(0, 3) };
+          return prev.at(-1)?.role === "recs" ? [...prev.slice(0, -1), entry, prev.at(-1)] : [...prev, entry];
+        });
       }
 
       if (data.mode === "propose_trip" && data.proposedPlan) {
@@ -1586,6 +1596,7 @@ export default function WayfindPlannerSheet() {
         </>
       );
     }
+    if (m.role === "finds") return <PlannerFinds finds={m.finds} />;
     if (m.role === "picks") {
       return (
         <Suspense fallback={null}>

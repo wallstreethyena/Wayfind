@@ -9549,11 +9549,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [screen, center, gateStatus, greenvilleHome]);
 
 
-  function askFromSearch() {
+  function askFromSearch({ surface = "ask_search_box", submitted = false } = {}) {
     cancelMainSearch();
     setSuggestions([]);
     setSugIdx(-1);
-    openAskChat({ surface: "ask_search_box", text: query, city: cityNow || "" });
+    openAskChat({ surface, text: query, city: cityNow || "", submitted });
+    setSearchFeedback("");
+    setSearchRecovery(false);
     // The words went with the visitor. Left in the box, the next tap on Ask Wayfind would send them again.
     setQuery("");
   }
@@ -11342,6 +11344,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRetryOptionsRef.current)}>Try again</button>
+          {screen !== "map" && !greenvilleHome && <button type="button" data-wf-ask="search_recovery" onClick={() => askFromSearch({ surface: "ask_search_miss", submitted: true })}>{ASK_LABEL}</button>}
           <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
         </div>}
         {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>
