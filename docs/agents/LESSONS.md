@@ -2156,6 +2156,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Sevendust at House of Blues Orlando moved from 8 PM to 7:30 PM only after two sources agreed: Wayfind's own cached Ticketmaster feed (19:30:00, read Dec 30) and Orlando Weekly (Dec 23). Locked by a test in scripts/test-new-years-eve.mjs.
 - The Claude connector's find_events reads wf_events only (connector rule 2: owned data). Ticketmaster imports in NYE_TICKETED_2026 are partner data, so they are not in the connector on purpose. Don't "fix" a missing partner event there; add it to wf_events through the normal curated flow if it should be findable.
 
+### 2026-12-31 · claude.exe (Wayfind lane) · Breakfast poster missing every morning
+- What happened: the owner's coffee and breakfast poster disappeared from the home page row on Dec 29 and he found it, not us.
+- Real cause: #3922 (remove "best" from shared labels) renamed the rail, then set `artStale` because his poster's artwork says BEST, which hides the poster. It also took breakfast off the monitor's required list and asserted the poster must stay hidden, so every check stayed green.
+- Rule or check that prevents it: a wording rule covers words in code, never the owner's supplied art; only he takes a poster down. Locked by scripts/test-breakfast-poster-mornings.mjs, which runs every morning of three years through the row's own filter.
+- Status: NEW
+
 ### 2026-12-31 · claude.exe · Trending Now proof (owner: "make sure the things that are trending are really trending")
 - What happened: Trending Now led with a holiday run that opened Nov 14 and sold its opening parade, and put a New Year's cruise under Trending Food.
 - Real cause: nothing on the panel had a dated trend signal. A hand tag from early November never expired, a big venue or a high score counted as "trending", and a tag could file a cruise as food.
