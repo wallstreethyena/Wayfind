@@ -44,7 +44,7 @@ export default function Stay22LinkSwap() {
         id="stay22-linkswap"
         strategy="afterInteractive"
         dangerouslySetInnerHTML={{
-          __html: `(function(){var loaded=false;function load(){if(loaded)return;loaded=true;try{window.Stay22=window.Stay22||{};window.Stay22.params={lmaID:'6a4ea3011b2dc5741859a3fc',disablepop:true};var s=document.createElement('script');s.async=1;s.src='https://scripts.stay22.com/letmeallez.js';s.onerror=function(){};(document.head||document.documentElement).appendChild(s);}catch(e){}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.removeEventListener(ev,load,{passive:true})});}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,load,{passive:true,once:true})});})();`,
+          __html: `(function(){try{if((window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform())||String((typeof navigator!=='undefined'&&navigator.userAgent)||'').toLowerCase().indexOf('wayfindnative/')>=0)return;}catch(e){}var loaded=false;function load(){if(loaded)return;loaded=true;try{window.Stay22=window.Stay22||{};window.Stay22.params={lmaID:'6a4ea3011b2dc5741859a3fc',disablepop:true};var s=document.createElement('script');s.async=1;s.src='https://scripts.stay22.com/letmeallez.js';s.onerror=function(){};(document.head||document.documentElement).appendChild(s);}catch(e){}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.removeEventListener(ev,load,{passive:true})});}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,load,{passive:true,once:true})});})();`,
         }}
       />
     </>
