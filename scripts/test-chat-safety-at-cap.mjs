@@ -67,7 +67,7 @@ for (const [turns, held] of [[["shellfish allergy", "no shrimp & shellfish aller
 {
   const lost = [];
   for (const no of ["No", "Oh no", "Not", "Without", "No thanks"]) for (const what of ["", " pork", " seafood", " shrimp", " bars"]) {
-    for (const gap of [", ", " - ", " – ", "; ", " (", ". ", "\n", " and a ", " & ", " / ", " + ", ": "]) for (const [allergy, names] of [["shellfish allergy", ["shellfish"]], ["severe peanut allergy", ["peanuts"]], ["I'm allergic to peanuts and shellfish", ["peanuts", "shellfish"]]]) {
+    for (const gap of [", ", "-", "- ", " - ", " – ", "; ", " (", ". ", "\n", " and a ", " & ", " / ", " + ", ": "]) for (const [allergy, names] of [["shellfish allergy", ["shellfish"]], ["severe peanut allergy", ["peanuts"]], ["I'm allergic to peanuts and shellfish", ["peanuts", "shellfish"]]]) {
       if (!what && /and|&|\/|\+/.test(gap)) continue;
       for (const before of [null, { allergies: ["shellfish"], refused: [] }]) {
         const text = `${no}${what}${gap}${allergy}`, held = heldConstraints(before, [text]).allergies;
