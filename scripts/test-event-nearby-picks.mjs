@@ -221,15 +221,28 @@ try {
   ok(/Things to book nearby/.test(html) && /is free to attend/.test(html), "rendered heading and free line");
   ok(!/data-event-tile/.test(html) && (html.match(/data-photo-strip/g) || []).length === picks.length, "every rendered card has a photo strip, no placeholder tile");
   ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
-  // LCP (2026-12-23): on an ended page the first card is on screen and its CSS background is the
-  // largest paint, so that page preloads the background at high priority and loads photo 1 eagerly.
+  // LCP: on an ended page the first card is on screen, so that page loads photo 1 eagerly.
   // Lower placements keep the defaults so they never compete with the page's own hero photo.
   const eagerCount = (h) => (h.match(/loading="eager"/g) || []).length;
-  const bgPreload = (h) => /<link rel="preload" as="image"[^>]*imageSrcSet="\/christmas\/card-bg-640\.webp\?v=3 1x, \/christmas\/card-bg-1100\.webp\?v=3 1\.5x"[^>]*fetchPriority="high"/i.test(h);
   const endedHtml = renderToStaticMarkup(createElement(EventNearbyPicks, { picks, eventName: "Tampa Boat Parade", placement: "ended_top" }));
-  ok(bgPreload(endedHtml), "ended page: the first card background is preloaded at high priority with the card CSS's own two files");
+  // Owner 2026-12-29: the red Christmas art is for Christmas pages only, so no event page asks for the file, and
+  // outside a Christmas section every red rule is scoped away.
+  const { XM_CARD_CSS, XM_CHRISTMAS_SCOPE } = await loadComponent(REPO + "app/components/ChristmasTicketCard.js", REPO);
+  const redRx = /#5A0712|card-bg-(?:640|1100)|232,180,138|#4A0610/i;
+  const loose = (css) => css.replace(/@media\([^{]*\)\{/g, "").split("}").filter((r) => redRx.test(r) && !r.trim().startsWith(XM_CHRISTMAS_SCOPE));
+  ok(loose(".xm-card{background:#5A0712}").length === 1, "control: an unscoped red card rule is caught");
+  ok(redRx.test(XM_CARD_CSS) && loose(XM_CARD_CSS).length === 0, "the red Christmas skin only paints inside " + XM_CHRISTMAS_SCOPE + ": " + loose(XM_CARD_CSS).join(" | ").slice(0, 200));
+  ok(!/rel="preload"/.test(endedHtml), "ended page: no background image to preload");
+  // Review 2026-12-29: the check above knew four reds and trusted the scope constant. Any dark red, in any selector of a
+  // comma list, and the scope must be classes real pages draw.
+  const darkRed = (r) => [...(r.match(/(?:background|border)[a-z-]*:[^;}]*/g) || []).join(";").matchAll(/#([0-9a-f]{6})\b/gi)].some(([, h]) => { const [a, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); return a >= 56 && a < 200 && g < a * 0.35 && b < a * 0.5; });
+  const unscopedRed = (css) => css.replace(/@media\([^{]*\)\{/g, "").split("}").filter((r) => darkRed(r) && r.slice(0, r.indexOf("{")).replaceAll(XM_CHRISTMAS_SCOPE, "%S").split(",").some((q) => !q.trim().startsWith("%S")));
+  ok(unscopedRed(XM_CARD_CSS).length === 0, "no dark red of any shade outside the Christmas pages: " + unscopedRed(XM_CARD_CSS).join(" | ").slice(0, 200));
+  ok(unscopedRed(".xm-card{background:#7A0A18}").length === 1 && unscopedRed(XM_CHRISTMAS_SCOPE + " .xm-event,.xm-card{background:#5A0712}").length === 1 && unscopedRed(XM_CHRISTMAS_SCOPE + " .xm-card{background:#5A0712}").length === 0, "control: another red, or an unscoped second selector, is caught");
+  ok(XM_CHRISTMAS_SCOPE === ":is(.xm-page,.it-xmas)" && /className="xm-page"/.test(readFileSync(REPO + "app/components/ChristmasTickets.js", "utf8")) && /className="it-xmas"/.test(readFileSync(REPO + "app/preview/insider-tips/InsiderTipsClient.js", "utf8")), "the Christmas hub and the home Christmas row really carry the classes the red is scoped to");
+  ok(!redRx.test(readFileSync(REPO + "app/components/EventTonightNearby.js", "utf8")), "More near here wears no Christmas skin");
   ok(eagerCount(endedHtml) === 1 && /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i.test(endedHtml), "ended page: only the first card's first photo loads eagerly at high priority");
-  ok(!bgPreload(html) && eagerCount(html) === 0, "control: the normal (lower) placement preloads nothing and keeps every card photo lazy");
+  ok(eagerCount(html) === 0, "control: the normal (lower) placement keeps every card photo lazy");
 } catch (err) {
   ok(false, "the section renders: " + (err && err.message));
 }
