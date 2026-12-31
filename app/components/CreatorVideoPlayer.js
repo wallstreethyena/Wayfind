@@ -18,7 +18,7 @@ export default function CreatorVideoPlayer({ platform, url, label, onLoad, showR
   </div>;
   const retry = () => { setFailed(false); setAttempt((n) => n + 1); };
   return <div data-creator-player="" style={{ width: "100%", color: "#CBD5E1" }}>
-    {src && !failed ? <div style={{ position: "relative", aspectRatio: platform === "youtube" ? "16 / 9" : "9 / 16", background: "#000" }}>
+    {src && !failed ? <div style={{ position: "relative", width: platform === "youtube" ? "100%" : "min(100%, max(326px, calc(68dvh * 9 / 16)))", maxHeight: "68dvh", margin: "0 auto", aspectRatio: platform === "youtube" ? "16 / 9" : "9 / 16", overflow: "hidden", background: "#000" }}>
       <iframe key={attempt} src={src} title={label} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen onLoad={onLoad} onError={() => setFailed(true)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
     </div> : <p role="status" style={{ padding: 20, lineHeight: 1.5 }}>This post is unavailable here. You can close it and keep exploring Wayfind.</p>}
     {src ? <div style={{ padding: "9px 12px", fontSize: 12, lineHeight: 1.5 }}>

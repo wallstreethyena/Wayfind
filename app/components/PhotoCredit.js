@@ -1,12 +1,12 @@
 // Visible credit for a photo from /api/photo?fmt=json (Google, permitted, licensed).
 // Google: "Photo: <author> · Google Maps". Licensed/permitted: "Photo: <name> · <license>".
 //
-// Match Holidays at UTC (AGENTS.md §15). Place details use inline under the
-// name and wrap. On cards and galleries the compact credit sits ON
-// the photo, bottom left, one truncated line, white at about 60% with a soft
-// shadow, and never a pill, badge, or background. Pass `onPhoto` for that.
-// The lightbox and the full photo viewer keep the readable static line (no
-// pill there either). Layout keys a caller passes cannot pin or box that line.
+// Match Holidays at UTC (9.5px / 12px medium, muted white with soft shadow, no
+// pill/badge/background). Cards, galleries and place detail headers draw the
+// compact credit ON the photo at bottom left (`onPhoto`); `inline` keeps the
+// bare compact text for inline callers. The lightbox and full photo viewer keep
+// the readable static line (no pill there either). Layout keys a caller passes
+// cannot pin or box that line.
 // Locked by scripts/check-photo-credit-under-headline.mjs.
 
 import { publicPhotoLicense } from "../../lib/publicPhotoLicense.js";
@@ -28,6 +28,17 @@ const quietLink = { color: "inherit", textDecoration: "none" };
 
 function safeHref(u) { return typeof u === "string" && /^https?:\/\//i.test(u) ? u : null; }
 
+function normLicenseTokens(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function creditAlreadyIncludesLicense(name, licenseLabel) {
+  const n = normLicenseTokens(name);
+  const l = normLicenseTokens(licenseLabel);
+  if (!n || !l) return false;
+  return (` ${n} `).includes(` ${l} `);
+}
+
 function L({ href, children, quiet }) {
   const h = safeHref(href);
   return h
@@ -45,12 +56,14 @@ export default function PhotoCredit({ credit, style, onPhoto = false, inline = f
     .replace(/(?:^|\s+(?:on\s+)?|\s*[·•]\s*)Google Maps\s*$/i, "").trim() : credit.name;
   const name = author || (isGoogle ? "a Google Maps contributor" : "");
   if (!name && !isGoogle) return null;
+  const lic = !isGoogle ? publicPhotoLicense(credit.license) : "";
+  const showLicense = !!lic && !creditAlreadyIncludesLicense(name, lic);
   const body = (
     <>
       Photo: <L href={credit.uri} quiet={onPhoto}>{name}</L>
       {isGoogle
         ? <> · <L href={credit.mapsUri} quiet={onPhoto}>Google Maps</L></>
-        : (publicPhotoLicense(credit.license) ? <> · {publicPhotoLicense(credit.license)}</> : null)}
+        : (showLicense ? <> · {lic}</> : null)}
     </>
   );
   // Size the words independently of any adjacent booking disclosure.
