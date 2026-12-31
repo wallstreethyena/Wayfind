@@ -9,11 +9,11 @@ import {
   TREND_RADIUS_MI, googleSignal, isOutsideReferrer, isRising, isSameName, proofLine, provenForMs, signalProblems, trendingProblems,
   visitCounts, visitSignal, wikiSignal, wikiWeeks, PROOF_SCREEN_MS, VISIT_RISE,
 } from "../lib/trendEvidence.js";
-import { auditServed, eventForTrend, eventReader, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
+import { auditServed, eventForTrend, eventReader, eventsUnreadable, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, trendingEventRail, trendingPlaceRail } from "../lib/trendingRails.js";
-import { WAKE_GAP_MS, createProofSession, liveProof } from "../lib/trendProofClient.js";
+import { WAKE_GAP_MS, createProofSession, liveProof, provenEventRow } from "../lib/trendProofClient.js";
 import { needsParkCheck, openDaysFrom, parkOf, parkProblems, readParks, rideIsDown } from "../lib/parkCalendar.js";
 
 let pass = 0;
@@ -224,7 +224,24 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   const got = async (rows) => (await reads(rows)(["rising-event"])).map((e) => e.curatedSlug).join();
   ok(eventForTrend(row())?.curatedSlug === "rising-event" && await got([row()]) === "rising-event", "control: a scheduled record is read back as its card");
   ok(await got([row({ event_status: "canceled" })]) === "" && await got([row({ event_status: "postponed" })]) === "" && await got([]) === "", "cancelled, postponed and missing records are not");
+  ok(await got([row({ ticket_status: "canceled" })]) === "" && await got([row({ ticket_status: "postponed" })]) === "", "nor is one the daily ticket sweep marked cancelled or postponed while its own status still says scheduled");
+  ok(await got([row({ ticket_status: "on_sale" })]) === "rising-event", "control: an ordinary ticket status changes nothing");
+  ok(asked.every((u) => !/event_id\.in/.test(decodeURIComponent(u))), "an ordinary slug is asked for once");
+  const many = Array.from({ length: 130 }, (_, i) => `a-long-enough-event-name-for-a-real-page-${i}`);
+  asked.length = 0;
+  await reads([])(many);
+  ok(asked.length === 3 && asked.every((u) => u.length < 7000), `many events are read in parts a server accepts (got ${asked.map((u) => u.length)})`);
+  const stored = { items: [event(rising, fresh)] };
+  ok(await eventsUnreadable(stored, reads([row()])) === false && await eventsUnreadable({ items: [] }, reads([], 500)) === false, "control: the job is content when visitors' read works, or when there is no event to read");
+  ok(await eventsUnreadable(stored, reads([], 500)) === true && await eventsUnreadable(stored, reads([])) === true, "and reports it when that read fails or comes back empty");
+  asked.length = 0;
+  await reads([])(["rising-event"]);
   ok(asked.every((u) => u.startsWith("https://db.example/rest/v1/wf_events?select=event_id,") && decodeURIComponent(u).includes('slug.in.("rising-event")') && !/event_status=/.test(u)), "it reads those slugs whatever their status, and nothing else");
+  // The feed's copy of the card may have been loaded hours before the proof was checked.
+  const served = { ...rising, date: "2027-01-05", endDate: "2027-01-05", hook: "" };
+  ok(provenEventRow({ ...rising, date: "2027-01-03", endDate: "2027-01-03" }, served).date === "2027-01-05", "a moved event prints its new date, never the feed's old one");
+  const kept = provenEventRow({ ...rising, image: "/feed.jpg", hook: "Santa's Grand Arrival Parade" }, { ...rising, hook: "" });
+  ok(kept.image === "/feed.jpg" && kept.hook === "" && provenEventRow(undefined, served) === served, "control: an unmoved one keeps the feed's card, with the checked line");
   let threw = false;
   try { await reads([], 500)(["rising-event"]); } catch { threw = true; }
   ok(threw, "a failed read is an error, never an empty answer");
@@ -316,17 +333,18 @@ globalThis.fetch = realFetch;
   const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
   const MIN = 60000, HALF = 30 * MIN;
   const rig = (answers, { url = "/proof?a", start = 1e12 } = {}) => {
-    const r = { t: start, timers: new Map(), id: 0, loads: [], seen: [] };
-    r.now = () => r.t;
-    r.setTimer = (fn, ms) => { r.timers.set(++r.id, { fn, at: r.t + ms }); return r.id; };
+    // `at` is the device's clock, `tick` the page's own running clock.
+    const r = { at: start, tick: 5000, timers: new Map(), id: 0, loads: [], seen: [] };
+    r.clock = () => ({ at: r.at, tick: r.tick });
+    r.setTimer = (fn, ms) => { r.timers.set(++r.id, { fn, at: r.tick + ms }); return r.id; };
     r.clearTimer = (id) => r.timers.delete(id);
     // Moves the clock, firing what is due in order, as a browser would.
-    r.pass = async (ms) => { const end = r.t + ms; for (;;) { const due = [...r.timers].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!due) break; r.timers.delete(due[0]); r.t = due[1].at; due[1].fn(); await settle(); } r.t = end; await settle(); };
-    // A sleeping phone: the clock moves and no timer runs.
-    r.sleep = (ms) => { r.t += ms; };
+    r.pass = async (ms) => { const end = r.tick + ms; const to = (t) => { r.at += t - r.tick; r.tick = t; }; for (;;) { const due = [...r.timers].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!due) break; r.timers.delete(due[0]); to(due[1].at); due[1].fn(); await settle(); } to(end); await settle(); };
+    // A sleeping phone: time goes by, the page's running clock stands still and no timer runs.
+    r.sleep = (ms) => { r.at += ms; };
     r.last = () => r.seen.at(-1);
     r.ids = () => (r.last()?.items || []).map((i) => i.id).join();
-    r.session = createProofSession({ url, load: (u) => { r.loads.push(u); const a = answers[Math.min(r.loads.length, answers.length) - 1]; return typeof a === "function" ? a(r) : Promise.resolve(a); }, onChange: (a) => r.seen.push(a), now: r.now, setTimer: r.setTimer, clearTimer: r.clearTimer });
+    r.session = createProofSession({ url, load: (u) => { r.loads.push(u); const a = answers[Math.min(r.loads.length, answers.length) - 1]; return typeof a === "function" ? a(r) : Promise.resolve(a); }, onChange: (a) => r.seen.push(a), clock: r.clock, setTimer: r.setTimer, clearTimer: r.clearTimer });
     return r;
   };
   const good = (items = [{ id: "a", goodForMs: HALF }, { id: "b", goodForMs: 10 * MIN }], over = {}) => ({ ok: true, complete: true, goodForMs: HALF, items, ...over });
@@ -351,7 +369,7 @@ globalThis.fetch = realFetch;
   const phone = rig([good(), () => Promise.reject(new Error("offline"))]);
   await settle();
   phone.sleep(2 * 60 * MIN);
-  ok(liveProof(phone.last(), phone.now()).items.length === 0, "a phone woken after two hours claims nothing even before its timer runs");
+  ok(liveProof(phone.last(), phone.clock()).items.length === 0, "a phone woken after two hours claims nothing even before its timer runs");
   phone.session.wake(); await settle();
   ok(phone.ids() === "" && phone.last().known === false && phone.loads.length === 2, "and still nothing when the new answer fails");
   phone.session.wake(); await settle();
@@ -374,8 +392,13 @@ globalThis.fetch = realFetch;
   ok(partial.last().known === false, "an incomplete empty answer is not");
   await empty.pass(HALF);
   ok(empty.last().known === false, "and that knowledge runs out too");
-  const back = rig([good()]); await settle(); back.t -= 60 * MIN;
-  ok(liveProof(back.last(), back.now()).items.length === 0, "a clock set backwards claims nothing");
+  const back = rig([good()]); await settle(); back.at -= 60 * MIN;
+  ok(liveProof(back.last(), back.clock()).items.length === 0, "a clock set back to before the question claims nothing");
+  const nudged = rig([good()]); await settle();
+  await nudged.pass(25 * MIN); nudged.at -= 24 * MIN;
+  ok(nudged.ids() === "a", "control: still good at 25 minutes");
+  await nudged.pass(5 * MIN);
+  ok(nudged.ids() === "", "a clock set back by 24 minutes buys an old claim no extra time");
 
   let answerParrish;
   const parrishTab = rig([() => new Promise((res) => { answerParrish = res; })], { url: "/proof?parrish" });

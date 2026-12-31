@@ -10,7 +10,7 @@ import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
 import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
 import {
-  TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, liveEvents, measureTrends, overTextIssues, placeReader, storedDoc,
+  TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, placeReader, publicEnv, storedDoc,
 } from "../../../../lib/trendEvidenceRun.js";
 
 export const runtime = "nodejs";
@@ -51,6 +51,11 @@ export async function GET(req) {
     await cset(TREND_DOC_KEY, doc, TREND_DOC_TTL_MS);
     const stored = lastWrite()?.ok === true;
 
+    // Visitors read each event's own record through the public key. If that read
+    // breaks, every event quietly leaves the panel, so the job tries it too.
+    const publicRead = publicEnv();
+    const unread = publicRead ? await eventsUnreadable(doc, eventReader(publicRead, { today })) : false;
+
     const src = Object.entries(doc.sources);
     const working = src.filter(([, s]) => s.ok).length;
     await recordPulse("trend-evidence", {
@@ -64,8 +69,8 @@ export async function GET(req) {
     const blind = !!shownHit && before.checked === 0 && (!shown || !Array.isArray(shown.items) || shown.items.length >= 5);
     const first = before.violations[0] || after.violations[0];
     await recordPulse("trending-accuracy", {
-      attempted: Math.max(1, before.checked), succeeded: wrong || blind ? 0 : Math.max(1, before.checked),
-      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (blind ? " BLIND: a stored list was served to nobody" : "") + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
+      attempted: Math.max(1, before.checked), succeeded: wrong || blind || unread ? 0 : Math.max(1, before.checked),
+      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (blind ? " BLIND: a stored list was served to nobody" : "") + (unread ? " BLIND: event records cannot be read, so no event is shown" : "") + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
         + (names.length ? `; names to fix: ${names.map((n) => n.slug).join(", ")}` : ""),
     });
     return Response.json({

@@ -120,7 +120,9 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
       if (card) cards.push({ id: card.id, node: card.node });
       continue;
     }
-    const place = item.place;
+    // The claim belongs to this shelf and runs out with it. A saved, shared or
+    // opened copy of the place must not carry it off and repeat it next month.
+    const place = item.place, { trending: _t, trend_reason: _r, ...plain } = place;
     cards.push({ id: place.id, node: <RailCard key={place.id} className="wf-exploding-primary"
       photo={shelfCardPhoto(place) || null} eagerMedia={rank < 3} mediaPriority={rank === 1 ? "high" : "low"} place={place}
       title={place.name} eyebrow={prettyType(place.primaryType)} rank={rank}
@@ -128,14 +130,14 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
       facts={[place.reviews ? compact(place.reviews) + " reviews" : null].filter(Boolean)}
       award={{ tone: 1, icon: "📈", label: item.proof, leads: true }}
       take={toHookLine(place.editorial, place.name) || null} cta={null} ariaLabel={`Open ${place.name}`}
-      onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
+      onOpen={onOpenPlace ? () => onOpenPlace(plain) : undefined}
       saved={isSaved ? !!isSaved(place.id) : undefined}
       liked={isLiked ? !!isLiked(place.id) : undefined}
       disliked={isDisliked ? !!isDisliked(place.id) : undefined}
-      onSave={onSave ? (event) => onSave(event, place) : undefined}
-      onLike={onLike ? (event) => onLike(event, place) : undefined}
-      onDislike={onDislike ? (event) => onDislike(event, place) : undefined}
-      onShare={onShare ? () => onShare(place, { city }) : undefined} /> });
+      onSave={onSave ? (event) => onSave(event, plain) : undefined}
+      onLike={onLike ? (event) => onLike(event, plain) : undefined}
+      onDislike={onDislike ? (event) => onDislike(event, plain) : undefined}
+      onShare={onShare ? () => onShare(plain, { city }) : undefined} /> });
   }
   if (!cards.length) return null;
   return (
@@ -242,7 +244,7 @@ export default function TrendingRails({
   if (!active) return null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
-  const shownProof = proofUrl && proof?.url === proofUrl ? liveProof(proof, Date.now()) : null;
+  const shownProof = proofUrl && proof?.url === proofUrl ? liveProof(proof) : null;
   const currentProof = shownProof?.settled ? shownProof : null;
   // A card proven above is not repeated on a shelf below.
   const provenAll = currentProof?.items || [];
@@ -250,7 +252,7 @@ export default function TrendingRails({
   // Events join in FRONT of places when they load. A shelf that is already on
   // screen keeps its place cards in view, so the visitor would start at the
   // third pick. A new key is a new shelf, which starts at its first.
-  const provenKey = `${proofUrl} ${currentProof?.askedAt} ${provenItems.length < provenAll.length ? "places" : "all"}`;
+  const provenKey = `${proofUrl} ${currentProof?.asked?.at} ${provenItems.length < provenAll.length ? "places" : "all"}`;
   const provenIds = new Set(provenItems.map((item) => (item.kind === "event" ? item.event?.id : item.id)));
   const shelfEvents = (id) => (Array.isArray(eventsByRail[id]) ? eventsByRail[id] : []).filter((card) => !provenIds.has(card?.key));
   const shelfPlaces = (id) => byPlaceRail[id].filter((place) => !provenIds.has(place.id));
@@ -276,7 +278,8 @@ export default function TrendingRails({
       whyByPlaceId={NO_AI_PICKS} aiPickSources={NO_AI_PICKS} city={city} onOpenPlace={onOpenPlace}
       isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
       onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />;
-    const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
+    // An answer that failed or ran out is not a finding that nothing is trending.
+    const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available) || (currentProof && !currentProof.known);
     const emptyStatus = failed
       ? "Trending is temporarily unavailable. Check back soon."
       : "Nothing verified is trending near you yet. Check back soon.";

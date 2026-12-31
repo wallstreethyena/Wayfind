@@ -24,8 +24,14 @@ export async function GET(req) {
     const env = publicEnv();
     if (!env) throw new Error("unconfigured");
     let failed = 0;
-    const orNone = (read) => async (ids) => { try { return await read(ids); } catch { failed++; return []; } };
-    const items = await serveTrending(doc, { center: { lat, lng }, readPlaces: orNone(placeReader(env)), readEvents: orNone(eventReader(env)) });
+    const orNone = (kind, readRecords) => async (ids) => {
+      try { return await readRecords(ids); } catch (error) {
+        failed++;
+        console.error(`[trending-now/proof] ${kind} records unread:`, String(error?.message || error).slice(0, 120));
+        return [];
+      }
+    };
+    const items = await serveTrending(doc, { center: { lat, lng }, readPlaces: orNone("place", placeReader(env)), readEvents: orNone("event", eventReader(env)) });
     if (failed && !items.length) throw new Error("records unavailable");
     return Response.json({ ok: true, complete: failed === 0, measuredAt: doc.at, goodForMs: PROOF_SCREEN_MS, items }, { headers });
   } catch {
