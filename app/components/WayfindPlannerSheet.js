@@ -32,6 +32,7 @@ import {
   loadPlannerThread,
   packPlannerThread,
   readPlannerSources,
+  heldFromThread,
   resolvePlannerOpen,
   savePlannerThread,
 } from "../../lib/plannerArrival.js";
@@ -1266,7 +1267,12 @@ export default function WayfindPlannerSheet() {
         voice: nextVoice,
         prompt: detail.prompt || (detail.build ? "build" : ""),
       });
+      // What they ruled out stays ruled out for the same person until they start a new chat (food safety).
+      const samePerson = !sessionMetaRef.current.authUserId || sessionMetaRef.current.authUserId === currentAuthId;
+      const ruledOut = detail.resetSession === true || !samePerson ? null
+        : outingRef.current?.held || heldFromThread(loadPlannerThread(safeSessionStorage()), currentAuthId, openedAtMs);
       if (reset) resetSession();
+      if (ruledOut && !outingRef.current?.held) outingRef.current = withHeldConstraints(outingRef.current, ruledOut);
       // Opened from the Ask Wayfind button, not from a plan: a hello for any question, never "which dates?". It names a city
       // only when the page or the visitor did; a town read from saved places is not where they are. A thread nobody has
       // spoken in yet is greeted afresh, so an old city never sticks.

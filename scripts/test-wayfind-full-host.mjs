@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { hostSocialReply, personaTalkFallback, personaTalkSystem, plannerFullHost, plannerPersona } from "../lib/plannerPersona.js";
 import { conversationSystem } from "../lib/plannerConversation.js";
-import { packPlannerThread } from "../lib/plannerArrival.js";
+import { heldFromThread, packPlannerThread } from "../lib/plannerArrival.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -45,6 +45,12 @@ ok(FESTIVE.test("I’ll park the sleigh here.") && !FESTIVE.test("I’m right he
 {
   const pack = (voice) => packPlannerThread({ voice, city: "Sarasota", messages: [{ role: "user", text: "hi" }], outing: { city: "Sarasota", held: { allergies: ["shellfish"], refused: [] } }, now: 1 });
   eq(pack("wayfind").outing?.held?.allergies, ["shellfish"], "a reload keeps the allergy in Wayfind's chat");
+  const later = (thread, who) => heldFromThread(thread, who, 1000);
+  eq(later({ ...pack("wayfind"), savedAt: 1 }, null)?.allergies, ["shellfish"], "a question after a page load, or from another city, can still read the allergy");
+  ok(!later({ ...pack("wayfind"), savedAt: 1, authUserId: "someone" }, "else") && !later(null, null), "control: never another person's, never invented");
+  const sheet = readFileSync(path.join(REPO, "app/components/WayfindPlannerSheet.js"), "utf8");
+  const keep = sheet.indexOf("const ruledOut = detail.resetSession === true"), wipe = sheet.indexOf("if (reset) resetSession();", keep), back = sheet.indexOf("outingRef.current = withHeldConstraints(outingRef.current, ruledOut)", keep);
+  ok(keep > 0 && wipe > keep && back > wipe && back < sheet.indexOf("const decision = resolvePlannerOpen(", keep), "the sheet reads it before a fresh start wipes the thread and puts it back after");
   ok(!pack("boo").outing, "control: Boo's thread carries no outing");
 }
 
@@ -86,6 +92,16 @@ ok(FESTIVE.test("I’ll park the sleigh here.") && !FESTIVE.test("I’m right he
   eq([wBudget.mode, wBudget.reply], [sBudget.mode, sBudget.reply], "a dinner budget is checked the same way: " + wBudget.reply);
   ok(/\$30/.test(wBudget.reply || "") && bBudget.reply !== wBudget.reply, "the reply answers the $30; control: Boo's chat does not");
   eq(wBudget.voice, "wayfind", "the answer is signed by the host on screen");
+
+  // The Itinerary screen's edit box sends a saved trip and no voice (2026-12-31 review: it fell into the budget chat).
+  const trip = { key: "t1", title: "Sarasota", city: "Sarasota", start: "2027-01-09", end: "2027-01-10", items: [
+    { id: "a", name: "Der Dutchman", type: "restaurant", category: "restaurant", day: "2027-01-09", time: "18:00", city: "Sarasota", lat: 27.33, lng: -82.49 },
+    { id: "b", name: "The Ringling", type: "museum", category: "museum", day: "2027-01-09", time: "11:00", city: "Sarasota", lat: 27.38, lng: -82.56 }] };
+  for (const message of ["Replace Der Dutchman with something cheaper", "Add a cheaper dinner on Saturday"]) {
+    const r = await post({ message, contextCity: "Sarasota", activeTrip: trip });
+    ok(!/budget per person/i.test(r.reply || ""), `"${message}" edits the trip, it does not ask for a budget (${r.mode}: ${r.reply})`);
+    eq(r.mode, (await post({ message, contextCity: "Sarasota", activeTrip: trip, voice: "boo" })).mode, "the same edit the old path made");
+  }
 
   for (const message of ["Will it rain in Tampa on Saturday?", "Dinner under $30 per person in Parrish", "tell me a joke", "no thanks", "what can you do?", "hi", "plan my saturday in Sarasota", "3 dinner spots for tonight", "what is there to do this weekend"]) {
     const r = await post({ ...at, voice: "wayfind", message });

@@ -1505,7 +1505,8 @@ export async function POST(req) {
 
   // Reservation details belong to the concierge and do not enter planner memory.
   const routed = classifySantaMessage(message, { today, hasActiveTrip: Boolean(activeTrip) });
-  const budgetTurn = plannerFullHost(voice) && routed.kind !== "reserve" ? readDinnerBudgetTurn(message, conversationHistory) : null;
+  // "Replace dinner with something cheaper" on a saved trip is an edit of that trip, never the start of a budget chat.
+  const budgetTurn = plannerFullHost(voice) && routed.kind !== "reserve" && !(activeTrip && asksToEditPlan(message)) ? readDinnerBudgetTurn(message, conversationHistory) : null;
   const outing = !fullHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
     today,
     contextCity: pageCity,
