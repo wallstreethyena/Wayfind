@@ -2156,6 +2156,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Sevendust at House of Blues Orlando moved from 8 PM to 7:30 PM only after two sources agreed: Wayfind's own cached Ticketmaster feed (19:30:00, read Dec 30) and Orlando Weekly (Dec 23). Locked by a test in scripts/test-new-years-eve.mjs.
 - The Claude connector's find_events reads wf_events only (connector rule 2: owned data). Ticketmaster imports in NYE_TICKETED_2026 are partner data, so they are not in the connector on purpose. Don't "fix" a missing partner event there; add it to wf_events through the normal curated flow if it should be findable.
 
+### 2026-12-31 · claude.exe (Wayfind lane) · Santa still hosted the chat after Christmas, in a bar over the cards
+- What happened: the owner asked several times for the chat to leave the bottom bar and stop being Santa. On Dec 31 the bar still read "Chat with Santa / See Christmas" and sat over the cards.
+- Real cause: the Dec 26 switch also needed a PostHog flag (`chatbot_year_round_v1`) that nobody ever created, so the date passed and nothing happened. The later fix (#3930) stayed unmerged and still drew a floating bar, which was not the place he asked for: inside "Search a place or city".
+- Rule or check that prevents it: a dated change ships by date alone, never behind a flag that somebody must remember to create. The chat has a fixed home in the page (search box, top row) and nothing chat related floats. Locked in scripts/test-wayfind-chatbot.mjs, which runs the loader on Dec 24 and Dec 31.
+- Status: NEW
+
+### 2026-12-31 · claude.exe (Wayfind lane) · Renaming the chat host would have dropped the allergy warning
+- What happened: review of the Santa to Wayfind change found that the held allergies, the forecast, the dinner budget and the outing memory were all switched on by `voice === "santa"`. Changing the name alone turned them off, and every test still passed because each one asked as Santa.
+- Real cause: a feature gate was written as a character's name.
+- Rule or check that prevents it: gate chat features on `plannerFullHost(voice)`, never on a name. Locked by scripts/test-wayfind-full-host.mjs, which calls the real /api/planner with both hosts and compares the answers.
 ### 2026-12-31 · claude.exe (Wayfind lane) · Breakfast poster missing every morning
 - What happened: the owner's coffee and breakfast poster disappeared from the home page row on Dec 29 and he found it, not us.
 - Real cause: #3922 (remove "best" from shared labels) renamed the rail, then set `artStale` because his poster's artwork says BEST, which hides the poster. It also took breakfast off the monitor's required list and asserted the poster must stay hidden, so every check stayed green.

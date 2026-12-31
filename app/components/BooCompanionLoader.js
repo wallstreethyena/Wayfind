@@ -9,8 +9,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { safeSessionStorage } from "../../lib/safeStorage.js";
-import { chatbotMounted, companionHidden, pickCharacter } from "./companionCharacter.js";
-import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
+import { chatbotMounted, companionHidden, pickCharacter, wayfindHostsChat } from "./companionCharacter.js";
+import { openWayfindPlanner } from "../../lib/plannerOpen.js";
 
 const BooCompanion = dynamic(() => import("./BooCompanion"), { ssr: false });
 
@@ -58,10 +58,18 @@ export default function BooCompanionLoader() {
       setMounted(true);
     };
 
+    const preview = previewSantaActive();
     const onOpenEvent = (event) => {
       if (cancelled) return;
       const type = event && event.type;
       const detail = event && event.detail;
+      // Wayfind's chat has no floating character: the same buttons open the planner chat, and the companion chunk
+      // is never downloaded.
+      if (!preview && wayfindHostsChat(siteTodayStr())) {
+        const prompt = detail && typeof detail.prompt === "string" ? detail.prompt.slice(0, 300) : "";
+        openWayfindPlanner({ surface: "page_button", voice: "wayfind", pathname, ...(prompt ? { prompt } : {}) });
+        return;
+      }
       mountNow();
       // Replay the explicit open event once the lazy companion chunk resolves and attaches.
       if (type) {
@@ -76,9 +84,8 @@ export default function BooCompanionLoader() {
     for (const ev of OPEN_EVENTS) window.addEventListener(ev, onOpenEvent);
 
     const today = siteTodayStr();
-    const character = previewSantaActive() ? "santa" : pickCharacter(pathname, today);
+    const character = preview ? "santa" : pickCharacter(pathname, today);
     const eligible = chatbotMounted({
-      flagOn: chatbotYearRoundOn(),
       siteDate: today,
       path: pathname,
       character,

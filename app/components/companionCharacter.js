@@ -130,38 +130,27 @@ export function companionHidden(storage, character) {
   }
 }
 
-// Eastern site date "YYYY-MM-DD". Through Christmas Day 2026 the bar is Santa.
-// From Dec 26 the text-only Wayfind label takes over, and (when the flag is
-// on) the dock no longer shuts down for the season. The flag lives in
-// lib/chatbotFlags.js; this function is only the date.
+// Eastern site date "YYYY-MM-DD". Through Christmas Day 2026 the chat is Santa's (or Boo's in October). From Dec 26 it
+// is Wayfind's for good: every page, every season, no flag. Until 2026-12-31 the switch also needed a PostHog flag that
+// was never created, so Santa stayed up after Christmas ("not bet santa anymore christmas is fucking over").
 export const CHATBOT_WAYFIND_DATE = "2026-12-26";
 export const CHATBOT_SANTA_LABEL = "Chat with Santa";
 export const CHATBOT_WAYFIND_LABEL = "Chat with Wayfind";
 export const WAYFIND_CHAT_BRAND = Object.freeze({ avatar: null, label: CHATBOT_WAYFIND_LABEL });
 
-export function chatbotBrandFor(siteDate) {
+/** THE one answer to "whose chat is this". Buttons, the chat's name and the voice that opens all use it, so a button can
+ * never say Wayfind and open Santa. */
+export function wayfindHostsChat(siteDate) {
   const day = String(siteDate || "").slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= CHATBOT_WAYFIND_DATE) {
-    return WAYFIND_CHAT_BRAND;
-  }
-  return { avatar: "santa", label: CHATBOT_SANTA_LABEL };
-}
-
-/** Flag off, or still before Dec 26: the date switch has not happened. */
-export function chatbotUsesWayfind(flagOn, siteDate) {
-  return !!flagOn && chatbotBrandFor(siteDate) === WAYFIND_CHAT_BRAND;
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= CHATBOT_WAYFIND_DATE;
 }
 
 /**
- * Whether the chatbot may mount.
- * Before the switch, or with the flag off: the seasonal gate (seasonOpenFor)
- * plus Santa's path rules. From Dec 26 with the flag on: no season gate.
- * Dock paths stay date-independent either way. A manual hide or a reserved
- * path always wins.
+ * Whether a FLOATING chat character (Santa's bottom bar, October's Boo) may mount. Never once Wayfind hosts: the chat
+ * lives in the search box and the top row (owner 2026-12-30), so nothing sits over the cards.
  */
-export function chatbotMounted({ flagOn, siteDate, path, character, hidden, reserved }) {
-  if (hidden || reserved) return false;
-  if (chatbotUsesWayfind(flagOn, siteDate)) return santaDockOnPath(path);
+export function chatbotMounted({ siteDate, path, character, hidden, reserved }) {
+  if (hidden || reserved || wayfindHostsChat(siteDate)) return false;
   if (!seasonOpenFor(character, siteDate)) return false;
   if (character === "santa" && (santaOffPath(path) || !santaDockOnPath(path))) return false;
   return true;

@@ -9,7 +9,9 @@
 // release drew the row under the lights, half hidden.
 // Locked by scripts/test-site-quick-nav.mjs.
 import { usePathname } from "next/navigation";
-import { quickNavCurrent, quickNavHidden } from "../../lib/siteQuickNav.js";
+import { quickNavAsk, quickNavCurrent, quickNavHidden } from "../../lib/siteQuickNav.js";
+import { ASK_LABEL, openAskChat } from "../../lib/askChat.js";
+import AskIcon from "./AskIcon.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
 const CSS = `
@@ -17,6 +19,10 @@ const CSS = `
 .wf-qnav-row{display:flex;gap:8px;align-items:center;max-width:1120px;margin:0 auto;padding:8px 14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .wf-qnav-row::-webkit-scrollbar{display:none}
 .wf-qnav a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;text-decoration:none;color:#F8FAFC;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+.wf-qnav button.wf-qnav-ask{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 15px;border-radius:999px;border:1px solid #F97316;background:rgba(249,115,22,.16);color:#FFF7ED;font:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.wf-qnav button.wf-qnav-ask svg{color:#FDBA74;flex:none}
+.wf-qnav button.wf-qnav-ask:hover{background:rgba(249,115,22,.28)}
+.wf-qnav button.wf-qnav-ask:focus-visible{outline:2px solid #FACC15;outline-offset:2px}
 .wf-qnav a:hover{background:rgba(255,255,255,.13)}
 .wf-qnav a:focus-visible{outline:2px solid #FACC15;outline-offset:2px}
 .wf-qnav a.wf-qnav-primary{background:#FACC15;border-color:#FACC15;color:#111827}
@@ -32,11 +38,18 @@ export default function SiteQuickNav({ items = [], always = false }) {
   if (!Array.isArray(items) || !items.length) return null;
   if (!always && quickNavHidden(pathname)) return null;
   const current = quickNavCurrent(pathname);
+  // The chat's door on every page without the app's search box (owner 2026-12-30: no separate Santa button). Second, so
+  // it is on screen at 390px without a swipe.
+  const ask = quickNavAsk(pathname) ? (
+    <button key="ask" type="button" className="wf-qnav-ask" data-wf-ask="top_row" aria-haspopup="dialog" onClick={() => openAskChat({ surface: "ask_top_row", pathname })}>
+      <AskIcon />{ASK_LABEL}
+    </button>
+  ) : null;
   return (
     <nav className="wf-qnav" aria-label="Quick links" data-site-quick-nav={items.length}>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       <div className="wf-qnav-row">
-        {items.map((it) => (
+        {items.map((it, i) => [
           <a
             key={it.key}
             href={it.href}
@@ -46,8 +59,9 @@ export default function SiteQuickNav({ items = [], always = false }) {
           >
             {it.primary ? <span aria-hidden="true">★</span> : null}
             {it.label}
-          </a>
-        ))}
+          </a>,
+          i === 0 ? ask : null,
+        ])}
       </div>
     </nav>
   );
