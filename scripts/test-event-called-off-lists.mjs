@@ -6,11 +6,17 @@
 // kept its regular card, search result and venue-sheet line. This EXECUTES each list with the same
 // row twice, called off and not, so a list that rejects everything fails too. Sold out stays listed.
 import { readFileSync } from "node:fs";
-import { eventCalledOff, resetNoSaleEventsMemo } from "../lib/ticketAvailability.js";
+import { eventCalledOff, noSaleEvents, resetNoSaleEventsMemo } from "../lib/ticketAvailability.js";
 import { EVENT_COLUMNS, curatedFeedEvents, eventStillOn, isEligible, isTrusted } from "../lib/curatedEvents.js";
 import { filterEligibleVenueEvents } from "../lib/gamePlan.js";
 import { GUIDE_EVENT_LINKS, guideEventLinkRows, fetchGuideEventLinks } from "../lib/guideEventLinks.js";
-import { buildCandidates } from "../lib/itineraryTemplates.js";
+import { buildCandidates, liveStops } from "../lib/itineraryTemplates.js";
+import { NYE_RESEARCHED_2026, NYE_TICKETED_2026, nyeModel } from "../lib/newYearsEve.js";
+import { canScheduleOnDate } from "../lib/plannerGeo.js";
+import { currentSeriesEvent } from "../lib/comparePages.js";
+import { readNextEditionSlugs, weekendEventCard } from "../lib/weekendItineraryRead.js";
+import { fetchNextEditionSlug } from "../lib/curatedEvents.js";
+import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import { buildFloridaIntelligencePacket } from "../lib/floridaIntelligence.js";
 import { relatedUpcomingEvents } from "../lib/eventRelatedPicks.js";
 import { searchLibrary } from "../lib/unifiedSearch.js";
@@ -66,6 +72,77 @@ await lists("trending packet", async (row) => mentions(buildFloridaIntelligenceP
 await lists("coming up nearby", async (row) => mentions(relatedUpcomingEvents([row], { slug: "another", event_id: "another", city: "Sarasota", lat: 27.33, lng: -82.53 }, TODAY)));
 await lists("guide links read", async (row) => mentions(await fetchGuideEventLinks(Object.keys(GUIDE_EVENT_LINKS)[0], { today: TODAY, env, fetcher: dbFor(row) })));
 
+await lists("planner", async (row) => canScheduleOnDate({ eventStatus: row.event_status, ticketStatus: row.ticket_status, startDate: row.start_date, endDate: row.end_date }, TODAY).allowed);
+await lists("compare page", async (row) => currentSeriesEvent([{ ...row, event_series_id: "s1" }], "s1", TODAY) !== null);
+await lists("weekend plan card", async (row) => weekendEventCard(row, { slug: "x", today: TODAY }) !== null);
+await lists("saved day plan stop", async (row) => {
+  resetNoSaleEventsMemo();
+  const unavailable = await noSaleEvents({ env, fetchImpl: dbFor(row) });
+  return liveStops({ stops: [{ kind: "event", slug: row.slug, ref_id: row.event_id, end_date: row.end_date }] }, TODAY, unavailable).length === 1;
+});
+/** A Supabase reader that answers only the columns selected. */
+const readerFor = (row) => ({ from: () => {
+  let columns = [];
+  const chain = new Proxy({}, { get: (_, key) => {
+    if (key === "then") return (done) => done({ data: [Object.fromEntries(columns.filter((c) => c in row).map((c) => [c, row[c]]))], error: null });
+    return (arg) => { if (key === "select") columns = arg.split(","); return chain; };
+  } });
+  return chain;
+} });
+await lists("next edition of a weekend plan", async (row) => (await readNextEditionSlugs(["s1"], TODAY, { db: readerFor({ ...row, event_series_id: "s1" }) })).size === 1);
+await lists("next edition redirect", async (row) => (await fetchNextEditionSlug({ slug: "older", event_series_id: "s1" }, { db: readerFor({ ...row, event_series_id: "s1" }) })) === EVENT.slug);
+
+// Checked-in Christmas facts carry their own ticket status and must not undo a cancellation.
+for (const id of ["a-motown-christmas-wbtt-sarasota-2026", "wbtt-motown-christmas-2026", "selby-nye-gala-2026", "palma-sola-winter-nights-2026", "sarasota-art-museum-barker-holiday-2026"]) {
+  const merge = (ticket_status) => mergeChristmasResearch([{ ...withTickets(ticket_status), event_id: id, slug: id }]).filter((row) => row.event_id === id);
+  ok(merge("on_sale").length === 1 && merge("on_sale").every(isTrusted), `Christmas facts, ${id}: CONTROL, a live row stays listed`);
+  ok(merge("cancelled").every((row) => !isTrusted(row)), `Christmas facts, ${id}: a cancelled row stays off`);
+}
+
+// New Year's Eve pages hold their own copy of a party (organizer pick, partner listing). When the
+// database row is called off, its copies leave with it instead of coming back as live cards.
+{
+  const base = nyeModel([], TODAY, { now: NOW });
+  ok(base.all.length > 50, "New Year's Eve: CONTROL, the code-held parties are listed");
+  let folded = 0;
+  for (const pick of [...NYE_RESEARCHED_2026, ...NYE_TICKETED_2026]) {
+    const row = { ...EVENT, event_id: "nye-row-2026", slug: "nye-row-2026", event_name: pick.name, short_title: pick.name, city: pick.city, venue: pick.venue,
+      tags: ["new-years-eve"], start_date: TODAY, end_date: TODAY, start_time: pick.time || "21:00:00", ticket_status: "on_sale" };
+    const on = nyeModel([row], TODAY, { now: NOW });
+    if (!on.all.some((c) => c.slug === row.slug) || on.all.length > base.all.length) continue; // stands beside the pick, does not replace it
+    folded++;
+    const sameName = (model) => model.all.filter((c) => c.name === pick.name && c.city === pick.city).length;
+    const off = nyeModel([{ ...row, ticket_status: "cancelled" }], TODAY, { now: NOW });
+    ok(off.all.length < base.all.length && sameName(off) < sameName(base), `New Year's Eve: a called-off "${pick.name}" (${pick.city}) takes its copy with it`);
+    ok(on.all.length - off.all.length === 1 && off.curatedCount === 0, `New Year's Eve: only "${pick.name}" leaves`);
+    const sold = nyeModel([{ ...row, ticket_status: "sold_out" }], TODAY, { now: NOW });
+    ok(sold.all.some((c) => c.slug === row.slug), `New Year's Eve: CONTROL, a sold out "${pick.name}" still shows`);
+  }
+  // Two real rows matched by slug, not by name.
+  for (const [slug, id, name, city] of [["lettuce-new-years-eve-miami-beach-bandshell-2026", "tm_Z7r9jZ1AAZbk3", "Lettuce at the Bandshell", "Miami Beach"], ["mosi-quantum-countdown-noon-years-eve-tampa-2026", "quantum-countdown-mosi-2026", "Noon Year's Eve Control", "Tampa"]]) {
+    ok(base.all.some((c) => c.id === id), `New Year's Eve: CONTROL, ${id} is held in code`);
+    const off = nyeModel([{ ...EVENT, event_id: slug, slug, event_name: name + " New Year's Eve", short_title: null, city, end_date: TODAY, ticket_status: "cancelled" }], TODAY, { now: NOW });
+    ok(!off.all.some((c) => c.id === id || c.slug === slug), `New Year's Eve: a called-off ${slug} takes ${id} with it`);
+  }
+  ok(folded >= 60, `New Year's Eve: CONTROL, the test really replaced code-held parties (${folded})`);
+}
+
+// Search waits once, not on every request, when the no-sale read is down.
+{
+  resetNoSaleEventsMemo();
+  let reads = 0;
+  const down = async () => { reads++; throw new Error("down"); };
+  const at = NOW.getTime();
+  await noSaleEvents({ env, fetchImpl: down, now: at, failureRestMs: 60_000 });
+  await noSaleEvents({ env, fetchImpl: down, now: at + 1000, failureRestMs: 60_000 });
+  ok(reads === 1, "a failed no-sale read is not repeated inside its rest");
+  await noSaleEvents({ env, fetchImpl: down, now: at + 61_000, failureRestMs: 60_000 });
+  ok(reads === 2, "and is tried again after it");
+  await noSaleEvents({ env, fetchImpl: down, now: at + 62_000 });
+  ok(reads === 3, "a caller that did not ask for the rest still reads (the partner redirect)");
+  resetNoSaleEventsMemo();
+}
+
 // Every read below feeds one of those filters, so each must select the column.
 for (const [file, find] of [
   ["lib/searchCards.js", /url\.searchParams\.set\("select", "event_id,([^"]+)"/],
@@ -74,6 +151,7 @@ for (const [file, find] of [
   ["lib/grokBuzzServer.js", /EVENT_FIELDS = "([^"]+)"/],
   ["lib/guideEventLinks.js", /q\.set\("select", "([^"]+)"/],
   ["lib/itineraryTemplates.js", /select=(event_id,[a-z_,]+)/],
+  ["lib/communityGuides.js", /&select=(event_id,[a-z_,]+)/],
   ["lib/floridaIntelligenceServer.js", /wf_events\?select=([a-z_,]+)/],
 ]) {
   const found = readFileSync(new URL("../" + file, import.meta.url), "utf8").match(find);

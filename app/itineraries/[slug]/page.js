@@ -10,6 +10,7 @@ import { socialMeta } from "../../../lib/socialMeta";
 import { siteTodayStr } from "../../../lib/siteTime";
 import { tripLogEnv } from "../../../lib/tripLogServer";
 import { readTemplate, liveStops, withLicensedPhotos } from "../../../lib/itineraryTemplates";
+import { noSaleEvents } from "../../../lib/ticketAvailability";
 import { findFreePhoto } from "../../../lib/freePhoto";
 import { fetchCuratedEventBySlug, eventDetailTicketAction } from "../../../lib/curatedEvents";
 
@@ -53,7 +54,7 @@ export default async function ItineraryTemplatePage({ params }) {
   const t = await load(slug);
   if (!t) notFound();
   const today = siteTodayStr();
-  const live = liveStops(t, today);
+  const live = liveStops(t, today, await noSaleEvents());
   if (live.length < 3) notFound();
   const stops = await withLicensedPhotos(live, findFreePhoto);
   const tickets = new Map();
