@@ -295,7 +295,7 @@ export default function TrendingRails({
     {total > 0 ? (
       <div style={{ marginTop: 24 }} data-not-trending="">
         <RailHeading title={town ? `Worth a look near ${town}` : "Worth a look near you"}
-          description={!hasProven && currentProof?.known
+          description={!provenAll.length && currentProof?.known
             ? "Nothing nearby is proven trending right now."
             : "On now, coming up, or well rated."} />
       </div>

@@ -248,8 +248,9 @@ ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: asy
   // The feed's copy of the card may have been loaded hours before the proof was checked.
   const served = { ...rising, date: "2027-01-05", endDate: "2027-01-05", hook: "" };
   ok(provenEventRow({ ...rising, date: "2027-01-03", endDate: "2027-01-03" }, served).date === "2027-01-05", "a moved event prints its new date, never the feed's old one");
-  const kept = provenEventRow({ ...rising, image: "/feed.jpg", hook: "Santa's Grand Arrival Parade" }, { ...rising, hook: "" });
-  ok(kept.image === "/feed.jpg" && kept.hook === "" && provenEventRow(undefined, served) === served, "control: an unmoved one keeps the feed's card, with the checked line");
+  const kept = provenEventRow({ ...rising, image: "/feed.jpg", hook: "Santa's Grand Arrival Parade", venue: "Old Pier", feedOnly: 1 }, { ...rising, hook: "", venue: "New Hall" });
+  ok(kept.venue === "New Hall" && kept.hook === "", "an event moved to another venue on the same night prints the new one");
+  ok(kept.image === "/feed.jpg" && kept.feedOnly === 1 && provenEventRow(undefined, served) === served, "control: an unmoved one keeps what only the feed knows");
   let threw = false;
   try { await reads([], 500)(["rising-event"]); } catch { threw = true; }
   ok(threw, "a failed read is an error, never an empty answer");
@@ -344,6 +345,12 @@ ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded === 0 && /B
   const neither = await ask();
   ok(neither.status === 503 && neither.body.ok === false && neither.ids === "", "when nothing can be read the route fails, it does not say nothing is trending");
   down.clear();
+  const { items: _none, ...rest } = liveDoc;
+  await cset(TREND_DOC_KEY, { ...rest, items: [] }, 3600000);
+  ok((await ask()).complete === true, "control: a list measured with every source working and nothing rising is a finding");
+  await cset(TREND_DOC_KEY, { ...rest, items: [], sources: { ...rest.sources, wikipedia: { ok: false, error: "500" } } }, 3600000);
+  const half = await ask();
+  ok(half.body.ok === true && half.complete === false, "one measured while a source was down is not");
 }
 globalThis.fetch = realFetch;
 

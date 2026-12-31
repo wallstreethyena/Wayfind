@@ -129,6 +129,16 @@ try {
     provenCard: (row, proof) => ({ id: row.id, node: h("article", { key: row.id }, row.name + " " + proof) }),
   });
   show({ active: false });
+  const events = onProof;
+  onProof = () => answer([event("e1", "Harbor Lights")]);
+  show({ places: [ordinary], eventsSlot: surface(true) });
+  await until(() => asked.length > 0 && look().page.includes("Ordinary Restaurant"), "ordinary places while events load");
+  await wait(80);
+  ok(!look().page.includes(NONE), "a trending event still loading is not told as nothing trending");
+  const arrived = show({ places: [ordinary], eventsSlot: surface(false) });
+  ok(arrived.text.includes("Harbor Lights"), "control: it was there all along");
+  onProof = events;
+  show({ active: false });
   show({ eventsSlot: surface(true) });
   const early = await until((s) => s.shelf, "the place pick while events load");
   ok(early.cards.length === 1 && early.text.includes("City Science"), "control: the place pick shows at once");

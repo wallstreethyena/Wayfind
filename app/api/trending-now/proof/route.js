@@ -2,8 +2,8 @@
 // Reads the stored measurements, then the current record of the few places and
 // events near that point. Every item is put through the admission rule again, now
 // (lib/trendEvidence.js). A kind whose records cannot be read is left out, and
-// `complete` says so, so the page never turns a failed read into "nothing is
-// trending". No metered call.
+// `complete` says so, as it does when a source was down while measuring, so the
+// page never turns a failure into "nothing is trending". No metered call.
 import { cget } from "../../../../lib/serverCache.js";
 import { PROOF_SCREEN_MS, TREND_DOC_KEY } from "../../../../lib/trendEvidence.js";
 import { eventReader, placeReader, publicEnv, serveTrending, storedDoc } from "../../../../lib/trendEvidenceRun.js";
@@ -23,6 +23,8 @@ export async function GET(req) {
     if (!doc) return Response.json({ ok: false, reason: "no_measurement", items: [] }, { headers });
     const env = publicEnv();
     if (!env) throw new Error("unconfigured");
+    // A source that was down when this list was measured may have missed a rise.
+    const measured = Object.values(doc.sources || {}).every((source) => source?.ok === true);
     let failed = 0;
     const orNone = (kind, readRecords) => async (ids) => {
       try { return await readRecords(ids); } catch (error) {
@@ -33,7 +35,7 @@ export async function GET(req) {
     };
     const items = await serveTrending(doc, { center: { lat, lng }, readPlaces: orNone("place", placeReader(env)), readEvents: orNone("event", eventReader(env)) });
     if (failed && !items.length) throw new Error("records unavailable");
-    return Response.json({ ok: true, complete: failed === 0, measuredAt: doc.at, goodForMs: PROOF_SCREEN_MS, items }, { headers });
+    return Response.json({ ok: true, complete: failed === 0 && measured, measuredAt: doc.at, goodForMs: PROOF_SCREEN_MS, items }, { headers });
   } catch {
     return Response.json({ ok: false, reason: "unavailable", items: [] }, { status: 503, headers });
   }
