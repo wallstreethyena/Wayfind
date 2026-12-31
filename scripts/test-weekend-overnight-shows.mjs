@@ -99,6 +99,16 @@ ok(parties.every((s) => upcoming(running).includes(s)), "12:15 AM: a party that 
 ok(parties.every((s) => !upcoming(morning).includes(s)), `Jan 1 at 9 AM: no party is upcoming (got ${upcoming(morning).join(", ")})`);
 ok(others.every((s) => upcoming(morning).includes(s)), "Jan 1 at 9 AM: the plunge and the nightly lights stay");
 ok(overnightNightOf(dated[5]) === null && !overnightNightIsOver(dated[5], morning), "a long run is never an overnight night");
+const both = (extra) => ({ ...row("two-days", "Tampa", "Hillsborough", "2027-01-15", "2027-01-16", "20:00:00", "01:00:00"), ...extra });
+for (const [what, e] of [
+  ["two nights in January", both({})],
+  ["two nights in January with a nightly note", both({ schedule_note: "Friday and Saturday, 8 PM to 1 AM nightly" })],
+  ["a Friday evening to Saturday afternoon festival", both({ start_time: "17:00:00", end_time: "16:00:00" })],
+]) {
+  ok(overnightNightOf(e) === null && isEligible(e, { now: new Date("2027-01-16T15:00:00Z") }) && thisWeekOccurrence(e, "2027-01-16") === "2027-01-16", `${what} keeps its second day`);
+}
+ok(overnightNightOf({ ...dated[0], event_name: "New Year's Eve and New Year's Day Celebration" }) === null, "a row that names New Year's Day keeps Jan 1");
+ok(overnightNightOf({ ...dated[0], visit_schedule: { date_hours: { "2026-12-31": [["20:00", "23:59"]], "2027-01-01": [["12:00", "18:00"]] } } }) === null, "a row with its own Jan 1 hours keeps Jan 1");
 const hub = slugs(floridaEventsHubPageModel({ ok: true, rows: dated }, { now: morning, railKeys: [] }).eligible);
 ok(parties.every((s) => !hub.includes(s)) && others.every((s) => hub.includes(s)), `/florida-events on Jan 1 drops the parties only (got ${hub.join(", ")})`);
 ok(dated.slice(0, 4).every((e) => thisWeekOccurrence(e, "2026-12-31") === "2026-12-31" && thisWeekOccurrence(e, "2027-01-01") === null), "the home strip shows a party on Dec 31 and never on Jan 1");
