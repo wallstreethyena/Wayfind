@@ -6,12 +6,16 @@
 import { readFileSync } from "node:fs";
 import { eventPastMoments, pastMoments } from "../lib/pastMoments.js";
 import {
-  TREND_RADIUS_MI, googleSignal, isOutsideReferrer, isRising, isSameName, proofLine, signalProblems, trendingProblems,
-  visitCounts, visitSignal, wikiSignal, wikiWeeks, VISIT_RISE,
+  TREND_RADIUS_MI, googleSignal, isOutsideReferrer, isRising, isSameName, proofLine, provenForMs, signalProblems, trendingProblems,
+  visitCounts, visitSignal, wikiSignal, wikiWeeks, PROOF_SCREEN_MS, VISIT_RISE,
 } from "../lib/trendEvidence.js";
-import { auditServed, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
+import { auditServed, eventForTrend, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
+import { siteTodayStr } from "../lib/siteTime.js";
+import { FLORIDA_PULSE_2026_12_28_EVENTS } from "../lib/floridaPulse20261228.js";
+import { floridaPulseOverlayLiveRow } from "../lib/floridaPulseOverlay.js";
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, trendingEventRail, trendingPlaceRail } from "../lib/trendingRails.js";
+import { WAKE_GAP_MS, createProofSession, liveProof, provenEventRow } from "../lib/trendProofClient.js";
 import { needsParkCheck, openDaysFrom, parkOf, parkProblems, readParks, rideIsDown } from "../lib/parkCalendar.js";
 
 let pass = 0;
@@ -94,6 +98,13 @@ ok(googleSignal("Bok Tower Gardens", [{ title: "bok tower gardens", pubDate: "Th
 ok(has(signalProblems({ ...fresh, observedAt: "2026-12-28T10:00:00Z" }, nowMs), "old_signal") && has(signalProblems({ ...fresh, observedAt: null }, nowMs), "undated_signal")
   && has(signalProblems({ source: "hand_tag", observedAt: fresh.observedAt }, nowMs), "no_signal"), "old, undated and unknown signals all fail");
 ok(proofLine(fresh) === "Wikipedia reads up 62% this week", "the card says exactly what was measured");
+{
+  // The visits count takes in Instagram, YouTube and AI links, so it may not be called searches.
+  const social = visitCounts([1, 2, 3, 4, 5, 6].map((n) => visit("s" + n, 2, { ref_domain: "l.instagram.com" })), { nowMs }).get("nye-fireworks");
+  const line = proofLine(visitSignal(social, { nowMs, pageCreatedAt: new Date(nowMs - 30 * DAY).toISOString() }));
+  ok(social.now === 6 && line === "Visits to its Wayfind page are up this week" && !/search/i.test(line), `a rise made of social visits is called visits (got "${line}")`);
+  ok(/search/i.test(proofLine({ source: "google_trends" })) && !/near|local|florida|search/i.test(proofLine(fresh)), "only Google's own list is called searches, and Wikipedia reading is never called local");
+}
 
 // ── admission ───────────────────────────────────────────────────────────────
 const good = { ...utc, hook: "Light shows and an ice rink.", tags: [] };
@@ -105,11 +116,28 @@ ok(has(why({ occurrences: ["2026-12-20", "2027-02-20"] }), "not_on_now_or_soon")
 ok(has(why({ hasPhoto: false }), "no_photo") && has(why({ lat: null }), "no_location"), "no photo or no location is out");
 ok(has(why({}, { center: { lat: 28.5384, lng: -81.3789 } }), "too_far") && has(why({ state: "GA", lat: 32.08, lng: -81.09 }), "not_florida"), "Orlando does not get Sarasota's, and Georgia gets none");
 const oneDay = { date: today, endDate: today, visitFacts: { start_date: today, end_date: today, start_time: "10:00", end_time: "14:00", timezone: "America/New_York" } };
+{
+  const party = { name: "Downtown Rooftop Party", date: today, endDate: "2027-01-01", time: "21:00", endTime: "01:00", timezone: "America/New_York", visitFacts: { start_date: today, end_date: "2027-01-01", start_time: "21:00", end_time: "01:00", timezone: "America/New_York" } };
+  ok(why(party).length === 0 && why(party, { now: new Date("2027-01-01T05:30:00Z") }).length === 0, "a New Year's Eve party may trend that day and until it closes");
+  const late = { ...fresh, observedAt: "2027-01-01T10:00:00Z" };
+  ok(has(why(party, { now: new Date("2027-01-01T15:00:00Z"), signal: late }), "over"), "and never on New Year's morning");
+}
 ok(why(oneDay).length === 0 && has(why(oneDay, { now: new Date("2026-12-31T23:00:00Z") }), "over"), "a morning event is over that evening");
 const allWeek = (open, close) => ({ periods: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ open: { day, hour: open, minute: 0 }, close: { day, hour: close, minute: 0 } })) });
 const museum = { id: "ChIJmuseum", name: "The Museum", lat: 27.38, lng: -82.56, status: "OPERATIONAL", hasPhoto: true, oh: allWeek(7, 17), utcOffset: -300 };
 const place = (over, at = now) => trendingProblems({ kind: "place", id: museum.id, signal: fresh, place: { ...museum, ...over } }, { center: parrish, now: at });
 ok(place({}).length === 0 && has(place({}, new Date("2026-12-31T23:30:00Z")), "closed_now") && has(place({ status: "CLOSED_TEMPORARILY" }), "closed_for_good"), "a place has to be open right now");
+{
+  const forMs = (item, at) => provenForMs(item, { center: parrish, now: new Date(at) });
+  const open = { kind: "place", id: museum.id, signal: fresh, place: museum };
+  ok(forMs(open, now) === PROOF_SCREEN_MS && PROOF_SCREEN_MS === 30 * 60000, "an open page may repeat a claim for half an hour at most");
+  // The museum shuts at 5 PM, which is 22:00 UTC.
+  const late = forMs(open, "2026-12-31T21:48:00Z");
+  ok(late > 0 && late <= 12 * 60000 && !has(place({}, new Date(Date.parse("2026-12-31T21:48:00Z") + late)), "closed_now"), `twelve minutes before closing it is good until closing (got ${late / 60000} min)`);
+  ok(forMs(open, "2026-12-31T23:30:00Z") === 0 && forMs({ ...open, signal: null }, now) === 0, "closed or unproven is good for no time at all");
+  const agedOut = { ...open, signal: { ...fresh, observedAt: new Date(nowMs - 48 * 3600000 + 10 * 60000).toISOString() } };
+  ok(forMs(agedOut, now) === 10 * 60000, `a measurement ten minutes from too old is good for ten minutes (got ${forMs(agedOut, now) / 60000})`);
+}
 
 // ── a closed park is read about more, not less ──────────────────────────────
 const parkRow = (id, name, lat, lng, primaryType) => ({ id, name, lat, lng, primaryType, city: "Orlando", state: "FL", hasPhoto: true, status: "OPERATIONAL" });
@@ -178,21 +206,77 @@ ok(doc.overText.some((i) => i.slug === utc.curatedSlug && i.where === "line"), "
 ok(overTextIssues([{ ...utc, name: "Kissimmee Festival of Lights & Tree Lighting" }], today)[0]?.where === "name", "a stale name is reported as a name");
 
 const readPlaces = async (ids) => db.wf_inventory.filter((r) => ids.includes(r.place_id));
-const shown = await serveTrending(doc, { center: parrish, now, readPlaces });
+const readEvents = async (slugs) => [rising, utc].filter((e) => slugs.includes(e.curatedSlug));
+const shown = await serveTrending(doc, { center: parrish, now, readPlaces, readEvents });
 ok(shown.map((i) => i.id).join() === "rising-event,ChIJrising" && shown.every((i) => i.proof && i.measuredAt), "a Parrish visitor sees both, each with its proof and its date");
 ok(shown[0].event.hook === "", "a line naming the finished parade is dropped before it is served");
 ok(shown[1].place.trending === true && shown[1].place.trend_reason === shown[1].proof, "only a proven place pulses, and its reason is the proof");
-ok((await serveTrending(doc, { center: { lat: 30.33, lng: -81.65 }, now, readPlaces })).length === 0, "Jacksonville is not shown Sarasota's");
-ok((await serveTrending(doc, { center: parrish, now: new Date(nowMs + 3 * DAY), readPlaces })).length === 0, "if measuring stops, the claims stop with it");
-ok((await serveTrending(null, { center: parrish, now, readPlaces })).length === 0, "no measurement means no claim");
-ok((await serveTrending(doc, { center: parrish, now, readPlaces: async (ids) => (await readPlaces(ids)).map((r) => ({ ...r, status: "CLOSED_PERMANENTLY" })) })).map((i) => i.id).join() === "rising-event", "a place that closed since the last run is gone at once");
+ok((await serveTrending(doc, { center: { lat: 30.33, lng: -81.65 }, now, readPlaces, readEvents })).length === 0, "Jacksonville is not shown Sarasota's");
+ok((await serveTrending(doc, { center: parrish, now: new Date(nowMs + 3 * DAY), readPlaces, readEvents })).length === 0, "if measuring stops, the claims stop with it");
+ok((await serveTrending(null, { center: parrish, now, readPlaces, readEvents })).length === 0, "no measurement means no claim");
+ok((await serveTrending(doc, { center: parrish, now, readEvents, readPlaces: async (ids) => (await readPlaces(ids)).map((r) => ({ ...r, status: "CLOSED_PERMANENTLY" })) })).map((i) => i.id).join() === "rising-event", "a place that closed since the last run is gone at once");
+{
+  const withEvent = async (row) => (await serveTrending(doc, { center: parrish, now, readPlaces, readEvents: async () => (row ? [row] : []) })).map((i) => i.id).join();
+  ok(await withEvent(rising) === "rising-event,ChIJrising" && shown.every((i) => i.goodForMs > 0), "control: an unchanged event is served, with how long it stays good");
+  ok(await withEvent(null) === "ChIJrising", "an event with no live record left (cancelled) is gone at once, and the place stays");
+  ok(await withEvent({ ...rising, date: "2027-01-02", endDate: "2027-01-02" }) === "ChIJrising", "an event moved to a new date is gone at once, even when the new date is soon");
+  ok(await withEvent({ ...rising, time: "20:30:00" }) === "ChIJrising", "an event moved to a new hour is gone until it is measured again");
+  ok(await withEvent({ ...rising, status: "sold_out" }) === "ChIJrising", "an event that sold out since the last run is gone at once");
+  ok((await serveTrending(doc, { center: parrish, now, readPlaces })).map((i) => i.id).join() === "ChIJrising", "with no way to check an event, no event is claimed");
+}
+{
+  const holiday = eventForTrend({ event_id: "harbor-walk-of-lights-key-west-2026", slug: "harbor-walk-of-lights-key-west-2026", event_name: "Harbor Walk of Lights", tags: ["christmas"], event_status: "scheduled", start_date: "2026-11-27", end_date: "2027-01-04", city: "Key West", state: "FL", lat: 24.56, lng: -81.8, official_event_url: "https://example.org/h" });
+  ok(holiday.image && holiday.visitFacts.photoAttr && holiday.photoAttrHref, "a holiday event's photo is served with its credit");
+  // The reader itself, on catalog rows, through the same request the route sends.
+  const row = (over = {}) => ({ event_id: "ev-1", slug: "rising-event", event_name: "Bayfront Light Nights", event_status: "scheduled", start_date: "2026-12-20", end_date: "2027-01-03", venue: "Bayfront", city: "Sarasota", state: "FL", lat: 27.387, lng: -82.46, hero_image: "/guides/x.jpg", official_event_url: "https://example.org/e", ...over });
+  const asked = [];
+  const reads = (rows, status = 200) => eventReader(env, { today, fetchImpl: async (url) => { asked.push(String(url)); return json(rows, status); } });
+  const got = async (rows) => (await reads(rows)(["rising-event"])).map((e) => e.curatedSlug).join();
+  ok(eventForTrend(row())?.curatedSlug === "rising-event" && await got([row()]) === "rising-event", "control: a scheduled record is read back as its card");
+  ok(await got([row({ event_status: "canceled" })]) === "" && await got([row({ event_status: "postponed" })]) === "" && await got([]) === "", "cancelled, postponed and missing records are not");
+  ok(await got([row({ ticket_status: "canceled" })]) === "" && await got([row({ ticket_status: "postponed" })]) === "", "nor is one the daily ticket sweep marked cancelled or postponed while its own status still says scheduled");
+  ok(await got([row({ ticket_status: "on_sale" })]) === "rising-event", "control: an ordinary ticket status changes nothing");
+  ok(asked.every((u) => !/event_id\.in/.test(decodeURIComponent(u))), "an ordinary slug is asked for once");
+  const many = Array.from({ length: 130 }, (_, i) => `a-long-enough-event-name-for-a-real-page-${i}`);
+  asked.length = 0;
+  await reads([])(many);
+  ok(asked.length === 3 && asked.every((u) => u.length < 7000), `many events are read in parts a server accepts (got ${asked.map((u) => u.length)})`);
+  const stored = { items: [event(rising, fresh)] };
+  ok(await eventsUnreadable(stored, reads([row()])) === false && await eventsUnreadable({ items: [] }, reads([], 500)) === false, "control: the job is content when visitors' read works, or when there is no event to read");
+  ok(await eventsUnreadable(stored, reads([], 500)) === true && await eventsUnreadable(stored, reads([])) === true, "and reports it when that read fails or comes back empty");
+  ok(await eventsUnreadable(stored, null) === true, "or when there is no public key to read with");
+  const inCode = FLORIDA_PULSE_2026_12_28_EVENTS.find((e) => floridaPulseOverlayLiveRow(e.slug));
+  ok(new Date() > new Date("2027-01-31") || (await reads([])([inCode.slug])).length === 1 && await eventsUnreadable({ items: [...stored.items, { kind: "event", id: inCode.slug }] }, reads([])) === true, "an event that ships in the code does not hide a dead table");
+  // One rule for what is still on: the job may not store what visitors' read will refuse, or it would report itself broken all day.
+  const listed = async (over) => (await liveEvents(today, { fetchEvents: async () => [row(over)] })).length;
+  ok(await listed({}) === 1 && await listed({ ticket_status: "canceled" }) === 0 && await listed({ ticket_status: "postponed" }) === 0, "the job never stores an event the ticket sweep marked cancelled or postponed");
+  asked.length = 0;
+  await reads([])(["rising-event"]);
+  ok(asked.every((u) => u.startsWith("https://db.example/rest/v1/wf_events?select=event_id,") && decodeURIComponent(u).includes('slug.in.("rising-event")') && !/event_status=/.test(u)), "it reads those slugs whatever their status, and nothing else");
+  // The feed's copy of the card may have been loaded hours before the proof was checked.
+  const served = { ...rising, date: "2027-01-05", endDate: "2027-01-05", hook: "" };
+  ok(provenEventRow({ ...rising, date: "2027-01-03", endDate: "2027-01-03" }, served).date === "2027-01-05", "a moved event prints its new date, never the feed's old one");
+  const feedCard = { ...rising, image: "/feed.jpg", url: "https://partner.example/t", ticketed: true, hook: "Santa's Grand Arrival Parade", visitFacts: { photoAttr: "Jo Lee" } };
+  const record = { ...rising, url: "", hook: "", visitFacts: {} };
+  ok(provenEventRow(feedCard, { ...record, venue: "New Hall" }).venue === "New Hall", "an event moved to another venue on the same night prints the new one");
+  const kept = provenEventRow(feedCard, record);
+  ok(kept.image === "/feed.jpg" && kept.visitFacts.photoAttr === "Jo Lee" && kept.url === feedCard.url && kept.ticketed === true && kept.hook === "" && provenEventRow(undefined, served) === served, "control: an unmoved one keeps the feed's photo, its credit and its ticket link, with the checked line");
+  let threw = false;
+  try { await reads([], 500)(["rising-event"]); } catch { threw = true; }
+  ok(threw, "a failed read is an error, never an empty answer");
+}
 
 const clean = await auditServed(doc, { events: [rising], readPlaces, now });
 ok(clean.checked > 0 && clean.violations.length === 0 && Object.keys(clean.byArea).length === TREND_AUDIT_AREAS.length, "the audit checks every area and passes a clean document");
 const moved = await auditServed(doc, { events: [{ ...rising, status: "postponed" }], readPlaces, now });
-ok(moved.violations.some((v) => v.id === "rising-event" && has(v.reasons, "not_on_sale_or_moved")), "the audit catches an event that was postponed after it was stored");
+ok(moved.violations.length === 0 && moved.checked > 0 && moved.checked < clean.checked, "an event postponed after it was stored is served to no area, and the rest still is");
 const planted = { ...doc, items: [...doc.items, event(rising, fresh), event({ ...utc, curatedSlug: "gone" }, fresh)] };
-ok((await auditServed(planted, { events: [rising], readPlaces, now })).violations.some((v) => v.id === "gone"), "the audit catches a card with no live row behind it");
+const plantedSeen = await auditServed(planted, { events: [rising], readPlaces, now });
+ok(plantedSeen.violations.length === 0 && plantedSeen.checked > clean.checked, "a stored card with no live row behind it is served to no area");
+// The audit still has to be able to fail: with a serve step that lets anything through, it says so.
+const letsAll = async (d) => d.items.map((i) => ({ ...i }));
+const leaky = await auditServed(planted, { events: [{ ...rising, status: "postponed" }], readPlaces, now, serve: letsAll });
+ok(leaky.violations.some((v) => v.id === "gone") && leaky.violations.some((v) => v.id === "rising-event" && has(v.reasons, "not_on_sale_or_moved")), "the audit catches a postponed event and a card with no live row if serving ever lets them through");
 
 // ── the real routes, through the real cache ─────────────────────────────────
 // Everything above passed on 2026-12-31 while the live panel showed nobody
@@ -204,6 +288,8 @@ const { TREND_DOC_KEY } = await import("../lib/trendEvidence.js");
 const pulses = [];
 const liveNow = new Date();
 // An indoor place, so the answer is the same whatever hour the tests run.
+const down = new Set();
+let catalog = [];
 const indoor = (row) => ({ ...row, name: "City Science Museum", primary_type: "museum", google_types: ["museum"] });
 delete process.env.SUPABASE_URL;
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example";
@@ -211,7 +297,8 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 process.env.CRON_SECRET = "s";
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
-  if (/\/rest\/v1\/wf_inventory/.test(u)) return json(/offset=[1-9]/.test(u) ? [] : db.wf_inventory.map(indoor));
+  if (/\/rest\/v1\/wf_inventory/.test(u)) return down.has("places") ? json([], 500) : json(/offset=[1-9]/.test(u) ? [] : db.wf_inventory.map(indoor));
+  if (/\/rest\/v1\/wf_events\?/.test(u)) return down.has("events") ? json([], 500) : json(catalog);
   if (/\/rest\/v1\/wf_job_pulse/.test(u)) { pulses.push(JSON.parse(init.body)); return json([]); }
   return json([]);
 };
@@ -233,7 +320,141 @@ ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded >= 1, "and 
 await cset(TREND_DOC_KEY, { v: liveDoc }, 3600000);
 await runCron();
 ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded === 0 && /BLIND/.test(lastPulse().note), "a list it cannot read is reported as a failure, never as nothing wrong");
+{
+  // job-watch mails a failure once per note, so a failing run's note may hold no number that moves.
+  const evidence = () => pulses.flat().filter((p) => p.job === "trend-evidence").at(-1);
+  await runCron();
+  const first = evidence().note;
+  await runCron();
+  ok(evidence().attempted > evidence().succeeded && evidence().note === first && !/\bms=|ok=/.test(first), `a failing source writes the same note every run (got ${first})`);
+  await cset(TREND_DOC_KEY, liveDoc, 3600000);
+  delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  await runCron();
+  ok(lastPulse().succeeded === 0 && /event records cannot be read/.test(lastPulse().note) && !/shown=/.test(lastPulse().note), `with no public key the job says visitors see nothing (got ${lastPulse().note})`);
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+}
+{
+  // The route again, with an event in the stored list and its catalog record behind it.
+  const day = (n) => siteTodayStr(new Date(liveNow.getTime() + n * DAY));
+  const record = { event_id: "ev-1", slug: "rising-event", event_name: "Bayfront Light Nights", event_status: "scheduled", start_date: day(-9), end_date: day(9), venue: "Bayfront", city: "Sarasota", state: "FL", lat: 27.387, lng: -82.46, hero_image: "/guides/x.jpg", official_event_url: "https://example.org/e" };
+  const signal = { source: "visits", observedAt: liveNow.toISOString() };
+  await cset(TREND_DOC_KEY, { ...liveDoc, items: [...liveDoc.items, { kind: "event", id: "rising-event", signal, event: eventForTrend(record) }] }, 3600000);
+  const ask = async () => { const r = await proofGet(new Request("https://www.gowayfind.com/api/trending-now/proof?lat=27.5859&lng=-82.4254")); const b = await r.json(); return { status: r.status, ids: b.items.map((i) => i.id).join(), complete: b.complete, body: b }; };
+  catalog = [record];
+  const both = await ask();
+  ok(both.ids === "rising-event,ChIJrising" && both.complete === true && both.body.goodForMs === PROOF_SCREEN_MS && both.body.items.every((i) => i.goodForMs > 0), `control: the route serves a scheduled event with its place (got ${both.ids} ${both.complete})`);
+  catalog = [{ ...record, event_status: "canceled" }];
+  const cancelled = await ask();
+  ok(cancelled.ids === "ChIJrising" && cancelled.complete === true, `an event cancelled after the list was stored is gone from the next answer (got ${cancelled.ids})`);
+  catalog = [{ ...record, start_date: day(1), end_date: day(1) }];
+  ok((await ask()).ids === "ChIJrising", "and so is one that was moved");
+  catalog = [record]; down.add("events");
+  const noEvents = await ask();
+  ok(noEvents.ids === "ChIJrising" && noEvents.complete === false, "when event records cannot be read, events are left out and the answer says it is incomplete");
+  down.add("places");
+  const neither = await ask();
+  ok(neither.status === 503 && neither.body.ok === false && neither.ids === "", "when nothing can be read the route fails, it does not say nothing is trending");
+  down.clear();
+  const { items: _none, ...rest } = liveDoc;
+  await cset(TREND_DOC_KEY, { ...rest, items: [] }, 3600000);
+  ok((await ask()).complete === true, "control: a list measured with every source working and nothing rising is a finding");
+  await cset(TREND_DOC_KEY, { ...rest, items: [], sources: { ...rest.sources, wikipedia: { ok: false, error: "500" } } }, 3600000);
+  const half = await ask();
+  ok(half.body.ok === true && half.complete === false, "one measured while a source was down is not");
+}
 globalThis.fetch = realFetch;
+
+// ── an open page lets go of its proof ───────────────────────────────────────
+// Before this, a page left open repeated its first answer for ever: the panel
+// asked once per place and never looked at the clock again.
+{
+  const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+  const MIN = 60000, HALF = 30 * MIN;
+  const rig = (answers, { url = "/proof?a", start = 1e12 } = {}) => {
+    // `at` is the device's clock, `tick` the page's own running clock.
+    const r = { at: start, tick: 5000, timers: new Map(), id: 0, loads: [], seen: [] };
+    r.clock = () => ({ at: r.at, tick: r.tick });
+    r.setTimer = (fn, ms) => { r.timers.set(++r.id, { fn, at: r.tick + ms }); return r.id; };
+    r.clearTimer = (id) => r.timers.delete(id);
+    // Moves the clock, firing what is due in order, as a browser would.
+    r.pass = async (ms) => { const end = r.tick + ms; const to = (t) => { r.at += t - r.tick; r.tick = t; }; for (;;) { const due = [...r.timers].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!due) break; r.timers.delete(due[0]); to(due[1].at); due[1].fn(); await settle(); } to(end); await settle(); };
+    // A sleeping phone: time goes by, the page's running clock stands still and no timer runs.
+    r.sleep = (ms) => { r.at += ms; };
+    r.last = () => r.seen.at(-1);
+    r.ids = () => (r.last()?.items || []).map((i) => i.id).join();
+    r.session = createProofSession({ url, load: (u) => { r.loads.push(u); const a = answers[Math.min(r.loads.length, answers.length) - 1]; return typeof a === "function" ? a(r) : Promise.resolve(a); }, onChange: (a) => r.seen.push(a), clock: r.clock, setTimer: r.setTimer, clearTimer: r.clearTimer });
+    return r;
+  };
+  const good = (items = [{ id: "a", goodForMs: HALF }, { id: "b", goodForMs: 10 * MIN }], over = {}) => ({ ok: true, complete: true, goodForMs: HALF, items, ...over });
+
+  const open = rig([good()]);
+  ok(open.last().settled === false && open.ids() === "", "before an answer there is no claim");
+  await settle();
+  ok(open.ids() === "a,b" && open.last().known === true, "control: a fresh answer is shown");
+  await open.pass(9 * MIN);
+  ok(open.ids() === "a,b", "control: and stays while it is good");
+  await open.pass(MIN);
+  ok(open.ids() === "a" && open.last().known === false, "the pick that closes in ten minutes leaves at ten minutes");
+  await open.pass(20 * MIN);
+  ok(open.ids() === "" && open.last().settled && open.last().known === false, "after half an hour nothing is called trending, and the page does not claim to know that nothing is");
+  await open.pass(5 * 60 * MIN);
+  ok(open.loads.length === 1 && open.timers.size === 0, "an open page never asks again on a timer");
+  open.session.wake(); await settle();
+  ok(open.loads.length === 2 && open.ids() === "a,b", "coming back to it asks once and shows the new answer");
+  open.session.wake(); open.session.wake(); await settle();
+  ok(open.loads.length === 2, "coming back while the answer is good asks nothing");
+
+  const phone = rig([good(), () => Promise.reject(new Error("offline"))]);
+  await settle();
+  phone.sleep(2 * 60 * MIN);
+  ok(liveProof(phone.last(), phone.clock()).items.length === 0, "a phone woken after two hours claims nothing even before its timer runs");
+  phone.session.wake(); await settle();
+  ok(phone.ids() === "" && phone.last().known === false && phone.loads.length === 2, "and still nothing when the new answer fails");
+  phone.session.wake(); await settle();
+  ok(phone.loads.length === 2, "a failing site is not asked again within a minute");
+  phone.sleep(WAKE_GAP_MS); phone.session.wake(); await settle();
+  ok(phone.loads.length === 3, "and is asked again after that");
+
+  let answerSlow;
+  const slow = rig([() => new Promise((res) => { answerSlow = res; })]);
+  await settle(); slow.sleep(11 * MIN); answerSlow(good()); await settle();
+  ok(slow.ids() === "a", "time spent waiting counts: a pick good for ten minutes is over after an eleven minute wait");
+
+  for (const [why, a] of [["a refused answer", { ok: false, items: [] }], ["an answer with no end", { ok: true, complete: true, items: [{ id: "a" }] }], ["an item with no end", good([{ id: "a" }])], ["nonsense", null]]) {
+    const bad = rig([a]); await settle();
+    ok(bad.ids() === "" && bad.last().settled && bad.last().known === false, `${why} claims nothing`);
+  }
+  const empty = rig([good([])]); await settle();
+  ok(empty.last().known === true && empty.ids() === "", "control: a complete empty answer is known to be empty");
+  const partial = rig([good([], { complete: false })]); await settle();
+  ok(partial.last().known === false, "an incomplete empty answer is not");
+  await empty.pass(HALF);
+  ok(empty.last().known === false, "and that knowledge runs out too");
+  const back = rig([good()]); await settle(); back.at -= 60 * MIN;
+  ok(liveProof(back.last(), back.clock()).items.length === 0, "a clock set back to before the question claims nothing");
+  const synced = rig([good([null, { id: "a", goodForMs: HALF }])]); synced.at -= 5; await settle();
+  ok(synced.ids() === "a", "a five millisecond clock correction does not throw a good answer away, and an empty entry is skipped");
+  synced.at -= 5000;
+  ok(liveProof(synced.last(), synced.clock()).items.length === 0, "a five second one is a changed clock");
+  const nudged = rig([good()]); await settle();
+  await nudged.pass(25 * MIN); nudged.at -= 24 * MIN;
+  ok(nudged.ids() === "a", "control: still good at 25 minutes");
+  await nudged.pass(5 * MIN);
+  ok(nudged.ids() === "", "a clock set back by 24 minutes buys an old claim no extra time");
+
+  let answerParrish;
+  const parrishTab = rig([() => new Promise((res) => { answerParrish = res; })], { url: "/proof?parrish" });
+  await settle();
+  parrishTab.session.close(); // the visitor picks Miami
+  const miami = rig([good([{ id: "m", goodForMs: HALF }])], { url: "/proof?miami" });
+  const before = parrishTab.seen.length;
+  answerParrish(good()); await settle();
+  ok(parrishTab.seen.length === before && miami.ids() === "m" && miami.last().url === "/proof?miami", "Parrish's late answer never lands on Miami");
+  const reopened = rig([good()], { url: "/proof?miami" });
+  ok(reopened.ids() === "" && reopened.last().settled === false, "opening the same place again starts from nothing, not from the old proof");
+  await miami.session.close(); await miami.pass(HALF);
+  ok(miami.timers.size === 0 && miami.loads.length === 1, "a closed panel leaves no timer behind");
+}
 
 // ── wiring ──────────────────────────────────────────────────────────────────
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -244,11 +465,15 @@ ok(read("middleware.js").includes('"/api/trending-now/proof"'), "the read route 
 ok(!/SERVICE_ROLE|places\.googleapis|visits:/.test(route), "the read route names no service key, makes no Places call and exposes no visitor counts");
 ok(/Trending now near/.test(rails) && /award=\{\{ tone: 1, icon: "📈", label: item\.proof, leads: true \}\}/.test(rails) && !/Coming up nearby|leadEvent|leadCard/.test(rails), "the panel's trending section is the proof list and nothing else");
 ok(/provenCard: mode === "trending" \? \(row, proof, rank\)/.test(home) && /const award = proof \? /.test(home), "a proven event is the real event card with its proof on it");
-ok(/<ProvenShelf key=\{proofUrl\}/.test(rails), "a new city starts the shelf at its first pick");
+ok(/when\.label \+ \(proof \? "\. Trending: " \+ proof : ""\)/.test(home), "a proven event gives its reason to a screen reader too");
 // ".wf8 button{font:inherit}" beats a one-class rule, so the label printed at body size.
 for (const file of ["app/components/css.js", "app/components/wfPlaceCard.css"]) {
+  // The panel's reset also ate the round border and size of the ‹ › arrows.
+  const arrow = /(?:^|\n)([^\n{]*\.wf-rail-nav-btn)\{([^}]*)\}/.exec(read(file));
+  ok(arrow && arrow[1].trim() === ".wf-rail-nav-btns .wf-rail-nav-btn" && /width:32px;height:32px/.test(arrow[2]) && /border:1px solid/.test(arrow[2]), `the shelf arrows keep their look inside the panel (${file})`);
   ok(/(?:^|\n)button\.wf-place-card-category\.is-tappable\{[^}]*font-size:8\.5px;font-weight:850/.test(read(file)), `the tappable category label keeps its size inside the panel (${file})`);
 }
+ok(/\.wf8 \.wf8-mclose\{[^}]*font-size/.test(read("app/components/railMenuCss.js")), "Close keeps its own size inside the panel");
 ok(TREND_RADIUS_MI <= 30, "trending near you is local");
 
 if (fail.length) { console.error("test-trending-proof: FAIL\n  " + fail.join("\n  ")); process.exit(1); }
