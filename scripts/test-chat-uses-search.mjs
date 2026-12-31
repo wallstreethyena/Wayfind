@@ -71,9 +71,11 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
     row("ChIJgrill00000000000000001", "Harbor Garden Grill", "Sarasota", 27.337, -82.535, "food", "american_restaurant"),
   ];
   const paid = [];
+  let searches = 0;
   globalThis.fetch = async (url) => {
     const u = String(url && url.url ? url.url : url);
     if (/openai\.com|anthropic\.com|googleapis\.com|google\.com\/maps/.test(u)) { paid.push(u); throw new Error("no paid call here"); }
+    if (/wf_search_documents_query/.test(u)) searches += 1;
     if (/\/wf_inventory\?/.test(u) && /name/.test(u)) return Response.json(INVENTORY);
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   };
@@ -112,7 +114,12 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
     const town = await post({ voice, message: "Sarasota" });
     ok(town.mode === "recommend" && !town.proposedPlan, `${voice}: a town by itself shows what is there, not a trip (${town.mode})`);
   }
-  ok(!paid.length || !paid.some((u) => /googleapis|google\.com/.test(u)), "no Google call was tried: " + paid.join(" "));
+  eq(paid, [], "no request left for OpenAI, Anthropic or Google in any of these answers");
+  for (const message of ["Mote Aquarium", "guide to Robinson Preserve", "any coupons?", "gasparilla festival saturday"]) {
+    searches = 0;
+    await post({ voice: "wayfind", message });
+    ok(searches <= 4, `"${message}" reads the site's own search index at most four times (${searches})`);
+  }
   const boo = await post({ voice: "boo", message: "Mote Aquarium" });
   ok(!(boo.picks || []).some((p) => /Mote/.test(p.name)) || boo.answerKind !== "named_place", "control: a host without the full chat does not take this path");
   Date.now = realNow;
