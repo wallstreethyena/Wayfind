@@ -1563,6 +1563,6 @@ scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413b
 scripts/test-weekend-overnight-shows.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	03d68a83ba5b164ff34fd903cbae90e6557de18c4dc7e009419b501bbbcb677b
 scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	ea702a32594336848a9d04b436d5e01d851e1fcb4ba198338f8d1ff4929ac60f
 scripts/test-wikipedia-outcomes.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	8d24a1dc4b3fda197fa5ed57cb414d34c4aca5732c3ec840f56304b9b4b99ed0
-scripts/test-worth-the-drive-60mi.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	b45a6f0299d8e87767380941e2b7d284b83ccb1c9c21a6e8297e0d7a87c91db4
+scripts/test-worth-the-drive-60mi.mjs	0	RENDER	blocks-ci-and-deploy	1	-	43	0	0	74a4c31e82b9b18c9f8be796152cc9c9491b0bd4bef985a041ca1111740bfe5b
 scripts/test-ws-game3-offer.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	50	0	0	8715a99e9c57e87914c718393b3213c5fc885dd669381a470b3f68e65a628389
 scripts/test-www-links-no-hop.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	4672a669e9bd2b2980266cb1865dfc9aec7fd63864518ca666c078d724dee6d0

@@ -290,28 +290,33 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
     return [{ key: `${choice.partner}:${offerId}`, provider: choice.partner, merchant: choice.label, offerId, title: choice.label, image, score: -1, rankBonus: 0, href, kind: "deal" }];
   }, [experiences, deals, menuOffers, places, pinQ, failedImages, nowHour, sub, browseCat, lat, lng, expSettled, viatorAsked, error, city]);
 
-  // Partition into strictly verified nearCards (<= radiusMi) vs driveCards
-  // (Worth the drive, within 60 mi: verified > radiusMi && <= 60, OR regional
-  // 60-mi offers lacking attraction-level coords — displayed with NO distance).
+  // Partition into three strictly honest buckets:
+  //   nearCards   — verified attraction coord <= effectiveRadiusMi ("Bookable near <city>", with distance)
+  //   driveCards  — verified attraction coord > effectiveRadiusMi && <= 60 ("Worth the drive, within 60 mi", with distance)
+  //   marketCards — no verified attraction coord (Viator unlocated, menu centroid, city-center deal)
+  //                 ("More bookable within 60 mi", NO distance shown — never labeled near or "Worth the drive")
   const effectiveRadiusMi = Number.isFinite(Number(radiusMi)) && Number(radiusMi) > 0 ? Math.min(60, Number(radiusMi)) : 60;
   const nearCards = [];
   const driveCards = [];
+  const marketCards = [];
   for (const card of cards) {
     const verifiedDist = card.source === "menu" ? card.verifiedDistMi : card.distMi;
     if (card.coordVerified === true && Number.isFinite(verifiedDist)) {
       if (verifiedDist <= effectiveRadiusMi) nearCards.push(card);
       else if (verifiedDist <= 60) driveCards.push(card);
     } else {
-      driveCards.push(card);
+      marketCards.push(card);
     }
   }
 
   const asideRef = useRef(null);
   const laneRef = useRef(null);
   const driveLaneRef = useRef(null);
+  const marketLaneRef = useRef(null);
   const laneSig = (cards.length && cards[0].key) || "";
   useEffect(() => { const el = laneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
   useEffect(() => { const el = driveLaneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
+  useEffect(() => { const el = marketLaneRef.current; if (el) el.scrollLeft = 0; }, [browseCat, sub, laneSig]);
 
   // commerce_impression, once per offer per view — the IntentPartnerPick /
   // FoodTourRail pattern. Every card in this rail is now a measurable funnel
@@ -431,7 +436,19 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
           </div>
           {nearCards.length === 0 && <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>}
           <div ref={driveLaneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
-            {driveCards.map((card, index) => renderCard(card, index))}
+            {driveCards.map((card, index) => renderCard(card, nearCards.length + index))}
+          </div>
+        </section>
+      )}
+      {marketCards.length > 0 && (
+        <section data-unified-browse-market aria-label="More bookable within 60 mi" style={{ marginTop: (nearCards.length > 0 || driveCards.length > 0) ? 14 : 0 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>More bookable within 60 mi</span>
+            <span style={{ fontSize: 9.5, color: C.muted }}>{marketCards.length} options · Affiliate links</span>
+          </div>
+          {nearCards.length === 0 && driveCards.length === 0 && <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>}
+          <div ref={marketLaneRef} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x proximity" }}>
+            {marketCards.map((card, index) => renderCard(card, nearCards.length + driveCards.length + index))}
           </div>
         </section>
       )}
