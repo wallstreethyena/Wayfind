@@ -205,7 +205,10 @@ const pulses = [];
 const liveNow = new Date();
 // An indoor place, so the answer is the same whatever hour the tests run.
 const indoor = (row) => ({ ...row, name: "City Science Museum", primary_type: "museum", google_types: ["museum"] });
-Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://db.example", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", CRON_SECRET: "s" });
+delete process.env.SUPABASE_URL;
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example";
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+process.env.CRON_SECRET = "s";
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (/\/rest\/v1\/wf_inventory/.test(u)) return json(/offset=[1-9]/.test(u) ? [] : db.wf_inventory.map(indoor));
@@ -219,7 +222,8 @@ const answer = await (await proofGet(new Request("https://www.gowayfind.com/api/
 ok(answer.ok === true && answer.items.map((i) => i.id).join() === "ChIJrising" && answer.items[0].proof, `the read route serves the stored list (got ${JSON.stringify(answer).slice(0, 160)})`);
 
 // NEXT_PHASE stands in for the event table, which reads as empty during a build.
-Object.assign(process.env, { SUPABASE_SERVICE_ROLE_KEY: "service", NEXT_PHASE: "phase-production-build" });
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
+process.env.NEXT_PHASE = "phase-production-build";
 const { GET: cronGet } = await import("../app/api/cron/trend-evidence/route.js");
 const runCron = () => cronGet(new Request("https://www.gowayfind.com/api/cron/trend-evidence", { headers: { authorization: "Bearer s" } })).then((r) => r.json());
 const ran = await runCron();
