@@ -3344,3 +3344,6 @@ node scripts/test-trending-proof.mjs
 node scripts/test-trending-open-page.mjs
 # The owner's coffee and breakfast poster is on the home page row every morning (2026-12-31).
 node scripts/test-breakfast-poster-mornings.mjs
+
+# An event whose tickets are cancelled or postponed is off every list, by CALL (2026-12-31).
+node scripts/test-event-called-off-lists.mjs

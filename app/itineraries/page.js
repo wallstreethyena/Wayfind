@@ -8,6 +8,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayStr } from "../../lib/siteTime";
 import { tripLogEnv } from "../../lib/tripLogServer";
 import { listTemplates, liveStops } from "../../lib/itineraryTemplates";
+import { noSaleEvents } from "../../lib/ticketAvailability";
 
 export const revalidate = 600;
 
@@ -24,7 +25,7 @@ export const metadata = {
 export default async function ItinerariesPage() {
   const today = siteTodayStr();
   let items = [];
-  try { items = (await listTemplates(tripLogEnv())).map((t) => ({ ...t, stops: liveStops(t, today) })).filter((t) => t.stops.length >= 3); } catch { items = []; }
+  try { const unavailable = await noSaleEvents(); items = (await listTemplates(tripLogEnv())).map((t) => ({ ...t, stops: liveStops(t, today, unavailable) })).filter((t) => t.stops.length >= 3); } catch { items = []; }
   const pageUrl = `${SITE_URL}/itineraries`;
   const breadcrumbLd = {
     "@context": "https://schema.org",
