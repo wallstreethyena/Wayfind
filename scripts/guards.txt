@@ -2986,6 +2986,7 @@ node scripts/test-new-years-parity.mjs
 # New Year's Eve topic pages + booking box (owner 2026-12-16): no collisions, listing-backed topics, partner buttons via /go routes.
 node scripts/test-new-years-topics.mjs
 node scripts/test-spring-break.mjs
+node scripts/test-festivals.mjs
 node scripts/test-spring-break-categories.mjs
 node scripts/test-holiday-report.mjs
 node scripts/test-lights-index.mjs
@@ -3339,6 +3340,8 @@ node scripts/test-search-planner-handoff.mjs
 node scripts/test-florida-pulse-20261223.mjs
 # Trending Now claims only what a dated measurement proves (owner, 2026-12-31): admission rule, over-text rule, hourly collector and audit, read route, by CALL.
 node scripts/test-trending-proof.mjs
+# The mounted panel lets go of old proof by itself, never mixes cities, and starts at its first pick (2026-12-31).
+node scripts/test-trending-open-page.mjs
 # The owner's coffee and breakfast poster is on the home page row every morning (2026-12-31).
 node scripts/test-breakfast-poster-mornings.mjs
 # The chat and the search box are one (owner, 2026-12-31): names, guides, coupons and the picked location, both hosts, no paid call.

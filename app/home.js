@@ -378,6 +378,7 @@ import CreatorCardMark from "./components/CreatorCardMark";
 import { hasCreatorVideoAt, hasFeaturedCreatorVideoAt, displayedWfScore, creatorEvidenceTerm } from "../lib/creatorBoost";
 import { FAR_MILES, FAR_PENALTY, TRENDING_BONUS } from "../lib/wayfindScore";
 import { attachTrendSignals } from "../lib/trendSignal";
+import { provenEventRow } from "../lib/trendProofClient.js";
 // THE ONE ARITHMETIC for ordering places (spec step 2). This file composed it
 // six times in six subtly different expressions; the terms are still computed
 // here — faveTier/featuredBoost/curatedFor stay put because
@@ -3069,7 +3070,7 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
       facts={facts}
       award={award}
       chips={chips}
-      ariaLabel={event.name + " — " + when.label}
+      ariaLabel={event.name + " — " + when.label + (proof ? ". Trending: " + proof : "")}
       href={href}
       external={!internal}
       onOpen={() => {
@@ -10752,10 +10753,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         ])),
         // A proven trending event (lib/trendEvidence.js) is the SAME event card,
         // ticket button included, with its proof on the gold line. The feed's own
-        // row wins when it is loaded; null when the visitor disliked it.
+        // row is used while its dates still match the record just read; null when
+        // the visitor disliked it.
         provenCard: mode === "trending" ? (row, proof, rank) => {
           const event = row && row.dest && eventSignals.disliked[row.id] !== true
-            ? posterPool.find((e) => e.curatedSlug === row.curatedSlug) || row : null;
+            ? provenEventRow(posterPool.find((e) => e.curatedSlug === row.curatedSlug), row) : null;
           return event ? { id: event.id, node: renderEventCard(event, rank, "trending_proven", proof) } : null;
         } : undefined,
       };
