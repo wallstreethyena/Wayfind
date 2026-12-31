@@ -56,7 +56,7 @@ ok(!detailHeroLayout(waiting, "ChIJb0Uq9LLzwogRmm6jXRaFuEQ", true).compact, "a l
 const header = read("app/components/PlaceDetailPhotoHeader.js");
 ok(/objectFit: "cover"|PLACE_DETAIL_PHOTO_STANDARD\.image/.test(header), "detail header uses the shared cover standard");
 ok(/function cleanCreditName\(/.test(header), "detail header strips a repeated Google Maps credit");
-ok(/const compact = !multi &&(?: eligible &&)? !photo;/.test(header), "paid detail header expands once a photo is known (keyed on the photo, never on the initial prop)");
+ok(/const pending = !multi && eligible && !photo &&/.test(header) && /const compact = pending;/.test(header), "paid detail header expands once a photo is known (keyed on the photo, never on the initial prop)");
 ok(!/Photo unavailable/.test(header), "detail header never prints Photo unavailable");
 const detailSheet = read("app/components/sheets/Detail.js");
 ok(/paddingInline: 0/.test(detailSheet), "place sheet photos have no side gutters");

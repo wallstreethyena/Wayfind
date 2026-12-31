@@ -616,6 +616,12 @@ const eq = (a, b, msg) => {
     );
   }
 
+  // Numeric-string wfScore parity (Supabase numeric columns can serialize as strings).
+  const stringScoreRow = { id: "ChIJstringscore0001", name: "String Score Control", rating: 4.5, reviews: 3000, wfScore: "92", distMi: 2.3 };
+  eq(toDisplayScore(creatorBoost.resolveDisplayedWayfindScore(stringScoreRow)), 9.2, "P05 string wfScore: resolveDisplayedWayfindScore honors numeric string '92' over rating/reviews");
+  eq(toDisplayScore(railScoreOf(stringScoreRow)), 9.2, "P05 string wfScore: railScoreOf honors numeric string '92'");
+  eq(chipText(attachOfficialScoreReceipt({ ...stringScoreRow })), "9.2", "P05 string wfScore: Detail PlaceScoreChip honors numeric string '92'");
+
   // IconicPlaceCard source/contract parity: unstamped card uses resolveDisplayedWayfindScore,
   // matching PlaceScoreChip on Detail.
   const iconicSrc = readFileSync(path.join(REPO, "app/components/IconicPlaceCard.js"), "utf8");

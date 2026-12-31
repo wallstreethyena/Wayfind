@@ -376,7 +376,8 @@ export function PlaceScoreChip({ p, size = 12 }) {
   // the governed score — a 9.3 chip sitting below a 9.2 (Two Scoops, 20mi, over
   // Rocco's, 3.7mi). Falls back to displayedWfScore (which applies distance when
   // the full place object carries distMi/distance_mi) for un-ranked surfaces.
-  const s = toDisplayScore(p && Number.isFinite(p.governed_score) ? p.governed_score : resolveDisplayedWayfindScore(p));
+  let s = toDisplayScore(p && Number.isFinite(p.governed_score) ? p.governed_score : resolveDisplayedWayfindScore(p));
+  if (s == null && p && Number(p.rating) > 0) s = toDisplayScore(displayedWfScore({ ...p, wfScore: wayfindScore(Number(p.rating), Number(p.reviews != null ? p.reviews : p.userRatingCount) || 0) }));
   if (s == null) {
     // Honest pending state — never a fabricated number, never the raw Google
     // star. Missing / invalid / stale score data resolves here safely.
