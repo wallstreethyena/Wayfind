@@ -36,7 +36,12 @@ ok(jackson.start_time === "21:00:00" && jackson.address.includes("601 S Harbour 
 const yacht = floridaPulseLiveRow("yacht-starship-nye-cruise-2026", TODAY);
 ok(yacht?.start_time === "21:30:00", "Yacht StarShip uses the official 9:30 PM cruise time, not 10:30 PM");
 ok(yacht.address.includes("603 Channelside"), "Yacht StarShip keeps the Channelside address");
-ok(christmasStaticPhotos("yacht-starship-nye-cruise-2026").length > 0, "Yacht StarShip NYE reuses the existing vault gallery");
+// A 21+ New Year's Eve cruise showed Santa with a child, because it borrowed the Santa brunch gallery.
+const yachtPhotos = christmasStaticPhotos("yacht-starship-nye-cruise-2026");
+const santaPhotos = new Set(christmasStaticPhotos("yacht-starship-tampa-santa-brunch-cruise-2026").map((p) => p.src.split("/").pop()));
+ok(yachtPhotos.map((p) => p.src.split("/").pop()).join() === "xmas_109e67bee9020628.jpg,xmas_330669a511984074.jpg", "Yacht StarShip NYE shows the yacht itself, at night first");
+ok(santaPhotos.has("xmas_227a89e4fe17836a.jpg") && !yachtPhotos.some((p) => p.src.includes("santa-brunch")), "the NYE cruise never borrows the Santa brunch gallery");
+ok(yachtPhotos.every((p) => /Yacht StarShip/.test(p.credit || "") && p.alt && p.license), "each yacht photo keeps its credit, licence and description");
 
 const honeydrops = floridaPulseLiveRow("california-honeydrops-jannus-live-2027", TODAY);
 ok(honeydrops?.start_date === "2027-01-06" && honeydrops.venue === "Jannus Live", "Jan 6 Honeydrops is listed at Jannus Live");
