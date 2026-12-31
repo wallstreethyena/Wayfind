@@ -1368,6 +1368,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-festivals.mjs": {
+  "protects": "The Festivals in Florida page (lib/festivals.js, /festivals-in-florida): only curated Florida rows inside the next twelve months that pass the /florida-events trust gates, festivals and fairs only (never a single concert, play or tour date), the six statewide names first and everything else by date, no invented price, free or sold-out claim, a rolling year in the title, and no index or sitemap row for a thin list.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-31: the festivals page carries ticket, hotel and organizer buttons for the January to May festival season and targets the festivals in florida searches. A wrong window shows last year's dates under Wayfind's name, and a loose filter turns it into a second copy of the whole events list."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-spring-break-categories.mjs": {
   "protects": "The category sections of /spring-break-in-florida (lib/springBreakCategories.js): ten iconic categories plus Spring break parties and Festivals and parades, every card with a licensed photo of that exact place or an honestly labelled area photo, every button through our own /go routes, beaches never sold as bookable, events only from dated 2027 curated rows, and no empty photo boxes.",
   "blastRadius": {

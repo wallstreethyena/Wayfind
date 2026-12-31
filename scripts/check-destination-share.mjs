@@ -92,6 +92,8 @@ const STANDARD = {
   // 2026-11-25: New Year's Eve area pages, own ShareButton.
   "app/new-years-in-florida/[region]/page.js": "app/new-years-in-florida/[region]/page.js",
   // 2026-11-25: spring break 2027 hub and area pages, own ShareButton.
+  // 2026-12-31: Festivals in Florida, own ShareButton.
+  "app/festivals-in-florida/page.js": "app/festivals-in-florida/page.js",
   "app/spring-break-in-florida/page.js": "app/spring-break-in-florida/page.js",
   "app/press/page.js": "app/press/page.js",
   // 2026-12-10: Florida Experiences Editorial Index hub and guide pages, own ShareButton.

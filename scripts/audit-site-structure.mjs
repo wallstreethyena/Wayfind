@@ -28,7 +28,7 @@ const decode = (s) => s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").rep
 export function pageType(path) {
   if (/^\/places\//.test(path)) return "place";
   if (/^\/(florida-events|events\/[^/]+\/)/.test(path)) return "event";
-  if (/^\/(guides|itineraries|christmas-in-florida|new-years-in-florida|valentines-day-in-florida|spring-break-in-florida|halloween-in-florida|fall-in-florida|reports|cosmic-baseball-florida|compare)(\/|$)/.test(path)) return "guide";
+  if (/^\/(guides|itineraries|christmas-in-florida|new-years-in-florida|valentines-day-in-florida|spring-break-in-florida|festivals-in-florida|halloween-in-florida|fall-in-florida|reports|cosmic-baseball-florida|compare)(\/|$)/.test(path)) return "guide";
   if (/^\/(florida\/(?!this-weekend|weekend)[^/]+|things-to-do\/|restaurants\/|nightlife\/|beaches\/|events\/[^/]+$|culture\/|best-beaches\/|trending\/|eat\/)/.test(path)) return "city";
   if (/^\/(things-to-do|restaurants|nightlife|beaches|events|creators|best-of|family|date-night|hidden-gems|worth-the-drive|seasonal|buzzing|tonight|florida\/this-weekend)(\/|$)/.test(path)) return "category";
   return "other";

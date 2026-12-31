@@ -21,7 +21,7 @@ const BASE = (baseArg || PRODUCTION).replace(/\/+$/, "");
 const UA = "WayfindBot/1.0 (https://gowayfind.com)";
 // Fixed pages, plus the first sitemap URL under each prefix below.
 const FIXED = ["/", "/events/tampa/this-weekend", "/things-to-do/tampa", "/restaurants/tampa", "/christmas-in-florida", "/florida-events", "/guides"];
-const PREFIXES = ["/places/", "/guides/", "/florida-events/", "/christmas-in-florida/", "/new-years-in-florida/", "/spring-break-in-florida/", "/culture/", "/florida/", "/best-beaches/", "/trending/", "/movies/", "/beaches/", "/nightlife/"];
+const PREFIXES = ["/places/", "/guides/", "/florida-events/", "/christmas-in-florida/", "/new-years-in-florida/", "/spring-break-in-florida/", "/festivals-in-florida", "/culture/", "/florida/", "/best-beaches/", "/trending/", "/movies/", "/beaches/", "/nightlife/"];
 
 async function get(path) {
   const r = await fetch(BASE + path, { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(30000) });

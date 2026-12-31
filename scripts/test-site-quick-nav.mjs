@@ -49,12 +49,12 @@ const { THIS_WEEKEND_PATH, QUICK_NAV_ITEMS, quickNavItems, quickNavHidden, quick
 
 // 1. Which links show on which day.
 const keys = (d) => quickNavItems(d).map((it) => it.key).join(",");
-ok(keys("2026-12-18") === "weekend,christmas,new-years,valentines,spring-break", "Dec 18 shows all five links (" + keys("2026-12-18") + ")");
-ok(keys("2026-12-25") === "weekend,christmas,new-years,valentines,spring-break", "Christmas Day still shows Christmas");
-ok(keys("2026-12-26") === "weekend,new-years,valentines,spring-break", "Dec 26 drops Christmas (" + keys("2026-12-26") + ")");
-ok(keys("2027-01-02") === "weekend,valentines,spring-break", "Jan 2 drops New Year's (" + keys("2027-01-02") + ")");
-ok(keys("2027-02-15") === "weekend,spring-break", "Feb 15 drops Valentine's (" + keys("2027-02-15") + ")");
-ok(keys("2027-05-01") === "weekend", "May 1 keeps only This weekend (" + keys("2027-05-01") + ")");
+ok(keys("2026-12-18") === "weekend,christmas,new-years,festivals,valentines,spring-break", "Dec 18 shows all six links (" + keys("2026-12-18") + ")");
+ok(keys("2026-12-25") === "weekend,christmas,new-years,festivals,valentines,spring-break", "Christmas Day still shows Christmas");
+ok(keys("2026-12-26") === "weekend,new-years,festivals,valentines,spring-break", "Dec 26 drops Christmas (" + keys("2026-12-26") + ")");
+ok(keys("2027-01-02") === "weekend,festivals,valentines,spring-break", "Jan 2 drops New Year's (" + keys("2027-01-02") + ")");
+ok(keys("2027-02-15") === "weekend,festivals,spring-break", "Feb 15 drops Valentine's (" + keys("2027-02-15") + ")");
+ok(keys("2027-05-01") === "weekend,festivals", "May 1 keeps This weekend and the year-round Festivals page (" + keys("2027-05-01") + ")");
 ok(quickNavItems("not a day").length === QUICK_NAV_ITEMS.length && quickNavItems(undefined).length === QUICK_NAV_ITEMS.length, "a bad day keeps every link (never an empty row)");
 const first = quickNavItems("2026-12-18")[0];
 ok(first.key === "weekend" && first.href === THIS_WEEKEND_PATH && first.primary === true && first.label === "This weekend", "This weekend is first, primary and opens " + THIS_WEEKEND_PATH);

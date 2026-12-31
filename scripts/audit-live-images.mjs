@@ -42,7 +42,7 @@ const SEEDS = [
   "/nightlife/sarasota", "/things-to-do/tampa", "/things-to-do/orlando", "/things-to-do/miami",
   "/things-to-do/st-petersburg", "/restaurants/tampa", "/restaurants/orlando", "/r/breakfast",
   "/r/locals", "/r/birthday", "/creators/cindy.selects", "/best-beaches/manatee-sarasota",
-  "/new-years-in-florida", "/spring-break-in-florida", "/group-plans", "/search?q=pizza",
+  "/new-years-in-florida", "/spring-break-in-florida", "/festivals-in-florida", "/group-plans", "/search?q=pizza",
   "/search?q=christmas%20lights", "/coupons", "/map", "/places", "/hidden-gems", "/latest",
 ];
 
