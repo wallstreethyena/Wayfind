@@ -44,13 +44,17 @@ export async function GET(request, context) {
     // the same card shape as the list. The tile reads ticketRow.cta.
     if (params.get("group") === "weekend") {
       const weekend = christmasWeekendGroups(listings, today, { lat: query.lat, lng: query.lng });
-      const groups = await Promise.all(weekend.groups.map(async (g) => {
+      const enrichGroups = (list) => Promise.all((Array.isArray(list) ? list : []).map(async (g) => {
         const enriched = await withBrowseTicketPhotos(attachBrowseTickets({ cards: g.cards }, listings, today, dealsById), listings, today, dealsById);
         return { ...g, cards: enriched.cards };
       }));
+      const [groups, statewideGroups] = await Promise.all([
+        enrichGroups(weekend.groups),
+        enrichGroups(weekend.statewideGroups),
+      ]);
       return Response.json({
-        today, window: weekend.window, located: weekend.located,
-        groups,
+        today, window: weekend.window, located: weekend.located, scope: weekend.scope,
+        groups, statewideGroups,
       }, { headers: { "cache-control": "public, s-maxage=600, stale-while-revalidate=86400" } });
     }
     const withTickets = await withBrowseTicketPhotos(attachBrowseTickets(page, listings, today, dealsById), listings, today, dealsById);

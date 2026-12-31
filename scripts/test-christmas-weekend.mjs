@@ -80,15 +80,21 @@ eq(christmasWeekendGroups([fri, sun], "2026-11-14").groups[0].cards.map((c) => c
 eq(christmasWeekendGroups([fri, sun], "2026-11-15").groups[0].cards.map((c) => c.id), ["sun"], "Sunday keeps Sunday");
 
 // Location ordering: same rating, the nearer one leads when located.
+// Within 150 mi stays in near-you groups (local <= 90 mi + day trips 90..150 mi);
+// trips > 150 mi (Jacksonville, ~172 mi from Tampa) separate into statewideGroups.
 const near = card("near", "lights", ["lights"], { wfScore: 80, lat: 27.95, lng: -82.46, city: "Tampa" });
+const mid = card("mid", "lights", ["lights"], { wfScore: 80, lat: 28.54, lng: -81.38, city: "Orlando" });
 const far = card("far", "lights", ["lights"], { wfScore: 80, lat: 30.33, lng: -81.66, city: "Jacksonville" });
-const located = christmasWeekendGroups([far, near], TODAY, { lat: 27.95, lng: -82.46 });
+const located = christmasWeekendGroups([mid, near], TODAY, { lat: 27.95, lng: -82.46 });
 eq(located.located, true, "located flag");
-eq(located.groups[0].cards.map((c) => c.id), ["near", "far"], "nearer ring first when located");
-const farOnly = christmasWeekendGroups([near, far], TODAY, { lat: 30.33, lng: -81.66 });
-eq(farOnly.groups[0].cards.map((c) => c.id), ["far", "near"], "ordering follows the visitor");
+eq(located.groups[0].cards.map((c) => c.id), ["near", "mid"], "nearer ring first when located");
+const midOnly = christmasWeekendGroups([near, mid], TODAY, { lat: 28.54, lng: -81.38 });
+eq(midOnly.groups[0].cards.map((c) => c.id), ["mid", "near"], "ordering follows the visitor");
+const separated = christmasWeekendGroups([far, near], TODAY, { lat: 27.95, lng: -82.46 });
+eq(separated.groups[0].cards.map((c) => c.id), ["near"], "172 mi statewide trip never mixes into near-you group");
+eq(separated.statewideGroups[0].cards.map((c) => c.id), ["far"], "172 mi trip separates cleanly into statewideGroups");
 // Rings dominate rating: a worse rated card in the nearest ring beats a better one two rings out.
-const better = card("better", "lights", ["lights"], { wfScore: 95, lat: 30.33, lng: -81.66 });
+const better = card("better", "lights", ["lights"], { wfScore: 95, lat: 28.54, lng: -81.38, city: "Orlando" });
 const nearLow = card("nearLow", "lights", ["lights"], { wfScore: 40, lat: 27.95, lng: -82.46 });
 eq(christmasWeekendGroups([better, nearLow], TODAY, { lat: 27.95, lng: -82.46 }).groups[0].cards.map((c) => c.id), ["nearLow", "better"], "20 mile rings come before rating");
 eq(christmasWeekendGroups([better, nearLow], TODAY).groups[0].cards.map((c) => c.id), ["better", "nearLow"], "statewide: best rated first");
@@ -98,7 +104,7 @@ const paid = card("mvmcp-2026", "lights", ["lights"], { wfScore: 40 });
 const best = card("best", "lights", ["lights"], { wfScore: 95 });
 eq(christmasWeekendGroups([paid, best], TODAY).groups[0].cards.map((c) => c.id), ["best", "mvmcp-2026"], "a higher rating leads a partner ticket");
 eq(sortChristmasBrowse([paid, best], { when: "weekend" }, TODAY).map((c) => c.id)[0], "mvmcp-2026", "the browse list still leads with a partner ticket");
-const farPaid = card("mvmcp-2026", "lights", ["lights"], { wfScore: 99, lat: 30.33, lng: -81.66, city: "Jacksonville" });
+const farPaid = card("mvmcp-2026", "lights", ["lights"], { wfScore: 99, lat: 28.54, lng: -81.38, city: "Orlando" });
 const nearPlain = card("nearPlain", "lights", ["lights"], { wfScore: 50, lat: 27.95, lng: -82.46, city: "Tampa" });
 eq(christmasWeekendGroups([farPaid, nearPlain], TODAY, { lat: 27.95, lng: -82.46 }).groups[0].cards.map((c) => c.id), ["nearPlain", "mvmcp-2026"], "a nearer ring beats a farther partner ticket");
 
