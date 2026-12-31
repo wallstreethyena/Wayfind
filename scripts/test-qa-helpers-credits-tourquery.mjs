@@ -125,14 +125,26 @@ const expServeMod = await loadComponent(path.join(ROOT, "lib/experiencesServe.js
 const parrish = { lat: 27.586, lng: -82.426 };
 const expRows = [
   { dest_id: "25738", product_code: "OK1", title: "Siesta Key Sunset Kayak Tour", product_url: "https://viator.com/siesta-kayak" },
+  { dest_id: "666", product_code: "GOM1", title: "Clearwater Dolphin Cruise in the Gulf of Mexico", product_url: "https://viator.com/clearwater-gulf-of-mexico" },
+  { dest_id: "666", product_code: "GOM2", title: "Sunset Sail on the Gulf of Mexico from St Pete", product_url: "https://viator.com/st-pete-gulf-of-mexico" },
+  { dest_id: "666", product_code: "NYY1", title: "New York Yankees Spring Training Experience in Tampa", product_url: "https://viator.com/nyy-spring-training-tampa" },
   { dest_id: "663", product_code: "FAR1", title: "Kennedy Space Center Day Trip from Orlando", product_url: "https://viator.com/ksc" },
   { dest_id: "666", product_code: "FOR1", title: "Bahamas Cruise Day Excursion from Tampa", product_url: "https://viator.com/bahamas" },
+  { dest_id: "666", product_code: "FOR2", title: "Mexico City Historic Walking Tour", product_url: "https://viator.com/mexico-city" },
+  { dest_id: "666", product_code: "FOR3", title: "New York City Manhattan Food Tour", product_url: "https://viator.com/nyc-manhattan" },
   { dest_id: "999999", product_code: "UNK1", title: "Unknown Dest Tour", product_url: "https://viator.com/unk" },
 ];
-const kept = expServeMod.filterCoreMarketExperiences(expRows, { loc: parrish, radiusMi: 50 });
-ok(kept.some((r) => r.product_code === "OK1"), "filterCoreMarketExperiences keeps local Siesta Key row within 50 mi of Parrish");
+const kept = expServeMod.filterCoreMarketExperiences(expRows, { loc: parrish, radiusMi: 60 });
+ok(kept.some((r) => r.product_code === "OK1"), "filterCoreMarketExperiences keeps local Siesta Key row within 60 mi of Parrish");
+ok(kept.some((r) => r.product_code === "GOM1"), "filterCoreMarketExperiences keeps Gulf of Mexico dolphin cruise (never drops bare 'mexico')");
+ok(kept.some((r) => r.product_code === "GOM2"), "filterCoreMarketExperiences keeps Gulf of Mexico sunset sail from St Pete");
+ok(kept.some((r) => r.product_code === "NYY1"), "filterCoreMarketExperiences keeps New York Yankees Spring Training Experience in Tampa");
 ok(!kept.some((r) => r.product_code === "FOR1"), "filterCoreMarketExperiences drops explicitly foreign Bahamas itinerary");
+ok(!kept.some((r) => r.product_code === "FOR2"), "filterCoreMarketExperiences drops explicitly foreign Mexico City itinerary");
+ok(!kept.some((r) => r.product_code === "FOR3"), "filterCoreMarketExperiences drops explicitly foreign New York City / Manhattan itinerary");
 ok(kept.some((r) => r.product_code === "UNK1"), "filterCoreMarketExperiences does not drop unknown dest_id rows");
+const tampaKept = expServeMod.filterCoreMarketExperiences(expRows, { loc: { lat: 27.951, lng: -82.457 }, radiusMi: 60 });
+ok(tampaKept.some((r) => r.product_code === "GOM1") && tampaKept.some((r) => r.product_code === "GOM2") && tampaKept.some((r) => r.product_code === "NYY1") && !tampaKept.some((r) => r.product_code === "FOR1"), "Tampa located read at 60 mi keeps Gulf of Mexico & Yankees rows while dropping Bahamas");
 const farKept = expServeMod.filterCoreMarketExperiences(
   [{ dest_id: "666", product_code: "KW1", title: "Key West Day Trip from Tampa", product_url: "https://viator.com/key-west" }],
   { loc: { lat: 27.951, lng: -82.457 }, radiusMi: 50 }
