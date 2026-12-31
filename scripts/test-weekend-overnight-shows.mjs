@@ -111,12 +111,27 @@ ok(overnightNightOf({ ...dated[0], event_name: "New Year's Eve and New Year's Da
 ok(overnightNightOf({ ...dated[0], visit_schedule: { date_hours: { "2026-12-31": [["20:00", "23:59"]], "2027-01-01": [["12:00", "18:00"]] } } }) === null, "a row with its own Jan 1 hours keeps Jan 1");
 const hub = slugs(floridaEventsHubPageModel({ ok: true, rows: dated }, { now: morning, railKeys: [] }).eligible);
 ok(parties.every((s) => !hub.includes(s)) && others.every((s) => hub.includes(s)), `/florida-events on Jan 1 drops the parties only (got ${hub.join(", ")})`);
-ok(dated.slice(0, 4).every((e) => thisWeekOccurrence(e, "2026-12-31") === "2026-12-31" && thisWeekOccurrence(e, "2027-01-01") === null), "the home strip shows a party on Dec 31 and never on Jan 1");
+ok(dated.slice(0, 4).every((e) => thisWeekOccurrence(e, "2026-12-31") === "2026-12-31" && thisWeekOccurrence(e, "2027-01-01") === null), "the home strip files a party under Dec 31, never under Jan 1");
 const ask = async (args, now) => { const out = await runTool("find_events", { limit: 20, ...args }, { readEvents: async () => dated }, now); return (out.structuredContent || out).events || []; };
 const jan1 = (await ask({ start_date: "2027-01-01" }, nyeDay)).map((e) => e.event_id);
 ok(parties.every((s) => !jan1.includes(s)) && others.every((s) => jan1.includes(s)), `the connector asked about Jan 1 answers Jan 1 (got ${jan1.join(", ")})`);
 const tonight = (await ask({ when: "today" }, nyeDay)).map((e) => e.event_id);
 ok(parties.every((s) => tonight.includes(s)), `the connector asked about tonight still answers every party (got ${tonight.join(", ")})`);
+
+// After midnight Eastern the night is still on until it closes, in the party's own time zone.
+const at = async (now, args = { when: "today" }) => (await ask(args, new Date(now))).map((e) => e.event_id);
+const strip = (e, now) => thisWeekOccurrence(e, "2027-01-01", { now: new Date(now) }) !== null;
+const gainesville = dated[3], destin = { ...dated[2], start_time: "20:00:00", end_time: "00:30:00" };
+ok(strip(gainesville, "2027-01-01T05:15:00Z") && !strip(gainesville, "2027-01-01T05:45:00Z"), "home strip, Eastern party closing 12:30 AM: up at 12:15, gone at 12:45");
+ok(strip(destin, "2027-01-01T06:15:00Z") && !strip(destin, "2027-01-01T06:45:00Z"), "home strip, Central party closing 12:30 AM: up at 12:15 Central, gone at 12:45 Central");
+ok(strip(dated[0], "2027-01-01T08:45:00Z") && !strip(dated[0], "2027-01-01T09:15:00Z"), "home strip, Eastern party with no stored end: gone after 4 AM Eastern");
+ok(strip(dated[2], "2027-01-01T09:45:00Z") && !strip(dated[2], "2027-01-01T10:15:00Z"), "home strip, Central party with no stored end: gone after 4 AM Central");
+const quarterPast = await at("2027-01-01T05:15:00Z"), quarterTo = await at("2027-01-01T05:45:00Z"), nine = await at("2027-01-01T14:00:00Z");
+ok(parties.every((s) => quarterPast.includes(s)), `connector "today" at 12:15 AM keeps every running party (got ${quarterPast.join(", ")})`);
+ok(!quarterTo.includes("downtown-countdown-gainesville-2026") && quarterTo.includes("harborwalk-village-new-years-eve-destin-2026"), "connector at 12:45 AM drops the 12:30 close and keeps the Destin countdown");
+ok(parties.every((s) => !nine.includes(s)), "connector \"today\" at 9 AM Jan 1 has no party");
+const jan1Night = await at("2027-01-01T05:15:00Z", { start_date: "2027-01-01" });
+ok(parties.every((s) => !jan1Night.includes(s)), "asked for the date Jan 1, even at 12:15 AM, the connector never answers a Dec 31 party");
 
 if (fail.length) { console.error("test-weekend-overnight-shows: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
 console.log(`test-weekend-overnight-shows: OK - ${pass} assertions; a New Year's Eve show that ends after midnight stays on Dec 31`);
