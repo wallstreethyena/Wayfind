@@ -32,6 +32,8 @@ const manifest = {
   },
 };
 
+const homePage = (css) => `<html><head><style>${css}</style></head><body></body></html>`;
+
 function fixture(t, guideLimit = 1) {
   const dir = mkdtempSync(join(tmpdir(), "wayfind-bundle-gate-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -48,6 +50,7 @@ function fixture(t, guideLimit = 1) {
     "scripts/check-bundle.mjs",
     "scripts/check-function-size.mjs",
     "scripts/lib/browserRegexCompatibility.mjs",
+    "scripts/lib/builtCssCheck.mjs",
     "scripts/lib/clientBufferScan.mjs",
     "scripts/lib/criticalRouteBundles.mjs",
     "scripts/lib/homeIsr.mjs",
@@ -66,7 +69,7 @@ function fixture(t, guideLimit = 1) {
   writeJson(".next/app-build-manifest.json", manifest);
   writeJson(".next/prerender-manifest.json", { routes: { "/": { initialRevalidateSeconds: 3600 } } });
   writeJson(".next/next-minimal-server.js.nft.json", { version: 1, files: [] });
-  mkdirSync(join(dir, ".next/server"));
+  write(".next/server/app/index.html", homePage(".wf-search-row{color:red}@media(min-width:900px){.wf-search-ask{color:red}}"));
   write("node_modules/next/dist/compiled/buffer/index.js", BUFFER_POLYFILL_PROBE);
   symlinkSync(dirname(require.resolve("typescript/package.json")), join(dir, "node_modules/typescript"), "dir");
 
@@ -95,6 +98,18 @@ test("the postbuild check reports the unique page and layout JavaScript for each
   assert.equal(home.initialJsBytes, gzipBytes(homeAsset) + gzipBytes(sharedAsset));
   assert.equal(guide.initialJsBytes, gzipBytes(guideAsset) + gzipBytes(guideLayout) + gzipBytes(sharedAsset));
   assert.equal(guide.assets, 3);
+});
+
+test("a stylesheet broken by the build, or a home page without its styles, fails the postbuild process", (t) => {
+  const build = fixture(t);
+  build.write(".next/server/app/index.html", homePage(".wf-search-row{color:red}.wf-search-ask{color:red}@media(min-width:900@media(max-width:899px){.a{color:red}}"));
+  const broken = build.run();
+  assert.equal(broken.status, 1, broken.stderr || broken.stdout);
+  assert.match(broken.stderr, /broken CSS in the built pages/);
+  build.write(".next/server/app/index.html", homePage(".other{color:red}"));
+  const bare = build.run();
+  assert.equal(bare.status, 1, bare.stderr || bare.stdout);
+  assert.match(bare.stderr, /does not carry its search box styles/);
 });
 
 test("a measured route over its cap makes the real postbuild process exit nonzero", (t) => {
