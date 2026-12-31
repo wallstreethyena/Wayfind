@@ -59,7 +59,7 @@ linear-gradient(145deg,rgba(255,255,255,.04),transparent 36%),#111824!important;
 .wf-place-card-heading{flex:1;min-width:0}
 .wf-place-card-category{display:flex;align-items:center;gap:5px;margin:0 0 4px;padding:0;border:0;background:transparent;color:#FF9B50;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;cursor:default;}
 .wf-place-card-category:before{content:"";width:12px;height:2px;border-radius:99px;background:#F97316}
-.wf-place-card-category.is-tappable{cursor:pointer}
+button.wf-place-card-category.is-tappable{color:#FF9B50;font-size:8.5px;font-weight:850;cursor:pointer}
 .wf-place-card-name{font-size:16px!important;font-weight:780!important;line-height:1.12!important;letter-spacing:-.025em}
 .wf-place-card-where{margin:1px 0 0;font-size:11px;font-weight:700;line-height:1.2;color:#94A3B8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wf-place-card-heading:has(>.wf-place-card-where) .wf-place-card-name{-webkit-line-clamp:2!important}

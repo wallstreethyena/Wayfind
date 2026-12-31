@@ -123,7 +123,7 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
       title={place.name} eyebrow={prettyType(place.primaryType)} rank={rank}
       score={toDisplayScore(railScoreOf(place))}
       facts={[place.reviews ? compact(place.reviews) + " reviews" : null].filter(Boolean)}
-      award={{ tone: 1, icon: "📈", label: item.proof }}
+      award={{ tone: 1, icon: "📈", label: item.proof, leads: true }}
       take={toHookLine(place.editorial, place.name) || null} cta={null} ariaLabel={`Open ${place.name}. ${item.proof}`}
       onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
       saved={isSaved ? !!isSaved(place.id) : undefined}
@@ -271,7 +271,7 @@ export default function TrendingRails({
 
   return <>
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
-    {hasProven ? <ProvenShelf items={provenItems} title={town ? `Trending now near ${town}` : "Trending now near you"}
+    {hasProven ? <ProvenShelf key={proofUrl} items={provenItems} title={town ? `Trending now near ${town}` : "Trending now near you"}
       eventSurface={eventSurface} city={city} onOpenPlace={onOpenPlace} isSaved={isSaved}
       isLiked={isLiked || (liked ? (id) => liked[id] : undefined)} isDisliked={isDisliked || (disliked ? (id) => disliked[id] : undefined)}
       onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} /> : null}
