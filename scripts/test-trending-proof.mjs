@@ -15,7 +15,9 @@ import { FLORIDA_PULSE_2026_12_28_EVENTS } from "../lib/floridaPulse20261228.js"
 import { floridaPulseOverlayLiveRow } from "../lib/floridaPulseOverlay.js";
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, trendingEventRail, trendingPlaceRail } from "../lib/trendingRails.js";
-import { WAKE_GAP_MS, createProofSession, liveProof, provenEventRow } from "../lib/trendProofClient.js";
+import { WAKE_GAP_MS, createProofSession, feedRowOf, liveProof, provenEventRow } from "../lib/trendProofClient.js";
+import { SHOWS_REREAD_MS, currentShows, fetchFloridaShows, isActArticle, performersOf, showFromTicketmaster, showItems, wikiTitleFrom } from "../lib/trendShows.js";
+import { growWikiNames, isNamedHere, isPlaceArticle, titlesFor } from "../lib/trendWikiNames.js";
 import { needsParkCheck, openDaysFrom, parkOf, parkProblems, readParks, rideIsDown } from "../lib/parkCalendar.js";
 
 let pass = 0;
@@ -277,6 +279,137 @@ ok(plantedSeen.violations.length === 0 && plantedSeen.checked > clean.checked, "
 const letsAll = async (d) => d.items.map((i) => ({ ...i }));
 const leaky = await auditServed(planted, { events: [{ ...rising, status: "postponed" }], readPlaces, now, serve: letsAll });
 ok(leaky.violations.some((v) => v.id === "gone") && leaky.violations.some((v) => v.id === "rising-event" && has(v.reasons, "not_on_sale_or_moved")), "the audit catches a postponed event and a card with no live row if serving ever lets them through");
+
+// ── ticketed shows, concerts and games (owner, 2026-12-31: "Add them") ───────
+{
+  const wikiUrl = (t) => "https://en.wikipedia.org/wiki/" + t;
+  const act = (name, article) => ({ name, ...(article ? { externalLinks: { wiki: [{ url: wikiUrl(article) }] } } : {}) });
+  const tm = (over = {}) => ({
+    id: "G5v1", name: "Styx", url: "https://www.ticketmaster.com/event/G5v1", classifications: [{ segment: { name: "Music" }, genre: { name: "Rock" } }],
+    images: [{ ratio: "16_9", width: 1024, url: "https://s1.ticketm.net/dam/a/1/x.jpg" }], dates: { status: { code: "onsale" }, start: { localDate: "2027-01-03", localTime: "20:00:00", dateTime: "2027-01-04T01:00:00Z" } },
+    _embedded: { venues: [{ name: "Van Wezel", city: { name: "Sarasota" }, state: { stateCode: "FL" }, location: { latitude: "27.34", longitude: "-82.55" } }], attractions: [act("Styx", "Styx_(band)")] }, ...over,
+  });
+  const named = (name, ...attractions) => performersOf({ ...tm(), name, _embedded: { attractions } }).map((p) => p.article).join();
+  ok(named("Styx", act("Styx", "Styx_(band)")) === "Styx (band)", "control: the performer's own linked article is the one read");
+  ok(named("Styx", act("Styx")) === "", "no link from Ticketmaster means no article: the name is never looked up");
+  ok(named("Styx", act("Styx", "Styx")) === "Styx" && !isActArticle({ article: "Styx", about: "River in Greek mythology" }, "Styx") && isActArticle({ article: "Styx (band)", about: "American rock band" }, "Styx"), "a link to the river, not the band, fails on what Wikipedia calls it");
+  ok(!isActArticle({ article: "Kansas", lat: 38, about: "U.S. state" }, "Kansas") && !isActArticle({ article: "Chicago", lat: 41.8, about: "City with many bands" }, "Chicago") && !isActArticle({ article: "Styx (band)" }, "Styx"), "a place on the map, or an article with no line about it, is not an act");
+  ok(!isActArticle({ article: "Jo Lee", about: "American singer (1951–2026)" }, "Jo Lee") && isActArticle({ article: "Jo Lee", about: "American singer (born 1951)" }, "Jo Lee"), "a singer who just died is read about more, and is never called trending");
+  ok(!isActArticle({ article: "Queen", about: "British rock band" }, "Queen Machine"), "an article that forwards to another name is not theirs");
+  for (const name of ["Candlelight: The Music of Styx", "A Tribute to Styx", "Styx Night", "Styx Dance Party", "Styx Parking", "Styx VIP Package", "Celebrating Styx", "Rock Legends"]) ok(named(name, act("Styx", "Styx_(band)")) === "", `borrows the name, so gets no rise: "${name}"`);
+  ok(named("Bruno", act("Bruno Mars", "Bruno_Mars")) === "" && named("Mercury Rising", act("Queen Tribute", "Queen_(band)")) === "", "the event, the performer and the article must all carry one name");
+  const game = { ...tm(), name: "Orlando Magic vs. Los Angeles Lakers (Star Wars Night)", classifications: [{ segment: { name: "Sports" } }], _embedded: { ...tm()._embedded, attractions: [act("Orlando Magic", "Orlando_Magic"), act("Los Angeles Lakers", "Los_Angeles_Lakers")] } };
+  ok(performersOf(game).length === 2 && performersOf({ ...game, name: "Orlando Magic Parking" }).length === 0, "a game with a theme night is still the game; its parking pass is not");
+  ok(named("Florida Gators Mens Basketball", act("Florida Gators Mens Basketball", "Florida_Gators_men%27s_basketball")) !== "" && isActArticle({ article: "Florida Gators men's basketball", about: "Team representing the University of Florida in basketball" }, "Florida Gators Mens Basketball"), "an apostrophe is not a different team");
+  ok(wikiTitleFrom("https://en.wikipedia.org/wiki/Styx_(band)#Tours") === null && wikiTitleFrom("https://fr.wikipedia.org/wiki/Styx") === null && wikiTitleFrom("https://en.wikipedia.org.evil.io/wiki/Styx") === null && wikiTitleFrom("https://en.wikipedia.org/wiki/A%7CB") === null && wikiTitleFrom("https://en.wikipedia.org/wiki/File:X.jpg") === null && wikiTitleFrom("nope") === null, "only a plain English article address is read");
+
+  const row = (over) => showFromTicketmaster(tm(over), { nowMs });
+  ok(row()?.dest === "/events/sarasota/styx--tm_G5v1" && row().hasPhoto && row().status === "scheduled", "control: a show on sale becomes the feed's own card row, with our page behind it");
+  const start = tm().dates.start;
+  for (const [label, over] of Object.entries({
+    cancelled: { dates: { ...tm().dates, status: { code: "cancelled" } } }, postponed: { dates: { ...tm().dates, status: { code: "postponed" } } }, "off sale": { dates: { ...tm().dates, status: { code: "offsale" } } },
+    "date to be announced": { dates: { ...tm().dates, start: { ...start, dateTBA: true } } }, "already started": { dates: { ...tm().dates, start: { localDate: "2026-12-31", localTime: "07:00:00", dateTime: "2026-12-31T12:00:00Z" } } },
+    "stock picture only": { images: [{ ratio: "16_9", width: 1024, url: "https://s1.ticketm.net/dam/c/1/x.jpg" }] }, "in Georgia": { _embedded: { ...tm()._embedded, venues: [{ ...tm()._embedded.venues[0], state: { stateCode: "GA" } }] } }, "a test listing": { test: true },
+    "no map point": { _embedded: { ...tm()._embedded, venues: [{ ...tm()._embedded.venues[0], location: undefined }] } },
+  })) ok(row(over) === null, `never a pick: ${label}`);
+
+  // The list read: every page or nothing, through the ledger, no secret in an error.
+  const pages = (n, status = 200) => async (url) => { calls.push(new URL(url)); return json({ _embedded: { events: [tm({ id: "E" + calls.length })] }, page: { totalPages: n } }, status); };
+  let calls = [], granted = 0;
+  const allow = async () => { granted++; return true; };
+  const list = await fetchFloridaShows({ nowMs, fetchImpl: pages(2), allow, apiKey: "SECRET" });
+  ok(calls.length === 4 && granted === 4 && list.events.length === 4 && calls.every((u) => u.searchParams.get("stateCode") === "FL") && calls[2].searchParams.get("startDateTime") === calls[0].searchParams.get("endDateTime"), "the window is read in two halves that meet, each request counted by the ledger");
+  calls = [];
+  await fetchFloridaShows({ nowMs, fetchImpl: pages(99), allow, apiKey: "SECRET" });
+  ok(calls.length === 10, `ten requests is the most one read may ever make (got ${calls.length})`);
+  const failsWith = async (over) => { try { await fetchFloridaShows({ nowMs, fetchImpl: pages(1), allow, apiKey: "SECRET", ...over }); return ""; } catch (e) { return e.message; } };
+  ok(await failsWith({ fetchImpl: pages(1, 500) }) === "ticketmaster 500" && await failsWith({ allow: async () => false }) === "ticketmaster budget" && await failsWith({ budgetMs: -1 }) === "ticketmaster slow", "a failed, refused or slow read is a failure and never a short list");
+  ok(!/SECRET/.test(await failsWith({ fetchImpl: async (u) => { throw new Error("fetch failed " + u); } })), "and the key never reaches a log");
+  let reads = 0;
+  const get = (prev, at, fails) => currentShows(prev, { nowMs: at, read: async () => { reads++; if (fails) throw new Error("ticketmaster 500"); return { ...list, at }; } });
+  ok((await get(list, nowMs + SHOWS_REREAD_MS - 1)).list === list && reads === 0, "a list under four hours old is not asked for again");
+  ok((await get(list, nowMs + SHOWS_REREAD_MS)).list.at > nowMs && reads === 1, "an older one is");
+  const kept = await get(list, nowMs + SHOWS_REREAD_MS, true);
+  ok(kept.list === list && kept.error === "ticketmaster 500" && (await get(list, nowMs + 10 * 3600000, true)).list === null, "when that fails the old list serves until it is nine hours old, and the job says it failed");
+
+  // Which dates become picks.
+  const at = (id, date, over = {}) => ({ ...row(), id: "tm_" + id, date, startsAt: date + "T23:00:00.000Z", ...over });
+  const rise = (growthPct) => ({ source: "wikipedia", growthPct, through: "2026-12-30", observedAt: "2026-12-31T10:00:00Z" });
+  const pick = (events, signalOf, over = {}) => showItems({ at: nowMs, events }, { now, signalOf, ...over });
+  const run8 = [at("b", "2027-01-04"), at("a", "2027-01-03"), at("c", "2027-01-05", { venue: "Ruth Eckerd Hall" })];
+  ok(pick(run8, () => rise(80)).map((i) => i.id).join() === "tm_a,tm_c", "an act gets its next date at each hall, not one card a night");
+  ok(pick(run8, () => null).length === 0 && pick([at("z", "2027-02-20")], () => rise(80)).length === 0, "no rise or no date soon means no pick");
+  const both = pick([at("g", "2027-01-03", { performers: performersOf(game) })], (p) => rise(p.name === "Los Angeles Lakers" ? 90 : 45))[0];
+  ok(proofLine(both.signal) === "Wikipedia reads on Los Angeles Lakers up 90% this week" && both.event.performers === undefined, `the card names whose reads rose (got "${proofLine(both.signal)}")`);
+  const ours = { ...rising, name: "Styx", date: "2027-01-03", venue: "Van Wezel Performing Arts Hall", city: "Sarasota" };
+  ok(pick([at("a", "2027-01-03")], () => rise(80), { curated: [ours] }).map((i) => i.id).join() === "rising-event" && pick([at("a", "2027-01-03")], () => rise(80), { curated: [ours], taken: new Set(["rising-event"]) }).length === 0, "a show Wayfind has its own page for is that page, once");
+
+  // End to end: measured, served, then gone when it starts or when the list is old.
+  const actReads = { "Styx (band)": [1000, 1600], "Flat Band": [1000, 1200] };
+  const wikiFetch = async (url) => {
+    const u = new URL(String(url));
+    if (u.pathname.startsWith("/w/api.php") && /Styx|Flat Band/.test(u.searchParams.get("titles"))) return json({ query: { pages: u.searchParams.get("titles").split("|").map((title) => ({ title, description: "American rock band" })) } });
+    const read = Object.entries(actReads).find(([t]) => decodeURIComponent(u.pathname).includes(t.replace(/ /g, "_")));
+    return read ? json({ items: series(...read[1]) }) : fetchImpl(url);
+  };
+  const shows = { v: 1, at: nowMs, events: [at("a", "2027-01-03"), at("f", "2027-01-03", { name: "Flat Band", venue: "Other Hall", performers: [{ name: "Flat Band", article: "Flat Band" }] })] };
+  const m = await measureTrends({ env, now, events: [rising], deps: { ...deps, fetchImpl: wikiFetch, shows: async () => ({ list: shows, error: null }) } });
+  const later = await measureTrends({ env, now: new Date(nowMs + 13 * 3600000), prevWiki: m.wiki, events: [], deps: { ...deps, shows: async () => ({ list: shows, error: null }), fetchImpl: async (url) => (String(url).includes("/w/api.php") && /Styx/.test(decodeURIComponent(url)) ? json({ query: { pages: [{ title: "Styx (band)", description: "American singer (1951–2026)" }] } }) : wikiFetch(url)) } });
+  ok(!later.doc.items.some((i) => i.id === "tm_a"), "what Wikipedia says an act is gets read again twice a day");
+  const show = m.doc.items.find((i) => i.id === "tm_a");
+  ok(show && proofLine(show.signal) === "Wikipedia reads on Styx up 60% this week" && !m.doc.items.some((i) => i.id === "tm_f") && Object.values(m.doc.sources).every((s) => s.ok), `an act up 60% is stored and one up 20% is not (${JSON.stringify(m.doc.sources)})`);
+  const serveAt = async (ms, over = {}) => (await serveTrending(m.doc, { center: parrish, now: new Date(ms), readPlaces, readEvents, ...over })).map((i) => i.id);
+  ok((await serveAt(nowMs)).includes("tm_a") && !(await serveTrending(m.doc, { center: { lat: 30.33, lng: -81.65 }, now, readPlaces, readEvents })).length, "it is served near Sarasota and not in Jacksonville");
+  ok(!(await serveAt(nowMs + 10 * 3600000)).includes("tm_a"), "a list that could not be read for nine hours can no longer say the show is on");
+  const startsIn = (ms) => ({ kind: "event", id: "tm_a", signal: fresh, event: { ...show.event, date: today, startsAt: new Date(nowMs + ms).toISOString() } });
+  ok(provenForMs(startsIn(10 * 60000), { center: parrish, now }) === 9 * 60000 && has(trendingProblems(startsIn(-1), { now }), "over"), "and it leaves an open page when the show starts");
+  const audit = await auditServed(m.doc, { events: [rising], readPlaces, now });
+  ok(audit.violations.length === 0 && audit.byArea.Sarasota > audit.byArea.Jacksonville, "the audit reads shows too");
+  const oldShow = { ...m.doc, items: [{ ...show, event: { ...show.event, checkedAt: "2026-12-30T00:00:00Z" } }] };
+  ok((await auditServed(oldShow, { events: [], readPlaces, now, serve: letsAll })).violations.some((v) => has(v.reasons, "on_sale_unconfirmed")), "and catches one nobody has confirmed lately");
+  ok(await eventsUnreadable({ items: [show] }, async () => []) === false, "a list holding only shows does not make the job think our own events are unreadable");
+  const noList = await measureTrends({ env, now, events: [rising], deps: { ...deps, shows: async () => ({ list: null, error: "ticketmaster 500" }) } });
+  ok(noList.doc.sources.shows.ok === false && noList.doc.items.length === doc.items.length, "with no ticket list the rest is measured as before, and the job reports it");
+  // Two feed rows without our slug are not the same event.
+  const feed = [{ id: "tm_other", date: "2027-01-03" }, { id: "tm_a", date: "2027-01-03" }, { id: "wfc:r", curatedSlug: "rising-event" }];
+  ok(feedRowOf(feed, { id: "tm_a" })?.id === "tm_a" && feedRowOf(feed, { id: "tm_gone" }) === undefined && feedRowOf(feed, { id: "x", curatedSlug: "rising-event" })?.id === "wfc:r", "a show takes its own feed card, never the first one without a slug");
+}
+
+// ── more beaches, parks and museums, by exact article name ──────────────────
+{
+  const zoo = { article: "Jacksonville Zoo and Gardens", lat: null, about: "Zoo in Jacksonville, Florida, United States" };
+  const zooRow = { name: "Jacksonville Zoo and Gardens", locality: "Jacksonville" };
+  ok(isNamedHere(zoo, zooRow) && !isNamedHere(zoo, { ...zooRow, locality: "Tampa" }) && !isNamedHere(zoo, { ...zooRow, name: "Jacksonville Zoo" }) && !isNamedHere({ ...zoo, about: "Zoo in Jacksonville, Texas" }, zooRow) && !isNamedHere({ ...zoo, lat: 40, lng: -80 }, zooRow),
+    "an article with no map point is this place only with its exact name in its own Florida city");
+  ok(wikiPlaces([{ place_id: "z", external_id: "Z" }], [{ place_id: "z", lat: 30.4, lng: -81.6, ...zooRow }], { Z: zoo }).length === 1, "so the Jacksonville zoo can be measured at last");
+  ok(isPlaceArticle("Siesta Beach", "Siesta Key Beach") && isPlaceArticle("Fort De Soto Park", "Fort De Soto Park") && !isPlaceArticle("Fort Myers Beach, Florida", "Fort Myers Beach") && !isPlaceArticle("Sarasota, Florida", "Sarasota Jungle Gardens") && !isPlaceArticle("Central Park", "Riverside Park"), "a name that forwards to the town's article is not the place");
+  ok(titlesFor("The Ringling Museum").join() === "The Ringling Museum,Ringling Museum" && titlesFor("A|B Park").length === 0 && titlesFor("Beach").length === 0, "only a whole, usable name is asked for");
+  const inv = ["a", "b", "c"].map((id) => ({ place_id: id, name: id.toUpperCase() + " State Park" }));
+  const readPage = async (after, n) => inv.filter((r) => r.place_id > after).slice(0, n);
+  const asked = [];
+  const lookup = async (titles) => { asked.push(...titles); return new Map(titles.filter((t) => !/^B/.test(t)).map((t) => [t, { title: t, lat: 28, lng: -82, about: "State park in Florida" }])); };
+  const step = (prev, ms = nowMs, over = {}) => growWikiNames(prev, { nowMs: ms, readPage, lookup, perRun: 2, ...over });
+  const one = await step(null), two = await step(one.state);
+  ok(one.state.cursor === "b" && one.state.links.map((l) => l.place_id).join() === "a" && two.state.cursor === "" && two.state.links.map((l) => l.place_id).join() === "a,c", "places are looked up a page at a time and what was found is kept");
+  asked.length = 0;
+  ok((await step(two.state, nowMs + 6 * DAY)).looked === 0 && asked.length === 0 && (await step(two.state, nowMs + 8 * DAY)).looked === 2, "once every place is seen it rests for a week");
+  ok((await step(null, nowMs, { known: new Set(["a"]) })).state.links.length === 0, "a place that already has its article is not asked about");
+  ok((await step(null, nowMs, { lookup: async () => new Map([["A State Park", { title: "A State Park", lat: 28, about: "Town in Florida" }]]) })).state.links.length === 0, "an article about a town of that name is not the park");
+  // In the job: found, placed and measured, with the old links untouched.
+  const zooInv = invRow("ChIJzoo", { name: "Jacksonville Zoo and Gardens", primary_type: "zoo", google_types: ["zoo"], locality: "Jacksonville", lat: 30.4, lng: -81.64 });
+  const grown = async (url) => {
+    const u = new URL(String(url));
+    if (/wf_inventory/.test(u.pathname)) return json(u.searchParams.has("primary_type") ? [{ place_id: "ChIJzoo", name: zooInv.name }] : u.searchParams.get("place_id").includes("ChIJzoo") ? [zooInv] : db.wf_inventory);
+    if (u.pathname === "/w/api.php" && u.searchParams.get("titles").includes("Zoo")) return json({ query: { pages: [{ title: zooInv.name, description: zoo.about }, ...(await (await fetchImpl("https://en.wikipedia.org/w/api.php?prop=coordinates")).json()).query.pages] } });
+    return fetchImpl(url);
+  };
+  const g = await measureTrends({ env, now, events: [], deps: { ...deps, fetchImpl: grown } });
+  ok(g.doc.items.map((i) => i.id).sort().join() === "ChIJrising,ChIJzoo" && g.wiki.names.links.length === 1 && g.doc.sources.wikipedia.ok, `the job finds the zoo by name and measures it (got ${g.doc.items.map((i) => i.id)}; ${JSON.stringify(g.doc.sources)})`);
+  const broken = await measureTrends({ env, now, events: [], prevWiki: g.wiki, deps: { ...deps, fetchImpl: async (url) => (/primary_type=/.test(String(url)) ? json([], 500) : grown(url)) } });
+  ok(broken.doc.items.length === 2 && broken.doc.sources.wikipedia.namesFailed === undefined, "a finished lookup is not repeated, and its links stay");
+  const failed = await measureTrends({ env, now, events: [], deps: { ...deps, fetchImpl: async (url) => (/primary_type=/.test(String(url)) ? json([], 500) : fetchImpl(url)) } });
+  ok(failed.doc.items.length === 1 && failed.doc.sources.wikipedia.ok && !!failed.doc.sources.wikipedia.namesFailed, "when that lookup fails, the places already linked are measured as before");
+}
 
 // ── the real routes, through the real cache ─────────────────────────────────
 // Everything above passed on 2026-12-31 while the live panel showed nobody

@@ -8,7 +8,8 @@ import { recordPulse } from "../../../../lib/jobPulse.js";
 import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
-import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import { SHOW_MAX_AGE_MS, TREND_DOC_KEY, TREND_SHOWS_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import { currentShows } from "../../../../lib/trendShows.js";
 import {
   TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, placeReader, publicEnv, storedDoc,
 } from "../../../../lib/trendEvidenceRun.js";
@@ -38,9 +39,16 @@ export async function GET(req) {
     const shown = storedDoc(shownHit), prevWiki = storedDoc(wikiHit);
     const readPlaces = placeReader(env);
 
+    const shows = async () => {
+      const prev = storedDoc(await cget(TREND_SHOWS_KEY));
+      const got = await currentShows(prev, { nowMs: now.getTime() });
+      if (got.list && got.list !== prev) await cset(TREND_SHOWS_KEY, got.list, SHOW_MAX_AGE_MS);
+      return got;
+    };
+
     // What visitors have been seeing since the last run, checked before it is replaced.
     const before = await auditServed(shown, { events, readPlaces, now });
-    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss } });
+    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss, shows } });
     // The new document is held to the same check before anyone sees it.
     const after = await auditServed(doc, { events, readPlaces, now });
     const bad = new Set(after.violations.map((v) => v.id));
