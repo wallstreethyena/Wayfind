@@ -18,6 +18,11 @@ const eq = (a, b, msg) => { assert.deepEqual(a, b, "test-chat-safety-at-cap: " +
 const names = (r) => (r.picks || []).map((p) => p.name);
 const links = (r) => (r.finds || []).map((f) => f.href);
 
+// "No shellfish" rules out seafood, and only asking for it brings it back. An allergy never does, and nothing said about seafood clears the allergy.
+for (const [turns, held] of [[["No shellfish", "actually shellfish is fine"], ""], [["No shellfish", "I want shellfish"], ""], [["No seafood", "I don't want shellfish"], "seafood"], [["No seafood", "not looking for shellfish"], "seafood"],
+  [["No seafood", "My allergies - shellfish"], "seafood"], [["No seafood", "No shellfish, I'm allergic"], "seafood"]]) eq(heldConstraints(null, turns).refused.join(","), held, `${JSON.stringify(turns)} leaves ${held || "nothing"} ruled out`);
+eq(heldConstraints(null, ["shellfish allergy", "actually shellfish is fine"]).allergies.join(","), "shellfish", "wanting the dish is not taking the allergy back");
+
 // 0. How people say it. The review of d394fab89 found "peanut and shellfish allergies" holding one of the two.
 for (const [said, held] of [
   ["I have peanut and shellfish allergies", "peanuts,shellfish"], ["I'm allergic to shrimps and crabs", "shrimp,crab"], ["I'm allergic to oysters", "shellfish"],
@@ -50,6 +55,11 @@ for (const [said, held] of [
   ["no peanut, soy or shellfish allergies", ""], ["No\nshellfish allergy", "shellfish"], ["no peanut allergy, just shellfish", "shellfish"],
   ["My allergies - shellfish", "shellfish"], ["Allergies\nshellfish", "shellfish"], ["allergic to\nshellfish", "shellfish"], ["shellfish\nallergy", "shellfish"],
   ["Allergies - shellfish and peanuts", "shellfish,peanuts"], ["nuts - allergy soy", "nuts,soy"], ["allergic shellfish", "shellfish"],
+  // The review of 1d50dfd6. The first row was lost on the live site too.
+  ["No peanuts, I'm allergic", "peanuts"], ["No shellfish, I'm allergic", "shellfish"], ["my son is allergic, no peanuts", "peanuts"], ["No nuts please, my son is allergic", "nuts"], ["I'm allergic, nothing with nuts", "nuts"],
+  ["No peanuts or shellfish. I am allergic", "peanuts,shellfish"], ["seafood tonight, I'm not allergic", ""], ["peanuts are fine, I'm not allergic", ""], ["my dog is allergic", ""], ["find seafood, he isn't allergic", ""],
+  ["peanut allergy seafood", "peanuts"], ["peanut allergy - seafood", "peanuts"], ["shellfish allergy chicken", "shellfish"], ["shellfish allergy, also peanuts", "shellfish,peanuts"], ["peanut allergy and seafood tacos", "peanuts"],
+  ["Allergies? Shellfish", "shellfish"], ["Allergies: shellfish - peanuts", "shellfish,peanuts"], ["Allergies:\n• shellfish\n• peanuts", "shellfish,peanuts"], ["Allergies: none\nseafood", ""],
   ["peanut allergy fish tacos", "peanuts"], ["peanut allergy - seafood restaurants", "peanuts"], ["shellfish allergy\nfish tacos", "shellfish"],
   ["no known food allergies", ""], ["no known peanut allergy", ""], ["allergic to cats", ""],
   ["fishing charter for someone with allergies", ""],
@@ -244,7 +254,7 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     // Skynet's two cases (1:45 PM ET), fresh and carried into later turns.
     const once = await chat(voice)("10 dinner spots. No seafood (shellfish allergy)");
     ok(!UNSAFE.test(everything(once).replace(/Harbor Satay House/, "")) && /kitchen for shellfish/.test(once.reply), `${voice}: said together with the ask it still holds: ${everything(once)}`);
-    for (const said of ["My allergies - shellfish", "Allergies\nshellfish", "No pork - shellfish allergy", "No seafood (shellfish allergy)", "I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
+    for (const said of ["No shellfish, I'm allergic", "My allergies - shellfish", "Allergies\nshellfish", "No pork - shellfish allergy", "No seafood (shellfish allergy)", "I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
       const one = chat(voice);
       const first = await one(said);
       ok(/kitchen for shellfish/.test(first.reply), `${voice}: "${said}" is acknowledged: ${first.reply}`);
