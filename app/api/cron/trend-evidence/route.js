@@ -21,16 +21,17 @@ export const maxDuration = 60;
 const WORK_BUDGET_MS = 36000;
 const NO_STORE = { "Cache-Control": "no-store" };
 
+// Traffic class (lib/spendGate.js human traffic reserve): a scheduled job, no visitor waiting.
 export async function GET(req) {
+  return runWithTraffic(TRAFFIC.BACKGROUND, () => runTrendEvidence(req));
+}
+
+async function runTrendEvidence(req) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";
   if (!secret || auth !== "Bearer " + secret) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  return runWithTraffic(TRAFFIC.BACKGROUND, () => runTrendEvidence());
-}
-
-async function runTrendEvidence() {
   const started = Date.now();
   const now = new Date(started);
   const env = sbEnv();
