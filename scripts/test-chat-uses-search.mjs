@@ -13,6 +13,8 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import { readAsk } from "../lib/plannerAsk.js";
 import { isKindAsk, namedPlaces, nearbyDeals, pickFinds, readSiteAsk, townAlone } from "../lib/siteFinds.js";
 import { looksLikeChatQuestion } from "../lib/askChat.js";
+import { packPlannerThread, resolvePlannerOpen } from "../lib/plannerArrival.js";
+import { withoutTownNames } from "../lib/plannerParse.js";
 import { lateAnswer, movedNote } from "../lib/santaArea.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,6 +27,7 @@ for (const [text, topic, named, want] of [
   ["Mote Aquarium", "mote aquarium", true, null], ["is Mote Aquarium open today?", "mote aquarium", true, null],
   ["tell me about Anna Maria Oyster Bar", "anna maria oyster bar", true, null], ["is Mote Aquarium good for toddlers?", "mote aquarium", true, null],
   ["any coupons?", "", false, "coupon"], ["coupons near sarasota", "", false, "coupon"], ["manatees", "manatees", false, null],
+  ["Mote Aquarium Sarasota", "mote aquarium", true, null], ["harbor garden grill sarasota fl", "harbor garden grill", true, null], ["Hard Rock Cafe Tampa", "hard rock cafe", true, null],
   ["gasparilla festival saturday", "gasparilla festival", true, "event"], ["Ruby Tuesday", "ruby tuesday", true, null],
 ]) {
   const ask = readSiteAsk(text);
@@ -39,6 +42,7 @@ const rows = [
   { kind: "guide", title: "Preserve your holiday photos", href: "/guides/photos" },
   { kind: "guide", title: "Robinson Preserve", href: "https://elsewhere.example/robinson-preserve" },
   { kind: "guide", title: "Robinson Preserve", href: "//elsewhere.example/robinson-preserve" },
+  { kind: "guide", title: "Robinson Preserve", href: "/\t/elsewhere.example/robinson-preserve" },
   { kind: "place", title: "Robinson Preserve", href: "/p/x" },
 ];
 eq(pickFinds(rows, readSiteAsk("guide to Robinson Preserve")).map((f) => f.href), ["/guides/robinson-preserve-bradenton"], "only a page that carries every word, on this site; one shared word, another site and a place row stay out");
@@ -115,6 +119,18 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
     const town = await post({ voice, message: "Sarasota" });
     ok(town.mode === "recommend" && !town.proposedPlan, `${voice}: a town by itself shows what is there, not a trip (${town.mode})`);
   }
+  // "I'm staying in Tampa", then Orlando picked in the location control: the pick is newer.
+  {
+    const orlando = { voice: "wayfind", homeCity: "Orlando, FL", contextCity: "Orlando", point: { lat: 28.5384, lng: -81.3789 }, conversationHistory: [{ role: "user", text: "I'm staying in Tampa" }, { role: "assistant", text: "Got it." }], recent: ["I'm staying in Tampa"], outing: { city: null } };
+    const typed = await post({ ...orlando, message: "best dinner spots" });
+    ok(/Tampa/.test(`${typed.outing?.city} ${typed.reply}`), `control: with no newer pick the typed town still counts: ${typed.outing?.city}`);
+    for (const message of ["best dinner spots", "any coupons?", "plan my saturday"]) {
+      const moved = await post({ ...orlando, message, movedTown: true });
+      ok(!/Tampa/.test(JSON.stringify([moved.outing, moved.reply, moved.proposedPlan?.city, (moved.finds || []).map((f) => f.secondary)])), `a place picked after a typed town is the one "${message}" uses: ${moved.reply}`);
+    }
+    eq(withoutTownNames("I'm staying in Tampa with two kids"), "I'm staying with two kids", "only the town is forgotten, the rest of the turn stays");
+    eq(withoutTownNames("allergic to shellfish"), "allergic to shellfish", "control: words with no town are left alone");
+  }
   eq(paid, [], "no request left for OpenAI, Anthropic or Google in any of these answers");
   for (const message of ["Mote Aquarium", "guide to Robinson Preserve", "any coupons?", "gasparilla festival saturday"]) {
     searches = 0;
@@ -147,6 +163,10 @@ for (const text of ["Anywhere Fitness", "A Place In The Sun", "Mote Aquarium", "
   eq(movedNote({ last: "Orlando, FL", now: "Orlando, FL" }), null, "control: the same place says nothing");
   eq(movedNote({ last: null, now: "Orlando, FL" }), null, "control: a chat with no answers yet says nothing");
   ok(/lateAnswer\(data\.reply, \{ askedAt: spot\?\.loc, now: currentSpot\(\)\?\.loc/.test(sheet) && /movedNote\(\{ last: lastTownRef\.current/.test(sheet), "the chat uses both");
+  const now = Date.now();
+  const thread = packPlannerThread({ voice: "wayfind", messages: [{ role: "user", text: "dinner in Tampa" }], outing: { city: "Tampa" }, town: "Bradenton, FL", movedTown: true, now });
+  const back = resolvePlannerOpen({ voice: "wayfind", storedThread: thread, authUserId: null, arrival: {}, detail: {}, now });
+  eq([back.mode, back.town, back.movedTown], ["resume", "Bradenton, FL", true], "a reload keeps which place the last answer was for");
   const home = readFileSync(path.join(REPO, "app/home.js"), "utf8");
   ok(/data-wf-ask="search_recovery" onClick=\{\(\) => askFromSearch\(\{ surface: "ask_search_miss", submitted: true \}\)\}/.test(home), "a search that finds nothing hands its words to the chat");
 }

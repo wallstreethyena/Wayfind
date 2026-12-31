@@ -6,7 +6,7 @@ import { trackPlannerEvent, PLANNER_EVENTS } from "../../lib/plannerAnalytics.js
 const LABEL = { guide: "Guide", event: "Event", page: "On Wayfind", coupon: "Coupon" };
 
 export default function PlannerFinds({ finds }) {
-  const rows = (Array.isArray(finds) ? finds : []).filter((f) => f && LABEL[f.kind] && f.title && /^\/(?!\/)/.test(f.href || "")).slice(0, 3);
+  const rows = (Array.isArray(finds) ? finds : []).filter((f) => f && LABEL[f.kind] && f.title && /^\/(?![/\\])[\x21-\x7e]*$/.test(f.href || "")).slice(0, 3);
   if (!rows.length) return null;
   return (
     <ul data-wf-finds={rows.length} aria-label="From Wayfind" style={{ listStyle: "none", margin: 0, padding: 0, background: "#1C2230", border: "1px solid #2D3748", borderRadius: 14, overflow: "hidden" }}>

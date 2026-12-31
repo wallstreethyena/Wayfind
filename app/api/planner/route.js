@@ -23,7 +23,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
-import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity } from "../../../lib/plannerParse.js";
+import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity, townKmFrom, ruledOutCity, withoutTownNames } from "../../../lib/plannerParse.js";
 import { outingForAsk, startsFreshPlan, applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, outingWithoutHeld, sanitizePlannerOuting, updatePlannerOuting, withHeldConstraints } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
@@ -1538,6 +1538,9 @@ export async function POST(req) {
     ? body.recent.filter((t) => typeof t === "string").map((t) => t.trim().slice(0, 300)).filter(Boolean).slice(-3)
     : [];
   const conversationHistory = sanitizeConversationHistory(body && body.conversationHistory);
+  // A place picked in the location control after a town was typed is the newer choice, so the earlier turns no longer say
+  // where (review of #3955, 2026-12-31: "I'm staying in Tampa", then Orlando picked, still answered for Tampa).
+  const beforeMove = (texts) => (body?.movedTown === true ? texts.map(withoutTownNames).filter(Boolean) : texts);
   // The picks already on the visitor's screen (ids only), so "show me more" never repeats them.
   const shown = Array.isArray(body && body.shown)
     ? [...new Set(body.shown.filter((id) => typeof id === "string" && id.length >= 3 && id.length <= 200))].slice(-40)
@@ -1568,7 +1571,7 @@ export async function POST(req) {
   const outing = !fullHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
     today,
     contextCity: pageCity,
-    history: [...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)]
+    history: beforeMove([...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)])
       .filter((turn) => classifySantaMessage(turn, { today }).kind !== "reserve"),
     keepDates: (hasRawDraft && !replanningDate) || weatherQuestion,
     keepCity: weatherQuestion,
@@ -2021,7 +2024,7 @@ export async function POST(req) {
   let parsed = applyPlannerOuting(parseRequest(message), outing);
   if (!fullHost && parsed.clarificationQuestion && !activeTrip) {
     const priorUserTexts = hasRawDraft ? [] : conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text);
-    for (const history of [recent, priorUserTexts]) {
+    for (const history of [beforeMove(recent), beforeMove(priorUserTexts)]) {
       if (!history.length) continue;
       const combined = parseRequest([...history, message].join(". "));
       if (combined.clarificationQuestion) continue;

@@ -9,7 +9,7 @@
 // releases the pressed tab on every close. The whole flow was also verified
 // in Chromium at 390px against a production build (see the PR).
 import { readFileSync } from "node:fs";
-import { backFromChat, openBrowseHistory, BROWSE_STATE, CHAT_STATE } from "../lib/browseHistory.js";
+import { backFromChat, chatEntryIsBare, openBrowseHistory, BROWSE_STATE, CHAT_STATE } from "../lib/browseHistory.js";
 
 let pass = 0;
 const fail = (m) => { console.error("test-browse-back: FAIL — " + m); process.exit(1); };
@@ -108,6 +108,10 @@ function app(win) {
   ok(w.index === 1 && backFromChat(w), "the X steps back over the chat entry too");
   w = fakeWindow({ wf: "home", __wfPositionKey: "home-key" }); c = chat(w); c.close(); w.history.pushState({ wf: "screen" }, ""); w.flush();
   ok(w.history.state.wf === "screen", "saving a plan closes the chat and leaves the Itinerary screen on top");
+  w.history.back(); w.flush();
+  ok(chatEntryIsBare(w), "Back from Itinerary lands where the chat was open, so the chat is shown again instead of a dead press");
+  const again = chat(w); ok(!chatEntryIsBare(w) && w.entries.length === 4, "shown again on its own entry, never a second one"); again.close(); w.flush();
+  ok(w.index === 1, "and closing it goes back to the page");
   w = fakeWindow({ wf: BROWSE_STATE, __wfPositionKey: "food" }); const food = app(w); food.openCategory(); c = chat(w); w.history.back(); w.flush();
   ok(c.closes === 1 && food.open, "Back from the chat over an open category closes only the chat");
 }
@@ -120,6 +124,7 @@ ok(/useEffect\(\(\) => \{\s*if \(!browseCat\) return undefined;\s*return openBro
   "home.js calls openBrowseHistory while a category is open, keyed on open/closed only (Food → Nightlife never pushes twice)");
 ok(/useEffect\(\(\) => \{ if \(!browseCat\) setNavOpenCat\(null\); \}, \[browseCat\]\);/.test(src),
   "every close path releases the pressed tab, so the next tap on it reopens instead of deselecting");
+ok(/if \(window\.history\.state\?\.wf === "detail"\) return;\s*setDetail\(null\);/.test(src) && /window\.history\.state\?\.wf !== "socialFind"\) setSocialFind\(null\)/.test(src), "closing the chat over a place sheet keeps the sheet open");
 ok(/if \(backFromChat\(window\)\) \{[\s\S]{0,120}return;/.test(src), "home.js keeps the city on screen when the chat closes over it");
 ok(/window\.history\.pushState\(\{ wf: "detail" \}, ""\);/.test(src), "the detail sheet still pushes its own entry");
 

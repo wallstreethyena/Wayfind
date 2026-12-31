@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { findFits, leftOutReason, withHeldFinds } from "../lib/siteFinds.js";
-import { chatConstraints } from "../lib/plannerAsk.js";
+import { chatConstraints, splitRefused, statedAllergies, withAllergyCheck } from "../lib/plannerAsk.js";
 import { listedAllergenKind, resetMenuNotes } from "../lib/placeMenuNotes.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,6 +17,34 @@ const ok = (cond, msg) => { assert.ok(cond, "test-chat-safety-at-cap: " + msg); 
 const eq = (a, b, msg) => { assert.deepEqual(a, b, "test-chat-safety-at-cap: " + msg); n += 1; };
 const names = (r) => (r.picks || []).map((p) => p.name);
 const links = (r) => (r.finds || []).map((f) => f.href);
+
+// 0. How people say it. The review of d394fab89 found "peanut and shellfish allergies" holding one of the two.
+for (const [said, held] of [
+  ["I have peanut and shellfish allergies", "peanuts,shellfish"], ["I'm allergic to shrimps and crabs", "shrimp,crab"], ["I'm allergic to oysters", "shellfish"],
+  ["allergic to peanuts & shellfish", "peanuts,shellfish"], ["allergic to fish/shellfish", "fish,shellfish"], ["allergic to both peanuts and shellfish", "peanuts,shellfish"],
+  ["allergies: shellfish, peanuts", "shellfish,peanuts"], ["I can't eat shellfish", "shellfish"], ["I can’t have dairy or eggs", "dairy,eggs"],
+  ["my kid is allergic to walnuts", "tree nuts"], ["allergic to salmon", "fish"], ["lactose intolerant", "lactose"],
+  ["lactose-intolerant kid", "lactose"], ["peanut butter allergy", "peanuts"], ["allergic to nuts (walnuts, pecans) and eggs", "nuts,tree nuts,eggs"],
+  ["no peanut or shellfish allergies", ""], ["no shellfish, peanut allergy", "peanuts"], ["no food allergies", ""],
+  ["not allergic to shellfish", ""], ["No allergies except shellfish", "shellfish"], ["no allergies except for peanuts & eggs", "peanuts,eggs"],
+  ["allergic to kiwi", "food"], ["allergic to peanuts, not shellfish", "peanuts"], ["shellfish allergy, fish tacos near me", "shellfish"],
+  ["im alergic to shell fish", "shellfish"], ["gluten free pizza", "gluten"], ["celiac", "gluten"],
+  ["seafood restaurants near me", ""], ["why can't we be friends", ""], ["egg, dairy, and tree nut allergies", "eggs,dairy,tree nuts"],
+  ["severe allergy to peanuts plus soy", "peanuts,soy"], ["allergic to peanuts as well as shellfish", "peanuts,shellfish"], ["allergic to peanuts and also shellfish", "peanuts,shellfish"],
+  ["peanut-allergic kid", "peanuts"], ["we have allergies to fish, eggs; where can we eat", "fish,eggs"], ["I'm allergic to all shellfish and most nuts", "shellfish,nuts"],
+  ["allergic to cats", ""], ["fishing charter for someone with allergies", ""],
+]) eq(statedAllergies(said).join(","), held, `"${said}" holds ${held || "nothing"}`);
+eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "no shellfish means no seafood house");
+{
+  // A model's own sentence is read too, not only the pick list.
+  const hard = [...splitRefused("shellfish allergy").refused.map((k) => ({ ...k, hard: true })), await listedAllergenKind(["shellfish", "dairy"], { env: null })];
+  const wrote = (reply) => withAllergyCheck({ mode: "clarify", reply }, ["shellfish", "dairy"], hard).reply;
+  eq(wrote("Try Harbor Oyster Bar, it is great. Harbor Garden Grill is close too."), "Harbor Garden Grill is close too.", "a sentence that recommends the oyster bar is taken out, the next one stays");
+  ok(/can't check a kitchen for shellfish and dairy/.test(wrote("Check out Harbor Oyster Bar tonight!")), "nothing left: the call ahead line goes out");
+  ok(/Oyster Bar/.test(wrote("I left out Harbor Oyster Bar because its menu shows shellfish.")), "control: a sentence that warns about it stays");
+  ok(hard.at(-1).lists({ name: "Harbor Cheese Shop", type: "store" }) && hard.at(-1).lists({ name: "Cortez Seafood Market", type: "store" }), "a cheese shop and a seafood market are food too");
+  ok(!hard.at(-1).lists({ name: "Oyster Bay Park", type: "park" }), "control: a park is not a menu");
+}
 
 // 1. Links, one by one. PURE.
 {
@@ -154,6 +182,14 @@ const links = (r) => (r.finds || []).map((f) => f.href);
     await say("I'm not allergic to shellfish anymore");
     eq(names(await say("Harbor Oyster Bar")), ["Harbor Oyster Bar"], `${voice} control: the visitor's own take back does`);
     ok(!names(await say("Harbor Satay House")).length, `${voice}: and leaves the peanut allergy standing`);
+
+    // Two allergies said the everyday way, through the whole route.
+    const plain = chat(voice);
+    await plain("I have peanut and shellfish allergies");
+    for (const name of ["Harbor Oyster Bar", "Harbor Satay House", "Harbor Shrimp Festival"]) ok(!UNSAFE.test(everything(await plain(name))), `${voice}: "peanut and shellfish allergies" holds both, so ${name} stays out`);
+    const oysters = chat(voice);
+    await oysters("I'm allergic to oysters");
+    ok(!names(await oysters("Harbor Oyster Bar")).length, `${voice}: "allergic to oysters" holds shellfish`);
 
     // A kind they ruled out, kept through other questions, until they ask for it again.
     const picky = chat(voice);

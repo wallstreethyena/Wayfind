@@ -8840,6 +8840,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     detailReturnEntryRef.current = positionEntryKey();
     window.history.pushState({ wf: "detail" }, "");
     const onPop = () => {
+      // Back closed the chat that was open over this sheet; the sheet itself is still the page.
+      if (window.history.state?.wf === "detail") return;
       setDetail(null);
       // v8.14 / v8.28: first close leaves /p/{id} when the reader came from
       // a same-origin surface (rail, homepage, guide). Consumed once.
@@ -8884,7 +8886,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (!socialFind) return;
     window.history.pushState({ wf: "socialFind" }, "");
-    const onPop = () => setSocialFind(null);
+    const onPop = () => { if (window.history.state?.wf !== "socialFind") setSocialFind(null); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
