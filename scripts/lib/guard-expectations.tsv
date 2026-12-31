@@ -1550,7 +1550,7 @@ scripts/test-vitals-attribution.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	9f122
 scripts/test-wallet-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	703cdae8a01c89dddde2f007673e56e15cf79184967cfcceec3ceebf2fc48741
 scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	f0858b41ecb00fe41bb079dc3b8ce0ec27806fe3684554eb7501c47b165a9aaf
 scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	c32bed65798cfd8a375ef1f7e728cffdee5c1946d3d4ac0fcffa52ab86328d78
-scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	36	0	0	72f4bea288f6aaf494f3878835d9cf94e1d05cb4d533345d5e1c8661d6ad4a68
+scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	d7875e4e3069ba6bf6c1be03697454d345b5e6a6e483c041d8049ab8cc9f0177
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa

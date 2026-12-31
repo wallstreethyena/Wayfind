@@ -11298,7 +11298,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               page flow, so it never covers a card. The map's floating search keeps only the field, and Greenville has none
               because the chat only knows Florida. */}
           {screen !== "map" && !greenvilleHome && (
-            <button type="button" className="wf-search-ask" data-wf-ask="search" aria-haspopup="dialog" aria-label={ASK_LABEL} onMouseDown={(e) => e.preventDefault()} onClick={askFromSearch}>
+            <button type="button" className="wf-search-ask" data-wf-ask="search" aria-haspopup="dialog" aria-label={ASK_LABEL} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.currentTarget.focus({ preventScroll: true }); askFromSearch(); }}>
               <span className="wf-search-ask-in"><AskIcon size={17} /><b>{ASK_LABEL}</b><i>dinner, tickets, a whole trip</i></span>
             </button>
           )}
