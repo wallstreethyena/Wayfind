@@ -1430,7 +1430,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     ok(!/santa|ho ho|🎅/i.test(seen), `${rel} shows no Santa: Christmas is over (owner 2026-12-31)`);
   }
   const modified = askClientSrc.slice(askClientSrc.indexOf("const planWasModified = Boolean("), askClientSrc.indexOf("const replyText = () =>"));
-  ok(["customPlace === inv.place", "detachedEvent", "dayIso !== proposedWhen.iso", "activity !== suggested[0]"].every((x) => modified.includes(x)) && !/setPlanUpdated|planUpdated \|\|/.test(askClientSrc) && askClientSrc.includes("planUpdated: planWasModified"),
+  ok(["customPlace === inv.place", "detachedEvent", "dayIso !== proposedWhen.iso", "suggested.includes(activity)"].every((x) => modified.includes(x)) && !/setPlanUpdated|planUpdated \|\|/.test(askClientSrc) && askClientSrc.includes("planUpdated: planWasModified"),
      "the reply says the plan changed only when the place, day or activity differs from the invite, never because something was tapped");
   const updatedReply = yesText(
     decodeInvite(encodeInvite({ place: "Bulla Gastrobar Tampa", city: "Tampa", from: "WAYFIND" })),

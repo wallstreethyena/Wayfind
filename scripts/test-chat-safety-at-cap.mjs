@@ -322,6 +322,11 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     ok(/notes show seafood on the menu/.test(meal.reply) && !/allerg|check a kitchen/i.test(meal.reply), `${voice}: a short list says why, with no allergy line: ${meal.reply}`);
     const mixed = names(await chat(voice)("10 dinner spots. No fish, I'm allergic to peanuts and shellfish"));
     ok(mixed.includes("Harbor Garden Grill") && !/oyster|corner bistro|satay/i.test(mixed.join(" ")), `${voice}: no fish beside two allergies holds all three: ${mixed}`);
+    const cleared = chat(voice);
+    await cleared("I'm allergic to shellfish");
+    await cleared("I'm not allergic to shellfish anymore");
+    const after = names(await cleared("10 dinner spots"));
+    ok(["Harbor Oyster Bar", "Harbor Corner Bistro", "Harbor Garden Grill"].every((x) => after.includes(x)), `${voice}: taking the allergy back brings every place back, notes included (review of #3965): ${after}`);
     await noFish("3 museums");
     ok(!/oyster|corner bistro/i.test(names(await noFish("10 dinner spots")).join(" ")), `${voice}: and it still holds two questions later`);
     ok(names(await noFish("10 seafood spots")).includes("Harbor Oyster Bar"), `${voice} control: asking for seafood brings it back`);

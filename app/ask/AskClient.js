@@ -482,8 +482,8 @@ export default function AskClient({ inv, bad = false }) {
   const planWasModified = Boolean(
     (customPlace && !(inv && customPlace === inv.place)) ||
     detachedEvent ||
-    (proposedWhen.iso && dayIso && dayIso !== proposedWhen.iso) ||
-    (suggested[0] && activity && activity !== suggested[0])
+    (proposedWhen.date && dayIso && dayIso !== proposedWhen.iso) ||
+    (suggested[0] && activity && !(inv && inv.place ? suggested.includes(activity) : activity === suggested[0]))
   );
 
   const replyText = () => {
