@@ -3353,3 +3353,5 @@ node scripts/test-chat-safety-at-cap.mjs
 node scripts/test-event-called-off-lists.mjs
 # Shared detail photo 4-state contract (no blank terminal hole), #3935 vault-crop parity, and Wayfind Score card==detail parity (2026-12-30).
 node scripts/test-photo-score-reliability.mjs
+# Option B "Worth the drive, within 60 mi" rail split & verified attraction-coord distance honesty (2026-12-31).
+node scripts/test-worth-the-drive-60mi.mjs
