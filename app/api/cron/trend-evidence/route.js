@@ -7,6 +7,7 @@
 import { recordPulse } from "../../../../lib/jobPulse";
 import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
+import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
 import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
 import {
   TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, liveEvents, measureTrends, overTextIssues, placeReader,
@@ -38,7 +39,7 @@ export async function GET(req) {
 
     // What visitors have been seeing since the last run, checked before it is replaced.
     const before = await auditServed(shown, { events, readPlaces, now });
-    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS });
+    const { doc, wiki } = await measureTrends({ env, now, prevWiki, events, deadline: started + WORK_BUDGET_MS, deps: { google: fetchGoogleTrendingRss } });
     // The new document is held to the same check before anyone sees it.
     const after = await auditServed(doc, { events, readPlaces, now });
     const bad = new Set(after.violations.map((v) => v.id));
