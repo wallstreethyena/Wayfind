@@ -5,9 +5,16 @@
 // never a second show day. Locks: a single overnight run belongs to the day it starts on
 // every weekend surface (regional picks feed the page, the city pages and the email), while
 // real Friday shows, Friday-to-Saturday overnights and same-day late shows stay put.
+// 2026-12-31: the public connector still answered "what is on Jan 1" with Dec 31 parties, and
+// every list built on isEligible (/florida-events, /florida-events/january) and the home strip
+// would have kept last night's party up all New Year's Day. lib/overnightRun.js asks the same
+// rule for them, and a night with a start time but no stored end time (Red Shoe Drop) counts.
 import { overnightRunStartDay, filterByWindow } from "../lib/eventsList.js";
 import { regionalWeekendCandidates, weekendRegionByKey } from "../lib/regionalWeekend.js";
-import { refreshCuratedDayFields } from "../lib/curatedEvents.js";
+import { floridaEventsHubPageModel, isEligible, refreshCuratedDayFields } from "../lib/curatedEvents.js";
+import { overnightNightIsOver, overnightNightOf } from "../lib/overnightRun.js";
+import { thisWeekOccurrence } from "../lib/thisWeekEvents.js";
+import { runTool } from "../lib/connectorTools.js";
 
 const fail = [];
 let pass = 0;
@@ -27,6 +34,12 @@ ok(run("2026-12-31", "2027-01-01", null, null, { name: "Tampa Riverwalk New Year
 ok(run("2026-12-31", "2027-01-01", null, null, { name: "Harborwalk Village NYE" }) === "2026-12-31", "NYE in the name counts");
 ok(run("2026-12-31", "2027-01-01", null, null, { name: "Winter Art Fair" }) === null, "a clockless Dec 31 to Jan 1 row without a New Year's Eve name keeps both days");
 ok(run("2026-12-30", "2026-12-31", null, null, { name: "New Year's Eve Eve" }) === null, "the clockless rule only covers the Dec 31 to Jan 1 night");
+
+ok(run("2026-12-31", "2027-01-01", "20:00", null, { name: "New Year's Eve Red Shoe Drop" }) === "2026-12-31", "a New Year's Eve row with a start time and no end time is one night");
+ok(run("2026-12-31", "2027-01-01", "19:00", null, { name: "Rocking New Year 2027 at Sunset Walk" }) === "2026-12-31", "an evening New Year 2027 party with no end time is one night");
+ok(run("2026-12-31", "2027-01-01", "10:00", null, { name: "New Year Market" }) === null, "a daytime New Year market keeps both days");
+ok(run("2026-12-31", "2027-01-01", "19:30", null, { name: "Winter Jazz" }) === null, "an evening show without a New Year name keeps both days");
+ok(run("2026-12-30", "2026-12-31", "20:00", null, { name: "NYE Warmup" }) === null, "the no end time rule only covers Dec 31 to Jan 1");
 
 /* ---- the weekend picks, read Thursday Dec 31 at 7:30 AM ET (the weekly email run) and Wednesday night */
 const base = { event_status: "scheduled", state: "FL", source_tier: 1, verification_confidence: "high", card_hook: "Party.", ticket_status: "on_sale" };
@@ -67,6 +80,33 @@ const weekend = filterByWindow(listed, "this-weekend", new Date("2026-12-31T12:3
 ok(!weekend.length, `no Dec 31 overnight show is listed for the Jan 1 weekend (got ${weekend.map((e) => e.id + "@" + e.date).join(", ")})`);
 const nye = filterByWindow(listed, "tonight", new Date("2026-12-31T20:00:00Z"));
 ok(nye.length === 2, `both still list for New Year's Eve tonight (got ${nye.map((e) => e.id).join(", ")})`);
+
+/* ---- Jan 1: last night's party is over everywhere, today's plunge and the long runs stay */
+const dated = [
+  row("key-west-red-shoe-drop-2026", "Key West", "Monroe", "2026-12-31", "2027-01-01", "20:00:00", null, { event_name: "New Year's Eve Red Shoe Drop" }),
+  row("rocking-new-year-2027-at-sunset-walk-2026", "Kissimmee", "Osceola", "2026-12-31", "2027-01-01", "19:00:00", null, { event_name: "Rocking New Year 2027 at Sunset Walk" }),
+  row("harborwalk-village-new-years-eve-destin-2026", "Destin", "Okaloosa", "2026-12-31", "2027-01-01", null, null, { event_name: "HarborWalk Village New Year's Eve" }),
+  row("downtown-countdown-gainesville-2026", "Gainesville", "Alachua", "2026-12-31", "2027-01-01", "20:00:00", "00:30:00", { event_name: "Downtown Countdown" }),
+  row("flora-bama-polar-bear-dip-perdido-key-2027", "Perdido Key", "Escambia", "2027-01-01", "2027-01-01", "12:00:00", null, { event_name: "Flora-Bama Polar Bear Dip" }),
+  row("kissimmee-festival-of-lights-2026", "Kissimmee", "Osceola", "2026-11-28", "2027-01-06", null, null, { event_name: "Kissimmee Festival of Lights" }),
+];
+const parties = dated.slice(0, 4).map((e) => e.slug), others = dated.slice(4).map((e) => e.slug);
+const slugs = (list) => list.map((e) => e.slug || e.event_id);
+const nyeDay = new Date("2026-12-31T17:00:00Z"), running = new Date("2027-01-01T05:15:00Z"), morning = new Date("2027-01-01T14:00:00Z");
+const upcoming = (now) => slugs(dated.filter((e) => isEligible(e, { now })));
+ok(upcoming(nyeDay).length === dated.length, "Dec 31 at noon: every party is upcoming");
+ok(parties.every((s) => upcoming(running).includes(s)), "12:15 AM: a party that is still running is not cut");
+ok(parties.every((s) => !upcoming(morning).includes(s)), `Jan 1 at 9 AM: no party is upcoming (got ${upcoming(morning).join(", ")})`);
+ok(others.every((s) => upcoming(morning).includes(s)), "Jan 1 at 9 AM: the plunge and the nightly lights stay");
+ok(overnightNightOf(dated[5]) === null && !overnightNightIsOver(dated[5], morning), "a long run is never an overnight night");
+const hub = slugs(floridaEventsHubPageModel({ ok: true, rows: dated }, { now: morning, railKeys: [] }).eligible);
+ok(parties.every((s) => !hub.includes(s)) && others.every((s) => hub.includes(s)), `/florida-events on Jan 1 drops the parties only (got ${hub.join(", ")})`);
+ok(dated.slice(0, 4).every((e) => thisWeekOccurrence(e, "2026-12-31") === "2026-12-31" && thisWeekOccurrence(e, "2027-01-01") === null), "the home strip shows a party on Dec 31 and never on Jan 1");
+const ask = async (args, now) => { const out = await runTool("find_events", { limit: 20, ...args }, { readEvents: async () => dated }, now); return (out.structuredContent || out).events || []; };
+const jan1 = (await ask({ start_date: "2027-01-01" }, nyeDay)).map((e) => e.event_id);
+ok(parties.every((s) => !jan1.includes(s)) && others.every((s) => jan1.includes(s)), `the connector asked about Jan 1 answers Jan 1 (got ${jan1.join(", ")})`);
+const tonight = (await ask({ when: "today" }, nyeDay)).map((e) => e.event_id);
+ok(parties.every((s) => tonight.includes(s)), `the connector asked about tonight still answers every party (got ${tonight.join(", ")})`);
 
 if (fail.length) { console.error("test-weekend-overnight-shows: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
 console.log(`test-weekend-overnight-shows: OK - ${pass} assertions; a New Year's Eve show that ends after midnight stays on Dec 31`);
