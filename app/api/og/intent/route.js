@@ -16,9 +16,9 @@ export const runtime = "edge";
 // never showed (owner ruling, 2026-07-31).
 const SHARE_ONLY = {
   trending: {
-    eyebrow: "Trending near you",
-    line1: "What is drawing people",
-    promise: "The places getting the most attention right now.",
+    eyebrow: "Popular near you",
+    line1: "Places people look up",
+    promise: "Ranked by the Wayfind Score.",
   },
 };
 

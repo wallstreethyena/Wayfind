@@ -2155,3 +2155,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 ## 2026-12-31: NYE Sevendust start time and the connector (claude.exe, Wayfind lane)
 - Sevendust at House of Blues Orlando moved from 8 PM to 7:30 PM only after two sources agreed: Wayfind's own cached Ticketmaster feed (19:30:00, read Dec 30) and Orlando Weekly (Dec 23). Locked by a test in scripts/test-new-years-eve.mjs.
 - The Claude connector's find_events reads wf_events only (connector rule 2: owned data). Ticketmaster imports in NYE_TICKETED_2026 are partner data, so they are not in the connector on purpose. Don't "fix" a missing partner event there; add it to wf_events through the normal curated flow if it should be findable.
+
+### 2026-12-31 · claude.exe · Trending Now proof (owner: "make sure the things that are trending are really trending")
+- What happened: Trending Now led with a holiday run that opened Nov 14 and sold its opening parade, and put a New Year's cruise under Trending Food.
+- Real cause: nothing on the panel had a dated trend signal. A hand tag from early November never expired, a big venue or a high score counted as "trending", and a tag could file a cruise as food.
+- Rule or check that prevents it: only `lib/trendEvidence.js` may admit an item as trending, and it needs a measured week over week rise with a date. `/api/cron/trend-evidence` measures hourly, checks 15 Florida areas and reports to job-watch (`trending-accuracy`). `lib/pastMoments.js` catches text naming something over. Locked by `scripts/test-trending-proof.mjs`.
+- Status: PROMOTED → scripts/test-trending-proof.mjs

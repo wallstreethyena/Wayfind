@@ -1,6 +1,10 @@
 "use client";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { shareOut } from "../../lib/shareOut.js";
+// THIS PAGE IS A POPULARITY LIST, NOT A TRENDING ONE (owner, 2026-12-31).
+// wf_buzz_picks measures how many people look a place up, not whether that rose
+// this week, so the copy says popular. Trending is claimed only where a dated
+// rise was measured: lib/trendEvidence.js, shown in TrendingRails.js.
 // TrendingNowClient — the page behind the "Trending near you" hero (owner:
 // the card must open a RANKED page of the top picks, not one detail sheet).
 // Real tier-2 popularity via wf_buzz_picks; each row's editorial line is
@@ -133,8 +137,6 @@ export default function TrendingNowClient() {
     if (!wasSaved) { try { track("save", { place_id: p.id, surface: "trending_now" }); } catch (er) {} try { recordLikeEvent("save", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("save", p, { supabase, user }); } catch (er) {} }
   }
 
-  const [floridaBrief, setFloridaBrief] = useState(null);
-
   useEffect(() => {
     if (areaSource.current === "link") return undefined;
     const saved = locationFromStored();
@@ -183,7 +185,6 @@ export default function TrendingNowClient() {
         ]);
         const data = rpcRes && rpcRes.data;
         picks = (Array.isArray(data) ? data : []).filter((r) => (r.sources_count || 0) >= 1);
-        if (intelRes && intelRes.floridaBrief && !dead) setFloridaBrief(intelRes.floridaBrief);
         if (intelRes && Array.isArray(intelRes.trendingPicks)) {
           for (const item of intelRes.trendingPicks) {
             if (item && item.placeId && item.why) intelByPlaceId[item.placeId] = item.why;
@@ -213,7 +214,7 @@ export default function TrendingNowClient() {
       picks = filterBuzzOpenNow(attachBuzzHours(picks, hours), { lat: loc.lat, lng: loc.lng, now: now.getTime() });
       const ranked = rankByHour(picks, hour).slice(0, 8);
       // Editorial in the Wayfind voice — one cached call per pick. Fail-soft:
-      // a pick with no honest line falls back to Gemini's cached Florida brief or data template.
+      // a pick with no honest line falls back to the cached sourced note for that place, or none.
       const withWhy = await Promise.all(ranked.map(async (p) => {
         let line = null;
         try {
@@ -244,7 +245,7 @@ export default function TrendingNowClient() {
   const share = () => {
     // Canonical origin — see lib/site.canonicalShareUrl.
     const url = canonicalShareUrl(window.location.href);
-    openShareFlow({ title: "Trending near " + areaCity, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+    openShareFlow({ title: "Popular places near " + areaCity, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
   };
 
   const sharePlace = (place) => {
@@ -277,15 +278,15 @@ export default function TrendingNowClient() {
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
-      titleTop="What's drawing people to"
+      titleTop="Popular places near"
       titleBottom={areaCity}
-      subtitle={(loc && loc.source === "default" ? "Showing Tampa Bay until we know where you are. " : "") + (floridaBrief || ("The places near " + areaCity + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top."))}
+      subtitle={(loc && loc.source === "default" ? "Showing Tampa Bay until we know where you are. " : "") + "The places near " + areaCity + " that people look up the most, ordered for the time of day so what's worth doing this hour comes first."}
       actionSlot={(
         <button onClick={share} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, padding: "10px 20px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: "#FF6B6B", color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer", whiteSpace: "nowrap" }}>
-          {copied ? "Link copied" : "Share what's trending"} <span aria-hidden="true">↗</span>
+          {copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span>
         </button>
       )}
-      footNote="Trending is measured from real popularity signals (search interest and cross-platform attention), never door counts or paid placement. The Wayfind Score stays the same for everyone."
+      footNote="Popular means many people look a place up (search interest and cross-platform attention), never door counts or paid placement. It does not mean the place is trending this week. The Wayfind Score stays the same for everyone."
     >
       {rows === null ? (
         <div style={{ marginTop: 18 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="wf-sk" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}</div>
@@ -316,10 +317,10 @@ export default function TrendingNowClient() {
                 onLike={toggleLike} onDislike={toggleDislike}
                 onShare={sharePlace} />
             ))}
-          </ol> : <p style={{ margin: "18px 0", fontSize: 13, color: "#8b93a1" }}>No trending picks fall within {radius} miles. Widen the filter to see more.</p>}
+          </ol> : <p style={{ margin: "18px 0", fontSize: 13, color: "#8b93a1" }}>No popular picks fall within {radius} miles. Widen the filter to see more.</p>}
         </>
       ) : (
-        <p style={{ marginTop: 18, fontSize: 13, color: "#8b93a1" }}>{noneOpen ? "Nothing trending near you is open right now. Check back when these places are open." : "Nothing is trending near you yet — the signal builds as the popularity engine gathers data. Check back soon."}</p>
+        <p style={{ marginTop: 18, fontSize: 13, color: "#8b93a1" }}>{noneOpen ? "None of the popular places near you are open right now. Check back when they open." : "We don't have enough on the places near you yet. Check back soon."}</p>
       )}
     </RankedExperiencePage>
   );

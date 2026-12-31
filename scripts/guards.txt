@@ -3335,3 +3335,5 @@ node scripts/test-planner-catalog-cards.mjs
 node scripts/test-search-planner-handoff.mjs
 # December 23, 2026 Florida Trends pulse: verified event overlay, Jannus January dates, ended December rails.
 node scripts/test-florida-pulse-20261223.mjs
+# Trending Now claims only what a dated measurement proves (owner, 2026-12-31): admission rule, over-text rule, hourly collector and audit, read route, by CALL.
+node scripts/test-trending-proof.mjs

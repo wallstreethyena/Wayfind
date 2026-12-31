@@ -2986,7 +2986,7 @@ function eventGenreLabel(e, seg) {
   return raw;
 }
 
-function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onSave, onLike, onDislike, onCopied, onCategory, onLog = NOLOG, ticketSurface = "home_events" }) {
+function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onSave, onLike, onDislike, onCopied, onCategory, onLog = NOLOG, ticketSurface = "home_events", proof = "" }) {
   if (!event || !event.dest) return null;
   const f = formatEventDate(event.date, event.time);
   const seg = eventSegmentMeta(event.segment, event.genre, event.name);
@@ -3016,7 +3016,7 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
     value: f.time || (rel ? "" : f.mo + " " + f.day),
   };
   const awardTone = tone === "now" ? 1 : tone === "soon" ? 2 : relLower === "this weekend" ? 3 : null;
-  const award = awardTone ? { tone: awardTone, icon: "🎟️", label: "Happening " + relLower } : null;
+  const award = proof ? { tone: 1, icon: "📈", label: proof } : awardTone ? { tone: awardTone, icon: "🎟️", label: "Happening " + relLower } : null;
   const repeats = recurrenceLabel(event);
   // 2026-10-08 (owner): "not ticketed" is not evidence of free. The price line
   // is the shared card rule (lib/eventPriceFact.js), same words as the Events tab.
@@ -10692,12 +10692,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // ranks by stature then imminence; RAIL_CHAIN's category order is
     // still what the events TAB runs. See lib/frontEvents.js.
     const shown = bestFirst(fp.usable, eventBucket, fp.featured).filter((e) => eventSignals.disliked[e.id] !== true).slice(0, 24);
-    const renderEventCard = (e, rank, ticketSurface = "home_events") => (
+    const renderEventCard = (e, rank, ticketSurface = "home_events", proof = "") => (
       <EventRailCard onLog={logEvent}
         key={e.id}
         event={e}
         rank={rank}
         ticketSurface={ticketSurface}
+        proof={proof}
         relativeLabel={eventWhenLabel(e)}
         saved={!!savedEvents[e.id]}
         liked={eventSignals.liked[e.id] === true}
@@ -10726,13 +10727,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         byRail: Object.fromEntries(Object.entries(rows).map(([id, events]) => [
           id, events.map((event, index) => renderEventCard(event, index + 1, posterSurface(mode, id))),
         ])),
-        // Trending's "Coming up nearby" lead renders as the SAME event card
-        // (photo, dates, ticket button) instead of a line of text (owner,
-        // 2026-11-27). Looked up by the curated slug; null when this feed
-        // does not hold the event, and the caller then links to its page.
-        leadCard: mode === "trending" ? (slug) => {
-          const event = slug ? posterPool.find((row) => row && row.curatedSlug === slug && row.dest) : null;
-          return event ? { id: event.id, node: renderEventCard(event, 1, posterSurface(mode, "lead")) } : null;
+        // A proven trending event (lib/trendEvidence.js) is the SAME event card,
+        // ticket button included, with its proof on the gold line. The feed's own
+        // row wins when it is loaded; null when the visitor disliked it.
+        provenCard: mode === "trending" ? (row, proof, rank) => {
+          const event = row && row.dest && eventSignals.disliked[row.id] !== true
+            ? posterPool.find((e) => e.curatedSlug === row.curatedSlug) || row : null;
+          return event ? { id: event.id, node: renderEventCard(event, rank, "trending_proven", proof) } : null;
         } : undefined,
       };
     }
