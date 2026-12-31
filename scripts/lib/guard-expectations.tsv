@@ -890,6 +890,7 @@ scripts/test-feed-deferral.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	04b1f4c575
 scripts/test-feedback-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	79	0	0	cba70bbcb097f8c77f4df2962694107d9be95ff5e769e9bd1ea88e33f68d710c
 scripts/test-feedback-notification.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	3e87b13c6c0ee6a669edaa757c53c2763b264831f6f9d678ad2f662fd493cab2
 scripts/test-feedback-storage.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	67c47f49d57145f343d88c497bd1567cb06b3c14da729510c43a21fe297cd5cf
+scripts/test-festivals.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	39	0	0	85324265b586682749adcf5a4b7a39a15105b89e2122fe3d74ae7579faf87d5d
 scripts/test-fetch-socket-retry.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	b6cc463d6e6491efef403a4970784a2f6a8ac8bdcafbaedb44bfd3b6e6b60e48
 scripts/test-fever-florida-catalog.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	52	0	0	cddbdde2cccdf1a625434c062a6f264a84073b3c50ba8477ef20c0e937da2c55
 scripts/test-fever-impact-link.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	7a94b8290a48416cea83296fa20c9ed2f2e30f6fec58e7162c7125441b236fa6

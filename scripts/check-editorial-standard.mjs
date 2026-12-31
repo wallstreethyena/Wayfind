@@ -58,7 +58,7 @@ ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides
 
 // Owner 2026-12-24: every holiday page and its area pages wear the Christmas page
 // frame (scripts/check-holiday-page-standard.mjs), not the editorial frame.
-for (const rel of ["spring-break-in-florida/page.js", "spring-break-in-florida/[region]/page.js", "valentines-day-in-florida/page.js", "valentines-day-in-florida/[region]/page.js", "fall-in-florida/page.js"]) {
+for (const rel of ["spring-break-in-florida/page.js", "spring-break-in-florida/[region]/page.js", "valentines-day-in-florida/page.js", "valentines-day-in-florida/[region]/page.js", "fall-in-florida/page.js", "festivals-in-florida/page.js"]) {
   const src = strip(read("app/" + rel));
   ok(/<HolidayPage[\s>]/.test(src) && !/<SeasonalEditorialPage[\s>]/.test(src), `app/${rel} is the shared holiday page`);
 }

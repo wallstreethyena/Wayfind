@@ -23,6 +23,8 @@ import { HOLIDAY_THEMES, holidayThemeCss } from "../lib/holidayThemes.js";
 import { SPRING_BREAK_DOODLES_SVG } from "../lib/springBreakDoodles.js";
 import { SB_BACKDROP_CSS, SB_BACKDROP_LAYERS } from "../lib/springBreakBackdrop.js";
 import { VALENTINES_DOODLES_SVG } from "../lib/valentinesDoodles.js";
+import { FESTIVALS_COPY, festivalsHoliday } from "../lib/festivalsHoliday.js";
+import { festivalsModel } from "../lib/festivals.js";
 import { floridaTown, townPins } from "../lib/floridaTownPoints.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -51,7 +53,15 @@ const s = await springBreakHoliday(sm, spring, { photoDeps: deps });
 const h = halloweenHoliday(hm);
 const { FALL_COPY, fallHoliday, fallSeason } = await loadComponent(path.join(ROOT, "lib/fallHoliday.js"), ROOT);
 const f = await fallHoliday({ today: TODAY, rows: [], photoDeps: deps });
+const festRows = [
+  event({ event_id: "gasparilla-pirate-fest-2027", slug: "g-1", event_name: "Gasparilla Pirate Fest 2027", start_date: "2027-01-30", end_date: "2027-01-30", subcategory: "parade", is_free: true }),
+  event({ event_id: "f-2", slug: "f-2", event_name: "Test Seafood Festival", start_date: "2027-02-06", end_date: "2027-02-07", city: "Miami", category: "food", official_event_url: "https://example.org/f2", official_ticket_url: "https://tickets.example.org/f2", ticket_status: "on_sale", link_ok: true }),
+  event({ event_id: "f-3", slug: "f-3", event_name: "Test Music Festival", start_date: "2027-03-06", end_date: "2027-03-07", city: "Orlando", category: "music" }),
+];
+const fm = { ...festivalsModel(festRows, TODAY, { now: NOW }), curatedRows: festRows };
+const fe = await festivalsHoliday(fm, { photoDeps: deps });
 const PAGES = [
+  ["festivals", fe, fe.picks, FESTIVALS_COPY],
   ["fall", f, f.picks, FALL_COPY],
   ["valentines", v, v.picks, VALENTINES_COPY],
   ["spring-break", s, springBreakTopPicks(springBreakSections(sm, { curatedRows: spring, today: TODAY })), SPRING_BREAK_COPY],
