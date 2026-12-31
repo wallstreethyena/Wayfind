@@ -12,6 +12,7 @@
 update public.wf_events
 set event_status = 'scheduled',
     start_date = date '2027-01-02',
+    year = 2027, -- the table keeps year equal to the start date's year
     schedule_note = 'Reopens Saturday, January 2, 2027 and runs on select nights through February 14, 6 to 10 p.m. Timed entry at 6, 7 and 8 p.m.; last admission 9:15 p.m. Tickets are sold online only. Some nights are for adults only.',
     why_go = 'Seventh year running, and the zoo extended it through February 14.',
     recheck_on = date '2027-01-02',

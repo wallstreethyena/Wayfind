@@ -2197,3 +2197,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: one event's facts live in up to four places (the wf_events row, lib/newYearsEvePicks2026.js, lib/christmasResearchUpdates2026.js, and the day lists in lib/eventOccurrencesVerified202612.js, lib/eventStayCalendars.js and lib/weekendVisit.js). The zoo row was already postponed while the New Year's list kept its card. An October "price unannounced" read also outranks a later price in the row.
 - Rule or check that prevents it: when an organizer changes a date, performer or price, grep the event's name across lib/ and data/ and fix every copy in the same pull request; a one night opening never goes in the name or start time of a longer run. Locked in scripts/test-nye-nearby-rail-trust.mjs and scripts/test-seo-event-page-fixes.mjs.
 - Status: NEW
+
+### 2026-12-31 · claude.exe (Wayfind lane) · A reviewed data change the table itself refused
+- What happened: the New Year's fact fix (#3950) was merged and then refused by the database, because `wf_events.year` must equal the year of `start_date` and the zoo's new start date is in 2027. Nothing was half written, but it cost a second pull request on a deadline day.
+- Real cause: no check runs a wf_events change against the table's own rules before merge.
+- Rule or check that prevents it: before the pull request, run the statements against a temporary copy (`create temp table t (like public.wf_events including constraints)`), filled with the rows they touch. Moving `start_date` into a new year moves `year` with it.
+- Status: NEW

@@ -162,7 +162,7 @@
   },
   {
     "file": "supabase/migrations/20261231160000_wf_events_new_years_fact_fixes.sql",
-    "sha256": "efe8ffeb95083c53f47a30d577faab7ff8ca17e593f000eed3480dc34a39739b",
+    "sha256": "f6a00966913bdb7b65c6619f8ec7fba5cdb2e3f7c1cd9d83eaae7b09b2302d6b",
     "decision_owner": "claude.exe (Wayfind lane)",
     "tracking": "#3950 (owner ask 2026-12-31: fix the flagged wrong listings before tonight)",
     "reason": "Corrects five wf_events rows from the organizers' own pages (zoo lantern reopening, Red Shoe rider, Selby last night, Kissimmee name and start time, Putt the Pier price). Applied right after this merges, before the evening of 2026-12-31; the receipt then replaces this entry. Reverse: supabase/data-fixes/20261231160000_wf_events_new_years_fact_fixes_REVERSE.sql."
