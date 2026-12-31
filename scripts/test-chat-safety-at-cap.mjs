@@ -48,6 +48,9 @@ for (const [said, held] of [
   ["No seafood (shellfish allergy)", "shellfish"], ["No seafood; peanut allergy", "peanuts"], ["no nuts (severe nut allergy)", "nuts"],
   ["No dairy (milk allergy)", "milk"], ["no eggs dairy allergy", "dairy"], ["No pork & shellfish allergy", "shellfish"],
   ["no peanut, soy or shellfish allergies", ""], ["No\nshellfish allergy", "shellfish"], ["no peanut allergy, just shellfish", "shellfish"],
+  ["My allergies - shellfish", "shellfish"], ["Allergies\nshellfish", "shellfish"], ["allergic to\nshellfish", "shellfish"], ["shellfish\nallergy", "shellfish"],
+  ["Allergies - shellfish and peanuts", "shellfish,peanuts"], ["nuts - allergy soy", "nuts,soy"], ["allergic shellfish", "shellfish"],
+  ["peanut allergy fish tacos", "peanuts"], ["peanut allergy - seafood restaurants", "peanuts"], ["shellfish allergy\nfish tacos", "shellfish"],
   ["no known food allergies", ""], ["no known peanut allergy", ""], ["allergic to cats", ""],
   ["fishing charter for someone with allergies", ""],
 ]) eq(statedAllergies(said).join(","), held, `"${said}" holds ${held || "nothing"}`);
@@ -241,7 +244,7 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     // Skynet's two cases (1:45 PM ET), fresh and carried into later turns.
     const once = await chat(voice)("10 dinner spots. No seafood (shellfish allergy)");
     ok(!UNSAFE.test(everything(once).replace(/Harbor Satay House/, "")) && /kitchen for shellfish/.test(once.reply), `${voice}: said together with the ask it still holds: ${everything(once)}`);
-    for (const said of ["No pork - shellfish allergy", "No seafood (shellfish allergy)", "I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
+    for (const said of ["My allergies - shellfish", "Allergies\nshellfish", "No pork - shellfish allergy", "No seafood (shellfish allergy)", "I am not allergic to fish, only shellfish", "No, shellfish allergy", "I have food allergies, shellfish and mustard"]) {
       const one = chat(voice);
       const first = await one(said);
       ok(/kitchen for shellfish/.test(first.reply), `${voice}: "${said}" is acknowledged: ${first.reply}`);
@@ -250,6 +253,12 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
       if (/mustard/.test(said)) ok(/shellfish and mustard/.test(later.reply), `${voice}: the mustard stays in the call ahead line`);
       ok(!names(await one("Harbor Oyster Bar")).length, `${voice}: nor by name`);
     }
+    // Peanuts with a food that has no word list, carried into later turns (Skynet, a0cb010a).
+    const nutty = chat(voice);
+    await nutty("allergic to peanuts and mustard");
+    const nuttyDinner = await nutty("10 dinner spots");
+    ok(names(nuttyDinner).includes("Harbor Garden Grill") && !names(nuttyDinner).includes("Harbor Satay House") && /kitchen for peanuts and mustard/.test(nuttyDinner.reply), `${voice}: peanuts and mustard both hold at dinner, the grill still shows: ${names(nuttyDinner)} ${nuttyDinner.reply}`);
+    ok(!names(await nutty("Harbor Satay House")).length, `${voice}: and the satay house stays out by name`);
     const oysters = chat(voice);
     await oysters("I'm allergic to oysters");
     ok(!names(await oysters("Harbor Oyster Bar")).length, `${voice}: "allergic to oysters" holds shellfish`);

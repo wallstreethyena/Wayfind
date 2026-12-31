@@ -181,34 +181,37 @@ ok(api.includes('params.get("q")') && api.includes('params.get("lat")') && api.i
   const end = home.indexOf("\n  // Coverage gate:", start);
   ok(start >= 0 && end > start, "the homepage Current location handler is available for the fixture");
   const recenterSource = home.slice(start, end);
-  const simulateCurrentLocation = (locName = "") => {
+  const simulateCurrentLocation = async (locName = "") => {
     let deny;
     let fallbackCalls = 0;
     const request = { current: false };
     const manual = { current: false };
+    const win = {};
     const recenter = runInNewContext(recenterSource + "\nrecenterToMe", {
       requestedCurrentLocationRef: request,
       startupLocationFallbackRef: { current: () => { fallbackCalls++; } },
       manualRef: manual, deviceLocAtRef: { current: 0 }, locResolved: !!locName, locName,
-      localStorage: { removeItem() {} }, navigator: { geolocation: { getCurrentPosition(_, reject) { deny = reject; } } },
+      // recenterToMe also stamps window.__wfPickedAt so an open chat knows the town was just picked (2026-12-31).
+      window: win, localStorage: { removeItem() {} }, navigator: { geolocation: { getCurrentPosition(_, reject) { deny = reject; } } },
       locApprox: false, deviceLoc: null, screen: "suggested", logEvent() {},
     });
-    recenter();
-    return { request, manual, deny: () => deny(), fallbackCalls: () => fallbackCalls };
+    await recenter(); // a throw before the phone is asked fails here, by name
+    return { request, manual, win, deny: () => deny(), fallbackCalls: () => fallbackCalls };
   };
-  const unresolved = simulateCurrentLocation();
+  const unresolved = await simulateCurrentLocation();
   ok(!!unresolved.request.current && unresolved.fallbackCalls() === 0,
     "an explicit Current location request blocks the fallback while permission is pending");
+  ok(Date.now() - unresolved.win.__wfPickedAt < 60000, "and tells an open chat that the place was just chosen");
   unresolved.deny();
   ok(unresolved.request.current === false && unresolved.fallbackCalls() === 1,
     "a denied explicit request resumes startup location once when there is no resolved location");
   unresolved.deny();
   eq(unresolved.fallbackCalls(), 1, "a repeated denial cannot apply the fallback again");
-  const pickedDuringRequest = simulateCurrentLocation();
+  const pickedDuringRequest = await simulateCurrentLocation();
   pickedDuringRequest.manual.current = true;
   pickedDuringRequest.deny();
   eq(pickedDuringRequest.fallbackCalls(), 0, "a city chosen during the Current location request wins over fallback");
-  const resolved = simulateCurrentLocation("Parrish, FL");
+  const resolved = await simulateCurrentLocation("Parrish, FL");
   resolved.deny();
   eq(resolved.fallbackCalls(), 0, "denying Current location does not replace an already resolved town");
 }

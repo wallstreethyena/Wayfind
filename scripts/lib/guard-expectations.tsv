@@ -671,7 +671,7 @@ scripts/test-cc-alert-drill.mjs	0	CALL	blocks-ci-and-deploy	1	-	48	0	0	c3b2c94d8
 scripts/test-cc-partner-click-predicate.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	880e81fdbc029d7c084fa2a50b17496a19f40a50e10ca8aeb6d9ed6a26d0bafa
 scripts/test-cc-stale-cache-shape.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	4b85015ef776258c3041f5fc30a1258207ea8f4d748192974201e94eda7cb694
 scripts/test-cc-vercel-scope.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	18591175ef8662ac64baa53db04ce3f30ffcea122be16426f095ba19e9f2a4b6
-scripts/test-chat-safety-at-cap.mjs	0	RENDER	blocks-ci-and-deploy	1	-	63	0	0	b0f7abf063a8d6762ab8038d6663c6e93c25a123fbb6f52dee032721040c157c
+scripts/test-chat-safety-at-cap.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	601a617d1ab7784e43af0a4d2f81beef1daff4e0f5e0fa31e129272d0518fa80
 scripts/test-chat-uses-search.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	b4b842bbffc116f97c4cf0e18a764d41b0d7b2592fc71391f25241aa83fa9d78
 scripts/test-chip-contracts.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	58e675164312b60944182e83e4b1d7353f67b6951e5964dd418ebae12ebd0804
 scripts/test-christmas-cached-page.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	7c7a5e5c00f14b9df23bc2a6da4351f533fac2294f470828423513f79f015b77
@@ -1445,7 +1445,7 @@ scripts/test-share-attribution.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	c8ba
 scripts/test-share-intent-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0ed4aa912c1f61b826d142616ae4db9e3ff9cdedd95feeb4374524b17e0f1daf
 scripts/test-share-metrics.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	94908e8066fae716fd7c9fcddb5f8e569ecb4cc5ba7655c74ad93a4f672cd7a9
 scripts/test-share-out-chooser.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	89be3206f01929699fcbdab6d86a680ed18d4113a4df0f3277f7bddeeba88a9b
-scripts/test-shareable-search-url.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	9ec2896b9977feca2e466babeca457a355c4a0daf0cf1e3e71aafecf5b8a709a
+scripts/test-shareable-search-url.mjs	0	CALL	blocks-ci-and-deploy	1	-	68	0	0	2214ce7d5cc6b8891a70591df8efec92bb22da66b1d28ff8ce1fdc35f305d787
 scripts/test-shared-google-photo-serving.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	39	0	0	f5c9f5d6aa874e664877e0a7dc1babde81d84c2499e8b005f6fb463e5adc733d
 scripts/test-shared-image-pipeline.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	f2ab9c50e99a646e2c2007d686f9fa3f1dd143aca16724d811c0cf01c8899c22
 scripts/test-shared-photo-lifecycle.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	7b0252f3aa64901b8d3564d717c1a38d85ea59191d8ce2a78f94d4278cc93b02
