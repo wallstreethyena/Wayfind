@@ -411,7 +411,9 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  * @param {number}   p.score       Wayfind Score 0-10 — places only, never events
  * @param {object}   p.when        { label, value, tone } — events only, never places
  * @param {string[]} p.facts       meta row, middot-separated by CSS
- * @param {object}   p.award       { icon, label, tone } tone: 1|2|3|creator
+ * @param {object}   p.award       { icon, label, tone, leads } tone: 1|2|3|creator;
+ *   leads: this line is why the card is on this shelf, so an earned award keeps
+ *   its photo badge and gives up only the text line
  * @param {object[]} p.chips       [{ key, icon, label, href, onClick }] — destinations are links and local actions are buttons
  * @param {object[]} p.creatorVideos compact, pre-verified creator reels for a
  *   non-place card; place cards continue to resolve their own creator signals
@@ -500,6 +502,8 @@ export default function RailCard({
   // so the shared renderer resolves it from the row itself and it wins the
   // one credential slot over whatever rank/creator band the caller passed.
   const shownAward = (place && wayfindAwardFor(place)) || award;
+  // On the trending shelf the card must show its proof (award.leads).
+  const lineAward = award && award.leads ? award : shownAward;
   if (place && place.id && cta && !cta.external && cta.href) {
     cta = { ...cta, href: normalizePlaceCardHref(cta.href, place.id) };
   }
@@ -759,10 +763,10 @@ export default function RailCard({
             </div>
           ) : null}
 
-          {shownAward && shownAward.wayfindAward ? <AwardBand award={shownAward} /> : shownAward ? (
-            <div className={`wf-place-card-award is-${shownAward.tone === "creator" ? "creator" : shownAward.tone === "wayfind-award" ? "wayfind-award" : "rank-" + (shownAward.tone || 1)}`} aria-label={shownAward.ariaLabel || undefined}>
-              <span className="wf-place-card-award-icon" aria-hidden="true">{shownAward.icon}</span>
-              <span>{shownAward.label}</span>
+          {lineAward && lineAward.wayfindAward ? <AwardBand award={lineAward} /> : lineAward ? (
+            <div className={`wf-place-card-award is-${lineAward.tone === "creator" ? "creator" : lineAward.tone === "wayfind-award" ? "wayfind-award" : "rank-" + (lineAward.tone || 1)}`} aria-label={lineAward.ariaLabel || undefined}>
+              <span className="wf-place-card-award-icon" aria-hidden="true">{lineAward.icon}</span>
+              <span>{lineAward.label}</span>
             </div>
           ) : null}
 

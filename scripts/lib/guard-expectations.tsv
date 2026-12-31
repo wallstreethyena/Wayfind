@@ -1514,7 +1514,7 @@ scripts/test-trend-rights.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	1	2	f6c5d94eb0f
 scripts/test-trend-vocab.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	1	3	cc06ea5948730f2fd3d09ce66bad1fea721b6329235b6f3fa9b3bb6fb2ed689d
 scripts/test-trending-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	78c7e047763e428f00b1a1ac584c4fff17c9e776c504cf4b93ad01de47486373
 scripts/test-trending-page.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	66674f278be51f96152448ab51c599f3060faa4c88b8e426f73cbc958d9166ae
-scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	141	0	0	5c96d8a78d29fa79dc1742da9bf1297c21cd229021cc532dbb091329f39760f4
+scripts/test-trending-proof.mjs	0	CALL	blocks-ci-and-deploy	1	-	143	0	0	de4384bc18ff61aa8759e1b5ac5d304b2f1de1b150369da5164ea5bd249b23d0
 scripts/test-trending-rails.mjs	0	CALL	blocks-ci-and-deploy	1	-	76	0	0	63947b510ab4061b2ed3314c2249b51ec19151bf38798cbdf7fe9a217980dcbb
 scripts/test-trending-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	69d889111fe501eff9b5d09e3ba9a6793e2be537ac311fdc911c499d74319e96
 scripts/test-trip-connections.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	413f6ce0353bab239f53a94dbfbd32ecb9d1d0db414900575e223f6caf0b2a4b
@@ -1550,13 +1550,13 @@ scripts/test-visit-planning.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	a9bbc46
 scripts/test-visitor-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	0e024e26b0883b8d08efc37ec6ec078000e7edf1e9fa86394e221cf8cc5cd17b
 scripts/test-vitals-attribution.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	9f1223849f2faf480ee689775d31c65ce07fcc79a0dd3cdd4ae04333776da676
 scripts/test-wallet-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	703cdae8a01c89dddde2f007673e56e15cf79184967cfcceec3ceebf2fc48741
-scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	f0858b41ecb00fe41bb079dc3b8ce0ec27806fe3684554eb7501c47b165a9aaf
+scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	75	0	0	1d39ade500ab32b12a08c1ee12f877f4204c7dcc89733fe06d7cc96c7a673531
 scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	c32bed65798cfd8a375ef1f7e728cffdee5c1946d3d4ac0fcffa52ab86328d78
 scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	d7875e4e3069ba6bf6c1be03697454d345b5e6a6e483c041d8049ab8cc9f0177
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa
-scripts/test-weekend-overnight-shows.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	707dd7f476a3e23b5dc68a175aa7afd8ee2e3ee43e16a43722734ec0a9c0fd39
+scripts/test-weekend-overnight-shows.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	03d68a83ba5b164ff34fd903cbae90e6557de18c4dc7e009419b501bbbcb677b
 scripts/test-widget-plans.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	ea702a32594336848a9d04b436d5e01d851e1fcb4ba198338f8d1ff4929ac60f
 scripts/test-wikipedia-outcomes.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	8d24a1dc4b3fda197fa5ed57cb414d34c4aca5732c3ec840f56304b9b4b99ed0
 scripts/test-ws-game3-offer.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	50	0	0	8715a99e9c57e87914c718393b3213c5fc885dd669381a470b3f68e65a628389

@@ -242,8 +242,13 @@ ok(/recordPulse\("trending-accuracy"/.test(cron) && /auditServed\(shown,/.test(c
 ok(JSON.parse(read("vercel.json")).crons.some((c) => c.path === "/api/cron/trend-evidence"), "the job is scheduled");
 ok(read("middleware.js").includes('"/api/trending-now/proof"'), "the read route sits behind the same origin guard");
 ok(!/SERVICE_ROLE|places\.googleapis|visits:/.test(route), "the read route names no service key, makes no Places call and exposes no visitor counts");
-ok(/Trending now near/.test(rails) && /award=\{\{ tone: 1, icon: "📈", label: item\.proof \}\}/.test(rails) && !/Coming up nearby|leadEvent|leadCard/.test(rails), "the panel's trending section is the proof list and nothing else");
+ok(/Trending now near/.test(rails) && /award=\{\{ tone: 1, icon: "📈", label: item\.proof, leads: true \}\}/.test(rails) && !/Coming up nearby|leadEvent|leadCard/.test(rails), "the panel's trending section is the proof list and nothing else");
 ok(/provenCard: mode === "trending" \? \(row, proof, rank\)/.test(home) && /const award = proof \? /.test(home), "a proven event is the real event card with its proof on it");
+ok(/<ProvenShelf key=\{proofUrl\}/.test(rails), "a new city starts the shelf at its first pick");
+// ".wf8 button{font:inherit}" beats a one-class rule, so the label printed at body size.
+for (const file of ["app/components/css.js", "app/components/wfPlaceCard.css"]) {
+  ok(/(?:^|\n)button\.wf-place-card-category\.is-tappable\{[^}]*font-size:8\.5px;font-weight:850/.test(read(file)), `the tappable category label keeps its size inside the panel (${file})`);
+}
 ok(TREND_RADIUS_MI <= 30, "trending near you is local");
 
 if (fail.length) { console.error("test-trending-proof: FAIL\n  " + fail.join("\n  ")); process.exit(1); }
