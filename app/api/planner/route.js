@@ -1589,9 +1589,8 @@ export async function POST(req) {
   // later), so the allergies and ruled out kinds are kept on the outing and replayed with the visitor's newer words.
   const { held, allergies, refused: saidNo } = chatConstraints(priorHeld, conversationHistory, message);
   // "No seafood" is read against the menu notes as well, so a grill known for its fish is not the first pick.
-  const said = await withMenuNotes(saidNo);
+  const [said, listedAllergen] = await Promise.all([withMenuNotes(saidNo), allergies.length ? listedAllergenKind(allergies) : null]);
   // Plus every food place whose own menu notes name the allergen, for picks, new plans, plan edits and the last check.
-  const listedAllergen = allergies.length ? await listedAllergenKind(allergies) : null;
   // An allergy no note can speak to ("a food allergy") still counts for coupons and the call ahead line.
   const refused = allergies.length ? [...said, listedAllergen || { key: "listed_allergen", hard: true, allergies, lists: () => false }] : said;
   const outingOut = fullHost ? withHeldConstraints(outing, held) : outing;

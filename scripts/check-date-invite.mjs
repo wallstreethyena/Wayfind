@@ -1426,9 +1426,12 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   ok(askClientSrc.includes('data-wf-date-helper="1"') && askClientSrc.includes('data-wf-plan-updated="1"') && askClientSrc.includes("Plan updated ✓"),
      "AskClient must render the date helper and the plan updated note when the recipient customizes the plan");
   for (const rel of ["app/ask/AskClient.js", "app/ask/pixel.js", "app/ask/style.js"]) {
-    const seen = readFileSync(path.join(REPO, rel), "utf8").replace("m.santaCallSummary", "");
+    const seen = readFileSync(path.join(REPO, rel), "utf8");
     ok(!/santa|ho ho|🎅/i.test(seen), `${rel} shows no Santa: Christmas is over (owner 2026-12-31)`);
   }
+  const modified = askClientSrc.slice(askClientSrc.indexOf("const planWasModified = Boolean("), askClientSrc.indexOf("const replyText = () =>"));
+  ok(["customPlace === inv.place", "detachedEvent", "dayIso !== proposedWhen.iso", "activity !== suggested[0]"].every((x) => modified.includes(x)) && !/setPlanUpdated|planUpdated \|\|/.test(askClientSrc) && askClientSrc.includes("planUpdated: planWasModified"),
+     "the reply says the plan changed only when the place, day or activity differs from the invite, never because something was tapped");
   const updatedReply = yesText(
     decodeInvite(encodeInvite({ place: "Bulla Gastrobar Tampa", city: "Tampa", from: "WAYFIND" })),
     "dinner",

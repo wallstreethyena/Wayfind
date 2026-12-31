@@ -249,8 +249,6 @@ export default function AskClient({ inv, bad = false }) {
   const [tweakMode, setTweakMode] = useState("");
   const [spotDraft, setSpotDraft] = useState("");
   const [liveSpots, setLiveSpots] = useState([]);
-  // True once the visitor changed anything they were invited to.
-  const [planUpdated, setPlanUpdated] = useState(false);
   // "" | "options" | "copied" | "failed"
   const [sent, setSent] = useState("");
   const [paused, setPaused] = useState(false);
@@ -328,7 +326,6 @@ export default function AskClient({ inv, bad = false }) {
     setDayLabel(proposedWhen.label);
     setCustomPlace("");
     setTweakMode("");
-    setPlanUpdated(false);
     setWho("");
     setNote("");
     if (!memKey) return;
@@ -342,10 +339,6 @@ export default function AskClient({ inv, bad = false }) {
       if (m.dayIso) setDayIso(m.dayIso);
       if (m.dayLabel) setDayLabel(m.dayLabel);
       if (m.customPlace) setCustomPlace(m.customPlace);
-      // An answer saved before 2026-12-31 kept the same fact under its old name.
-      if (m.planUpdated || m.santaCallSummary) {
-        setPlanUpdated(true);
-      }
       if (m.who) setWho(m.who);
       if (m.note) setNote(m.note);
     } catch (e) {}
@@ -356,10 +349,10 @@ export default function AskClient({ inv, bad = false }) {
     try {
       window.localStorage.setItem(
         memKey,
-        JSON.stringify({ step, activity, dayIso, dayLabel, customPlace, planUpdated, who, note })
+        JSON.stringify({ step, activity, dayIso, dayLabel, customPlace, who, note })
       );
     } catch (e) {}
-  }, [memKey, step, activity, dayIso, dayLabel, customPlace, planUpdated, who, note]);
+  }, [memKey, step, activity, dayIso, dayLabel, customPlace, who, note]);
 
   const from = (inv && inv.from) || "";
   const city = (inv && inv.city) || "";
@@ -386,8 +379,7 @@ export default function AskClient({ inv, bad = false }) {
     if (step === "yay") { const t = setTimeout(() => setStep("activity"), 2000); return () => clearTimeout(t); }
   }, [step]);
 
-  const markPlanUpdated = () => {
-    setPlanUpdated(true);
+  const trackPlanUpdated = () => {
     track("ask_invite_action", { action: "plan_updated", surface: inviteSurface });
   };
 
@@ -410,7 +402,7 @@ export default function AskClient({ inv, bad = false }) {
       setDayLabel(nextLabel);
     }
     setTweakMode("");
-    markPlanUpdated();
+    trackPlanUpdated();
   };
 
   const handleSpotText = () => {
@@ -485,14 +477,23 @@ export default function AskClient({ inv, bad = false }) {
     } catch (er) {}
   };
 
+  // Read from the plan itself, never from a tap: someone who looks at Drinks and goes back to the dinner they were asked to
+  // has changed nothing, and their reply must not say they did.
+  const planWasModified = Boolean(
+    (customPlace && !(inv && customPlace === inv.place)) ||
+    detachedEvent ||
+    (proposedWhen.iso && dayIso && dayIso !== proposedWhen.iso) ||
+    (suggested[0] && activity && activity !== suggested[0])
+  );
+
   const replyText = () => {
     const base = yesText(inv, activity, dayLabel, { name: who, note });
-    if (!planUpdated && !customPlace) return base;
+    if (!planWasModified && !customPlace) return base;
     return yesText(inv, activity, dayLabel, {
       name: who,
       note,
       placeName: customPlace,
-      planUpdated,
+      planUpdated: planWasModified,
     });
   };
   const declineReplyText = () => noText(inv, { name: who, note });
@@ -706,14 +707,6 @@ export default function AskClient({ inv, bad = false }) {
     drive: "Windows down, playlist on—let’s ride! 🌴🚗",
     surprise: "Mystery date unlocked—I love the boldness! 🎁💫",
   };
-
-  const planWasModified = Boolean(
-    customPlace ||
-    detachedEvent ||
-    planUpdated ||
-    (proposedWhen.iso && dayIso && dayIso !== proposedWhen.iso) ||
-    (suggested[0] && activity && activity !== suggested[0])
-  );
 
   const renderDateHelper = () => {
     const today = venueTodayDate(venueTz);
@@ -1024,7 +1017,7 @@ export default function AskClient({ inv, bad = false }) {
                     burst(e);
                     setActivity(a.id);
                     if (suggested[0] && a.id !== suggested[0]) {
-                      markPlanUpdated();
+                      trackPlanUpdated();
                     }
                   }}>
                   {a.label}
@@ -1134,7 +1127,7 @@ export default function AskClient({ inv, bad = false }) {
               setDayIso(iso);
               setDayLabel(lbl);
               if (proposedWhen.iso && iso !== proposedWhen.iso) {
-                markPlanUpdated();
+                trackPlanUpdated();
               }
             }} />
             <button className="wfx-go" disabled={!dayIso} onClick={(e) => {
