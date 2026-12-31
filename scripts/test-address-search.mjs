@@ -1,3 +1,4 @@
+import { looksLikeChatQuestion, namesASuggestion } from '../lib/askChat.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -28,12 +29,14 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     setTimeout, clearTimeout,
     startTransition: fn => fn(), // INP 2026-10-27: React's startTransition runs its callback synchronously; the harness has no scheduler
     query, center:{lat:28.54,lng:-81.38}, deviceLoc:{lat:25.76,lng:-80.19}, locName:'Orlando, FL', screen:'suggested',
-    manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
+    suggestions:[], manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
     searchInputRef:{current:{focus(){state.inputFocused=true;}}}, mainSearchAbortRef:{current:null}, mainSearchAttemptRef:{current:null}, detailOpenRequestRef:{current:0},
     GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea, isGreenvilleCenter,
     localCitySuggestions, createSearchAttempt, themeParkIntent, localityFromFormattedAddress, centerAgreesWithLabel, attachOfficialScoreReceipt,
     geocodeCity: async q => knownCityGeocode(q), feelingToMoment:()=>null,
     resolveSearchIntent, cardComplete, searchEditorialCard,
+    // 2026-12-31: a typed question goes to the chat; the harness records it instead of opening the window.
+    greenvilleHome:false, looksLikeChatQuestion, namesASuggestion, askFromSearch(){state.asked=target.query;},
     EXPERIENCES:{ pizza:{label:'Pizza',keyword:'pizza'}, coffee:{label:'Coffee',keyword:'coffee shop'}, citytrap:{label:'Best of Sarasota',keyword:'Sarasota highlights'} },
     C:{accent:'#ff7a12'},
     logEvent:(name,place,extra)=>state.events.push({name,place,...extra}),
@@ -64,6 +67,14 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     target[name]=new Function('ctx', `with(ctx) { return (${functions.get(name)}); }`)(ctx);
   }
   return {ctx,state};
+}
+{
+  const go = async (query, extra = {}) => { const { ctx, state } = harness(query); Object.assign(ctx, extra.ctx || {}); if (extra.suggestions) { state.suggestions = extra.suggestions; } await ctx.submitSearch(extra.arg); return state; };
+  const asked = await go('where should we eat tonight?');
+  assert.equal(asked.asked, 'where should we eat tonight?', 'Enter hands a question to the chat as typed');
+  assert.equal(asked.calls.length + asked.events.length, 0, 'and runs no search');
+  for (const q of ['Build A Bear Workshop Orlando', '123 Main St, Orlando, FL', 'Orlando', 'Known Cafe']) assert.equal((await go(q)).asked, undefined, 'still a search: ' + q);
+  assert.equal((await go('ignored', { arg: 'where should we eat tonight?' })).asked, undefined, 'a caller with its own words always searches');
 }
 const outcomes=s=>s.events.filter(e=>e.name==='search_outcome');
 function oneOutcome(state, expected) {

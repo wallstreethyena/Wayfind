@@ -1,5 +1,7 @@
 "use client";
 import { searchOutingAction, saveSearchPlannerDraft, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
+import { ASK_LABEL, looksLikeChatQuestion, namesASuggestion, openAskChat } from "../lib/askChat.js";
+import AskIcon from "./components/AskIcon.js";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
@@ -9547,7 +9549,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [screen, center, gateStatus, greenvilleHome]);
 
 
+  function askFromSearch() {
+    cancelMainSearch();
+    setSuggestions([]);
+    setSugIdx(-1);
+    openAskChat({ surface: "ask_search_box", text: query, city: cityNow || "" });
+    // The words went with the visitor. Left in the box, the next tap on Ask Wayfind would send them again.
+    setQuery("");
+  }
   async function submitSearch(qOverride, opts) {
+    // A question typed in the box is not a place: hand it to the chat as written. Names, cities and addresses search.
+    if (typeof qOverride !== "string" && screen !== "map" && !greenvilleHome && looksLikeChatQuestion(query) && !namesASuggestion(query, suggestions)) { askFromSearch(); return; }
     const q = (typeof qOverride === "string" ? qOverride : query).trim();
     const options = opts && typeof opts === "object" ? opts : {};
     const submittedRequest = cancelMainSearch();
@@ -11154,7 +11166,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             suggestions dropdown raised the search row's stacking context.
             Same mechanism, both dropdowns. */}
         {(screen !== "map" || mapSearchOpen) && (
-        <div className={"wf-search-row has-scope" + (suggestions.length || scopeOpen ? " is-suggesting" : "")} aria-busy={searchBusy} style={{ display: "flex", gap: 0, position: "relative", zIndex: suggestions.length || scopeOpen ? 40 : undefined }}>
+        <div className={"wf-search-row has-scope" + (screen !== "map" && !greenvilleHome ? " has-ask" : "") + (suggestions.length || scopeOpen ? " is-suggesting" : "")} aria-busy={searchBusy} style={{ display: "flex", gap: 0, position: "relative", zIndex: suggestions.length || scopeOpen ? 40 : undefined }}>
           {/* v8.14 — THE LOCATION CONTROL (owner, 2026-08-18: "instead of
               those categories there, which is weird, I want that place to show
               the previous location and to house the current-location feature
@@ -11280,6 +11292,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             {/* Live region: announce the highlighted suggestion to screen readers. */}
             <div aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{sugIdx >= 0 && suggestions[sugIdx] ? `${suggestions[sugIdx].text}, ${sugIdx + 1} of ${suggestions.length}` : ""}</div>
           </div>
+          {/* THE CHAT LIVES IN THE SEARCH BOX (owner 2026-12-30: "permanent Wayfind chat embedded in 'Search a place or
+              city,' not a separate Santa button"). One box, two doors: a pill at the end of the field on wide screens, a
+              second line of the same box on phones, where the field has no room for it beside the placeholder. In the
+              page flow, so it never covers a card. The map's floating search keeps only the field, and Greenville has none
+              because the chat only knows Florida. */}
+          {screen !== "map" && !greenvilleHome && (
+            <button type="button" className="wf-search-ask" data-wf-ask="search" aria-haspopup="dialog" aria-label={ASK_LABEL} onMouseDown={(e) => e.preventDefault()} onClick={askFromSearch}>
+              <span className="wf-search-ask-in"><AskIcon size={17} /><b>{ASK_LABEL}</b><i>dinner, tickets, a whole trip</i></span>
+            </button>
+          )}
           <button type="button" className="wf-search-submit" onMouseDown={(e) => e.preventDefault()} onClick={submitSearch} aria-label="Search" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 54, height: 48, background: C.accent, border: "none", borderRadius: "0 14px 14px 0", color: "#0D1117", fontSize: 22, fontWeight: 800, cursor: "pointer" }}>{searchBusy ? <span className="wf-search-spinner" aria-hidden="true" /> : "→"}</button>
           {/* v5.7x: "Take a chance" moved off the home-menu list and onto an
               icon button beside search — same visual weight as the sparkle

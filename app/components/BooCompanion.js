@@ -14,8 +14,7 @@ import { mintRecId, outcomeLoopOn, peekOutcomeRec, rememberOutcomeRec } from "..
 import { BooGhostSvg } from "./booGhost.js";
 import { SantaSvg, santaPose } from "./santaArt.js";
 import SantaDock from "./SantaDock.js";
-import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, newYearsPlannerDetail, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath, chatbotBrandFor, chatbotUsesWayfind, chatbotMounted } from "./companionCharacter.js";
-import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
+import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, newYearsPlannerDetail, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath } from "./companionCharacter.js";
 import { SANTA, SANTA_CHIPS, SANTA_FINDER_CHIPS, SANTA_GAGS, SANTA_ZAP_LINES, SANTA_REACT_LINES, santaTimeLines, santaRouteLine, santaOpenerFor } from "./santaCopy.js";
 import { openerFor } from "./booOpeners.js";
 import { coverageState, coverageLines, coverageSheetLine, unknownSheetLine, coverageButtonText, roundMiles } from "./booCoverage.js";
@@ -499,15 +498,13 @@ export default function BooCompanion() {
   ACTIVE = character;
   // The previous route's companion must disappear as soon as navigation starts.
   const [elig, setElig] = useState({ ok: false, ch: "", path: "" });
-  // Dec 26 2026 onward, and only while chatbot_year_round_v1 is on.
-  const [yearRoundChat, setYearRoundChat] = useState(false);
   const eligible = elig.ok && elig.ch === character && elig.path === pathname && (!santa || santaDockOnPath(pathname));
   // ROAM: the floating companion (roaming, gags, reactions, bubbles, the tap
   // target that follows him). Boo only. Santa lives in SantaDock (one owner for
   // his presence, owner 2026-11-03), so none of the roaming machinery runs for
   // him: no timers, no listeners, no animation frames. The chat sheet below is
   // shared and still opens for either character.
-  const roam = eligible && !santa && !yearRoundChat;
+  const roam = eligible && !santa;
   // Hide the companion and its touch rings while the map is up, so a speech
   // bubble cannot float over the pins. The class comes from rootPresence;
   // a root :has() would re-style every link and button on the page.
@@ -658,13 +655,8 @@ export default function BooCompanion() {
   // Mount gate: season, reserved paths, session hide.
   useEffect(() => {
     let ok = false;
-    const today = siteTodayStr();
-    const flagOn = chatbotYearRoundOn();
-    const useWayfind = chatbotUsesWayfind(flagOn, today);
-    setYearRoundChat(useWayfind);
     try {
       ok = seasonFor(character) && !reservedPath(pathname) && !(character === "santa" && santaOffPath(pathname));
-      if (useWayfind) ok = chatbotMounted({ flagOn, siteDate: today, path: pathname, character, hidden: false, reserved: reservedPath(pathname) });
       // Each character has its own hide key: hiding Boo never hides Santa.
       // The shared key covers a dismiss made after the Wayfind rename.
       if (ok) ok = (santa ? sessionStorage.getItem(SANTA_HIDE_KEY) : sessionStorage.getItem(HIDE_KEY)) !== "1";
@@ -1824,13 +1816,6 @@ export default function BooCompanion() {
       let ok = false;
       const ch = charFor(pathRef.current);
       try { ok = seasonFor(ch) && !reservedPath(pathRef.current) && !(ch === "santa" && santaOffPath(pathRef.current)); } catch { /* ignore */ }
-      try {
-        const today = siteTodayStr();
-        if (chatbotUsesWayfind(chatbotYearRoundOn(), today)) {
-          ok = chatbotMounted({ flagOn: true, siteDate: today, path: pathRef.current, character: ch, hidden: false, reserved: reservedPath(pathRef.current) });
-          setYearRoundChat(true);
-        }
-      } catch { /* ignore */ }
       if (!ok) return;
       try {
         sessionStorage.removeItem(WAYFIND_CHAT_HIDE_KEY);
@@ -1925,11 +1910,10 @@ export default function BooCompanion() {
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      {(santa || yearRoundChat) ? (
+      {santa ? (
         <SantaDock
           path={pathname}
           reduced={reduced}
-          brand={yearRoundChat ? chatbotBrandFor(siteTodayStr()) : null}
           onOpen={(src) => { openSheet(src || "dock"); }}
           onAsk={(prompt, src) => { openSheet(src || "dock-cta", prompt); }}
         />
@@ -1977,12 +1961,12 @@ export default function BooCompanion() {
       )}
       {open ? (
         <div className="boo-s-back" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(); }}>
-          <div className="boo-s" ref={sheetRef} role="dialog" aria-modal="true" aria-label={yearRoundChat ? chatbotBrandFor(siteTodayStr()).label : (santa ? SANTA.ariaChat : "Chat with Boo")} tabIndex={-1}>
+          <div className="boo-s" ref={sheetRef} role="dialog" aria-modal="true" aria-label={santa ? SANTA.ariaChat : "Chat with Boo"} tabIndex={-1}>
             <div className="boo-s-grab" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}><i /></div>
             <div className="boo-s-head" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
               <div className={"boo-s-av" + (antic && ["wave", "spin", "shiver", "bow"].indexOf(antic.name) >= 0 ? " boo-a-" + antic.name : "")} key={antic ? antic.key : "i"}>{santa ? <SantaPose pose={pending ? "panic" : pose} small /> : <PoseImg pose={pending ? "panic" : pose} small />}</div>
-              <div className="boo-s-name"><b>{yearRoundChat ? "Wayfind" : (santa ? SANTA.name : "Boo")}</b><span>{santa ? SANTA.subtitle : "Wayfind's ghost guide"}</span></div>
-              <button type="button" className="boo-s-hide" onClick={hideBoo}>{yearRoundChat ? "Hide Wayfind" : (santa ? SANTA.hide : "Hide Boo")}</button>
+              <div className="boo-s-name"><b>{santa ? SANTA.name : "Boo"}</b><span>{santa ? SANTA.subtitle : "Wayfind's ghost guide"}</span></div>
+              <button type="button" className="boo-s-hide" onClick={hideBoo}>{santa ? SANTA.hide : "Hide Boo"}</button>
               <button type="button" className="boo-s-x" aria-label="Close chat" onClick={closeSheet}>{"×"}</button>
             </div>
             <div className="boo-s-body" ref={bodyRef} aria-live="polite">
@@ -2060,8 +2044,8 @@ export default function BooCompanion() {
                 maxLength={300}
                 disabled={wrapped}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={wrapped ? "That is all from me" : yearRoundChat ? "Ask Wayfind anything" : santa ? SANTA.placeholder : "Ask Boo anything"}
-                aria-label={yearRoundChat ? "Your question for Wayfind" : (santa ? SANTA.ariaInput : "Your question for Boo")}
+                placeholder={wrapped ? "That is all from me" : santa ? SANTA.placeholder : "Ask Boo anything"}
+                aria-label={santa ? SANTA.ariaInput : "Your question for Boo"}
                 enterKeyHint="send"
               />
               <button type="submit" className="boo-send" disabled={wrapped || pending || !draft.trim()}>Send</button>
