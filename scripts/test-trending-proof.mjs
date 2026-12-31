@@ -317,11 +317,10 @@ ok(lastPulse()?.job === "trending-accuracy" && lastPulse().succeeded === 0 && /B
   await runCron();
   ok(evidence().attempted > evidence().succeeded && evidence().note === first && !/\bms=|ok=/.test(first), `a failing source writes the same note every run (got ${first})`);
   await cset(TREND_DOC_KEY, liveDoc, 3600000);
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   await runCron();
-  ok(lastPulse().succeeded === 0 && /event records cannot be read/.test(lastPulse().note), `with no public key the job says visitors see nothing (got ${lastPulse().note})`);
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = anon;
+  ok(lastPulse().succeeded === 0 && /event records cannot be read/.test(lastPulse().note) && !/shown=/.test(lastPulse().note), `with no public key the job says visitors see nothing (got ${lastPulse().note})`);
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 }
 {
   // The route again, with an event in the stored list and its catalog record behind it.

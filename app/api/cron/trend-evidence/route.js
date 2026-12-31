@@ -64,8 +64,8 @@ export async function GET(req) {
     await recordPulse("trend-evidence", {
       attempted: src.length, succeeded: stored ? working : 0,
       // Counts first: a pulse note is cut at 200 characters.
-      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} ` + src.map(([k, s]) => `${k}:${s.ok ? `ok${well && s.read != null ? `=${s.read}` : ""}` : s.error}`).join(" ")
-        + `${well ? ` ms=${Date.now() - started}` : ""} held=${doc.held.length}${doc.held.length ? ` (${doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ")})` : ""}`,
+      note: (stored ? `items=${doc.items.length} ` : "NOT STORED; ") + src.map(([k, s]) => `${k}:${s.ok ? `ok${well && s.read != null ? `=${s.read}` : ""}` : s.error}`).join(" ")
+        + (well ? ` ms=${Date.now() - started}` : "") + (stored ? ` held=${doc.held.length}${doc.held.length ? ` (${doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ")})` : ""}` : ""),
     });
     const names = overTextIssues(events, today).filter((i) => i.where === "name");
     const wrong = before.violations.length + after.violations.length;
@@ -75,7 +75,7 @@ export async function GET(req) {
     const first = before.violations[0] || after.violations[0];
     await recordPulse("trending-accuracy", {
       attempted: Math.max(1, before.checked), succeeded: wrong || blind || unread ? 0 : Math.max(1, before.checked),
-      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (blind ? " BLIND: a stored list was served to nobody" : "") + (unread ? " BLIND: event records cannot be read, so no event is shown" : "") + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
+      note: `${TREND_AUDIT_AREAS.length} areas, ${blind || unread ? "" : `shown=${before.checked}, `}removed=${wrong}` + (blind ? " BLIND: a stored list was served to nobody" : "") + (unread ? " BLIND: event records cannot be read, so no event is shown" : "") + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
         + (names.length ? `; names to fix: ${names.map((n) => n.slug).join(", ")}` : ""),
     });
     return Response.json({
