@@ -7,6 +7,7 @@
 // locks both directions on notes copied from wf_events and lib/verifiedEventCorrections2026.js:
 // a plainly named date or weekday is confirmed; a hedged note, a holiday read from a cadence, a day
 // the note rules out, a season edge and a night that only spills past midnight never are.
+import { dayConfirmed, firstDayInWindow } from "../lib/connectorTools.js";
 import { noteConfirmsDay, noteRulesOutDay, writtenDates, isMajorHoliday } from "../lib/connectorNoteDays.js";
 
 let pass = 0;
@@ -68,6 +69,67 @@ ok(["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"].every((d) => noteRul
 ok(!["2026-12-23", "2026-12-30", "2027-01-02"].some((d) => noteRulesOutDay(mckee, d)), "not ruled out: the open nights around them");
 ok(noteRulesOutDay(wonderland, "2027-01-01") && !noteRulesOutDay(wonderland, "2026-12-31"), "ruled out: \"No show Jan 1\", never the New Year's Eve show beside it");
 ok(!noteRulesOutDay({ start_date: "2026-11-14", end_date: "2027-01-03", schedule_note: "Light shows nightly 6:30 PM to 9:30 PM. Closes at 8 PM Dec 24." }, "2026-12-24") && !noteRulesOutDay({ start_date: "2026-12-01", schedule_note: "" }, "2026-12-01"), "not ruled out: an early closing, or no note at all");
+
+// 2026-12-31: "Nightly from Nov 21, 2026 through Jan 18, 2027" was answered as not confirmed for
+// Jan 1. A run written as every night between two dates that span New Year's Day is on that night.
+const ny = "2027-01-01";
+const run = (schedule_note, more = {}) => ({ start_date: "2026-11-21", end_date: "2027-01-18", schedule_note, ...more });
+for (const [row, why] of [
+  [run("Nightly from Saturday, November 21, 2026 through Monday, January 18, 2027. Free to walk. Opening night Light-Up! begins at 4pm with the lighting ceremony at 6:30pm in the Plaza."), "St. Augustine Nights of Lights"],
+  [run("Nightly, November 27, 2026 through January 3, 2027, 5:30pm to 9:30pm. Free with a suggested $10 donation for ages 13 and up; under 12 free.", { start_date: "2026-11-27", end_date: "2027-01-03" }), "Holiday Lights in the Gardens"],
+  [run("Nightly 6-9 PM, Dec 6, 2026 to Jan 8, 2027.", { start_date: "2026-12-06", end_date: "2027-01-08" }), "Fort Pierce, hours before the dates"],
+  [run("Nightly Nov 21 to Jan 2, 6 PM to 10 PM", { end_date: "2027-01-02" }), "Holiday Fantasy of Lights, no years written"],
+  [run("Nightly, Thanksgiving evening through New Year's Day", { start_date: "2026-11-26", end_date: ny }), "Dorothy B. Oven Park, holidays by name"],
+  [run("Open nightly 5:30 p.m. to 9 p.m., Nov. 27 - Jan. 3."), "dotted months and hours"],
+  [run("Nov 27 to Jan 3, every night at dusk."), "the dates first"],
+  [run("Nightly Nov 27 to Jan 3. Closed December 24, 25 and 31."), "a run whose closed nights leave Jan 1 out"],
+]) yes(row, ny, why);
+for (const [row, why] of [
+  [run("Nightly Nov 29, 2026 to Jan 2, 2027. Closed Dec 24, 25, 31 and Jan 1."), "a nightly run closed on Jan 1"],
+  [run("Nightly Nov 29 to Jan 2 except Dec 25 and Jan 1."), "a nightly run excepting Jan 1"],
+  [run("Nightly Nov 29 to Jan 2, except New Year's Day."), "excepting New Year's Day by name"],
+  [run("Nightly Nov 29 to Jan 2. Closed on holidays."), "closed on holidays"],
+  [run("Nightly Nov 29 to Dec 30."), "a nightly run that ends before Jan 1"],
+  [run("Nightly on select nights, Nov 21 to Jan 3."), "select nights"],
+  [run("Nightly Nov 21 to Jan 3; dates vary."), "a hedge after the run"],
+  [run("Nightly Nov 21 to Jan 3.", { select_nights: true }), "a row marked select nights"],
+  [run("November 21, 2026 through January 3, 2027. Timed entry from 5:30pm."), "Dazzling Nights: dates, but no \"nightly\""],
+  [run("November 25, 2026 through January 1, 2027. Five weeks of free holiday arts."), "Deck the Chairs: dates, but no \"nightly\""],
+  [run("Nightly. Central time."), "\"nightly\" with no dates"],
+  [run("Daily Nov 1, 2026 to Jan 31, 2027, 10 AM to 5 PM."), "\"daily\", as museums write"],
+  [run("Hours: Sun-Thu 5:30-9:30 PM, Fri-Sat 5:30-10:30 PM."), "a weekly cadence"],
+  [run("Nightly 8 PM Dec 31 to 1 AM Jan 1.", { start_date: "2026-12-31", end_date: ny }), "a New Year's Eve night"],
+]) no(row, ny, why);
+no(run("Nightly Nov 21, 2026 to Jan 18, 2027."), "2026-12-25", "a nightly run on Christmas Day");
+no(run("Nightly Nov 21, 2026 to Jan 18, 2027."), "2026-11-26", "a nightly run on Thanksgiving");
+no(run("Nightly Nov 29 to Jan 2. Closed December 24, 25 and 31."), "2026-12-31", "a nightly run on one of its closed nights");
+yes(run("Nightly Nov 29 to Jan 2. Closed December 24, 25 and 31."), "2026-12-30", "the open night before it");
+// Review, 2026-12-31: a dotted month hid the closure after it, on every closed night, not only Jan 1.
+const dotted = run("Nightly Nov. 27 to Jan. 3. Closed Dec. 24, 25, 31 and Jan. 1.", { start_date: "2026-11-27", end_date: "2027-01-03" });
+for (const d of ["2026-12-24", "2026-12-25", "2026-12-31", ny]) { no(dotted, d, "a closure written \"Dec. 24, 25, 31 and Jan. 1\""); ok(noteRulesOutDay(dotted, d), `ruled out: a dotted closure (${d})`); }
+yes(dotted, "2026-12-30", "the open night beside them");
+// Anything else in the note that could end, narrow or interrupt the run leaves Jan 1 unconfirmed.
+for (const tail of [
+  ". Closed Jan. 1.", " except Dec. 25 and Jan. 1.", " (except Jan 1).", " (excluding holidays).", " except Fridays.", ". Closed Fridays.", ", Sun-Thu.",
+  ". Closed on weekdays.", ". Jan 1: closed.", ". New Year's Day: closed.", ". Christmas Day and New Year's Day are closed.", " except Christmas Day and New Year.",
+  ". Closed New Year's Eve and Day.", ". Closed 12/25 and 1/1.", ". Lights off on New Year's Day.", ". No lights Jan 1st.", ". Will not take place on December 24, 25 & January 1.",
+  "; Jan 1 is a private event.", ". Sold out Jan 1.", ". Cancelled.", ". The rest of the season is canceled.", ". Closed for the season.", ". Closed until Jan 2.",
+  ". Weather permitting.", ". The final night is Dec 30.", ". 24 nights in all.",
+]) no(run(`Nightly Nov 27 to Jan 3${tail}`), ny, `Nightly Nov 27 to Jan 3${tail}`);
+for (const part of ["nightly through Dec 30", "nightly Dec 15 to 30", "nightly in December", "nightly until Christmas", "every night but Jan 1"]) no(run(`Nov 27 to Jan 3, ${part}.`), ny, `Nov 27 to Jan 3, ${part}`);
+
+// Two runs whose stored note gives a season but not its nights: the organizer's own calendar
+// (lib/eventOccurrencesVerified202612.js) answers, whatever the row's select_nights flag says.
+for (const select_nights of [true, false]) {
+  const naples = { slug: "naples-botanical-garden-night-lights-2026", start_date: "2026-11-27", end_date: "2027-01-03", select_nights, schedule_note: "November 27, 2026 through January 3, 2027. Closed December 24, 25 and 31." };
+  const dazzling = { slug: "dazzling-nights-leu-gardens-2026", start_date: "2026-11-20", end_date: "2027-01-03", select_nights, schedule_note: "November 20, 2026 through January 3, 2027. Timed entry from 5:30pm in 15-minute slots." };
+  for (const d of ["2026-12-30", ny, "2027-01-02", "2027-01-03"]) ok(dayConfirmed(naples, d) && dayConfirmed(dazzling, d), `an open night of both runs (${d}, select_nights ${select_nights})`);
+  ok(dayConfirmed(dazzling, "2026-12-31"), "Dazzling Nights is open on New Year's Eve");
+  for (const d of ["2026-12-24", "2026-12-25", "2026-12-31"]) ok(!dayConfirmed(naples, d) && firstDayInWindow(naples, { start: d, end: d }) === null, `Naples Night Lights is left out on ${d}`);
+  for (const d of ["2026-12-07", "2026-12-13", "2027-01-04"]) ok(!dayConfirmed(dazzling, d) && firstDayInWindow(dazzling, { start: d, end: d }) === null, `Dazzling Nights is left out on ${d}`);
+}
+// Control: a run with neither a nightly schedule nor a calendar still says so.
+ok(!dayConfirmed({ slug: "some-other-run-2026", start_date: "2026-11-25", end_date: ny, schedule_note: "November 25, 2026 through January 1, 2027. Five weeks of free holiday arts." }, ny), "a season envelope alone is still not confirmed");
 
 if (fail.length) {
   console.error(`test-connector-note-days: ${fail.length} FAILED, ${pass} passed`);

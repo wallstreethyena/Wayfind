@@ -2215,3 +2215,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the proof line named a wider thing than was counted, and "true when it was served" was treated as "true while it is on the screen".
 - Rule or check that prevents it: a served claim carries its own end (`goodForMs`) and the page drops it by itself; events and places are read again at the moment of the answer. Locked by `scripts/test-trending-proof.mjs` (fake clock) and `scripts/test-trending-open-page.mjs` (mounted panel).
 - Status: NEW
+
+### 2026-12-31 · claude.exe (Wayfind lane) · "Not confirmed" for a night the organizer had confirmed
+- What happened: asked about January 1, the public connector said Wayfind had not confirmed St. Augustine Nights of Lights, whose own schedule says nightly from November 21 through January 18.
+- Real cause: `lib/connectorNoteDays.js` never trusts a cadence on New Year's Day. That is right for "Tue to Sat" or "daily", and wrong for "every night from this date to that one".
+- Rule or check that prevents it: a holiday rule may doubt a cadence, never a dated run that spans the day. A row whose note gives only dates needs the organizer's own calendar, recorded in `lib/eventOccurrencesVerified202612.js`. A "yes" read from prose fails closed: any other word that could narrow or end the run leaves the day unconfirmed, and "Jan." with a dot must not cut a closure in half. Locked in scripts/test-connector-note-days.mjs.
+- Status: PROMOTED → scripts/test-connector-note-days.mjs
