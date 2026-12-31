@@ -1419,20 +1419,24 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     ok(s.includes(marker), `${rel} must expose a direct 1-tap Plan Together entrypoint (${marker})`);
   }
 
-  // Wayfind Santa AI Date Concierge, live "Santa calling" update card, and hidden vertical scrollbar:
+  // The date helper, the plan updated note, and hidden vertical scrollbar. Santa hosted this until Christmas 2026 ended:
   const styleSrc9 = readFileSync(path.join(REPO, "app/ask/style.js"), "utf8");
   ok(styleSrc9.includes("scrollbar-width:none") && styleSrc9.includes(".wfx-stage::-webkit-scrollbar{width:0;height:0;display:none}"),
      "app/ask/style.js must hide the vertical scrollbar on .wfx-stage so no vertical bar splits the invite screen");
-  ok(askClientSrc.includes('data-wf-santa-date-concierge="1"') && askClientSrc.includes('data-wf-santa-call-card="1"') && askClientSrc.includes("Santa on speaker:"),
-     "AskClient must render Wayfind Santa AI Date Concierge and the live Santa calling update card when the recipient customizes the plan");
-  const santaUpdatedReply = yesText(
+  ok(askClientSrc.includes('data-wf-date-helper="1"') && askClientSrc.includes('data-wf-plan-updated="1"') && askClientSrc.includes("Plan updated ✓"),
+     "AskClient must render the date helper and the plan updated note when the recipient customizes the plan");
+  for (const rel of ["app/ask/AskClient.js", "app/ask/pixel.js", "app/ask/style.js"]) {
+    const seen = readFileSync(path.join(REPO, rel), "utf8").replace("m.santaCallSummary", "");
+    ok(!/santa|ho ho|🎅/i.test(seen), `${rel} shows no Santa: Christmas is over (owner 2026-12-31)`);
+  }
+  const updatedReply = yesText(
     decodeInvite(encodeInvite({ place: "Bulla Gastrobar Tampa", city: "Tampa", from: "WAYFIND" })),
     "dinner",
     "Sat, November 28",
-    { name: "Maya", placeName: "Ulele", santaCall: true }
+    { name: "Maya", placeName: "Ulele", planUpdated: true }
   );
-  ok(santaUpdatedReply.includes("Dinner at Ulele on Sat, November 28") && santaUpdatedReply.includes("Wayfind Santa called in a quick plan update for us!"),
-     "yesText must include the recipient's updated spot and Santa's call update note when customized");
+  ok(updatedReply.includes("Dinner at Ulele on Sat, November 28") && updatedReply.includes("I changed the plan a little") && !/santa/i.test(updatedReply),
+     "yesText must include the recipient's updated spot and say the plan changed when customized");
 }
 
 if (fails.length) {

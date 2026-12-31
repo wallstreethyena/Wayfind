@@ -260,8 +260,8 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
 
 // ---- 8d. Santa keeps the chat going: "more like these" and other vibes under every answer (owner 2026-12-11) ----
 {
-  for (const t of ["Show me 3 more dinner spots in Venice", "what else is there", "any other options?", "show me more", "something else please", "different ones"]) ok(asksForMore(t), "a more ask is read as more: " + t);
-  for (const t of ["3 dinner spots in Venice", "coffee near me", "Date night spots in Sarasota", "a place with more than one patio", "Fun things to do in Venice"]) ok(!asksForMore(t), "an ordinary ask is not a more ask: " + t);
+  for (const t of ["Show me 3 more dinner spots in Venice", "what else is there", "any other options?", "show me more", "something else please", "different ones", "more dinner ideas?", "more kid friendly places"]) ok(asksForMore(t), "a more ask is read as more: " + t);
+  for (const t of ["3 dinner spots in Venice", "coffee near me", "Date night spots in Sarasota", "a place with more than one patio", "more than two places to eat", "Fun things to do in Venice"]) ok(!asksForMore(t), "an ordinary ask is not a more ask: " + t);
   const ups = followUpPrompts({ subject: "dinner", focus: "dinner spots", areaName: "Venice", count: 3 });
   eq(ups.length, 6, "six buttons, two rows of three");
   eq(ups[0], { id: "more", label: "More like these", text: "Show me 3 more dinner spots in Venice" }, "the first button asks for more of the same in the same city");

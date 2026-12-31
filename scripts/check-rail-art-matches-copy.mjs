@@ -146,7 +146,10 @@ const PAIRS = {
   // Santa in sunglasses pointing up, on green. No sub, no CTA, no count baked
   // in. Title "Trending Now" is the headline's own words; copy unchanged.
   // Master: art/rail-sources/trending.png, sha256 898bd08b8373734e...
-  trending: { copy: "e96cd4380f8c85e4", art: "2c09dde6959ee812" },
+  // v33 re-pin (2026-12-31) — Christmas is over, so the v31 poster is back byte for byte from commit 0b42bc1ce, and this is
+  // the hash v31 was pinned at. Read again at 760px: "TRENDING / NOW / The spots everyone is talking about." Copy unchanged.
+  // Master: art/rail-sources/trending.png, sha256 2189b68a0d76509d...
+  trending: { copy: "e96cd4380f8c85e4", art: "839fd667e2a5aea0" },
   // v8.95 — owner's purple 941x1672 poster, read before pinning: "wayfind /
   // YOUR BEST DAY EVER / happy birthday". It opens Birthday Plans, Solved;
   // the promise and destination agree without asserting an unsupported deal.

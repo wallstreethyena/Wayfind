@@ -15,7 +15,6 @@ import { RecDeck } from "../components/PlannerRecs.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
-import { SantaSvg } from "../components/santaArt.js";
 import { GroupFrame, GroupVoteIntro } from "./GroupFrame.js";
 import { GroupDeckHero, GroupVotePhoto, LineupDeck } from "./GroupVoteDeck.js";
 import { PlaceCard } from "./GroupPlaceOptions.js";
@@ -312,14 +311,14 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
   const [email,setEmail]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [ambiguous,setAmbiguous]=useState(null);
   const [deadlineEdited,setDeadlineEdited]=useState(false),[fieldError,setFieldError]=useState("");
-  // New lineup builder, optional Santa AI, site-wide search, and organizer SMS state.
+  // New lineup builder, optional Wayfind picks, site-wide search, and organizer SMS state.
   const [selectedPlaces,setSelectedPlaces]=useState([]);
   const [suggestedPlaces,setSuggestedPlaces]=useState([]);
   const [suggestedExperiences,setSuggestedExperiences]=useState([]);
   const [suggestLoading,setSuggestLoading]=useState(false);
-  const [santaMode,setSantaMode]=useState(false);
-  const [santaLoading,setSantaLoading]=useState(false);
-  const [santaNote,setSantaNote]=useState("");
+  const [autoPick,setAutoPick]=useState(false);
+  const [pickLoading,setPickLoading]=useState(false);
+  const [pickNote,setPickNote]=useState("");
   const [addQuery,setAddQuery]=useState("");
   const [addResults,setAddResults]=useState(null);
   const [addBusy,setAddBusy]=useState(false);
@@ -362,11 +361,11 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
   const removeOption=(id)=>{
     setSelectedPlaces((prev)=>prev.length>1?prev.filter((p)=>p.id!==id):prev);
   };
-  const runSantaPick=async()=>{
-    if(santaLoading)return;
+  const runAutoPick=async()=>{
+    if(pickLoading)return;
     const seedId=selectedPlaces[0]?.id||placeId;
     if(!seedId)return;
-    setSantaMode(true);setSantaLoading(true);setError("");
+    setAutoPick(true);setPickLoading(true);setError("");
     try {
       const res=await request("/api/group-plans",{action:"santa_suggest",placeId:seedId},session);
       const pool=[res?.seed,...(res?.places||[]),...(res?.experiences||[])].filter(Boolean);
@@ -375,9 +374,9 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
       if(chosen.length)setSelectedPlaces(chosen.slice(0,5));
       if(Array.isArray(res?.places))setSuggestedPlaces(res.places);
       if(Array.isArray(res?.experiences))setSuggestedExperiences(res.experiences);
-      setSantaNote(res?.santa?.note||"Santa picked a balanced lineup from Wayfind’s top nearby options. Tweak anything you like.");
-    } catch(e){setError(e.message||"Santa couldn’t load picks right now. You can still build the vote yourself.");}
-    finally{setSantaLoading(false);}
+      setPickNote(res?.santa?.note||"Wayfind picked a balanced lineup from its top nearby options. Tweak anything you like.");
+    } catch(e){setError(e.message||"Wayfind couldn’t load picks right now. You can still build the vote yourself.");}
+    finally{setPickLoading(false);}
   };
   const runAddSearch=async()=>{
     const q=addQuery.trim();
@@ -436,17 +435,17 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
         <div><div className="gp-step">1 · Your vote options (1–5)</div><h2>{selectedPlaces.length?"Your pick is locked in — tweak or add more":placeName?`Starting with ${placeName}`:"Your starting pick"}</h2></div>
         <span className="gp-tag accent">{selectedPlaces.length||1} of 5 selected</span>
       </div>
-      <div className="gp-santa-bar">
-        <div className="gp-santa-id">
-          <div className="gp-santa-avatar" aria-hidden="true"><SantaSvg face={santaMode?"grin":"happy"} arm={santaMode?"wand":"wave"} glow={false}/></div>
-          <div><strong>Build it yourself, or let Santa pick</strong><p className="gp-note" style={{margin:"2px 0 0"}}>Optional — Santa only chooses from real Wayfind spots & matching experiences nearby.</p></div>
+      <div className="gp-pick-bar">
+        <div className="gp-pick-id">
+          <div className="gp-pick-avatar" aria-hidden="true"><img src="/brand/wayfind-pin.svg" alt="" width={34} height={38}/></div>
+          <div><strong>Build it yourself, or let Wayfind pick</strong><p className="gp-note" style={{margin:"2px 0 0"}}>Optional. Wayfind only chooses from its own nearby spots and matching experiences.</p></div>
         </div>
-        <div className="gp-santa-actions">
-          <button type="button" className={`gp-button${!santaMode?" is-active":""}`} onClick={()=>{setSantaMode(false);setSantaNote("");}}>Build it myself</button>
-          <button type="button" className={`gp-button${santaMode?" is-active":""}`} disabled={santaLoading} onClick={runSantaPick}>{santaLoading?"Santa is picking…":"Let Santa pick for me"}</button>
+        <div className="gp-pick-actions">
+          <button type="button" className={`gp-button${!autoPick?" is-active":""}`} onClick={()=>{setAutoPick(false);setPickNote("");}}>Build it myself</button>
+          <button type="button" className={`gp-button${autoPick?" is-active":""}`} disabled={pickLoading} onClick={runAutoPick}>{pickLoading?"Picking your spots…":"Let Wayfind pick for me"}</button>
         </div>
       </div>
-      {santaNote&&<p className="gp-santa-note" role="status">{santaNote}</p>}
+      {pickNote&&<p className="gp-pick-note" role="status">{pickNote}</p>}
       {selectedPlaces.length>0?<div className="gp-lineup-grid">
         {selectedPlaces.map((place,idx)=><div key={place.id} className={`gp-lineup-item${place.id===placeId?" is-original":""}`}>
           <div className="gp-lineup-head">
@@ -771,7 +770,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   </div>;
 }
 function quickGroupUrl(plan){return plan?.groupToken?`${SITE_URL}/group-plans/${encodeURIComponent(plan.id)}#group=${encodeURIComponent(plan.groupToken)}`:"";}
-function quickGroupText(plan,url){return url?groupShareMessage({organizerName:plan?.organizerName,places:plan?.places||[],url,santa:false,single:false,title:plan?.title||""}):"";}
+function quickGroupText(plan,url){return url?groupShareMessage({organizerName:plan?.organizerName,places:plan?.places||[],url,single:false,title:plan?.title||""}):"";}
 
 const PLAN_STATUS_LABELS={draft:"Invites not started",open:"Waiting for replies",closed:"Ready for your decision",finalized:"Final plan",cancelled:"Cancelled"};
 

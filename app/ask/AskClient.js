@@ -9,7 +9,7 @@ import { mergeTripMaps } from "../../lib/trips.js";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { itineraryPlanHref, writePlannerHandoff } from "../../lib/itineraryHandoff.js";
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Cat, Heart, Portrait, Couple, SantaConciergeSvg, SantaCallStage } from "./pixel.js";
+import { Cat, Heart, Portrait, Couple } from "./pixel.js";
 import { ASK_CSS } from "./style.js";
 import {
   ACTIVITIES, activityFor, activityHref, activityLinkLabel, askHeadline, yayLine,
@@ -21,11 +21,11 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 // app/ask/AskClient.js — Wayfind Chibi Elf invitation & Plan Together flow.
 //
-//   1 ASK       "Will you go out with me?" + proposed plan + YES / No + respectful pivots + Santa AI date helper
+//   1 ASK       "Will you go out with me?" + proposed plan + YES / No + respectful pivots + the date helper
 //   2 YAY       warm celebration with the Elf couple
 //   3 ACTIVITY  what would you like to do
 //   4 WHEN      pick or confirm a date
-//   5 DONE      agreed plan summary (every row editable), Wayfind Santa AI calling the date with updates, share reply, toolkit
+//   5 DONE      agreed plan summary (every row editable), a note when the plan changed, share reply, toolkit
 //   6 DECLINED  kind acknowledgment when the visitor declines
 
 
@@ -167,7 +167,7 @@ function Calendar({ value, onPick, timeZone }) {
   );
 }
 
-const SANTA_CITY_SPOTS = {
+const CITY_SPOTS = {
   tampa: [
     { name: "Ulele", kind: "dinner", hook: "Riverwalk views & fire-grilled native Florida dining" },
     { name: "Rocca", kind: "dinner", hook: "Handmade pasta, tableside mozzarella & Michelin star" },
@@ -225,13 +225,13 @@ const SANTA_CITY_SPOTS = {
 
 function pickCityPool(cityStr) {
   const c = String(cityStr || "").trim().toLowerCase();
-  if (!c) return SANTA_CITY_SPOTS.default;
-  if (c.includes("tampa") || c.includes("ybor")) return SANTA_CITY_SPOTS.tampa;
-  if (c.includes("pete") || c.includes("clearwater") || c.includes("dunedin")) return SANTA_CITY_SPOTS["st. petersburg"];
-  if (c.includes("orlando") || c.includes("winter park") || c.includes("kissimmee")) return SANTA_CITY_SPOTS.orlando;
-  if (c.includes("sarasota") || c.includes("bradenton") || c.includes("venice")) return SANTA_CITY_SPOTS.sarasota;
-  if (c.includes("miami") || c.includes("lauderdale") || c.includes("palm")) return SANTA_CITY_SPOTS.miami;
-  return SANTA_CITY_SPOTS.default;
+  if (!c) return CITY_SPOTS.default;
+  if (c.includes("tampa") || c.includes("ybor")) return CITY_SPOTS.tampa;
+  if (c.includes("pete") || c.includes("clearwater") || c.includes("dunedin")) return CITY_SPOTS["st. petersburg"];
+  if (c.includes("orlando") || c.includes("winter park") || c.includes("kissimmee")) return CITY_SPOTS.orlando;
+  if (c.includes("sarasota") || c.includes("bradenton") || c.includes("venice")) return CITY_SPOTS.sarasota;
+  if (c.includes("miami") || c.includes("lauderdale") || c.includes("palm")) return CITY_SPOTS.miami;
+  return CITY_SPOTS.default;
 }
 
 export default function AskClient({ inv, bad = false }) {
@@ -246,12 +246,11 @@ export default function AskClient({ inv, bad = false }) {
   const [dayLabel, setDayLabel] = useState(() => proposedWhen.label);
   const [customPlace, setCustomPlace] = useState("");
   // "" | "spot" | "day" | "vibe"
-  const [santaMode, setSantaMode] = useState("");
-  const [santaDraft, setSantaDraft] = useState("");
+  const [tweakMode, setTweakMode] = useState("");
+  const [spotDraft, setSpotDraft] = useState("");
   const [liveSpots, setLiveSpots] = useState([]);
-  // "" | "ringing" | "updated"
-  const [santaCallState, setSantaCallState] = useState("");
-  const [santaCallSummary, setSantaCallSummary] = useState("");
+  // True once the visitor changed anything they were invited to.
+  const [planUpdated, setPlanUpdated] = useState(false);
   // "" | "options" | "copied" | "failed"
   const [sent, setSent] = useState("");
   const [paused, setPaused] = useState(false);
@@ -328,9 +327,8 @@ export default function AskClient({ inv, bad = false }) {
     setDayIso(proposedWhen.iso);
     setDayLabel(proposedWhen.label);
     setCustomPlace("");
-    setSantaMode("");
-    setSantaCallState("");
-    setSantaCallSummary("");
+    setTweakMode("");
+    setPlanUpdated(false);
     setWho("");
     setNote("");
     if (!memKey) return;
@@ -344,9 +342,9 @@ export default function AskClient({ inv, bad = false }) {
       if (m.dayIso) setDayIso(m.dayIso);
       if (m.dayLabel) setDayLabel(m.dayLabel);
       if (m.customPlace) setCustomPlace(m.customPlace);
-      if (m.santaCallSummary) {
-        setSantaCallSummary(m.santaCallSummary);
-        setSantaCallState("updated");
+      // An answer saved before 2026-12-31 kept the same fact under its old name.
+      if (m.planUpdated || m.santaCallSummary) {
+        setPlanUpdated(true);
       }
       if (m.who) setWho(m.who);
       if (m.note) setNote(m.note);
@@ -358,10 +356,10 @@ export default function AskClient({ inv, bad = false }) {
     try {
       window.localStorage.setItem(
         memKey,
-        JSON.stringify({ step, activity, dayIso, dayLabel, customPlace, santaCallSummary, who, note })
+        JSON.stringify({ step, activity, dayIso, dayLabel, customPlace, planUpdated, who, note })
       );
     } catch (e) {}
-  }, [memKey, step, activity, dayIso, dayLabel, customPlace, santaCallSummary, who, note]);
+  }, [memKey, step, activity, dayIso, dayLabel, customPlace, planUpdated, who, note]);
 
   const from = (inv && inv.from) || "";
   const city = (inv && inv.city) || "";
@@ -388,19 +386,12 @@ export default function AskClient({ inv, bad = false }) {
     if (step === "yay") { const t = setTimeout(() => setStep("activity"), 2000); return () => clearTimeout(t); }
   }, [step]);
 
-  useEffect(() => {
-    if (santaCallState !== "ringing") return;
-    const t = setTimeout(() => setSantaCallState("updated"), 1200);
-    return () => clearTimeout(t);
-  }, [santaCallState]);
-
-  const triggerSantaCall = (summaryText) => {
-    setSantaCallSummary(summaryText);
-    setSantaCallState("ringing");
-    track("ask_invite_action", { action: "santa_call_update", surface: inviteSurface });
+  const markPlanUpdated = () => {
+    setPlanUpdated(true);
+    track("ask_invite_action", { action: "plan_updated", surface: inviteSurface });
   };
 
-  const applySantaChange = (patch, evt) => {
+  const applyPlanChange = (patch, evt) => {
     if (evt) burst(evt);
     const today = venueTodayDate(venueTz);
     let nextAct = patch.activity !== undefined ? patch.activity : (activity || suggested[0] || "dinner");
@@ -418,16 +409,12 @@ export default function AskClient({ inv, bad = false }) {
       setDayIso(nextIso);
       setDayLabel(nextLabel);
     }
-    const actWord = (activityFor(nextAct) || {}).label || "Dinner";
-    const whereWord = nextPlace || (inv && inv.place) || (city ? city : "our spot");
-    const whenWord = nextLabel || "this weekend";
-    const summary = `switched the plan to ${actWord} at ${whereWord} on ${whenWord}`;
-    setSantaMode("");
-    triggerSantaCall(summary);
+    setTweakMode("");
+    markPlanUpdated();
   };
 
-  const handleSantaFreeText = () => {
-    const raw = String(santaDraft || "").trim();
+  const handleSpotText = () => {
+    const raw = String(spotDraft || "").trim();
     if (!raw) return;
     const lower = raw.toLowerCase();
     const today = venueTodayDate(venueTz);
@@ -463,8 +450,8 @@ export default function AskClient({ inv, bad = false }) {
         patch.customPlace = raw.slice(0, 48);
       }
     }
-    setSantaDraft("");
-    applySantaChange(patch);
+    setSpotDraft("");
+    applyPlanChange(patch);
   };
 
   const burst = (e) => {
@@ -500,12 +487,12 @@ export default function AskClient({ inv, bad = false }) {
 
   const replyText = () => {
     const base = yesText(inv, activity, dayLabel, { name: who, note });
-    if (!santaCallState && !customPlace) return base;
+    if (!planUpdated && !customPlace) return base;
     return yesText(inv, activity, dayLabel, {
       name: who,
       note,
       placeName: customPlace,
-      santaCall: Boolean(santaCallState),
+      planUpdated,
     });
   };
   const declineReplyText = () => noText(inv, { name: who, note });
@@ -723,67 +710,65 @@ export default function AskClient({ inv, bad = false }) {
   const planWasModified = Boolean(
     customPlace ||
     detachedEvent ||
-    santaCallState ||
+    planUpdated ||
     (proposedWhen.iso && dayIso && dayIso !== proposedWhen.iso) ||
     (suggested[0] && activity && activity !== suggested[0])
   );
 
-  const renderSantaConcierge = () => {
+  const renderDateHelper = () => {
     const today = venueTodayDate(venueTz);
     const fri = nextDayFor(today, 5, 1);
     const sat = nextDayFor(today, 6, 1);
     const sun = nextDayFor(today, 0, 1);
     const senderWord = from || "them";
-    const toggleMode = (m) => setSantaMode((cur) => (cur === m ? "" : m));
+    const toggleMode = (m) => setTweakMode((cur) => (cur === m ? "" : m));
     return (
-      <div className="wfx-santa-box" data-wf-santa-date-concierge="1" aria-label="Wayfind Santa AI date assistant">
-        <div className="wfx-santa-top">
-          <div className="wfx-santa-head-left">
-            <div className="wfx-santa-ava" aria-hidden="true">
-              <div style={{ width: "38px", height: "44px" }}>
-                <SantaConciergeSvg calling={Boolean(santaCallState)} />
-              </div>
+      <div className="wfx-tweak-box" data-wf-date-helper="1" aria-label="Wayfind date helper">
+        <div className="wfx-tweak-top">
+          <div className="wfx-tweak-head-left">
+            <div className="wfx-tweak-ava" aria-hidden="true">
+              <span className="wfx-tweak-pin" aria-hidden="true" />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <span className="wfx-santa-badge">🎅 Wayfind Santa AI · Date Concierge</span>
-              <div className="wfx-santa-msg">
-                {`Want a different spot, day, or vibe? Tap below and I’ll call ${senderWord} with the update!`}
+              <span className="wfx-tweak-badge">Wayfind date helper</span>
+              <div className="wfx-tweak-msg">
+                {`Want a different spot, day, or vibe? Tap below and your reply will tell ${senderWord} the new plan.`}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="wfx-santa-tabs" role="group" aria-label="Customize the date with Santa AI">
+        <div className="wfx-tweak-tabs" role="group" aria-label="Change the date plan">
           <button
             type="button"
-            className="wfx-santa-tab"
-            data-santa-tweak="spot"
-            aria-pressed={santaMode === "spot"}
+            className="wfx-tweak-tab"
+            data-plan-tweak="spot"
+            aria-pressed={tweakMode === "spot"}
             onClick={() => toggleMode("spot")}>
             📍 Pick a spot
           </button>
           <button
             type="button"
-            className="wfx-santa-tab"
-            data-santa-tweak="day"
-            aria-pressed={santaMode === "day"}
+            className="wfx-tweak-tab"
+            data-plan-tweak="day"
+            aria-pressed={tweakMode === "day"}
             onClick={() => toggleMode("day")}>
             📅 Switch day
           </button>
           <button
             type="button"
-            className="wfx-santa-tab"
-            data-santa-tweak="vibe"
-            aria-pressed={santaMode === "vibe"}
+            className="wfx-tweak-tab"
+            data-plan-tweak="vibe"
+            aria-pressed={tweakMode === "vibe"}
             onClick={() => toggleMode("vibe")}>
             ✨ Switch vibe
           </button>
         </div>
 
-        {santaMode === "spot" ? (
-          <div className="wfx-spot-panel" data-wf-santa-spots="1">
+        {tweakMode === "spot" ? (
+          <div className="wfx-spot-panel" data-wf-date-spots="1">
             <div className="wfx-spot-caption">
-              {`Santa’s Top Date Picks${city ? " in " + city : ""}`}
+              {`Top date picks${city ? " in " + city : ""}`}
             </div>
             <div className="wfx-spot-list">
               {recommendedSpots.map((sp) => (
@@ -791,9 +776,9 @@ export default function AskClient({ inv, bad = false }) {
                   key={sp.name}
                   type="button"
                   className="wfx-spot-item"
-                  data-santa-spot-pick={sp.name}
+                  data-spot-pick={sp.name}
                   aria-pressed={customPlace === sp.name}
-                  onClick={(e) => applySantaChange({ customPlace: sp.name, activity: sp.kind || activity }, e)}>
+                  onClick={(e) => applyPlanChange({ customPlace: sp.name, activity: sp.kind || activity }, e)}>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="wfx-spot-name">{sp.name}</div>
                     <div className="wfx-spot-hook">{sp.hook}</div>
@@ -802,73 +787,73 @@ export default function AskClient({ inv, bad = false }) {
                 </button>
               ))}
             </div>
-            <div className="wfx-santa-input-row">
+            <div className="wfx-tweak-input-row">
               <input
-                className="wfx-santa-input"
-                value={santaDraft}
+                className="wfx-tweak-input"
+                value={spotDraft}
                 maxLength={80}
-                onChange={(e) => setSantaDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") handleSantaFreeText(); }}
-                aria-label="Type any spot or change for Santa AI"
+                onChange={(e) => setSpotDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") handleSpotText(); }}
+                aria-label="Type any spot or change"
                 placeholder={`Or type any spot${city ? " in " + city : ""} (e.g. Ulele)…`}
               />
-              <button type="button" className="wfx-santa-send" onClick={handleSantaFreeText}>
+              <button type="button" className="wfx-tweak-send" onClick={handleSpotText}>
                 Update
               </button>
             </div>
           </div>
         ) : null}
 
-        {santaMode === "day" ? (
-          <div className="wfx-spot-panel" data-wf-santa-days="1">
+        {tweakMode === "day" ? (
+          <div className="wfx-spot-panel" data-wf-date-days="1">
             <div className="wfx-spot-caption">Pick a day that works better for you</div>
-            <div className="wfx-santa-chips">
+            <div className="wfx-tweak-chips">
               <button
                 type="button"
-                className="wfx-santa-chip"
-                data-santa-tweak="friday"
+                className="wfx-tweak-chip"
+                data-plan-tweak="friday"
                 aria-pressed={dayIso === fri.iso}
-                onClick={(e) => applySantaChange({ dayIso: fri.iso, dayLabel: fri.label }, e)}>
+                onClick={(e) => applyPlanChange({ dayIso: fri.iso, dayLabel: fri.label }, e)}>
                 {fri.label}
               </button>
               <button
                 type="button"
-                className="wfx-santa-chip"
-                data-santa-tweak="saturday"
+                className="wfx-tweak-chip"
+                data-plan-tweak="saturday"
                 aria-pressed={dayIso === sat.iso}
-                onClick={(e) => applySantaChange({ dayIso: sat.iso, dayLabel: sat.label }, e)}>
+                onClick={(e) => applyPlanChange({ dayIso: sat.iso, dayLabel: sat.label }, e)}>
                 {sat.label}
               </button>
               <button
                 type="button"
-                className="wfx-santa-chip"
-                data-santa-tweak="sunday"
+                className="wfx-tweak-chip"
+                data-plan-tweak="sunday"
                 aria-pressed={dayIso === sun.iso}
-                onClick={(e) => applySantaChange({ dayIso: sun.iso, dayLabel: sun.label }, e)}>
+                onClick={(e) => applyPlanChange({ dayIso: sun.iso, dayLabel: sun.label }, e)}>
                 {sun.label}
               </button>
               <button
                 type="button"
-                className="wfx-santa-chip"
-                onClick={() => { setSantaMode(""); setStep("when"); }}>
+                className="wfx-tweak-chip"
+                onClick={() => { setTweakMode(""); setStep("when"); }}>
                 📅 Full calendar →
               </button>
             </div>
           </div>
         ) : null}
 
-        {santaMode === "vibe" ? (
-          <div className="wfx-spot-panel" data-wf-santa-vibes="1">
+        {tweakMode === "vibe" ? (
+          <div className="wfx-spot-panel" data-wf-date-vibes="1">
             <div className="wfx-spot-caption">Switch the vibe for this date</div>
-            <div className="wfx-santa-chips">
+            <div className="wfx-tweak-chips">
               {ordered.map((a) => (
                 <button
                   key={a.id}
                   type="button"
-                  className="wfx-santa-chip"
-                  data-santa-tweak={a.id}
+                  className="wfx-tweak-chip"
+                  data-plan-tweak={a.id}
                   aria-pressed={activity === a.id}
-                  onClick={(e) => applySantaChange({ activity: a.id }, e)}>
+                  onClick={(e) => applyPlanChange({ activity: a.id }, e)}>
                   {a.label}
                 </button>
               ))}
@@ -879,28 +864,24 @@ export default function AskClient({ inv, bad = false }) {
     );
   };
 
-  const renderSantaCallCard = () => {
-    if (!santaCallState && !planWasModified) return null;
-    const isRinging = santaCallState === "ringing";
+  const renderPlanUpdated = () => {
+    if (!planWasModified) return null;
     const actWord = (activityFor(activity) || {}).label || "Dinner";
     const whereWord = customPlace
       ? customPlace
       : (!detachedEvent && !hasEventDateConflict && !eventIsPast && inv && inv.place && planFitsPlace(inv, activity)
           ? inv.place
-          : (recommendedSpots[0] ? recommendedSpots[0].name : (city ? city : "")));
+          : "");
     const whenWord = dayLabel || proposedWhen.label || "this weekend";
     return (
-      <div className="wfx-santa-bubble" role="status" aria-live="polite" data-wf-santa-call-card="1" key={santaCallState + "-" + whereWord + "-" + whenWord + "-" + actWord}>
-        <div className="wfx-santa-tag">
-          {isRinging ? `📞 Ringing ${from || "your date"}…` : `🎅 Santa Called ${from || "In Your Upgrade"} ✓`}
-        </div>
+      <div className="wfx-tweak-bubble" role="status" aria-live="polite" data-wf-plan-updated="1" key={whereWord + "-" + whenWord + "-" + actWord}>
+        <div className="wfx-tweak-tag">Plan updated ✓</div>
         <div>
-          <b>Santa on speaker:</b>{" "}
-          {from ? `“Ho ho ho ${from}! It’s a YES — we upgraded the plan to ` : `“Ho ho ho! It’s a YES — we upgraded the plan to `}
+          {"Now it’s "}
           <b>{actWord}</b>
           {whereWord ? <>{" at "}<b>{whereWord}</b></> : null}
           {whenWord ? <>{" on "}<b>{whenWord}</b></> : null}
-          {`!”`}
+          {`. Send ${from || "your date"} your reply so it’s official!`}
         </div>
       </div>
     );
@@ -910,7 +891,7 @@ export default function AskClient({ inv, bad = false }) {
     ? customPlace
     : (!detachedEvent && !hasEventDateConflict && !eventIsPast && inv && inv.place && planFitsPlace(inv, activity)
         ? inv.place
-        : (inv && inv.place ? inv.place : "Pick a spot with Santa AI"));
+        : (inv && inv.place ? inv.place : "Pick a spot"));
 
   return (
     <div className={"wfx" + (paused ? " wfx-paused" : "")} data-hydrated={hydrated ? "1" : undefined}>
@@ -1043,7 +1024,7 @@ export default function AskClient({ inv, bad = false }) {
                     burst(e);
                     setActivity(a.id);
                     if (suggested[0] && a.id !== suggested[0]) {
-                      triggerSantaCall(`switched the activity to ${a.label}`);
+                      markPlanUpdated();
                     }
                   }}>
                   {a.label}
@@ -1071,7 +1052,7 @@ export default function AskClient({ inv, bad = false }) {
               {dayLabel
                 ? (proposedWhen.iso && dayIso === proposedWhen.iso
                     ? `Yay! Locked in for ${dayLabel}! 💖`
-                    : `Ooh, ${dayLabel} works way better—Santa’s calling it in! 🎅📅`)
+                    : `Ooh, ${dayLabel} works way better! It goes in your reply. 📅✨`)
                 : "Tap any day on the calendar that works best for you! 📅✨"}
             </div>
             <Portrait size={138}>
@@ -1153,7 +1134,7 @@ export default function AskClient({ inv, bad = false }) {
               setDayIso(iso);
               setDayLabel(lbl);
               if (proposedWhen.iso && iso !== proposedWhen.iso) {
-                triggerSantaCall(`moved the date to ${lbl}`);
+                markPlanUpdated();
               }
             }} />
             <button className="wfx-go" disabled={!dayIso} onClick={(e) => {
@@ -1178,14 +1159,14 @@ export default function AskClient({ inv, bad = false }) {
 
         {step === "done" && (
           <>
-            {renderSantaCallCard()}
+            {renderPlanUpdated()}
             <Portrait size={132}>
-              {planWasModified ? <SantaCallStage size={66} /> : <Couple size={64} />}
+              <Couple size={64} />
             </Portrait>
             <h1 className="wfx-h1" key={step}>It's a date</h1>
             <p className="wfx-sub">
               {planWasModified
-                ? `Santa called in your upgrade — send your reply below!`
+                ? "Your changes are in. Send your reply below!"
                 : "Your plan is set — send your reply below, or tap any line to adjust."}
             </p>
 
@@ -1204,8 +1185,8 @@ export default function AskClient({ inv, bad = false }) {
                   type="button"
                   className="wfx-edit-pill"
                   data-edit-plan="spot"
-                  aria-pressed={santaMode === "spot"}
-                  onClick={() => setSantaMode((m) => (m === "spot" ? "" : "spot"))}>
+                  aria-pressed={tweakMode === "spot"}
+                  onClick={() => setTweakMode((m) => (m === "spot" ? "" : "spot"))}>
                   Swap spot
                 </button>
               </div>
@@ -1218,8 +1199,8 @@ export default function AskClient({ inv, bad = false }) {
                   type="button"
                   className="wfx-edit-pill"
                   data-edit-plan="when"
-                  aria-pressed={santaMode === "day"}
-                  onClick={() => setSantaMode((m) => (m === "day" ? "" : "day"))}>
+                  aria-pressed={tweakMode === "day"}
+                  onClick={() => setTweakMode((m) => (m === "day" ? "" : "day"))}>
                   Change day
                 </button>
               </div>
@@ -1232,14 +1213,14 @@ export default function AskClient({ inv, bad = false }) {
                   type="button"
                   className="wfx-edit-pill"
                   data-edit-plan="activity"
-                  aria-pressed={santaMode === "vibe"}
-                  onClick={() => setSantaMode((m) => (m === "vibe" ? "" : "vibe"))}>
+                  aria-pressed={tweakMode === "vibe"}
+                  onClick={() => setTweakMode((m) => (m === "vibe" ? "" : "vibe"))}>
                   Change vibe
                 </button>
               </div>
             </div>
 
-            {santaMode ? renderSantaConcierge() : null}
+            {tweakMode ? renderDateHelper() : null}
 
             <div style={{ display: "flex", gap: "8px", width: "100%", marginTop: "10px" }}>
               {needsName(inv) ? (
@@ -1273,7 +1254,7 @@ export default function AskClient({ inv, bad = false }) {
               </p>
             ) : null}
 
-            {!santaMode ? renderSantaConcierge() : null}
+            {!tweakMode ? renderDateHelper() : null}
 
             <div className="wfx-toolkit" role="group" aria-label="Complete your plan">
               {itineraryStop ? (
