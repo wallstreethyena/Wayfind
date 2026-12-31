@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { eventPastMoments, pastMoments } from "../lib/pastMoments.js";
 import {
   TREND_RADIUS_MI, googleSignal, isOutsideReferrer, isRising, isSameName, proofLine, provenForMs, signalProblems, trendingProblems,
-  visitCounts, visitSignal, wikiSignal, wikiWeeks, PROOF_SCREEN_MS, VISIT_RISE,
+  visitCounts, visitSignal, wikiSignal, wikiWeeks, PROOF_SCREEN_MS, SHOW_RISE, VISIT_RISE,
 } from "../lib/trendEvidence.js";
 import { auditServed, eventForTrend, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, serveTrending, wikiPlaces, TREND_AUDIT_AREAS } from "../lib/trendEvidenceRun.js";
 import { siteTodayStr } from "../lib/siteTime.js";
@@ -90,6 +90,15 @@ const series = (a, b) => [...Array(14)].map((_, i) => ({ timestamp: stamp(i), vi
   const spike = series(200, 200); spike[10].views = 2000;
   ok(wikiSignal(wikiWeeks(spike), { nowMs }) === null, "one spike day is not a week of rising interest");
   ok(wikiWeeks(series(200, 320).filter((_, i) => i !== 4)) === null, "a missing day is unknown, never a zero");
+  // Tim Allen's own reads, Dec 16 to 29, 2026: up 47% on Christmas movies, and over by the 27th.
+  const reads = (views) => wikiWeeks(views.map((v, i) => ({ timestamp: stamp(i - 1), views: v })));
+  const over = reads([6218, 7415, 6690, 9754, 10569, 8565, 10044, 11658, 22892, 19391, 13425, 8544, 5997, 5124]);
+  ok(isRising(over.now, over.before, SHOW_RISE) && over.nowTrim > over.beforeTrim * 1.15, "his week alone clears every other part of the rule");
+  ok(wikiSignal(over, { nowMs, rule: SHOW_RISE }) === null && wikiSignal(over, { nowMs }) === null, "a rise whose last three days are back below last week is over");
+  // Harry Potter and the Forbidden Journey, the same two weeks: up, and still up.
+  ok(wikiSignal(reads([161, 162, 168, 173, 194, 193, 223, 213, 202, 342, 584, 624, 585, 585]), { nowMs })?.growthPct === 146, "a rise that is still going stays");
+  const { late, lateBefore, ...older } = wikiWeeks(series(700, 1400));
+  ok(wikiSignal(older, { nowMs })?.growthPct === 100 && wikiSignal(older, { nowMs, rule: SHOW_RISE }) === null, "counts stored before this rule stand for a place until they are read again, and never for a performer");
   ok(wikiSignal(wikiWeeks(series(200, 320)), { nowMs: nowMs + 6 * DAY }) === null, "last week's numbers do not prove this week");
 }
 ok(isSameName("bok tower gardens", "Bok Tower Gardens") && !isSameName("florida state", "Florida State Fair") && !isSameName("new year's eve", "New Year's Eve at UTC") && !isSameName("tampa", "Tampa Riverwalk"),
