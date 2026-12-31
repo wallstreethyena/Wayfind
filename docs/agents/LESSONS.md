@@ -2177,3 +2177,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: nothing on the panel had a dated trend signal. A hand tag from early November never expired, a big venue or a high score counted as "trending", and a tag could file a cruise as food.
 - Rule or check that prevents it: only `lib/trendEvidence.js` may admit an item as trending, and it needs a measured week over week rise with a date. `/api/cron/trend-evidence` measures hourly, checks 15 Florida areas and reports to job-watch (`trending-accuracy`). `lib/pastMoments.js` catches text naming something over. Locked by `scripts/test-trending-proof.mjs`.
 - Status: PROMOTED → scripts/test-trending-proof.mjs
+
+### 2026-12-31 · claude.exe · Trending Now proof read a cache wrapper as the document
+- What happened: the first live check found the proven shelf empty in every area, and the audit reporting "shown=0, removed=0" as a pass. The stored list held 17 items, two of them Disney water parks that were closed.
+- Real cause: `cget()` answers `{ v, stale, ... }`. Both new routes used that wrapper as the document, so `items` was undefined. The tests called the library with a document and never ran the routes through the cache. The water parks passed because a closure makes people read about a park more.
+- Rule or check that prevents it: read a stored list with `storedDoc(await cget(key))`; the test now runs both real routes through the real cache, and an audit that is handed a list but serves none of it reports a failure. A theme park, or a ride in one, needs its own public calendar to show it open today and through the week (`lib/parkCalendar.js`).
+- Status: PROMOTED → scripts/test-trending-proof.mjs

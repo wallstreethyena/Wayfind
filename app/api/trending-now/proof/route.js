@@ -3,7 +3,7 @@
 // put through the admission rule again, now (lib/trendEvidence.js). No metered call.
 import { cget } from "../../../../lib/serverCache.js";
 import { TREND_DOC_KEY } from "../../../../lib/trendEvidence.js";
-import { placeReader, publicEnv, serveTrending } from "../../../../lib/trendEvidenceRun.js";
+import { placeReader, publicEnv, serveTrending, storedDoc } from "../../../../lib/trendEvidenceRun.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET(req) {
     return Response.json({ ok: false, items: [] }, { status: 400, headers });
   }
   try {
-    const doc = await cget(TREND_DOC_KEY);
+    const doc = storedDoc(await cget(TREND_DOC_KEY));
     if (!doc) return Response.json({ ok: false, reason: "no_measurement", items: [] }, { headers });
     const env = publicEnv();
     if (!env) throw new Error("unconfigured");

@@ -4,13 +4,13 @@
 // Two pulses, because "it measured" and "what it shows is right" are separate
 // facts. /api/cron/job-watch raises an incident when either one fails twice
 // running. No Google Places, model or paid provider call is made here.
-import { recordPulse } from "../../../../lib/jobPulse";
-import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache";
+import { recordPulse } from "../../../../lib/jobPulse.js";
+import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
 import { TREND_DOC_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
 import {
-  TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, liveEvents, measureTrends, overTextIssues, placeReader,
+  TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, liveEvents, measureTrends, overTextIssues, placeReader, storedDoc,
 } from "../../../../lib/trendEvidenceRun.js";
 
 export const runtime = "nodejs";
@@ -34,7 +34,8 @@ export async function GET(req) {
   }
   try {
     const today = siteTodayStr(now);
-    const [shown, prevWiki, events] = await Promise.all([cget(TREND_DOC_KEY), cget(TREND_WIKI_KEY), liveEvents(today, {})]);
+    const [shownHit, wikiHit, events] = await Promise.all([cget(TREND_DOC_KEY), cget(TREND_WIKI_KEY), liveEvents(today, {})]);
+    const shown = storedDoc(shownHit), prevWiki = storedDoc(wikiHit);
     const readPlaces = placeReader(env);
 
     // What visitors have been seeing since the last run, checked before it is replaced.
@@ -54,14 +55,17 @@ export async function GET(req) {
     const working = src.filter(([, s]) => s.ok).length;
     await recordPulse("trend-evidence", {
       attempted: src.length, succeeded: stored ? working : 0,
-      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} held=${doc.held.length} ` + src.map(([k, s]) => `${k}:${s.ok ? "ok" : s.error}`).join(" "),
+      note: `${stored ? "" : "NOT STORED; "}items=${doc.items.length} held=${doc.held.length}${doc.held.length ? ` (${doc.held.slice(0, 3).map((h) => `${h.name}: ${h.reasons[0]}`).join("; ")})` : ""} ` + src.map(([k, s]) => `${k}:${s.ok ? "ok" : s.error}`).join(" "),
     });
     const names = overTextIssues(events, today).filter((i) => i.where === "name");
     const wrong = before.violations.length + after.violations.length;
+    // A list was stored and yet no area was served one item of it: the check
+    // itself is blind, which must read as a failure and never as "0 wrong".
+    const blind = !!shownHit && before.checked === 0 && (!shown || !Array.isArray(shown.items) || shown.items.length >= 5);
     const first = before.violations[0] || after.violations[0];
     await recordPulse("trending-accuracy", {
-      attempted: Math.max(1, before.checked), succeeded: wrong ? 0 : Math.max(1, before.checked),
-      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
+      attempted: Math.max(1, before.checked), succeeded: wrong || blind ? 0 : Math.max(1, before.checked),
+      note: `${TREND_AUDIT_AREAS.length} areas, shown=${before.checked}, removed=${wrong}` + (blind ? " BLIND: a stored list was served to nobody" : "") + (first ? ` first=${first.id}:${first.reasons.join("+")}` : "")
         + (names.length ? `; names to fix: ${names.map((n) => n.slug).join(", ")}` : ""),
     });
     return Response.json({
