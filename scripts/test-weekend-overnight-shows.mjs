@@ -130,6 +130,13 @@ const quarterPast = await at("2027-01-01T05:15:00Z"), quarterTo = await at("2027
 ok(parties.every((s) => quarterPast.includes(s)), `connector "today" at 12:15 AM keeps every running party (got ${quarterPast.join(", ")})`);
 ok(!quarterTo.includes("downtown-countdown-gainesville-2026") && quarterTo.includes("harborwalk-village-new-years-eve-destin-2026"), "connector at 12:45 AM drops the 12:30 close and keeps the Destin countdown");
 ok(parties.every((s) => !nine.includes(s)), "connector \"today\" at 9 AM Jan 1 has no party");
+for (const args of [{ when: "this_weekend" }, { when: "tomorrow" }, { when: "next_7_days" }, { when: "next_30_days" }, {}]) {
+  const got = await at("2027-01-01T05:15:00Z", args);
+  ok(parties.every((s) => !got.includes(s)), `connector ${args.when || "with no dates"} at 12:15 AM Jan 1 never answers a Dec 31 party (got ${got.join(", ")})`);
+}
+const detail = async (now) => { const out = await runTool("get_event_details", { event_id: "downtown-countdown-gainesville-2026" }, { readEvents: async () => dated }, new Date(now)); return out.structuredContent || out; };
+const live = await detail("2027-01-01T05:15:00Z");
+ok(live.next_date === "2026-12-31" && /8pm/.test(live.hours_that_day || "") && !live.day_not_confirmed, `a running party's details keep its night and hours (got ${live.next_date}, ${live.hours_that_day})`);
 const jan1Night = await at("2027-01-01T05:15:00Z", { start_date: "2027-01-01" });
 ok(parties.every((s) => !jan1Night.includes(s)), "asked for the date Jan 1, even at 12:15 AM, the connector never answers a Dec 31 party");
 
