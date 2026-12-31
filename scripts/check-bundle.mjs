@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { scanBuiltRegexes } from "./lib/browserRegexCompatibility.mjs";
+import { brokenCss, scanBuiltPages } from "./lib/builtCssCheck.mjs";
 import { runFunctionSizeGate } from "./check-function-size.mjs";
 import { formatCriticalRouteReport, measureCriticalRouteBundles } from "./lib/criticalRouteBundles.mjs";
 
@@ -282,6 +283,15 @@ if (polyfilled.length) fail(`the Buffer polyfill is back in ${polyfilled.length}
 const unguarded = unguardedBufferUses(chunksDir);
 if (unguarded.length) fail(`browser code uses \`Buffer\` with no guard, which throws in the browser now that the polyfill is gone: ${unguarded.slice(0, 3).map((u) => u.file + " … " + u.snippet).join(" | ")}`);
 console.log("check-bundle: no Buffer polyfill in any browser chunk, and every browser use of Buffer is guarded");
+
+// The CSS inside the built pages is still whole (2026-12-31: the minifier cut a hole in the home stylesheet and the home
+// page went live unstyled while every source check was green). Controls first: the real break is caught, good CSS passes.
+if (!brokenCss("a{b:c}@media(min-width:900@media(max-width:899px){.x{y:z}}")) fail("the built CSS check no longer catches the 2026-12-31 break");
+if (brokenCss('@media(min-width:900px){.a:not(.b)>c{d:url(data:x;y)}}.e:before{content:"}{"}')) fail("the built CSS check rejects good CSS");
+const builtCss = scanBuiltPages(fileURLToPath(new URL("../.next/server/app", import.meta.url)));
+if (!builtCss.home.includes(".wf-search-row{") || !builtCss.home.includes(".wf-search-ask{")) fail("the built home page (index.html) does not carry its search box styles; without them the home page shows unstyled");
+if (builtCss.issues.length) fail("broken CSS in the built pages, so the browser drops the rest of that stylesheet: " + JSON.stringify(builtCss.issues.slice(0, 5)));
+console.log(`check-bundle: CSS whole in ${builtCss.sheets} inline stylesheets across ${builtCss.pages} built pages`);
 
 const compatibility = scanBuiltRegexes(fileURLToPath(new URL("../.next/static/chunks", import.meta.url)));
 if (compatibility.issues.length) fail("Safari-incompatible lookbehind in browser chunks: " + JSON.stringify(compatibility.issues));

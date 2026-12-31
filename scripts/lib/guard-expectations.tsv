@@ -51,7 +51,7 @@ scripts/check-breakfast-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	7a0f
 scripts/check-browser-regex-compat.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	f48c3e98df5cc2dc41691f863d881c330f07fcb6612f875463c1ce53ec88352d
 scripts/check-budget-limit-reporting.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	0f2e8f4d336f588b5394a1611511631f9bc8faca93c31f234773653512923a36
 scripts/check-build-lifecycle.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	12	2	2	830664fa5bb316f01ea7acafeb4f977a24562624343ebbc3e78925bc8e34301e
-scripts/check-bundle.mjs	0	CALL	blocks-ci-and-deploy	0	-	11	0	0	b68d62bab0ef585621fefd75afd42cf30c565d1b149fbf6e244d1de376bebba4
+scripts/check-bundle.mjs	0	CALL	blocks-ci-and-deploy	0	-	15	0	0	b0ca91137cbb069ce2427f957e03f5128ec4081ac8fffa9d38aef62a98a1f22f
 scripts/check-business-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	cffb1a11009e69bc414d3de196b88aa837e2cc04e252a89cd1a7cc60c0fc33b0
 scripts/check-cache-epoch.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	11	1	0	a65104df7e25ef14c11b3ca9e41e6104905a3c86b53c26d9dd83c13e0500876f
 scripts/check-cache-refresh.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	b6a32da037727ad33f2c2870ac079732ea8fac1017b2d1025a9c463253540758
@@ -1550,7 +1550,7 @@ scripts/test-vitals-attribution.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	9f122
 scripts/test-wallet-pass.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	703cdae8a01c89dddde2f007673e56e15cf79184967cfcceec3ceebf2fc48741
 scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	f0858b41ecb00fe41bb079dc3b8ce0ec27806fe3684554eb7501c47b165a9aaf
 scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	c32bed65798cfd8a375ef1f7e728cffdee5c1946d3d4ac0fcffa52ab86328d78
-scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	34	0	0	5ba598668a417562a4836177d4f7339b2560fd7d64da960c754123e71c08abf3
+scripts/test-wayfind-full-host.mjs	0	RENDER	blocks-ci-and-deploy	1	-	36	0	0	72f4bea288f6aaf494f3878835d9cf94e1d05cb4d533345d5e1c8661d6ad4a68
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	413bc841cc9c2139f397af1cd608ad1e5beb9f1e232c36839905769926ce20fa
