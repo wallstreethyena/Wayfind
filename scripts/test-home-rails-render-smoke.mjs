@@ -148,9 +148,9 @@ for (const [label, props] of CASES) {
       ok(below && below.includes("Worth a look near Parrish") && below.includes(ordinary.name) && !below.includes("Proven Gardens") && !below.includes("is-trending"),
         "unproven places sit below, never pulse, and the proven one is not repeated");
       const none = renderToStaticMarkup(createElement(FallbackTrending, { center, city: "Parrish, FL", places: [ordinary] }));
-      ok(!none.includes("Trending now near") && none.includes("Nothing near you is proven to be trending right now."), "with nothing proven the panel says so and claims nothing");
+      ok(!none.includes("Trending now near") && none.includes("Nothing nearby is proven trending right now."), "with nothing proven the panel says so and claims nothing");
       const Unknown = (await loadComponent(file, REPO, { sourceOverrides: new Map([[file, withProof(false, [])]]) })).default;
-      ok(!renderToStaticMarkup(createElement(Unknown, { center, city: "Parrish, FL", places: [ordinary] })).includes("Nothing near you is proven"), "a failed check is not reported as a finding");
+      ok(!renderToStaticMarkup(createElement(Unknown, { center, city: "Parrish, FL", places: [ordinary] })).includes("Nothing nearby is proven"), "a failed check is not reported as a finding");
     }
     const nearbyPlaces = [
       ordinary,

@@ -137,7 +137,7 @@ function ProvenShelf({ items, title, eventSurface, onOpenPlace, city, isSaved, i
   if (!cards.length) return null;
   return (
     <section aria-label={title} style={{ marginTop: 16 }} data-trending-proven={cards.length}>
-      <RailHeading title={title} description="Interest in each of these rose this week. The proof is on the card.">
+      <RailHeading title={title} description="Interest in each one rose this week.">
         <RailNav railId={PROVEN_RAIL} count={cards.length} total={cards.length} loaded={cards.length} unit={cards.length === 1 ? "pick" : "picks"} />
       </RailHeading>
       <div className="wf-rail wf-rail-exploding" data-rail={PROVEN_RAIL} tabIndex={0} role="region" aria-label={title}>
@@ -279,8 +279,8 @@ export default function TrendingRails({
       <div style={{ marginTop: 24 }} data-not-trending="">
         <RailHeading title={town ? `Worth a look near ${town}` : "Worth a look near you"}
           description={!hasProven && currentProof?.known
-            ? "Nothing near you is proven to be trending right now. These are on now, coming up, or well rated."
-            : "Not trending picks. On now, coming up, or well rated."} />
+            ? "Nothing nearby is proven trending right now."
+            : "On now, coming up, or well rated."} />
       </div>
     ) : null}
     {!total && pending ? <RailLoading label="Finding what's trending" /> : null}
