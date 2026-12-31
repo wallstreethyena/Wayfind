@@ -35,7 +35,7 @@ import {
   resolvePlannerOpen,
   savePlannerThread,
 } from "../../lib/plannerArrival.js";
-import { isChristmasPath, pickCharacter, santaOffPath, SANTA_API } from "./companionCharacter.js";
+import { isChristmasPath, pickCharacter, santaOffPath, wayfindHostsChat, SANTA_API } from "./companionCharacter.js";
 import {
   PLANNER_OPEN_EVENT,
   broadcastPlannerTripCommit,
@@ -86,7 +86,7 @@ const UNDO_CMD_REGEX = /^\s*(?:actually\s+)?undo(?:\s+(?:that|it|(?:the\s+)?last
 function defaultVoiceForPath(pathname) {
   try {
     const today = siteTodayStr();
-    if (santaOffPath(pathname)) return "wayfind";
+    if (santaOffPath(pathname) || wayfindHostsChat(today)) return "wayfind";
     // The host on the page owns the chat: Santa in Santa season, Boo in October.
     return plannerVoiceForCharacter(pickCharacter(pathname, today));
   } catch {
@@ -237,11 +237,35 @@ const PLANNER_CSS = `
 .wfp-pro-x{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#94A3B8;font-size:18px;flex:none}
 .wfp-pro-cta{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:8px 14px;border-radius:10px;background:#F97316;color:#0D1117;font-size:13px;font-weight:800;text-align:center}
 .wfp-back{position:fixed;inset:0;z-index:99500;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;animation:wfp-fade .2s ease-out both}
-@media (min-width:720px){.wfp-back{align-items:center;padding:20px}}
+@media (min-width:720px){.wfp-back{align-items:center;padding:12px;perspective:1500px}}
 @keyframes wfp-fade{from{opacity:0}to{opacity:1}}
 @keyframes wfp-up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-.wfp-modal{box-sizing:border-box;width:100%;max-width:520px;height:92dvh;max-height:92dvh;display:flex;flex-direction:column;background:#000;border-radius:14px 14px 0 0;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.7);overflow:hidden;animation:wfp-up .28s cubic-bezier(.2,.85,.3,1) both}
-@media (min-width:720px){.wfp-modal{border-radius:22px;height:84dvh;max-height:760px}}
+.wfp-modal{box-sizing:border-box;width:100%;max-width:520px;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;background:#000;border-radius:0;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.7);overflow:hidden;animation:wfp-push .34s cubic-bezier(.22,.8,.3,1) both}
+/* THE PHONE (owner 2026-12-29: on a phone "as if the user ... just opened up their text"; on a computer "make it look
+   like an iphone pro max"). Phones: the thread fills the whole screen and slides in from the right, like opening a
+   conversation; the visitor's own status bar is the real one, so none is drawn. From 720px: the same thread sits inside
+   a drawn phone with a metal edge, side buttons, a camera pill, a status bar with the real time, and a home bar.
+   Pure CSS; it turns to face you once on open and then rests (transform none), so the text stays sharp. */
+.wfp-device{display:contents}
+.wfp-bar,.wfp-homebar,.wfp-key{display:none}
+@keyframes wfp-push{from{transform:translateX(100%)}to{transform:none}}
+@media (min-width:720px){
+.wfp-device{--ph:min(calc(100dvh - 24px),932px);display:block;position:relative;box-sizing:border-box;flex:none;height:var(--ph);width:max(384px,calc(var(--ph)*.473));padding:9px;border:4px solid transparent;border-radius:66px;background:linear-gradient(#0A0A0B,#0A0A0B) padding-box,linear-gradient(105deg,#8A837A,#E4DCD0 14%,#9C958B 34%,#CFC7BB 62%,#7B756C 86%,#BDB5A9) border-box;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 40px 90px rgba(0,0,0,.65),0 8px 24px rgba(0,0,0,.5);animation:wfp-turn .62s cubic-bezier(.2,.85,.25,1) both}
+.wfp-modal{position:relative;max-width:none;height:100%;max-height:none;border-radius:53px;box-shadow:none;animation:none}
+/* Keyboard open on a tablet: the drawn phone shrinks to the visible height, so its back button stays on screen. */
+.wfp-modal.kb{height:100%!important;max-height:none!important;border-radius:53px!important}
+.wfp-modal.kb .wfp-homebar{display:none}
+.wfp-key{display:block;position:absolute;width:4px;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#8F8980,#C4BDB2 20%,#7A756D)}
+.wfp-key.a{left:-7px;top:16%;height:4%}.wfp-key.b{left:-7px;top:23%;height:7%}.wfp-key.c{left:-7px;top:32%;height:7%}
+.wfp-key.d{right:-7px;top:26%;height:11%;border-radius:0 3px 3px 0}
+.wfp-bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:50px;padding:6px 26px 0;background:rgba(28,28,30,.94);color:#fff;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.wfp-bar>b{font-weight:600;padding-left:8px}
+.wfp-bar>i{width:104px;height:30px;border-radius:999px;background:#000}
+.wfp-bar>svg{justify-self:end}
+.wfp-homebar{display:block;flex:none;height:20px;background:rgba(28,28,30,.94)}
+.wfp-homebar::after{content:"";display:block;width:36%;height:5px;margin:6px auto 0;border-radius:3px;background:#F2F2F7}
+}
+@keyframes wfp-turn{from{opacity:0;transform:translateY(24px) rotateX(8deg) rotateY(-32deg) scale(.86)}to{opacity:1;transform:none}}
 .wfp-head{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 56px 8px;background:rgba(28,28,30,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid rgba(84,84,88,.65)}
 .wfp-grab{width:36px;height:5px;border-radius:3px;background:#48484A;margin-bottom:5px}
 .wfp-av{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#A2A2A7,#7C7C82);overflow:hidden;display:grid;place-items:center}
@@ -249,9 +273,13 @@ const PLANNER_CSS = `
 .wfp-av svg{position:absolute;width:170%!important;height:224%!important;left:-32%;top:-34%}
 .wfp-av.wf,.wfp-host.wf{background:#000 url("/icon-192.png") center/contain no-repeat}
 .wfp-head .wfp-av{width:46px;height:46px}
-.wfp-name{font-size:12px;font-weight:500;color:#fff;display:flex;align-items:center;gap:2px}
+.wfp-name{font-size:12.5px;font-weight:500;color:#fff;display:flex;align-items:center;gap:2px}
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
+/* After the base rules above on purpose: a media query adds no specificity, so the later rule wins. */
+.wfp-grab{display:none}
+@media (max-width:719px){.wfp-head{padding-top:calc(10px + env(safe-area-inset-top))}.wfp-close{top:calc(14px + env(safe-area-inset-top))}}
+@media (min-width:720px){.wfp-head{padding-top:2px}.wfp-close{top:8px}}
 .wfp-close:focus-visible,.wfp-send:focus-visible,.wfp-save-btn:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
 .wfp-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px}
 .wfp-stamp{align-self:center;text-align:center;font-size:11px;color:#8E8E93;margin:4px 0 10px;line-height:1.35}
@@ -320,15 +348,15 @@ const PLANNER_CSS = `
 /* With the phone keyboard open the shortcuts and the big face step aside, so the conversation keeps the room
    (Gemini phone check 2026-12-25). The height query covers phones that shrink the page instead of the visual viewport. */
 .wfp-modal.kb .wfp-santa-actions,.wfp-modal.kb .wfp-grab{display:none}
-.wfp-modal.is-santa.kb .wfp-head{padding-top:4px;padding-bottom:4px}
+.wfp-modal.is-santa.kb .wfp-head{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
 .wfp-modal.is-santa.kb .wfp-head .wfp-av{width:30px;height:30px}
-@media (max-height:560px) and (max-width:719px){.wfp-modal{height:100dvh;max-height:100dvh;border-radius:0}.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:4px;padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
+@media (max-height:560px) and (max-width:719px){.wfp-santa-actions,.wfp-grab{display:none}.wfp-modal.is-santa .wfp-head{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.wfp-modal.is-santa .wfp-head .wfp-av{width:30px;height:30px}}
 .wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
 .wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
 .wfp-santa-action:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
 
-@media (prefers-reduced-motion:reduce){.wfp-back,.wfp-modal,.wfp-row,.wfp-plan,.wfp-typing i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.wfp-back,.wfp-device,.wfp-modal,.wfp-row,.wfp-plan,.wfp-typing i{animation:none!important}}
 `;
 
 const TAIL_PATH = "M17 0v21H4.5C2 21 .6 20.6 0 20.2 4 18.8 6.5 15 6.5 9V0z";
@@ -380,6 +408,27 @@ function HostFigure({ voice }) {
     );
   }
   return <span className="wfp-host wf" aria-hidden="true" />;
+}
+
+// The drawn phone's status bar (computers only; hidden by CSS on phones). The clock is the visitor's own time.
+function PhoneStatusBar() {
+  const read = () => new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "");
+  const [time, setTime] = useState(read);
+  useEffect(() => {
+    const id = window.setInterval(() => setTime(read()), 15000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="wfp-bar" aria-hidden="true">
+      <b>{time}</b>
+      <i />
+      <svg width="66" height="14" viewBox="0 0 66 14" fill="#fff">
+        <rect x="0" y="9" width="3" height="4" rx="1" /><rect x="4.8" y="6.5" width="3" height="6.5" rx="1" /><rect x="9.6" y="3.8" width="3" height="9.2" rx="1" /><rect x="14.4" y="1" width="3" height="12" rx="1" />
+        <path d="M29.5 3.2c2.3 0 4.4.9 5.9 2.4l1.1-1.2a10 10 0 0 0-14 0l1.1 1.2a8.4 8.4 0 0 1 5.9-2.4Zm0 3.7c1.3 0 2.5.5 3.4 1.4l1.1-1.2a6.5 6.5 0 0 0-9 0l1.1 1.2c.9-.9 2.1-1.4 3.4-1.4Zm0 3.5-2 1.4 2 2 2-2c-.5-.8-1.2-1.4-2-1.4Z" />
+        <rect x="41.5" y="1.5" width="20" height="11" rx="3.4" fill="none" stroke="#fff" strokeOpacity=".5" /><rect x="43" y="3" width="17" height="8" rx="2.2" /><path d="M63 5v4c.9-.3 1.5-1.1 1.5-2S63.900 5.300 63 5Z" fillOpacity=".5" />
+      </svg>
+    </div>
+  );
 }
 
 function stampTime() {
@@ -1183,7 +1232,8 @@ export default function WayfindPlannerSheet() {
     const onOpen = (e) => {
       try { delete window.__wfPendingPlannerOpen; } catch {}
       const detail = (e && e.detail) || {};
-      const nextVoice = detail.voice || defaultVoiceForPath(detail.pathname || pathname);
+      // Once Wayfind hosts, no caller can bring a seasonal host back (a cached page still asks for "santa").
+      const nextVoice = wayfindHostsChat(siteTodayStr()) ? "wayfind" : detail.voice || defaultVoiceForPath(detail.pathname || pathname);
       const nextSurface = detail.surface || "button";
       const pathCity = extractCityFromPath(detail.pathname || pathname);
       const currentAuthId = readCurrentAuthUserId();
@@ -1280,14 +1330,19 @@ export default function WayfindPlannerSheet() {
       } else {
         const openSanta = nextVoice === "santa" && decision.mode === "greet" &&
           !detail.city && !detail.startDate && !detail.endDate && !detail.activity && !detail.activeTripKey && !detail.seedPlace;
-        const arrivalText = openSanta ? "" : decision.messages[0]?.text;
-        const text = arrivalText || pickLine(plannerPersona(nextVoice).greet, siteTodayStr());
+        // Opened from the Ask Wayfind button, not from a plan: a hello for any question, never "which dates?".
+        const hello = detail.hello && decision.mode === "greet" ? plannerPersona(nextVoice).hello : null;
+        const arrivalText = openSanta || hello ? "" : decision.messages[0]?.text;
+        const text = arrivalText || (hello ? hello(resolvedCity) : pickLine(plannerPersona(nextVoice).greet, siteTodayStr()));
         setMessages([{ role: "assistant", text }]);
-        setDraft(decision.draft || "");
+        setDraft(hello ? "" : decision.draft || "");
         if (decision.mode === "build" && decision.submitPrompt) {
           window.setTimeout(submitOpenedPrompt, 20);
         }
       }
+      // Words typed in the search box before opening the chat wait here, unsent.
+      const typed = typeof detail.draft === "string" ? detail.draft.trim().slice(0, 500) : "";
+      if (typed && decision.mode !== "prompt") setDraft(typed);
     };
     window.addEventListener(PLANNER_OPEN_EVENT, onOpen);
     try {
@@ -1699,7 +1754,10 @@ export default function WayfindPlannerSheet() {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
+          <div className="wfp-device" style={vv ? { height: `min(${Math.max(0, Math.round(vv.h) - 24)}px, var(--ph, 100dvh))` } : undefined}>
+          <span className="wfp-key a" aria-hidden="true" /><span className="wfp-key b" aria-hidden="true" /><span className="wfp-key c" aria-hidden="true" /><span className="wfp-key d" aria-hidden="true" />
           <div ref={dialogRef} tabIndex={santaHost ? -1 : undefined} className={"wfp-modal" + (santaHost ? " is-santa" : "") + (vv ? " kb" : "")} style={vv ? { height: vv.h, maxHeight: vv.h, borderRadius: 0 } : undefined} role="dialog" aria-modal="true" aria-label={`Chat with ${persona.name}, Wayfind trip planner`}>
+            <PhoneStatusBar />
             <div className="wfp-head">
               <span className="wfp-grab" aria-hidden="true" />
               <button type="button" className="wfp-close" aria-label="Close chat" onClick={handleClose}>
@@ -1715,7 +1773,7 @@ export default function WayfindPlannerSheet() {
 
             <div className="wfp-body" ref={bodyRef} aria-live="polite">
               <div className="wfp-stamp">
-                {!santaHost && <><b>iMessage</b><br /></>}
+                {!santaHost && host !== "wayfind" && <><b>iMessage</b><br /></>}
                 {santaHost ? <b>Today</b> : "Today"} {openedAt}
               </div>
 
@@ -1876,7 +1934,7 @@ export default function WayfindPlannerSheet() {
                   value={draft}
                   maxLength={500}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={santaHost ? "Message Santa" : "iMessage"}
+                  placeholder={santaHost ? "Message Santa" : host === "wayfind" ? "Message Wayfind" : "iMessage"}
                   aria-label={`Message ${persona.name}: plan a trip or book a table`}
                   enterKeyHint="send"
                 />
@@ -1889,6 +1947,8 @@ export default function WayfindPlannerSheet() {
                 ) : null}
               </div>
             </form>
+            <span className="wfp-homebar" aria-hidden="true" />
+          </div>
           </div>
         </div>
       )}

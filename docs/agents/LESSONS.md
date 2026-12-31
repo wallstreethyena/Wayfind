@@ -2155,3 +2155,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 ## 2026-12-31: NYE Sevendust start time and the connector (claude.exe, Wayfind lane)
 - Sevendust at House of Blues Orlando moved from 8 PM to 7:30 PM only after two sources agreed: Wayfind's own cached Ticketmaster feed (19:30:00, read Dec 30) and Orlando Weekly (Dec 23). Locked by a test in scripts/test-new-years-eve.mjs.
 - The Claude connector's find_events reads wf_events only (connector rule 2: owned data). Ticketmaster imports in NYE_TICKETED_2026 are partner data, so they are not in the connector on purpose. Don't "fix" a missing partner event there; add it to wf_events through the normal curated flow if it should be findable.
+
+### 2026-12-31 · claude.exe (Wayfind lane) · Santa still hosted the chat after Christmas, in a bar over the cards
+- What happened: the owner asked several times for the chat to leave the bottom bar and stop being Santa. On Dec 31 the bar still read "Chat with Santa / See Christmas" and sat over the cards.
+- Real cause: the Dec 26 switch also needed a PostHog flag (`chatbot_year_round_v1`) that nobody ever created, so the date passed and nothing happened. The later fix (#3930) stayed unmerged and still drew a floating bar, which was not the place he asked for: inside "Search a place or city".
+- Rule or check that prevents it: a dated change ships by date alone, never behind a flag that somebody must remember to create. The chat has a fixed home in the page (search box, top row) and nothing chat related floats. Locked in scripts/test-wayfind-chatbot.mjs, which runs the loader on Dec 24 and Dec 31.
+- Status: NEW

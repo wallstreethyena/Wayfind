@@ -18,7 +18,7 @@ import {
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
+import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen, wayfindHostsChat } from "./companionCharacter.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
 // pointing at the button (owner 2026-11-13). Lazy, so his artwork stays out of
@@ -45,8 +45,7 @@ const WayfindPlannerSheet = dynamic(() => import("./WayfindPlannerSheet"), {
         position: "fixed",
         inset: 0,
         zIndex: 960,
-        background: "rgba(2,6,23,.72)",
-        backdropFilter: "blur(4px)",
+        background: "rgba(0,0,0,.72)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -65,7 +64,7 @@ const WayfindPlannerSheet = dynamic(() => import("./WayfindPlannerSheet"), {
           boxShadow: "0 20px 44px rgba(0,0,0,.55)",
         }}
       >
-        ✨ Opening Wayfind Planner…
+        Opening your chat…
       </div>
     </div>
   ),
@@ -128,9 +127,10 @@ export default function WayfindPlannerLoader() {
   }, []);
 
   useEffect(() => {
-    // Leave the holiday chat controls visible. A Santa offer would cover
-    // the New Year's dock and open a different conversation.
-    if (sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr())) || (isNewYearsPath(pathname) && santaSeasonOn(pathname))) {
+    // From Dec 26 the chat has a fixed home (search box, top row), so no offer ever floats over the cards. Before that:
+    // leave the holiday chat controls visible. A Santa offer would cover the New Year's dock and open a different
+    // conversation.
+    if (sheetMounted || wayfindHostsChat(siteTodayStr()) || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr())) || (isNewYearsPath(pathname) && santaSeasonOn(pathname))) {
       setProactiveOffer(null);
       return undefined;
     }

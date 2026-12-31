@@ -12,6 +12,8 @@ import { halloweenHoliday } from "../lib/halloweenHoliday.js";
 import { eventTicketHref } from "../lib/eventTicketDeals.js";
 import { RESERVED_GO_SLUGS, resolveGoSlug } from "../lib/goShortlinks.js";
 import { seasonalSearchHub } from "../lib/seasonalSearch.js";
+import { siteTodayStr } from "../lib/siteTime.js";
+import { wayfindHostsChat } from "../app/components/companionCharacter.js";
 import {
   hauntCopyProblems,
   hauntsForFilter,
@@ -336,7 +338,7 @@ ok(/prefers-reduced-motion/.test(lights) && /boo-cycle/.test(lights) && /boo-fli
 ok(!/\bBo\b/.test(visible), "visible copy says Boo, not Bo");
 ok(!/ANTHROPIC_API_KEY|LLM_API_KEY|api\.anthropic\.com/.test(componentSource), "the page does not hold the model key or the provider host");
 ok(!componentSource.includes("/api/bo-haunt"), "page does not call the Boo route (site wide companion owns chat)");
-ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource) && html.includes("aria-label=\"Ask Boo\""), "in season the chat button is Ask Boo and opens the site wide companion");
+ok(/new CustomEvent\("wf:boo-open"\)/.test(componentSource) && /dispatchEvent/.test(componentSource) && html.includes(wayfindHostsChat(siteTodayStr()) ? "aria-label=\"Ask Wayfind AI\"" : "aria-label=\"Ask Boo\""), "the chat button names whoever hosts the chat: Boo in October 2026, Wayfind since Dec 26 2026");
 
 const dashedReply = stripBoDashes("Howl-O-Scream – gate price — $45.99");
 ok(!DASH.test(dashedReply) && dashedReply.includes("Howl O Scream"), "red-prove: dashes are scrubbed out of a Boo reply");
