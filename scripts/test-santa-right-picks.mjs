@@ -46,15 +46,16 @@ const base = { nowMs: Date.parse("2026-12-12T17:00:00Z"), localHour: 12, origin:
   const three = rankRecommendations([granary, maty, spot, pizza], { ...base, count: 3, subject: "food", craving: tacos });
   eq(three.picks.map((p) => p.id).sort(), ["maty", "spot"], "asked for three taco spots with two on Wayfind: two honest picks, never padded with brunch or pizza");
   ok(three.picks.every((p) => p.facts.matchesAsk === "tacos"), "every pick offered for a craving matches it");
-  // Nothing matches: the list is still answered, and each pick is marked as NOT that, so the host can say so.
+  // Owner 2027-01-01 ("Those are not brazilian dude"): nothing matches, so nothing is passed off as a match. Until then
+  // the closest wrong places filled the cards.
   const none = rankRecommendations([granary, pizza], { ...base, count: 2, subject: "food", craving: tacos });
-  ok(none.picks.length === 2 && none.picks.every((p) => p.facts.matchesAsk === false), "no taco place on Wayfind there: picks still come back, each marked as not a match");
+  eq(none.picks, [], "no taco place on Wayfind there: no brunch room or pizzeria stands in for one");
   const noCraving = rankRecommendations([granary, pizza], { ...base, count: 2, subject: "food" });
   ok(noCraving.picks.every((p) => p.facts.matchesAsk === null), "an ask with no dish carries no match flag");
   const reply = recommendReply({ picks: withCraving.picks, count: 1, countGiven: true, subject: "food", areaLabel: "Parrish", localHour: 12, dayIndex: 6, weather: null, craving: tacos });
   const plain = recommendReply({ picks: none.picks, count: 2, countGiven: false, subject: "food", areaLabel: "Parrish", localHour: 12, dayIndex: 6, weather: null, craving: tacos });
   // Positive control for the probe: it matches a literal "taco spot".
-  ok(/taco spot/.test("Here's one taco spot near Parrish.") && /taco spot/.test(reply) && !/taco spot/.test(plain), `the plain reply says "taco spot" only when the picks really are that (got: ${reply} | ${plain})`);
+  ok(/taco spot/.test("Here's one taco spot near Parrish.") && /Here's one taco spot/.test(reply) && !/Here(?:'s| are)/.test(plain) && /don't have any taco spots/.test(plain), `the plain reply says "taco spot" only when the picks really are that (got: ${reply} | ${plain})`);
 }
 
 // ── 3. A kids ask is an activity, not a family restaurant ───────────────────────────────────────────────────
@@ -97,7 +98,7 @@ const base = { nowMs: Date.parse("2026-12-12T17:00:00Z"), localHour: 12, origin:
 {
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
   const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
-  ok(/const craving = !similar && subject\.food \? askedCraving\(message\) : null;/.test(route), "the route reads the craving from the visitor's own words, for food asks only");
+  ok(/const craving = similar \? null : understoodCraving\(must\) \|\| \(subject\.food \? askedCraving\(message\) : null\);/.test(route), "the route reads the craving from the visitor's own words for food asks, or from the model's reading of a word no list holds");
   ok(/\.\.\.\(craving \? \[craving\.q\] : \[\]\)/.test(route) && /late: mods\.late, craving, \.\.\.extra \}\)/.test(route) && /hoursFallback: ranked\.hoursFallback, craving \}\)/.test(route), "the craving reaches the search, the ranker and the plain reply");
   ok(/const closeFood = !similar && Boolean\(subject\.food\);/.test(route), "every food ask reads Wayfind's own nearby food rows, the ones that say what a place is");
 }

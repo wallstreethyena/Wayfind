@@ -2252,3 +2252,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Reel was made before the page it sends people to.
 - Rule or check that prevents it: a post that promises a link ships with one Wayfind page for it, and the reply carries that single tagged URL. Each card on it falls back to our own page when its tour is withdrawn or its event ends. Locked in scripts/test-florida-wrapped-2026.mjs.
 - Status: NEW
+
+### 2027-01-01 · claude.exe · the chat understands the ask
+- What happened: "something brazilian and affordable near me" in Kissimmee got an ice cream shop; the inventory held more than 30 Brazilian kitchens. "Cheap pho" got nothing and "feijoada" got two parks.
+- Real cause: the chat read a fixed word list. A word outside it was dropped in silence, the search ran on what was left, and the ranker filled the empty cards with the closest wrong places. The stored cuisines and the readable cuisines were two lists nobody compared.
+- Rule or check that prevents it: a word no reader knows goes to the model with the whole thread (`lib/plannerUnderstand.js`); a named thing is required of every pick; the inventory is asked for it by name. `scripts/test-chat-understands-asks.mjs` fails when a stored cuisine cannot be read.
+- Status: NEW

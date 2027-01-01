@@ -241,7 +241,7 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
     ok(!/can't/.test(r.json.reply || "") || /shellfish and peanuts/.test(r.json.reply || ""), `and names both when it offers food: ${r.json.reply}`);
   }
   // Downtown Sarasota, one ask at a time through the real route: Boca is offered without the allergy and never with it.
-  const many = { ...base, message: "10 american dinner spots for tonight", conversationHistory: [] };
+  const many = { ...base, message: "10 dinner spots for tonight", conversationHistory: [] };
   const openAsk = await post({ ...many, outing: { city: "Sarasota" } });
   ok((openAsk.json.picks || []).some((p) => p.name === "Boca"), "control: Boca is offered when nobody has an allergy: " + (openAsk.json.picks || []).map((p) => p.name).join(", "));
   const allergic = await post({ ...many, outing: { city: "Sarasota", held: { allergies: ["shellfish"], refused: [] } } });
