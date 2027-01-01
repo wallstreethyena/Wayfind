@@ -6,6 +6,7 @@
 // accents, soft glowing aura portrait frame, and accessible pill controls.
 export const ASK_CSS = `
 .wfx{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  box-sizing:border-box;padding-top:var(--wfx-top,111px);
   font-family:var(--wf-sans),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   background:
     radial-gradient(circle at 50% 16%,rgba(255,117,151,.32),transparent 54%),
@@ -461,9 +462,10 @@ export const ASK_CSS = `
 .boo-c,.boo-s-back{display:none!important}
 .wfx-paused *,.wfx-paused *:before,.wfx-paused *:after{animation-play-state:paused!important}
 
+@media (min-width: 720px){.wfx{padding-top:var(--wfx-top,65px)}}
 @media (max-height: 520px){
   .wfx{align-items:flex-start}
-  .wfx-stage{padding:8px 16px 14px}
+  .wfx-stage{padding:26px 16px 14px}
   .wfx-portrait{transform:scale(.72);margin:-18px 0 -14px}
   .wfx-h1{margin-top:6px;font-size:clamp(20px,4.8vw,25px)}
   .wfx-sub{margin-top:4px;font-size:14px}

@@ -316,6 +316,25 @@ export default function AskClient({ inv, bad = false }) {
 
   useEffect(() => { setHydrated(true); }, []);
 
+  // The invite fills the whole screen and the site's top row of links sits over it. That row wraps to two or three lines
+  // on a phone, so the invite starts under wherever the row really ends, not under a guessed height.
+  const [topRow, setTopRow] = useState(null);
+  useEffect(() => {
+    const nav = document.querySelector("[data-site-quick-nav]");
+    const read = () => setTopRow(nav ? Math.max(0, Math.round(nav.getBoundingClientRect().bottom)) : 0);
+    read();
+    if (!nav) return undefined;
+    const seen = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
+    if (seen) seen.observe(nav);
+    window.addEventListener("resize", read);
+    window.addEventListener("scroll", read, { passive: true, capture: true });
+    return () => {
+      if (seen) seen.disconnect();
+      window.removeEventListener("resize", read);
+      window.removeEventListener("scroll", read, { capture: true });
+    };
+  }, []);
+
   const memKey = inv && inv.key ? "wf_ask_" + inv.key : "";
   useEffect(() => {
     setStep("ask");
@@ -887,7 +906,8 @@ export default function AskClient({ inv, bad = false }) {
         : (inv && inv.place ? inv.place : "Pick a spot"));
 
   return (
-    <div className={"wfx" + (paused ? " wfx-paused" : "")} data-hydrated={hydrated ? "1" : undefined}>
+    <div className={"wfx" + (paused ? " wfx-paused" : "")} data-hydrated={hydrated ? "1" : undefined}
+      style={topRow === null ? undefined : { "--wfx-top": topRow + "px" }}>
       <style dangerouslySetInnerHTML={styleHtml(ASK_CSS)} />
       <Decor />
       <div className="wfx-stage">
