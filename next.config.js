@@ -143,6 +143,8 @@ const nextConfig = {
     "/api/cron/affiliate-coverage": ["./data/christmas-2026-research.json"],
     "/christmas-in-florida": ["./data/christmas-2026-research.json"],
     "/florida-events/[slug]": ["./data/christmas-2026-research.json"],
+    "/florida-events/yacht-starship-nye-cruise-2026": ["./data/christmas-2026-research.json"],
+    "/florida-events/yacht-starship-nye-dinner-cruise-2026": ["./data/christmas-2026-research.json"],
     "/sitemap.xml": ["./data/christmas-2026-research.json"],
     // 2026-11-27: the why-go cron reads event pages through lib/christmasEventPage.js;
     // the itinerary builder reaches the research through /api/christmas/browse (same as /api/planner).

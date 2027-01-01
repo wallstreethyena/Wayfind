@@ -92,6 +92,12 @@ for (const [slug, departure] of [
   ["yacht-starship-nye-cruise-2026", "2026-12-31T21:30:00-05:00"],
   ["yacht-starship-nye-dinner-cruise-2026", "2026-12-31T22:30:00-05:00"],
 ]) {
+  const route = readFileSync(new URL(`../app/florida-events/${slug}/page.js`, import.meta.url), "utf8");
+  const config = readFileSync(new URL("../next.config.js", import.meta.url), "utf8");
+  ok(route.includes('export const dynamic = "force-dynamic"') && route.includes(`const params = { slug: "${slug}" }`)
+    && route.includes("CuratedEventPage({ params })") && route.includes("eventMetadata({ params })")
+    && route.includes("canonical: `${SITE_URL}/florida-events/${params.slug}`"), `${slug}: concrete route evaluates the ticket window per request and preserves its canonical`);
+  ok(config.includes(`"/florida-events/${slug}": ["./data/christmas-2026-research.json"]`), `${slug}: deployment traces the shared event research data`);
   const row = bySlug[slug];
   const departAt = new Date(departure);
   const beforeDeparture = new Date(departAt.getTime() - 1000);
@@ -147,6 +153,11 @@ const warm = await nearby("2026-12-31T21:29:59-05:00");
 const filtered = await nearby("2026-12-31T21:30:00-05:00");
 ok(warm.rows.length === 2 && warm.listings.length === 2 && browseReads === 1, "both nearby cruise cards are in the cached pre-departure snapshot");
 ok(filtered.rows.length === 1 && filtered.rows[0].slug === dinner.slug && filtered.listings.length === 1 && filtered.listings[0].id === dinner.event_id, "only the still-bookable cruise survives in warm nearby recommendations at departure");
+
+const sharedDetail = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
+const cachedRecommendations = readFileSync(new URL("../lib/eventPageCatalog.js", import.meta.url), "utf8");
+ok(sharedDetail.includes("export const revalidate = 3600") && !sharedDetail.includes("noStore"), "ordinary event detail keeps ISR without a request-time dynamic bailout");
+ok(cachedRecommendations.includes("rows.filter((row) => !floridaPulseCruiseWindow(row))"), "hourly recommendations cannot replay a timed cruise ticket after departure");
 
 // Dedupe before filtering (reviewer, Dec 28): the catalog's own record for an
 // overlay key, read with no status or date filter, wins over the overlay. A

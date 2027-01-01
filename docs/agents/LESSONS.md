@@ -2243,6 +2243,6 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 ### 2027-01-01 · codex (Wayfind lane) · Departed cruise listings still showed tickets
 - What happened: both Tampa New Year’s Eve cruises linked to expired ticket pages from their own details and from related event cards.
-- Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out.
-- Rule or check that prevents it: close booking and offers at the published departure, archive the canonical detail at the sailing end, and keep the newer overlay authoritative after filtering. Render pages with timed cruise cards per request while reusing the shared catalog cache.
+- Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out. A conditional dynamic bailout inside the hourly event route failed in the production preview.
+- Rule or check that prevents it: close booking and offers at the published departure, archive the canonical detail at the sailing end, and keep the newer overlay authoritative after filtering. Use concrete request-rendered cruise routes and keep direct cruise links out of the hourly recommendation snapshot. Confirm the two URLs in a production build.
 - Status: PROMOTED → scripts/test-florida-pulse-20261228.mjs

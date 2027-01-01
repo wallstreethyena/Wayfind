@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { unstable_noStore as noStore } from "next/cache";
 import { floridaPulseCruiseWindow } from "../../../lib/floridaPulse20261228.js";
 import { compareLinksForEventSeries } from "../../../lib/comparePages.js";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
@@ -126,15 +125,9 @@ export const revalidate = 3600;
 const readEventClock = () => new Date();
 const eventRequestNow = typeof cache === "function" ? cache(readEventClock) : readEventClock;
 
-// A page with a timed sailing must render its live booking window per request.
-// The shared catalog reads remain cached and other pages keep hourly ISR.
-function keepTimedCruisesFresh(cards) {
-  if (cards.some((card) => floridaPulseCruiseWindow(card?.slug || card?.id || card?.event_id))) noStore();
-}
-
 export async function generateStaticParams() {
   const all = await fetchCuratedEvents();
-  return all.map((e) => ({ slug: e.slug }));
+  return all.filter((event) => !floridaPulseCruiseWindow(event.slug)).map((event) => ({ slug: event.slug }));
 }
 
 export async function generateMetadata({ params }) {
@@ -359,7 +352,6 @@ async function endedEventPage(slug, now) {
     try { januaryNextLink = januaryNextLinkFor(ended, await januaryPageModel({ today: nyeToday }), nyeToday); } catch { januaryNextLink = null; }
   }
   const related = eventRelatedPicks({ event: ended, rows: rows || [], pairings: [], today, exclude: (Array.isArray(stillOn) ? stillOn : []).map((p) => p && p.name).filter(Boolean) });
-  keepTimedCruisesFresh([...upcoming, ...(stillOn || []), ...(related?.cards || [])]);
   // Hotels + Vrbo homes for the reader still in the area (2026-12-25,
   // lib/endedEventStay.js). Pure, no network; null means no box.
   let stay = null;
@@ -377,7 +369,6 @@ function withServableHero(row) {
 
 export default async function CuratedEventPage({ params }) {
   const now = eventRequestNow();
-  if (floridaPulseCruiseWindow(params.slug)) noStore();
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
   const e = await fetchCuratedEventBySlug(params.slug, { now }).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
@@ -689,7 +680,6 @@ export default async function CuratedEventPage({ params }) {
       ...(tonightRow && Array.isArray(tonightRow.picks) ? tonightRow.picks : []).map((p) => p && p.name),
     ].filter(Boolean),
   });
-  keepTimedCruisesFresh([...shelfPicks, ...(tonightRow?.picks || []), ...(relatedPicks?.cards || [])]);
   // Each place once per page (owner 2026-12-24): a place the tonight row shows
   // as a card is not listed again in Where's outing picks, unless that would
   // leave Where with none.

@@ -903,7 +903,7 @@ scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0
 scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	102	0	0	e62676459b0786cfe61a2c54b6adf67e7ea635963138a63e72f4e32177102363
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
 scripts/test-florida-pulse-20261223.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	d82d44db892a941e2a6ba26723fee7ca0b6f9117801fa4280bd3dfabb9cf735c
-scripts/test-florida-pulse-20261228.mjs	0	CALL	blocks-ci-and-deploy	1	-	68	0	0	776caea7b484ad2e209564401180e195ef21bc9c1a6b912803851739fa12dac4
+scripts/test-florida-pulse-20261228.mjs	0	CALL	blocks-ci-and-deploy	1	-	72	0	0	f4cff1af6bc3585c19051b1c4e51e89c613a397778f085f984f69e694b51367a
 scripts/test-florida-town-shared-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	54c5e287161aba1e89b81823c4b612d2d04b141fd7db8eb378814ccf86dfd6c8
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
 scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	72	0	0	1f13550d6b046659e4ec6a6219f692d83ea67e0708efedabbab661701d99d966
