@@ -720,6 +720,22 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-affiliate-sales-truth.mjs": {
+  "protects": "A Viator feed cancellation wins over a stale pending partner-report row, reversals stay a separate reporting stage, unknown commission stays unknown, and Viator campaign plus Fever Impact subId2 carry a non-PII click token the ledger can join.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A cancelled booking reported as pending, or a sale that cannot be joined to its click, makes commission and attribution reports untrustworthy."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-affiliate-sales-view-pglite.mjs": {
+  "protects": "The unexecuted sales-view migration, applied only in a local fixture database, lists a cancelled Viator booking once as reversed, keeps unknown commission null, and marks a booking matched when its click token was stored.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "If the view still prefers a stale pending report row, sales and commission reports keep showing a cancelled booking as pending."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-partner-first-tap.mjs": {
   "protects": "One tap on a partner ticket button opens the partner once (a repeat tap inside the hold is cancelled, including before page scripts load), the same browser asking for the same offer again within seconds reuses the first click token instead of writing a second click row, and partner counts come from wf_affiliate_clicks_counted, which leaves out repeats and robot bursts.",
   "blastRadius": {

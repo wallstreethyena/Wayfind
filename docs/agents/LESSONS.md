@@ -2252,3 +2252,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Reel was made before the page it sends people to.
 - Rule or check that prevents it: a post that promises a link ships with one Wayfind page for it, and the reply carries that single tagged URL. Each card on it falls back to our own page when its tour is withdrawn or its event ends. Locked in scripts/test-florida-wrapped-2026.mjs.
 - Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · Affiliate sales stayed pending after a cancellation
+- What happened: a cancelled Viator booking still showed as pending in the sales view, and most sales could not be joined to a Wayfind click.
+- Real cause: the sales view hid a live booking-feed row whenever a partner-report row existed, so a later cancellation lost to the older pending report. Fever links carried only a surface tag, and the sales view never joined Viator campaign click tokens.
+- Rule or check that prevents it: a feed cancellation wins over a stale pending report, reversals stay a separate reporting stage, and unknown money stays unknown. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW

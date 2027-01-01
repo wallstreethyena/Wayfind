@@ -86,6 +86,10 @@ const FIXTURES = {
       + "&content=wfh-days-inn-bradenton-near-the-gulf-27469",
     successHostSubstr: "stay22.com",
   },
+  "app/api/fever/go/route.js": {
+    query: "url=" + encodeURIComponent("https://feverup.com/m/766582"),
+    successHostSubstr: "fever.pxf.io",
+  },
   "app/api/ticketmaster/go/route.js": {
     query: "url=" + encodeURIComponent("https://www.ticketmaster.com/event/123"),
     // Impact env vars are unset in this hermetic run, so tmImpactLink()

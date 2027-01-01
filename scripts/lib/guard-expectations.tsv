@@ -550,7 +550,9 @@ scripts/test-activation.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	411634c80791a
 scripts/test-adaptive-widen.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	93eaec882e8c59f405304cdbea58b34d97e73d1ff97735522415ea6284974d09
 scripts/test-address-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	124	0	0	da86fe2b89c4d9412112edf48dbfa7dad9c81a6dbd79ab5c39384ab8f0e77fba
 scripts/test-affiliate-chip.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	51b2e8430c66e6a504d795aed9e59e0ed3443bf36cdde234285e8b34ea068c2a
-scripts/test-affiliate-sales.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	44	0	0	df3dc02b706b149d76831eeea170b501a09b44a38525abef5a32372589205497
+scripts/test-affiliate-sales-truth.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	42	0	0	ce49c7fd174a47bdabc4cf7a41952989a34d5aa72258a8b274b0630cd303c373
+scripts/test-affiliate-sales-view-pglite.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	03ed50397612e74a2c11768de41f39bc7d9963bf6433bd5e2d5680b1e34a8a0f
+scripts/test-affiliate-sales.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	dfe61a56bfcdae6df298c50ee889fbc3254ca118d625098164fb2e5af657f0ae
 scripts/test-affiliate-tags.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	c6816c329a1a3cefe2cf8e2aec37cfee8e0d871fb8082575e5c9e85c27635ffd
 scripts/test-affiliates.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	50facb4684811511654df66a057b13563dcb91afed2961a4f266b5093d9d4343
 scripts/test-agent-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	730fa1c506f8c5acc1914f61ab62f4ab73f1772f1395f7503b463e68ed7966af
@@ -897,7 +899,7 @@ scripts/test-feedback-storage.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	67c47f4
 scripts/test-festivals.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	39	0	0	85324265b586682749adcf5a4b7a39a15105b89e2122fe3d74ae7579faf87d5d
 scripts/test-fetch-socket-retry.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	b6cc463d6e6491efef403a4970784a2f6a8ac8bdcafbaedb44bfd3b6e6b60e48
 scripts/test-fever-florida-catalog.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	52	0	0	cddbdde2cccdf1a625434c062a6f264a84073b3c50ba8477ef20c0e937da2c55
-scripts/test-fever-impact-link.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	7a94b8290a48416cea83296fa20c9ed2f2e30f6fec58e7162c7125441b236fa6
+scripts/test-fever-impact-link.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	34	0	0	c12da1bd62ef0247be11332f554b897df07f49951e6eb73ef491127b1c924adf
 scripts/test-first-party-action-resolver.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	54	0	0	fe180867688e1fba182bfbd22f0ef2f09421fe15efc3163a03ccebc743850f59
 scripts/test-first-screen.mjs	0	RENDER	blocks-ci-and-deploy	1	-	63	0	0	a25c771d9e38424abc8db40c48ac0c4b8658585be7e5d2ad9923c26f8180a69e
 scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6bb29c934f7ce5d96324eb0bd9e0f3af318105bd35be674a4f95ddbcc0571cb8
@@ -1550,7 +1552,7 @@ scripts/test-viator-consent-basis.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	2
 scripts/test-viator-fanout.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Revenue QA	6	1	0	e52a4ace80737075628558bb99888d8f2a60013d403bb4a521c170ae9172ac62
 scripts/test-viator-image-url.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	97a947e8d7c5181dcfd5f8bb8917c2bfa6762c420ad33a7b44fc0e6347218692
 scripts/test-viator-integrity-lock.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	73	0	0	b65083aace56a9bc63e3d55f053cfbbfa9910b672b94c3ac6f76fd587e4f09c4
-scripts/test-viator-partner-report.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	34	0	0	a3acc9524caa58068e83a340777feab13e1393aabda224dcd107d0409b9c6199
+scripts/test-viator-partner-report.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	36	0	0	bb49c6e69e5825c3163cc5cbd55fbedb0156cb75a6025b13e45b714829de1326
 scripts/test-viator-provider-state.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	88	0	0	dce0ae8e257685c4282ed9d18e4caaa7b192bf6baabb6c97020bd2ee4c3ac5a1
 scripts/test-viator-rail-fallback.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	35	0	0	ee81b0642241e6a6d3f0f404c2c16dafb9b8d9408abbc3089f566838f87368a3
 scripts/test-viator-smoke-shape.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	45	0	0	d77554d6d755f9189e9914dcd1e4a8559c23763bfd3e0d41a0b99249f6dad54a

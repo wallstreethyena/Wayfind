@@ -16,7 +16,7 @@ import EventExperienceStyles from "../../../components/EventExperienceStyles.js"
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
-import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates.js";
+import { isTicketmasterFamily, isFeverUrl, feverOutboundHref } from "../../../../lib/affiliates.js";
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
@@ -347,7 +347,7 @@ async function EventListPage({ params }) {
               const internal = e.destKind === "internal";
               // A Fever page leaves through Fever's Impact link (owner 2026-12-18).
               const fever = !internal && isFeverUrl(e.dest);
-              const out = fever ? feverOutUrl(e.dest, "events_window") : e.dest;
+              const out = fever ? feverOutboundHref(e.dest, { surface: "events_window" }) : e.dest;
               const visit = internal ? weekendVisit(e, e.date) : null;
               const calendar = showCalendar(e);
               // Preserve explicit times and all-day listings. Supplement only missing hours.
@@ -468,7 +468,7 @@ export default async function EventPage({ params }) {
   // seeds carry (frrm.org, mywatersideplace.com) are.
   // A Fever page leaves through Fever's Impact link here too (owner 2026-12-18).
   const siteRaw = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
-  const site = siteRaw ? feverOutUrl(siteRaw, "event_detail_site") : null;
+  const site = siteRaw ? feverOutboundHref(siteRaw, { surface: "event_detail_site" }) : null;
   // Ranked nearby places for the map pins + numbered cards — [] when there is
   // nothing honestly nearby (lib/eventPairings.js), and then no shelf at all.
   const lat = e.lat == null || e.lat === "" ? NaN : Number(e.lat);

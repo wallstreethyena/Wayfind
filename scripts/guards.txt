@@ -2040,6 +2040,9 @@ node scripts/test-poster-performance.mjs
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
 node scripts/test-affiliate-sales.mjs
+# 2027-01-01 affiliate sales truth: a Viator feed cancellation wins over a stale pending report row, reversals stay a separate stage, unknown money stays unknown, and Viator/Fever links carry a non-PII click token the ledger can join.
+node scripts/test-affiliate-sales-truth.mjs
+node scripts/test-affiliate-sales-view-pglite.mjs
 # 2026-12-18 owner rule: the same event or ticket from several partners shows once, the
 # best-paying partner wins (lib/partnerChoice.js), plus the CJ partner feed reader.
 node scripts/test-partner-choice.mjs
