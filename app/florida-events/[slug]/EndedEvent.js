@@ -83,6 +83,8 @@ export function endedEventDescription(e) {
 // in the source record and prefer a new official URL if the organizer adds one.
 // Use null only when the expired listing has no verified replacement.
 const retiredSites = {
+  // The single December 26 listing still loads, but only the calendar has future dates.
+  "plantation-baptist-christmas-lights-acres-2026": ["https://www.plantationbaptist.org/events/244192142", "https://www.plantationbaptist.org/#events"],
   // Rechecked the archived editions on December 28.
   "frrm-north-pole-express-2026": ["https://www.frrm.org/north-pole-express/", "https://www.frrm.org/"],
   "holiday-milk-mart-orlando-2026": ["https://www.orlando.gov/Events/Holiday-Milk-Mart", null],
@@ -219,8 +221,13 @@ function endedOrganizerPage(e) {
   return null;
 }
 
+const KASEYA_CALENDAR = "https://www.kaseyacenter.com/events";
 export function archiveWebsite(e) {
   const site = eventWebsiteUrl(e) || null;
+  if (e.slug === "wild-n-out-live-miami-2026" && endedStatusWord(e) === "Postponed" &&
+      site === "https://www.kaseyacenter.com/events/detail/nick-cannon-presents-wild-n-out-live-1") {
+    return KASEYA_CALENDAR;
+  }
   if (e.slug === "i-drive-district-holiday-tree-lighting-2026" && endedStatusWord(e) === "Cancelled" &&
       site === "https://iconparkorlando.com/events/i-drive-district-2026-holiday-tree-lighting/") {
     return "https://www.internationaldriveorlando.com/events/i-drive-district-holiday-tree-lighting.html";
@@ -356,7 +363,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
     <div style={S.btnRow}>
       {nyeNext && nyeNext.href ? <a href={nyeNext.href} style={{ ...S.btn, borderColor: "#fbbf24", color: "#fbbf24" }} data-wf-nye-next={nyeNext.id}>{nyeNext.label} &rsaquo;</a> : null}
       {januaryNext && januaryNext.href ? <a href={januaryNext.href} style={{ ...S.btn, borderColor: "#fbbf24", color: "#fbbf24" }} data-wf-january-next={januaryNext.id}>{januaryNext.label} &rsaquo;</a> : null}
-      {sources.length ? sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="nofollow noopener" style={S.btn}>{s.label}</a>) : (site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null)}
+      {sources.length ? sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="nofollow noopener" style={S.btn}>{s.label}</a>) : (site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{site === KASEYA_CALENDAR ? "Kaseya Center calendar ↗" : word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null)}
       {region ? <a href={region.href} style={S.btn} data-region-calendar="">{region.label}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
@@ -378,6 +385,9 @@ export default function EndedEvent({ e, upcoming = [], signup = null, stillOn: l
         by page.js preset to this event's area. */}
     {signup}
     <EventRelatedPicks picks={related} city={e.city} />
+    <p style={S.p}>
+      <a style={S.itemLink} href="/florida-events/past">Browse past Florida events by month and city</a>
+    </p>
     <aside
       aria-label="Event organizer updates"
       data-event-organizer-door=""

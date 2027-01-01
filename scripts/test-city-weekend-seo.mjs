@@ -4,6 +4,8 @@
 //   2. every /things-to-do/<city> weekend section maps to a real region, and
 //      the region pages it links to are real published pages;
 //   3. the pages actually call the builders (role checks, comments stripped).
+import { providerDocumentTitle } from "../lib/eventSeoTitle.js";
+import { seoRedirectDestination } from "../lib/seoRedirects.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { providerEventJsonLd, parseEventPrice } from "../lib/providerEventJsonLd.js";
@@ -79,6 +81,16 @@ ok("no place at all, no name, or no date -> null (caller lists a url-only item)"
   assert.equal(providerEventJsonLd({ ...tm, name: " " }, { pageUrl: PAGE }), null);
   assert.equal(providerEventJsonLd({ ...tm, date: "" }, { pageUrl: PAGE }), null);
 });
+ok("a library venue with only a state has no Event address to publish", () => {
+  const row = { name: "Ask a Master Gardener", date: "2027-01-04", venue: "Island Branch Library", stateCode: "FL" };
+  assert.equal(providerEventJsonLd(row, { pageUrl: PAGE }), null);
+  assert.equal(providerEventJsonLd({ ...row, city: ", FL", address: "  " }, { pageUrl: PAGE }), null);
+});
+ok("a named venue with a supplied street can omit locality", () => {
+  const e = providerEventJsonLd({ ...tm, city: "", address: " 401 Channelside Dr " }, { pageUrl: PAGE });
+  assert.equal(e.location.address.streetAddress, "401 Channelside Dr");
+  assert.ok(!("addressLocality" in e.location.address));
+});
 ok("metered photo proxy and non-https images are never published", () => {
   assert.ok(!("image" in providerEventJsonLd({ ...tm, image: "/api/photo?ref=x" }, { pageUrl: PAGE })));
   assert.ok(!("image" in providerEventJsonLd({ ...tm, image: "https://www.gowayfind.com/api/photo?ref=x" }, { pageUrl: PAGE })));
@@ -152,6 +164,26 @@ ok("/events window list carries BreadcrumbList + shared Event builder, and links
   assert.ok(/JSON\.stringify\(breadcrumbLd\)/.test(src), "the breadcrumb is rendered");
   assert.ok(/\.\.\.listEventItem\(e\)/.test(src));
   assert.ok(/href=\{`\/things-to-do\/\$\{params\.city\}`\}/.test(src));
+});
+
+ok("partner dates and times stay distinct, identical library event IDs keep one URL", () => {
+  const e = { name: "Dazzling Nights Orlando", date: "2027-01-02", city: "Orlando", venue: "Harry P. Leu Gardens" };
+  const titles = ["18:30:00", "19:30:00", "20:00:00"].map(time => providerDocumentTitle({ ...e, time }));
+  assert.equal(new Set(titles).size, 3);
+  assert.match(titles[1], /Jan 2, 2027 7:30 PM/);
+  assert.doesNotMatch(providerDocumentTitle(e), /[AP]M/);
+  assert.notEqual(providerDocumentTitle(e), providerDocumentTitle({ ...e, date: "2027-01-03" }));
+  assert.doesNotMatch(providerDocumentTitle({ ...e, date: null }), /2027/);
+  assert.equal(seoRedirectDestination("/events/nearby/national-alliance-on-mental-illness-nami-art-therapy--lib_LibCal1483418083062"),
+    "/events/nearby/national-alliance-on-mental-illness-nami-mindful-meet-ups-cr--lib_LibCal1483418083062");
+});
+
+ok("empty windows retain collection and breadcrumbs, incomplete rows retain title and URL", () => {
+  const src = strip(readFileSync(new URL("../app/events/[city]/[slug]/page.js", import.meta.url), "utf8"));
+  assert.match(src, /listElements\.length > 0 && <script[^\n]*JSON\.stringify\(jsonLd\)/);
+  assert.match(src, /^\s*<script[^\n]*JSON\.stringify\(collectionLd\)/m);
+  assert.match(src, /^\s*<script[^\n]*JSON\.stringify\(breadcrumbLd\)/m);
+  assert.ok(src.includes("return item ? { item } : { name: e.name, url };"));
 });
 
 // Negative control: the probe that guards the detail page must catch the old

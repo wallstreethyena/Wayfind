@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import PhotoCreditLink from "./PhotoCreditLink.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
@@ -20,6 +20,8 @@ const optimizeCardLocalSrc = (s, compact) => (
     : s
 );
 const stop = (e) => e.stopPropagation();
+const noSubscription = () => () => {};
+const noServerPhoto = () => null;
 const safe = (href) => typeof href === "string" && /^https:\/\//.test(href) ? href : undefined;
 const activateKey = (fn) => (e) => { e.stopPropagation(); if (e.key === "Enter" || e.key === " ") fn(e); };
 const withRecovery = (fn, onErr) => typeof window !== "undefined" && window.__cardPhotoRecovery
@@ -109,7 +111,14 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
   const fallbackAttrRef = useRef(props["data-fallback"]);
   fallbackAttrRef.current = props["data-fallback"];
   const allow = (p) => inLink && p?.source === "google" && !p.src?.startsWith("/api/photo/stored/") ? null : p;
-  const peeked = request ? allow(peekPlacePhoto(pid, { nospend })) : null;
+  // A venue hero can seed this same hotel's photo before its stay card
+  // hydrates. Match the server's pending tile during hydration only. Client
+  // mounts still use warm photos immediately, and the effect owns updates.
+  const peeked = useSyncExternalStore(
+    noSubscription,
+    () => request ? allow(peekPlacePhoto(pid, { nospend })) : null,
+    noServerPhoto,
+  );
   const [answer, setAnswer] = useState(() => (peeked ? { request, photo: peeked } : null));
   const [failed, setFailed] = useState(null);
   const [viewer, setViewer] = useState(null);

@@ -14,6 +14,7 @@ import {
   validEventOrganizerName,
 } from "../lib/curatedEvents.js";
 import { CHRISTMAS_PUBLISHED_RESEARCH } from "../lib/christmasResearch.js";
+import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
 import { christmasPageRow, christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { buildEventFaq } from "../lib/eventFaq.js";
 import { withVerifiedEventFacts } from "../lib/eventOverviewCopy.js";
@@ -159,6 +160,11 @@ const base = (over = {}) => ({
   const brunch = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === "galuppis-christmas-character-brunch-2026");
   ok(brunch?.official_ticket_url?.endsWith("/frozen-christmas-brunch/") && brunch.schedule_note.includes("$50 deposit") && !brunch.price_note.includes("$50"), "brunch booking deposit stays out of admission and links to the correct event");
   const cruise = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === "florida-water-tours-nol-2026");
+  const photos = christmasStaticPhotos("florida-water-tours-nol-2026");
+  for (const file of ["ev_79d1ab4efc40f860.jpg", "ev_fbb49d0fb26044d5.jpg"]) {
+    const photo = photos.find(p => p.src.endsWith(file));
+    ok(photo?.credit === "Photo by Florida's Historic Coast official website" && photo.creditHref === "https://www.floridashistoriccoast.com/nights-lights/", file + " keeps the credit and points at the publisher's current guide");
+  }
   ok(cruise?.official_event_url === "https://floridawatertour.com/cruises/nights-of-lights/" && cruise.price_note.includes("$39 to $49") && !cruise.price_note.includes("Regatta") && cruise.schedule_note.includes("21 and up"), "Florida Water Tours uses the standard cruise fares and sailing-specific ages");
   const sailing = withVerifiedEventFacts(christmasPageRow(cruise));
   const sailingFaq = JSON.stringify(buildEventFaq({ name: sailing.event_name, cost: sailing.christmas_price_line, audience: sailing.audience, audienceLabel: sailing.audience_label }));
@@ -172,6 +178,14 @@ const base = (over = {}) => ({
     ok(Number(schema?.offers?.price) === amount && show?.christmas_price_line?.startsWith(publicLabel) && !/November only/.test(show.christmas_price_line), slug + " vehicle price matches current page and structured data");
   }
   const archive = base({slug: "mosi-santa-in-space-2026", event_status: "completed", official_event_url: "https://mosi.org/event/santa-in-space/"});
+  const acres = { ...archive, slug: "plantation-baptist-christmas-lights-acres-2026", official_event_url: "https://www.plantationbaptist.org/events/244192142" };
+  ok(endedMod.archiveWebsite(acres) === "https://www.plantationbaptist.org/#events" && endedMod.archiveWebsite({ ...acres, event_status: "postponed" }) === acres.official_event_url, "only the expired Christmas Lights in the Acres listing uses the future calendar");
+  const miami = { ...archive, slug: "wild-n-out-live-miami-2026", event_status: "postponed", official_event_url: "https://www.kaseyacenter.com/events/detail/nick-cannon-presents-wild-n-out-live-1" };
+  ok(endedMod.archiveWebsite(miami) === "https://www.kaseyacenter.com/events" && !endedMod.archiveWebsite({ ...miami, link_ok: false }), "the retired Miami postponement link uses the venue calendar subject to the link gate");
+  for (const row of [acres, miami]) {
+    const newer = "https://example.org/current-notice";
+    ok(endedMod.archiveWebsite({ ...row, official_event_url: newer }) === newer, row.slug + " preserves a newly verified URL");
+  }
   ok(endedMod.archiveWebsite(archive) === "https://mosi.org/events/" && endedMod.archiveWebsite({...archive,official_event_url:"https://mosi.org/calendar/"}) === "https://mosi.org/calendar/", "replace only the retired MOSI future-dates destination");
   const past = {...archive, slug: "achieva-clearwater-turkey-trot-2026", official_event_url: "https://www.myclearwater.com/Events-and-Meetings/Achieva-Clearwater-Turkey-Trot"};
   ok(!endedMod.archiveWebsite(past) && !endedMod.endedEventDescription(past).includes("organizer") && endedMod.archiveWebsite({...past,event_status:"postponed"}) === past.official_event_url, "retired archive buttons without verified replacements are hidden only for ended events");

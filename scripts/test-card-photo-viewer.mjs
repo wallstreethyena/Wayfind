@@ -83,12 +83,13 @@ try {
     assert.equal(await page.evaluate(() => window.innerWidth), width, "achieved viewport matches the tested size");
     await page.addScriptTag({ path: new URL("../node_modules/react/umd/react.development.js", import.meta.url).pathname });
     await page.addScriptTag({ path: new URL("../node_modules/react-dom/umd/react-dom.development.js", import.meta.url).pathname });
+    await page.addScriptTag({ path: new URL("../node_modules/react-dom/umd/react-dom-server-legacy.browser.development.js", import.meta.url).pathname });
     await page.addScriptTag({ content: `window.partnerImageModule={};(function(exports){${partnerImage}})(partnerImageModule);window.hostPolicy={};(function(exports){${hostPolicy}})(hostPolicy);window.placePhotoMod={};(function(exports,require){${placePhoto}})(placePhotoMod,id=>hostPolicy);window.photoAnswers={};(function(exports,require){${answers}})(photoAnswers,id=>placePhotoMod);window.photoHelpers={};(function(exports,require){${helper}})(photoHelpers,id=>id.includes('placePhoto')?placePhotoMod:photoAnswers);window.creditLinkModule={};(function(exports){${creditLink}})(creditLinkModule);window.tileModule={};(function(exports,require){${tile}})(tileModule,id=>React);window.shortCreditModule={};(function(exports){${shortCredit}})(shortCreditModule);window.photoModule={};(function(exports,require){${component}})(photoModule,id=>id.includes('shortPhotoCredit')?shortCreditModule:id==='react'?React:id==='react-dom'?ReactDOM:id==='./PhotoCreditLink.js'?creditLinkModule:id==='./PhotoFallbackTile.js'?tileModule:id==='../../lib/partnerImageUrl.js'?partnerImageModule:id==='../../lib/photoAnswers.js'?photoAnswers:id.includes('imageHostPolicy')?hostPolicy:photoHelpers);window.__cardPhotoRecovery={};(function(exports,require){${recovery}})(__cardPhotoRecovery,id=>id.indexOf('photoAnswers')>=0?photoAnswers:photoHelpers);window.root=ReactDOM.createRoot(document.getElementById('root'));root.render(React.createElement(photoModule.default,{src:${JSON.stringify(source)},alt:'Test venue',style:{width:'100%',height:'100%',objectFit:'cover'}}));` });
     await page.waitForTimeout(100);
     assert.equal(photoCalls, 0, "offscreen card makes no request");
     // An SSR image may have finished loading before React listens for errors.
     // Hydrate actual completed DOM nodes and keep the successful control intact.
-    await page.evaluate(async () => {
+    await page.evaluate(async (photo) => {
       window.__earlyPhotoFailures = 0;
       window.__earlyPhotoRoots = [];
       const host = document.createElement("div");
@@ -114,7 +115,26 @@ try {
         }
         window.__earlyPhotoRoots.push(ReactDOM.hydrateRoot(box, React.createElement(OwnedPhoto)));
       }
-    });
+      // A hotel can be both the event venue and a nearby stay. Its hero
+      // seeds a credited photo before the server-rendered stay card hydrates.
+      const id = "ChIJCardPhotoStay0001";
+      const stay = document.createElement("div");
+      stay.id = "stay-photo";
+      host.appendChild(stay);
+      const tree = React.createElement("article", null, React.createElement(photoModule.default, { src: "/api/photo?place=" + id, alt: "Hotel" }));
+      stay.innerHTML = ReactDOMServer.renderToString(tree);
+      if (!stay.querySelector("[data-card-photo-request]")) throw Error("Expected a pending stay photo in the server markup");
+      window.__serverStay = stay.firstElementChild;
+      window.__stayErrors = [];
+      photoAnswers.seedPlacePhoto(id, { ...photo, src: "/api/photo/stored/" + id + "?v=hero" });
+      window.__earlyPhotoRoots.push(ReactDOM.hydrateRoot(stay, tree, { onRecoverableError: (error) => window.__stayErrors.push(error.message) }));
+    }, photo);
+    await page.locator('#stay-photo img[alt="Hotel"]').waitFor({ state: "attached", timeout: 3500 });
+    assert.deepEqual(await page.evaluate(() => window.__stayErrors), [], "a warm photo must not cause a hydration mismatch");
+    assert.ok(await page.evaluate(() => document.querySelector("#stay-photo article") === window.__serverStay), "React retained the server card");
+    assert.equal(await page.locator("#stay-photo img").getAttribute("src"), "/api/photo/stored/ChIJCardPhotoStay0001?v=hero");
+    assert.equal(await page.locator("#stay-photo [data-card-photo-credit] a").getAttribute("href"), photo.credit.mapsUri);
+    assert.equal(photoCalls, 0, "hydration reuses the hero photo without requesting another answer");
     await page.locator('#early-photo-default [data-photo-fallback="unavailable"]').waitFor({ state: "attached", timeout: 3500 });
     assert.equal(await page.locator("#early-photo-default").getAttribute("data-early-width"), "0", "the raw photo failed before hydration");
     assert.equal(await page.locator("#early-photo-parent [data-parent-fallback]").count(), 1, "the caller's own retry or fallback receives an early failure");
