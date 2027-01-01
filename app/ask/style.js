@@ -463,15 +463,19 @@ export const ASK_CSS = `
 .wfx-paused *,.wfx-paused *:before,.wfx-paused *:after{animation-play-state:paused!important}
 
 @media (min-width: 720px){.wfx{padding-top:var(--wfx-top,65px)}}
+/* zoom, not transform: the bobbing animation owns transform, so a scale() here never applied. */
+@media (max-height: 620px){.wfx-portrait{zoom:.66}}
 @media (max-height: 520px){
   .wfx{align-items:flex-start}
-  .wfx-stage{padding:26px 16px 14px}
-  .wfx-portrait{transform:scale(.72);margin:-18px 0 -14px}
+  .wfx-stage{padding:22px 16px 14px}
+  .wfx-portrait{zoom:.5}
   .wfx-h1{margin-top:6px;font-size:clamp(20px,4.8vw,25px)}
   .wfx-sub{margin-top:4px;font-size:14px}
   .wfx-plan-preview{margin-top:8px;padding:8px 12px;font-size:13.5px}
   .wfx-row{margin-top:10px;min-height:48px}
 }
+
+@media (max-height: 360px){.wfx-stage{padding:12px 16px 10px}.wfx-portrait{zoom:.34}}
 
 @media (prefers-reduced-motion: reduce){
   .wfx-portrait,.wfx-portrait:before,.wfx-portrait:after,.wfx-heart,.wfx-sparkle,.wfx-h1,.wfx-plea,.wfx-bubble,.wfx-yes,.wfx-call-ring,

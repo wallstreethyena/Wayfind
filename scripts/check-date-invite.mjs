@@ -1431,6 +1431,8 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   }
   ok(/querySelector\("\[data-site-quick-nav\]"\)/.test(askClientSrc) && /"--wfx-top": topRow \+ "px"/.test(askClientSrc) && /\.wfx\{[^}]*padding-top:var\(--wfx-top,/.test(readFileSync(path.join(REPO, "app/ask/style.js"), "utf8")) && readFileSync(path.join(REPO, "app/components/SiteQuickNav.js"), "utf8").includes("data-site-quick-nav="),
      "the invite starts under the site's top row of links, measured, so a row that wraps on a phone never covers the picture or the speech bubble (live 2026-12-31)");
+  ok(/@media \(max-height: 520px\)\{[^@]*\.wfx-portrait\{zoom:/.test(readFileSync(path.join(REPO, "app/ask/style.js"), "utf8")) && !/\.wfx-portrait\{transform:scale/.test(readFileSync(path.join(REPO, "app/ask/style.js"), "utf8")),
+     "on a short screen the picture shrinks with zoom, because its bobbing animation overrides transform and YES then opened below the fold");
   const modified = askClientSrc.slice(askClientSrc.indexOf("const planWasModified = Boolean("), askClientSrc.indexOf("const replyText = () =>"));
   ok(["customPlace === inv.place", "detachedEvent", "dayIso !== proposedWhen.iso", "suggested.includes(activity)"].every((x) => modified.includes(x)) && !/setPlanUpdated|planUpdated \|\|/.test(askClientSrc) && askClientSrc.includes("planUpdated: planWasModified"),
      "the reply says the plan changed only when the place, day or activity differs from the invite, never because something was tapped");
