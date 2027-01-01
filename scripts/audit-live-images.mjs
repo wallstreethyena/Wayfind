@@ -1,122 +1,136 @@
-// LCP lab: cold loads of live pages at phone settings, N runs each, median + spread.
-// Runs in GitHub Actions (live-image-audit workflow on an audit/live-images* branch).
-import { chromium } from "@playwright/test";
+// Lab only. Returning app visitor (Parrish) on gowayfind.com: how fast is the
+// shell, the location restore, the first Trending card, and does typing in the
+// search box stay responsive while the Trending panel fills.
+import { chromium, webkit, devices } from "@playwright/test";
 import fs from "node:fs";
-
 const BASE = (process.env.AUDIT_BASE_URL || "https://www.gowayfind.com").replace(/\/$/, "");
-const OUT = process.env.AUDIT_OUT || "lcp-lab.json";
-const RUNS = Number(process.env.LAB_RUNS || 5);
-const PATHS = (process.env.LAB_PATHS || [
-  "/",
-  "/new-years-in-florida",
-  "/florida-events/fantasy-lights-festival-palm-coast-2026",
-  "/florida-events/light-up-the-bayou-tarpon-springs-2026",
-  "/florida-events/hidden-cypress-farm-christmas-2026",
-  "/florida-events/san-marco-luminaria-2026",
-  "/florida-events/nye-fireworks-on-treasure-island-2026",
-  "/florida-events/putt-the-pier-holiday-edition-st-petersburg-2026",
-  "/florida-events/christmas-at-tara-vero-beach-2026",
-  "/florida-events/space-coast-holiday-village-melbourne-2026",
-].join(",")).split(",").map((s) => s.trim()).filter(Boolean);
+const RUNS = Number(process.env.LAB_RUNS || 3);
+const UA_BOT = " WayfindBot/1.0 (https://gowayfind.com)";
+const PARRISH = { lat: 27.5878, lng: -82.4253, loc: "Parrish, FL", manual: true };
+const host = new URL(BASE).hostname;
 
-const PROFILES = {
-  mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
-    userAgent: "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36",
-    net: { latency: 150, downloadThroughput: (1638.4 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }, cpu: 4 },
-  desktop: { viewport: { width: 1350, height: 940 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false,
-    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-    net: { latency: 40, downloadThroughput: (10240 * 1024) / 8, uploadThroughput: (10240 * 1024) / 8 }, cpu: 1 },
-};
-const DEVICES = (process.env.LAB_DEVICES || "mobile").split(",");
-
-const INIT = `(() => {
-  window.__lab = { lcp: null, cls: 0, fcp: null, lcps: [], removed: [] };
-  new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) { if (n.nodeType === 1 && (n.matches && (n.matches("h1,main,section,#event-overview") || (n.querySelector && n.querySelector("h1"))))) window.__lab.removed.push(Math.round(performance.now()) + " " + n.tagName + (n.id ? "#" + n.id : "") + "." + String(n.className || "").slice(0, 40)); } }).observe(document, { childList: true, subtree: true });
-  new PerformanceObserver((l) => { for (const e of l.getEntries()) {
-    const el = e.element; let sel = "";
-    if (el) { const parts = []; let n = el; for (let i = 0; n && n.nodeType === 1 && i < 4; i++, n = n.parentElement) parts.unshift(n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (n.className && typeof n.className === "string" ? "." + n.className.trim().split(/\\s+/).slice(0, 2).join(".") : "")); sel = parts.join(">"); }
-    window.__lab.lcp = { t: Math.round(e.startTime), url: e.url || "", size: e.size, sel, load: Math.round(e.loadTime || 0) };
-    window.__lab.lcps.push(Math.round(e.startTime) + " " + e.size + " " + sel.slice(-50));
-  } }).observe({ type: "largest-contentful-paint", buffered: true });
-  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__lab.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
-  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === "first-contentful-paint") window.__lab.fcp = Math.round(e.startTime); }).observe({ type: "paint", buffered: true });
+const PROBE = `(() => {
+  const L = window.__lab = { samples: [], lag: [], marks: {}, inputs: [], lt: [], lcp: [] };
+  const now = () => performance.now();
+  let expect = now() + 50;
+  const cardSel = '[data-trending-rail] .wf-exploding-primary, [data-trending-proven] .wf-exploding-primary';
+  const tick = () => {
+    const t = now();
+    L.lag.push([Math.round(t), Math.round(t - expect)]);
+    expect = t + 50;
+    if (L.lag.length % 2 === 0) {
+      const cards = document.querySelectorAll(cardSel);
+      let ok = 0;
+      for (const c of cards) { const im = c.querySelector('img'); if (im && im.complete && im.naturalWidth > 0) ok++; }
+      const locBtn = document.querySelector('button[aria-label^="Location"]');
+      const s = { t: Math.round(t), nodes: document.getElementsByTagName('*').length, imgs: document.images.length,
+        imgsDone: [...document.images].filter((i) => i.complete && i.naturalWidth > 0).length,
+        cards: cards.length, cardsWithPhoto: ok, loc: locBtn ? (locBtn.getAttribute('aria-label') || '').slice(0, 40) : '' };
+      L.samples.push(s);
+      if (!L.marks.shell && document.querySelector('[aria-label="Browse categories"], main')) L.marks.shell = s.t;
+      if (!L.marks.loc && /Parrish/.test(s.loc + (locBtn ? locBtn.textContent : ''))) L.marks.loc = s.t;
+      if (!L.marks.firstCard && cards.length) L.marks.firstCard = s.t;
+      if (!L.marks.firstPhotoCard && ok) L.marks.firstPhotoCard = s.t;
+    }
+    setTimeout(tick, 50);
+  };
+  setTimeout(tick, 50);
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) L.lt.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) L.lcp.push([Math.round(e.startTime), (e.element && e.element.className || '').toString().slice(0, 60)]); }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+  document.addEventListener('input', (e) => {
+    const start = now();
+    const delay = Math.round(start - e.timeStamp);
+    requestAnimationFrame(() => setTimeout(() => L.inputs.push({ delay, paint: Math.round(now() - e.timeStamp) }), 0));
+  }, true);
 })();`;
 
-const med = (a) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+const seed = (poster) => `(() => { try {
+  localStorage.setItem('wf_center', JSON.stringify(Object.assign(${JSON.stringify(PARRISH)}, { ts: Date.now() })));
+  ${poster ? `sessionStorage.setItem('wf_poster_position', JSON.stringify({ id: 'trending', returnPosition: null, ts: Date.now() }));` : ``}
+} catch (e) {} })();`;
 
-async function one(browser, path, dev) {
-  const p = PROFILES[dev];
-  const ctx = await browser.newContext({ viewport: p.viewport, deviceScaleFactor: p.deviceScaleFactor, isMobile: p.isMobile, hasTouch: p.hasTouch, userAgent: p.userAgent, locale: "en-US", timezoneId: "America/New_York" });
-  await ctx.addInitScript(INIT);
+const pct = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; };
+const med = (a) => pct(a.filter((x) => x != null), 0.5);
+
+async function one(engineName, profile, scenario) {
+  const engine = engineName === "webkit" ? webkit : chromium;
+  const browser = await engine.launch();
+  const ctx = await browser.newContext({ ...profile.device, userAgent: (profile.device.userAgent || "") + UA_BOT });
+  await ctx.addCookies([{ name: "wf_app", value: "1", domain: host, path: "/" }]);
+  await ctx.addInitScript(PROBE);
+  await ctx.addInitScript(seed(scenario === "reload-trending"));
   const page = await ctx.newPage();
-  const cdp = await ctx.newCDPSession(page);
-  await cdp.send("Network.enable");
-  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...p.net });
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
-  const prio = new Map();
-  cdp.on("Network.requestWillBeSent", (e) => { prio.set(e.request.url, e.request.initialPriority); });
+  if (engineName === "chromium" && profile.throttle) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1638.4 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  }
+  const rails = [];
+  const t0 = Date.now();
+  page.on("response", async (r) => {
+    const u = r.url();
+    if (!/\/api\/(rails|trending-now|intelligence|buzzing)/.test(u)) return;
+    let size = 0; try { size = (await r.body()).length; } catch (e) {}
+    const q = new URL(u).searchParams;
+    rails.push({ at: Date.now() - t0, path: new URL(u).pathname, rail: q.get("rail") || "", offset: q.get("offset") || "", kb: Math.round(size / 1024), status: r.status() });
+  });
   const errs = [];
-  page.on("pageerror", (e) => errs.push("pageerror " + String(e.message).slice(0, 200)));
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + " " + m.text().slice(0, 200)); });
-  const url = BASE + path;
-  let status = 0, hdr = {};
+  page.on("pageerror", (e) => errs.push(String(e.message || e).slice(0, 120)));
+  await page.goto(BASE + "/", { waitUntil: "commit", timeout: 60000 });
+  let clickAt = null;
+  if (scenario === "open-then-trending") {
+    const chip = page.locator('button, a').filter({ hasText: /^Trending Now/ }).first();
+    try { await chip.waitFor({ state: "visible", timeout: 30000 }); clickAt = await page.evaluate(() => Math.round(performance.now())); await chip.click({ timeout: 10000 }); } catch (e) { errs.push("no trending chip: " + String(e.message).slice(0, 80)); }
+  }
+  // Type in search while the panel is filling.
+  let typing = null;
   try {
-    const resp = await page.goto(url, { waitUntil: "load", timeout: 90000 });
-    status = resp ? resp.status() : 0;
-    if (resp) { const h = resp.headers(); hdr = { cache: h["x-vercel-cache"] || "", age: h["age"] || "", cc: (h["cache-control"] || "").slice(0, 60), id: (h["x-vercel-id"] || "").split("::")[0] }; }
-  } catch (e) { errs.push("goto: " + String(e.message).slice(0, 120)); }
-  await page.waitForTimeout(3000);
-  const data = await page.evaluate(() => {
-    const nav = performance.getEntriesByType("navigation")[0] || {};
-    const res = performance.getEntriesByType("resource").map((r) => ({ name: r.name, type: r.initiatorType, start: Math.round(r.startTime), end: Math.round(r.responseEnd), bytes: r.transferSize || 0, rb: r.renderBlockingStatus || "" }));
-    return { lab: window.__lab, ttfb: Math.round(nav.responseStart || 0), finalTtfb: Math.round(nav.finalResponseHeadersStart || nav.responseStart || 0), interim: Math.round(nav.firstInterimResponseStart || 0), docEnd: Math.round(nav.responseEnd || 0), docBytes: nav.transferSize || 0, docDecoded: nav.decodedBodySize || 0, load: Math.round(nav.loadEventEnd || 0), dcl: Math.round(nav.domContentLoadedEventEnd || 0), res };
-  }).catch((e) => ({ err: String(e.message) }));
-  await ctx.close();
-  if (data.err) return { path, dev, status, hdr, errs: [...errs, data.err] };
-  const imgs = data.res.filter((r) => r.type === "img" || r.type === "link" && /image|\.(webp|avif|jpe?g|png|svg)/i.test(r.name) || r.type === "css" && /\.(webp|avif|jpe?g|png|svg)/i.test(r.name));
-  const lcpRes = data.lab.lcp && data.lab.lcp.url ? data.res.find((r) => r.name === data.lab.lcp.url) : null;
-  const short = (u) => u.replace(BASE, "").replace(/^https?:\/\//, "").slice(0, 120);
-  const before = lcpRes ? data.res.filter((r) => r.start <= lcpRes.start && r.name !== lcpRes.name).sort((a, b) => a.start - b.start).map((r) => `${r.start} ${r.type} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`) : [];
-  return {
-    path, dev, status, hdr, errs: errs.slice(0, 8), lcps: data.lab.lcps.slice(-6), removed: data.lab.removed.slice(0, 6), finalTtfb: data.finalTtfb, interim: data.interim,
-    lcp: data.lab.lcp ? data.lab.lcp.t : null, lcpSel: data.lab.lcp ? data.lab.lcp.sel : "", lcpUrl: data.lab.lcp ? short(data.lab.lcp.url) : "",
-    lcpReqStart: lcpRes ? lcpRes.start : null, lcpReqEnd: lcpRes ? lcpRes.end : null, lcpPrio: lcpRes ? prio.get(lcpRes.name) || "" : "",
-    fcp: data.lab.fcp, cls: Math.round(data.lab.cls * 10000) / 10000, ttfb: data.ttfb, docEnd: data.docEnd, docKB: Math.round(data.docBytes / 1024), docRawKB: Math.round(data.docDecoded / 1024), dcl: data.dcl, load: data.load,
-    reqs: data.res.length, totalKB: Math.round(data.res.reduce((s, r) => s + r.bytes, 0) / 1024 + data.docBytes / 1024),
-    imgKB: Math.round(imgs.reduce((s, r) => s + r.bytes, 0) / 1024), imgN: imgs.length,
-    blockingCss: data.res.filter((r) => r.rb === "blocking").map((r) => `${short(r.name)} ${Math.round(r.bytes / 1024)}KB ${r.end}ms`),
-    imgsTop: imgs.sort((a, b) => a.start - b.start).slice(0, 14).map((r) => `${r.start}-${r.end} ${Math.round(r.bytes / 1024)}KB ${prio.get(r.name) || ""} ${short(r.name)}`),
-    before: before.slice(0, 40),
-  };
+    await page.waitForFunction(() => window.__lab && window.__lab.marks.firstCard, null, { timeout: 30000 });
+    await page.waitForTimeout(400);
+    const box = page.getByRole("combobox").first();
+    const typedAt = await page.evaluate(() => Math.round(performance.now()));
+    const w0 = Date.now();
+    await box.click({ timeout: 10000 });
+    await box.pressSequentially("tacos", { delay: 60 });
+    typing = { at: typedAt, wallMs: Date.now() - w0 };
+    await page.keyboard.press("Escape");
+  } catch (e) { errs.push("typing: " + String(e.message).slice(0, 80)); }
+  await page.waitForTimeout(12000);
+  const L = await page.evaluate(() => window.__lab);
+  await browser.close();
+  const last = L.samples[L.samples.length - 1] || {};
+  const maxLag = Math.max(0, ...L.lag.map((x) => x[1]));
+  const busy = L.lag.filter((x) => x[1] > 50).reduce((n, x) => n + x[1], 0);
+  const inputDelay = Math.max(0, ...L.inputs.map((x) => x.delay));
+  const inputPaint = Math.max(0, ...L.inputs.map((x) => x.paint));
+  const ltTotal = L.lt.reduce((n, x) => n + x[1], 0);
+  const base = clickAt || 0;
+  return { engineName, profile: profile.name, scenario, marks: L.marks, clickAt, firstCardFromClick: L.marks.firstCard && clickAt ? L.marks.firstCard - clickAt : null,
+    nodes: last.nodes, imgs: last.imgs, imgsDone: last.imgsDone, cards: last.cards, maxLag, busy, inputDelay, inputPaint, typing, ltTotal, lt: L.lt.slice(0, 40), lcp: L.lcp.slice(-3), rails, errs,
+    curve: L.samples.filter((s, i) => i % 10 === 0).map((s) => `${s.t}:${s.nodes}/${s.imgs}/${s.cards}`).join(" ") };
 }
 
-const browser = await chromium.launch();
+const PROFILES = [
+  { name: "iphone13-webkit", engine: "webkit", device: devices["iPhone 13"] },
+  { name: "moto-chromium-4x", engine: "chromium", throttle: true, device: { ...devices["Moto G4"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 } },
+  { name: "desktop-chromium", engine: "chromium", device: { viewport: { width: 1363, height: 936 } } },
+];
+const SCEN = (process.env.LAB_SCENARIOS || "reload-trending,open-then-trending").split(",");
 const all = [];
-for (const dev of DEVICES) {
-  for (let i = 0; i < RUNS; i++) {
-    for (const path of PATHS) {
-      const r = await one(browser, path, dev);
-      r.run = i + 1;
-      all.push(r);
-      console.log(`${dev} run${i + 1} ${path} cache=${(r.hdr || {}).cache} age=${(r.hdr || {}).age} pop=${(r.hdr || {}).id} ttfbFinal=${r.finalTtfb} interim=${r.interim} lcps=[${(r.lcps || []).join(" | ")}] removed=[${(r.removed || []).join(" | ")}] errs=[${(r.errs || []).join(" | ")}]`);
-      console.log(`${dev} run${i + 1} ${path} lcp=${r.lcp} fcp=${r.fcp} ttfb=${r.ttfb} cls=${r.cls} img=${r.imgKB}KB lcpEl=${r.lcpSel} ${r.lcpUrl} req@${r.lcpReqStart}`);
-    }
-  }
+for (const p of PROFILES) for (const s of SCEN) for (let i = 0; i < RUNS; i++) {
+  try { const r = await one(p.engine, p, s); all.push(r);
+    console.log(JSON.stringify({ run: i + 1, ...r, rails: r.rails.map((x) => `${x.at}ms ${x.path} ${x.rail}@${x.offset} ${x.kb}KB ${x.status}`) }));
+  } catch (e) { console.log("RUN FAIL", p.name, s, String(e.message).slice(0, 200)); }
 }
-await browser.close();
-fs.writeFileSync(OUT, JSON.stringify(all, null, 1));
-let md = `## LCP lab (${RUNS} cold runs, ${new Date().toISOString()})\n\n| device | page | LCP median (min-max) | FCP | TTFB | CLS | img KB | doc KB gz/raw | LCP element |\n|---|---|---|---|---|---|---|---|---|\n`;
-for (const dev of DEVICES) for (const path of PATHS) {
-  const rs = all.filter((r) => r.path === path && r.dev === dev);
-  const l = rs.map((r) => r.lcp).filter(Number.isFinite);
-  const last = rs[rs.length - 1] || {};
-  md += `| ${dev} | ${path} | ${med(l)} (${Math.min(...l)}-${Math.max(...l)}) | ${med(rs.map((r) => r.fcp))} | ${med(rs.map((r) => r.ttfb))} | ${med(rs.map((r) => r.cls))} | ${med(rs.map((r) => r.imgKB))} | ${last.docKB}/${last.docRawKB} | ${(last.lcpSel || "").slice(-60)} ${last.lcpUrl ? "`" + last.lcpUrl.slice(0, 60) + "`" : ""} |\n`;
+const rows = ["| profile | scenario | shell | loc | 1st card | 1st card w/ photo | 1st card from click | nodes | imgs | cards | max lag | busy | input delay | input→paint | typing wall (5 keys) | longtask total |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"];
+for (const p of PROFILES) for (const s of SCEN) {
+  const rs = all.filter((r) => r.profile === p.name && r.scenario === s);
+  if (!rs.length) continue;
+  const m = (f) => med(rs.map(f));
+  rows.push(`| ${p.name} | ${s} | ${m((r) => r.marks.shell)} | ${m((r) => r.marks.loc)} | ${m((r) => r.marks.firstCard)} | ${m((r) => r.marks.firstPhotoCard)} | ${m((r) => r.firstCardFromClick)} | ${m((r) => r.nodes)} | ${m((r) => r.imgs)} | ${m((r) => r.cards)} | ${m((r) => r.maxLag)} | ${m((r) => r.busy)} | ${m((r) => r.inputDelay)} | ${m((r) => r.inputPaint)} | ${m((r) => r.typing && r.typing.wallMs)} | ${m((r) => r.ltTotal)} |`);
 }
-md += "\n### First run detail\n";
-for (const r of all.filter((x) => x.run === 1)) {
-  md += `\n#### ${r.dev} ${r.path}\nLCP ${r.lcp} (req ${r.lcpReqStart}-${r.lcpReqEnd} ${r.lcpPrio}), blocking CSS: ${r.blockingCss.join("; ")}\n\n\`\`\`\nIMAGES:\n${r.imgsTop.join("\n")}\nBEFORE LCP REQUEST:\n${r.before.join("\n")}\n\`\`\`\n`;
-}
-if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-fs.writeFileSync(OUT.replace(/\.json$/, ".md"), md);
-console.log(md);
+const table = `Base: ${BASE}\n\n` + rows.join("\n");
+console.log(table);
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, table + "\n");
+if (process.env.AUDIT_OUT) fs.writeFileSync(process.env.AUDIT_OUT, JSON.stringify(all, null, 1));

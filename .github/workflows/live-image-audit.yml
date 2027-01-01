@@ -34,7 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cp scripts/audit-live-images.mjs "$RUNNER_TEMP/pw/audit.mjs"
           cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null
           npm install --ignore-scripts --no-audit --no-fund @playwright/test@1.61.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Audit live pages
         env:
           AUDIT_BASE_URL: ${{ inputs.base_url || 'https://www.gowayfind.com' }}
