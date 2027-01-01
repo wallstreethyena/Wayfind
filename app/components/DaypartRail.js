@@ -535,6 +535,10 @@ export default function DaypartRail({
   // How many of the open drop's cards are MOUNTED. Grows on idle frames until
   // it reaches the full list — never a ceiling, only a schedule.
   const [mounted, setMounted] = useState(DROP_FIRST_CHUNK);
+  // Defer client-only inline origin href interpolation until after hydration so
+  // SSR HTML and the initial client render agree (prevents React error #418 on /).
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
   // Mounting is background work, not scroll work. Safari has no
   // requestIdleCallback, so the old 32ms timeout assembled dozens of complex
   // cards while the reader's finger was moving. One state transition marks a
@@ -1827,7 +1831,7 @@ export default function DaypartRail({
     );
   };
   const resolvedCityLabel = honestCityLabel(locName)
-    ? ((live && live.cityLabel) || shown.cityLabel || locName)
+    ? (honestCityLabel(locName) || (live && live.cityLabel) || shown.cityLabel || locName)
     : ((Number.isFinite(lat) && Number.isFinite(lng)) ? ((live && live.cityLabel) || shown.cityLabel || cityLabel || "") : "");
   const near = resolvedCityLabel ? ` near ${resolvedCityLabel}` : "";
   // The town to NAME in an honest-empty sentence. The reader's own label first
@@ -1866,9 +1870,9 @@ export default function DaypartRail({
                 const href = intentDoorway || (localMarket ? null : id === "datenight" || id === "season" || id === "family"
                   ? dateNightIntentHref({
                     href: railDest || (id === "family" ? "/family" : id === "season" ? "/summer-picks" : "/date-night"),
-                    cityLabel: resolvedCityLabel || cityLabel,
-                    lat: (center && Number.isFinite(center.lat) ? center.lat : lat),
-                    lng: (center && Number.isFinite(center.lng) ? center.lng : lng),
+                    cityLabel: hydrated ? (resolvedCityLabel || cityLabel) : cityLabel,
+                    lat: (hydrated && center && Number.isFinite(center.lat) ? center.lat : lat),
+                    lng: (hydrated && center && Number.isFinite(center.lng) ? center.lng : lng),
                   })
                   : railDest);
                 const eager = i === 0;

@@ -3357,3 +3357,5 @@ node scripts/test-event-called-off-lists.mjs
 node scripts/test-photo-score-reliability.mjs
 # Option B "Worth the drive, within 60 mi" rail split & verified attraction-coord distance honesty (2026-12-31).
 node scripts/test-worth-the-drive-60mi.mjs
+# Scoped guard for 12 zero-overlap helper/credit/attribution/tour-query QA fixes (2026-12-31).
+node scripts/test-qa-helpers-credits-tourquery.mjs
