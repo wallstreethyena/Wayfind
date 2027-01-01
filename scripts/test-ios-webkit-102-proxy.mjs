@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// STRUCTURAL-ONLY: Swift WKNavigationDelegate proxy in ios/App/App/SceneDelegate.swift cannot execute on the Linux CI host; unit-verified on macOS via Swift stdin driver; iOS Simulator/device runtime UNTESTED.
 // test-ios-webkit-102-proxy.mjs — locks SceneDelegate's transparent
 // WKNavigationDelegate forwarding proxy (shouldSuppressErrorPage +
 // WayfindNavigationDelegateProxy) so external-handoff / cancellation errors
@@ -44,8 +45,11 @@ const has999 = (b) => /nsError\.domain\s*==\s*NSURLErrorDomain\s*&&\s*nsError\.c
 
 ok(suppressBody.length > 0 && has102(suppressBody) && has999(suppressBody),
   "SceneDelegate.shouldSuppressErrorPage suppresses WebKitErrorDomain 102 and NSURLErrorCancelled (-999)");
-ok(!/NSURLErrorNotConnectedToInternet|NSURLErrorTimedOut|NSURLErrorCannotFindHost|-1009|-1001|-1003/.test(suppressBody),
+const noOfflineSuppress = (b) => !/NSURLErrorNotConnectedToInternet|NSURLErrorTimedOut|NSURLErrorCannotFindHost|-1009|-1001|-1003/.test(b);
+ok(noOfflineSuppress(suppressBody),
   "shouldSuppressErrorPage never suppresses genuine offline/network errors");
+ok(!noOfflineSuppress(suppressBody.replace("NSURLErrorCancelled", "NSURLErrorNotConnectedToInternet")),
+  "positive control: injecting NSURLErrorNotConnectedToInternet trips the offline-error absence check");
 ok(!has102(suppressBody.replace("102", "999")),
   "red proof: dropping code 102 trips the suppression assertion");
 ok(!has999(suppressBody.replace("NSURLErrorCancelled", "NSURLErrorTimedOut")),
