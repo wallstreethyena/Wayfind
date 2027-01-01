@@ -4,7 +4,7 @@
 import { chromium, webkit, devices } from "@playwright/test";
 import fs from "node:fs";
 const BASE = (process.env.AUDIT_BASE_URL || "https://www.gowayfind.com").replace(/\/$/, "");
-const RUNS = Number(process.env.LAB_RUNS || 3);
+const RUNS = Number(process.env.LAB_RUNS || 2);
 const UA_BOT = " WayfindBot/1.0 (https://gowayfind.com)";
 const PARRISH = { lat: 27.5878, lng: -82.4253, loc: "Parrish, FL", manual: true };
 const host = new URL(BASE).hostname;
@@ -59,6 +59,7 @@ async function one(engineName, profile, scenario) {
   await ctx.addCookies([{ name: "wf_app", value: "1", domain: host, path: "/" }]);
   await ctx.addInitScript(PROBE);
   await ctx.addInitScript(seed(scenario === "reload-trending"));
+  if (scenario !== "first-visit") await ctx.addInitScript(`try{localStorage.setItem('wf_home_visited', String(Date.now() - 86400000))}catch(e){}`);
   const page = await ctx.newPage();
   if (engineName === "chromium" && profile.throttle) {
     const cdp = await ctx.newCDPSession(page);
@@ -79,13 +80,13 @@ async function one(engineName, profile, scenario) {
   page.on("pageerror", (e) => errs.push(String(e.message || e).slice(0, 120)));
   await page.goto(BASE + "/", { waitUntil: "commit", timeout: 60000 });
   let clickAt = null;
-  if (scenario === "open-then-trending") {
-    const chip = page.locator('button, a').filter({ hasText: /^Trending Now/ }).first();
+  if (scenario === "shelf-then-trending") {
+    const chip = page.locator('.wf8-tile').filter({ hasText: /Trending Now/ }).first();
     try { await chip.waitFor({ state: "visible", timeout: 30000 }); clickAt = await page.evaluate(() => Math.round(performance.now())); await chip.click({ timeout: 10000 }); } catch (e) { errs.push("no trending chip: " + String(e.message).slice(0, 80)); }
   }
   // Type in search while the panel is filling.
   let typing = null;
-  try {
+  if (scenario !== "first-visit") try {
     await page.waitForFunction(() => window.__lab && window.__lab.marks.firstCard, null, { timeout: 30000 });
     await page.waitForTimeout(400);
     const box = page.getByRole("combobox").first();
@@ -98,6 +99,15 @@ async function one(engineName, profile, scenario) {
   } catch (e) { errs.push("typing: " + String(e.message).slice(0, 80)); }
   await page.waitForTimeout(12000);
   const L = await page.evaluate(() => window.__lab);
+  const breakdown = await page.evaluate(() => {
+    const sel = document.querySelector('.wf8-tile.is-sel');
+    const out = { selected: sel ? (sel.getAttribute('aria-label') || sel.textContent || '').slice(0, 60) : null, sections: [] };
+    const els = [...document.querySelectorAll('section[aria-label], [role=region][aria-label], ul[aria-label], [data-rail]')];
+    for (const el of els) out.sections.push([ (el.getAttribute('aria-label') || el.getAttribute('data-rail') || el.tagName).slice(0, 50), el.getElementsByTagName('*').length, el.getElementsByTagName('img').length ]);
+    out.sections.sort((a, b) => b[1] - a[1]);
+    out.sections = out.sections.slice(0, 12);
+    return out;
+  });
   await browser.close();
   const last = L.samples[L.samples.length - 1] || {};
   const maxLag = Math.max(0, ...L.lag.map((x) => x[1]));
@@ -107,7 +117,7 @@ async function one(engineName, profile, scenario) {
   const ltTotal = L.lt.reduce((n, x) => n + x[1], 0);
   const base = clickAt || 0;
   return { engineName, profile: profile.name, scenario, marks: L.marks, clickAt, firstCardFromClick: L.marks.firstCard && clickAt ? L.marks.firstCard - clickAt : null,
-    nodes: last.nodes, imgs: last.imgs, imgsDone: last.imgsDone, cards: last.cards, maxLag, busy, inputDelay, inputPaint, typing, ltTotal, lt: L.lt.slice(0, 40), lcp: L.lcp.slice(-3), rails, errs,
+    nodes: last.nodes, imgs: last.imgs, imgsDone: last.imgsDone, cards: last.cards, maxLag, busy, inputDelay, inputPaint, typing, ltTotal, lt: L.lt.slice(0, 40), lcp: L.lcp.slice(-3), rails, errs, breakdown,
     curve: L.samples.filter((s, i) => i % 10 === 0).map((s) => `${s.t}:${s.nodes}/${s.imgs}/${s.cards}`).join(" ") };
 }
 
@@ -116,7 +126,7 @@ const PROFILES = [
   { name: "moto-chromium-4x", engine: "chromium", throttle: true, device: { ...devices["Moto G4"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 } },
   { name: "desktop-chromium", engine: "chromium", device: { viewport: { width: 1363, height: 936 } } },
 ];
-const SCEN = (process.env.LAB_SCENARIOS || "reload-trending,open-then-trending").split(",");
+const SCEN = (process.env.LAB_SCENARIOS || "first-visit,shelf-then-trending,reload-trending").split(",");
 const all = [];
 for (const p of PROFILES) for (const s of SCEN) for (let i = 0; i < RUNS; i++) {
   try { const r = await one(p.engine, p, s); all.push(r);
