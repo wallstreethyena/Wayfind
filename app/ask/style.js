@@ -55,7 +55,7 @@ export const ASK_CSS = `
   scrollbar-width:none;-ms-overflow-style:none}
 .wfx-stage::-webkit-scrollbar{width:0;height:0;display:none}
 
-/* Hide the global bottom Santa dock on /ask so Santa lives right inside the invitation experience */
+/* No floating chat dock over the invitation */
 .wf-sd,.wfp-so{display:none!important}
 
 /* Multi-ring glowing Elf hero medallion stage */
@@ -220,7 +220,7 @@ export const ASK_CSS = `
   font-size:14.5px;font-weight:750;letter-spacing:.01em;cursor:pointer;text-decoration:underline;
   text-underline-offset:4px;text-shadow:0 2px 8px rgba(12,5,26,.5)}
 
-/* Unified luxury plan card — one cohesive surface for the plan, Santa call status, and smart spot/day/vibe switcher */
+/* Unified luxury plan card — one cohesive surface for the plan and the spot/day/vibe switcher */
 .wfx-card{width:100%;margin-top:12px;background:rgba(18,11,34,.88);backdrop-filter:blur(16px);
   border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:13px 15px;color:#F5E6FF;
   font-size:14px;font-weight:600;line-height:1.45;text-align:left;overflow-wrap:anywhere;
@@ -239,28 +239,29 @@ export const ASK_CSS = `
   cursor:pointer;letter-spacing:.01em;transition:all .14s ease}
 .wfx-edit-pill:hover,.wfx-edit-pill[aria-pressed="true"]{background:rgba(0,245,212,.18);color:#00F5D4;border-color:rgba(0,245,212,.55)}
 
-/* ── WAYFIND SANTA AI DATE CONCIERGE & SMART SPOT RECOMMENDER ─────────── */
-.wfx-santa-box{width:100%;margin-top:10px;border-radius:18px;padding:11px 13px;
+/* ── WAYFIND DATE HELPER & SMART SPOT RECOMMENDER ─────────── */
+.wfx-tweak-box{width:100%;margin-top:10px;border-radius:18px;padding:11px 13px;
   background:rgba(24,14,44,.86);backdrop-filter:blur(14px);
   border:1px solid rgba(255,209,102,.32);
   box-shadow:0 12px 28px rgba(8,3,20,.42),inset 0 1px 0 rgba(255,255,255,.12);
   text-align:left}
-.wfx-santa-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.wfx-santa-head-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-.wfx-santa-ava{position:relative;flex-shrink:0;width:42px;height:42px;border-radius:13px;
-  background:radial-gradient(circle at 50% 35%,rgba(255,107,107,.32),rgba(36,18,62,.92));
+.wfx-tweak-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wfx-tweak-head-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.wfx-tweak-pin{display:block;width:26px;height:29px;background:url(/brand/wayfind-pin.svg) center/contain no-repeat}
+.wfx-tweak-ava{position:relative;flex-shrink:0;width:42px;height:42px;border-radius:13px;
+  background:radial-gradient(circle at 50% 35%,rgba(255,150,90,.28),rgba(36,18,62,.92));
   border:1px solid rgba(255,209,102,.5);display:flex;align-items:center;justify-content:center;
   overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.3)}
-.wfx-santa-badge{display:inline-flex;align-items:center;gap:4px;
+.wfx-tweak-badge{display:inline-flex;align-items:center;gap:4px;
   color:#FFD166;font-size:10.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
-.wfx-santa-msg{margin-top:1px;color:#F5E6FF;font-size:12.5px;font-weight:650;line-height:1.3}
-.wfx-santa-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
-.wfx-santa-tab{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+.wfx-tweak-msg{margin-top:1px;color:#F5E6FF;font-size:12.5px;font-weight:650;line-height:1.3}
+.wfx-tweak-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.wfx-tweak-tab{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
   color:#F5E6FF;border-radius:11px;padding:7px 8px;font-family:inherit;font-size:12px;font-weight:750;
   cursor:pointer;transition:all .14s ease;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wfx-santa-tab:hover,.wfx-santa-tab[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.18);color:#FFFFFF}
+.wfx-tweak-tab:hover,.wfx-tweak-tab[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.18);color:#FFFFFF}
 
-/* Smart Spot Suggestions List inside Santa AI */
+/* Smart Spot Suggestions List */
 .wfx-spot-panel{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.1)}
 .wfx-spot-caption{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#FFD166;margin-bottom:6px}
 .wfx-spot-list{display:flex;flex-direction:column;gap:6px}
@@ -274,31 +275,31 @@ export const ASK_CSS = `
 .wfx-spot-pick{flex-shrink:0;font-size:11.5px;font-weight:850;color:#00F5D4;padding:3px 9px;
   border-radius:999px;background:rgba(0,245,212,.14);border:1px solid rgba(0,245,212,.4)}
 
-.wfx-santa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.wfx-santa-chip{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+.wfx-tweak-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wfx-tweak-chip{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
   color:#F5E6FF;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:12px;font-weight:750;
   cursor:pointer;transition:all .14s ease;text-align:center}
-.wfx-santa-chip:hover,.wfx-santa-chip[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.2);color:#FFFFFF}
-.wfx-santa-input-row{display:flex;gap:6px;margin-top:8px}
-.wfx-santa-input{flex:1;min-width:0;padding:8px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
+.wfx-tweak-chip:hover,.wfx-tweak-chip[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.2);color:#FFFFFF}
+.wfx-tweak-input-row{display:flex;gap:6px;margin-top:8px}
+.wfx-tweak-input{flex:1;min-width:0;padding:8px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
   background:rgba(12,7,24,.88);color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:650;outline:none}
-.wfx-santa-input::placeholder{color:rgba(213,194,255,.55)}
-.wfx-santa-input:focus{border-color:#FFD166}
-.wfx-santa-send{flex-shrink:0;border:1px solid #FFD166;background:linear-gradient(135deg,#E8343F 0%,#FF6B6B 100%);
+.wfx-tweak-input::placeholder{color:rgba(213,194,255,.55)}
+.wfx-tweak-input:focus{border-color:#FFD166}
+.wfx-tweak-send{flex-shrink:0;border:1px solid #FFD166;background:linear-gradient(135deg,#9A3412 0%,#C2410C 100%);
   color:#FFFFFF;border-radius:10px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:850;
   cursor:pointer;letter-spacing:.02em}
 
-/* Warm Comic Speech Bubble above the Santa & Elf Phone-Call Theatre Stage */
-.wfx-santa-bubble{position:relative;max-width:360px;margin:0 0 12px;padding:10px 16px;
+/* Warm Comic Speech Bubble above the couple when the plan changed */
+.wfx-tweak-bubble{position:relative;max-width:360px;margin:0 0 12px;padding:10px 16px;
   border-radius:20px;background:#FFF8FF;border:3px solid #23143B;
   color:#23143B;font-size:13.5px;font-weight:800;line-height:1.38;text-align:center;
   box-shadow:0 10px 26px rgba(15,6,32,.48),0 0 0 4px rgba(255,209,102,.32);
   animation:wfxBubblePop .34s cubic-bezier(.22,1.5,.36,1)}
-.wfx-santa-bubble:after{content:"";position:absolute;left:50%;bottom:-10px;width:14px;height:14px;
+.wfx-tweak-bubble:after{content:"";position:absolute;left:50%;bottom:-10px;width:14px;height:14px;
   background:#FFF8FF;border-right:3px solid #23143B;border-bottom:3px solid #23143B;
   transform:translateX(-50%) rotate(45deg)}
-.wfx-santa-bubble b{color:#D81B60;font-weight:900}
-.wfx-santa-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;margin-bottom:4px;
+.wfx-tweak-bubble b{color:#D81B60;font-weight:900}
+.wfx-tweak-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;margin-bottom:4px;
   border-radius:999px;background:#FFE8A3;border:1.5px solid #23143B;
   color:#23143B;font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
 
@@ -341,8 +342,8 @@ export const ASK_CSS = `
   0%,100%{transform:translate(-2%,3%) scale(1.02,.97)}
   50%{transform:translate(2%,3%) scale(.98,1.02)}}
 
-/* Articulated bell, ears, arms, star-wink, pleading hands, held props, and Santa phone */
-.wfc-bell{animation:wfcBellSwing .68s ease-in-out infinite}
+/* Articulated hat charm, ears, arms, star-wink, pleading hands, and held props */
+.wfc-charm{animation:wfcCharmSwing .68s ease-in-out infinite}
 .wfc-earL{animation:wfcEarL .72s ease-in-out infinite}
 .wfc-earR{animation:wfcEarR .72s ease-in-out infinite}
 .wfc-armL{animation:wfcArmL .68s ease-in-out infinite}
@@ -350,9 +351,6 @@ export const ASK_CSS = `
 .wfc-starwink{animation:wfcStarWink .9s ease-in-out infinite}
 .wfc-plead-hands{animation:wfcPlead .42s ease-in-out infinite}
 .wfc-prop-pop{animation:wfcPropBounce .65s cubic-bezier(.34,1.56,.64,1) infinite}
-.wfc-santa-phone{animation:wfcPhoneRock .48s ease-in-out infinite}
-.wfc-phone-wave1{animation:wfcWavePulse .8s ease-out infinite}
-.wfc-phone-wave2{animation:wfcWavePulse .8s ease-out .25s infinite}
 
 /* Expressive facial sub-parts & special effects (eye catchlights, brows, tear pools, waterfalls, mouths, boots, shades) */
 .wfc-blush{animation:wfcBlushPulse 1.6s ease-in-out infinite}
@@ -404,20 +402,12 @@ export const ASK_CSS = `
 @keyframes wfcPropBounce{
   0%,100%{transform:translate(176px,112px) translateY(0) rotate(-4deg) scale(1)}
   50%{transform:translate(176px,112px) translateY(-6px) rotate(6deg) scale(1.08)}}
-@keyframes wfcPhoneRock{
-  0%,100%{transform:rotate(-5deg) translateY(0)}
-  50%{transform:rotate(6deg) translateY(-3px)}}
-@keyframes wfcWavePulse{
-  0%{opacity:.2;transform:translateX(0) scale(.92)}
-  50%{opacity:1;transform:translateX(3px) scale(1.06)}
-  100%{opacity:.15;transform:translateX(6px) scale(1.12)}}
-
 .wfc-mood-worried .wfc-earL,.wfc-mood-teary .wfc-earL,.wfc-mood-crying .wfc-earL,
 .wfc-mood-heartbroken .wfc-earL,.wfc-mood-curled .wfc-earL{animation:wfcEarDroopL .85s ease-in-out infinite}
 .wfc-mood-worried .wfc-earR,.wfc-mood-teary .wfc-earR,.wfc-mood-crying .wfc-earR,
 .wfc-mood-heartbroken .wfc-earR,.wfc-mood-curled .wfc-earR{animation:wfcEarDroopR .85s ease-in-out infinite}
 
-@keyframes wfcBellSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+@keyframes wfcCharmSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
 @keyframes wfcEarL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(8deg) translateY(-1px)}}
 @keyframes wfcEarR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-8deg) translateY(-1px)}}
 @keyframes wfcEarDroopL{0%,100%{transform:rotate(-8deg) translateY(2px)}50%{transform:rotate(-14deg) translateY(4px)}}
@@ -484,10 +474,10 @@ export const ASK_CSS = `
 @media (prefers-reduced-motion: reduce){
   .wfx-portrait,.wfx-portrait:before,.wfx-portrait:after,.wfx-heart,.wfx-sparkle,.wfx-h1,.wfx-plea,.wfx-bubble,.wfx-yes,.wfx-call-ring,
   .wfc,.wfc-eager,.wfc-hugL,.wfc-hugR,.wfc-heart,.wfc-heart-smL,.wfc-heart-smR,
-  .wfc-bell,.wfc-earL,.wfc-earR,.wfc-armL,.wfc-armR,.wfc-starwink,.wfc-plead-hands,
+  .wfc-charm,.wfc-earL,.wfc-earR,.wfc-armL,.wfc-armR,.wfc-starwink,.wfc-plead-hands,
   .wfc-blush,.wfc-browL,.wfc-browR,.wfc-eye-shine,.wfc-tear-pool,.wfc-stream,.wfc-splashL,.wfc-splashR,
   .wfc-mouth-joy,.wfc-mouth-gasp,.wfc-mouth-quiver,.wfc-mouth-wail,.wfc-bootL,.wfc-bootR,.wfc-shades,.wfc-fx-shock,
-  .wfc-prop-pop,.wfc-santa-phone,.wfc-phone-wave1,.wfc-phone-wave2,
+  .wfc-prop-pop,
   .wfc-xheart,.wfc-xsweat,.wfc-xbreak,.wfc-tear1,.wfc-tear2{animation:none}
   .wfx-yes,.wfx-no,.wfc-lean{transition:none}
 }

@@ -46,7 +46,7 @@ const html = renderToStaticMarkup(React.createElement(UI.GroupQuickCreate, { pla
 ok(/class="gq-rail"/.test(html), "spots sit in one horizontal swipe rail");
 ok(/Add a place/.test(html), "search hides behind a small + Add a place tile");
 ok(/Send to group/.test(html) && /class="gq-bar"/.test(html), "a sticky Send to group bar is always visible");
-ok(!/Friend 1|Who’s voting\?|Your people &amp; your text|Let Santa pick/.test(html), "no friend-name form, people step or extra buttons");
+ok(!/Friend 1|Who’s voting\?|Your people &amp; your text|Let (?:Santa|Wayfind) pick|Santa/.test(html), "no friend-name form, people step or extra buttons");
 ok(!/required=""/.test(html), "nothing is required except a spot and a time, so the button never silently fails");
 ok(/optional/.test(html), "the organizer's name is optional");
 // Every option shows a real photo: its own credited one, else the shared card photo for that same place.

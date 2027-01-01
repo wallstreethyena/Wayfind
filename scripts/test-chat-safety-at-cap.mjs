@@ -8,8 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { findFits, leftOutReason, withHeldFinds } from "../lib/siteFinds.js";
-import { chatConstraints, heldConstraints, releasedAllergies, splitRefused, statedAllergies, withAllergyCheck } from "../lib/plannerAsk.js";
-import { listedAllergenKind, resetMenuNotes } from "../lib/placeMenuNotes.js";
+import { chatConstraints, heldConstraints, heldKinds, isRefusedPlace, releasedAllergies, splitRefused, statedAllergies, withAllergyCheck } from "../lib/plannerAsk.js";
+import { listedAllergenKind, resetMenuNotes, withMenuNotes } from "../lib/placeMenuNotes.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
@@ -154,6 +154,33 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
   console.error = quiet;
 }
 
+// 2b. A plain "no seafood" reads the menu notes too (found live 2026-12-31: 1592, known for whole branzino, came first).
+{
+  const plainNo = splitRefused("Dinner tonight. No seafood").refused;
+  const GRILL = { id: "ChIJr1xnGG1Aw4gRgQvFL3emTcI", name: "1592 Wood Fired Kitchen & Cocktails", primaryType: "restaurant", category: "nightlife" };
+  const kinds = await withMenuNotes(plainNo, { env: null });
+  ok(!isRefusedPlace(GRILL, plainNo), "red proof: the name alone still offers the branzino grill");
+  ok(isRefusedPlace(GRILL, kinds), "Wayfind's own notes on a nightlife kitchen rule it out");
+  ok(!isRefusedPlace({ id: "x", name: "Harbor Garden Grill", isFood: true }, kinds), "control: a place with no such note stays");
+  ok(isRefusedPlace({ id: "x", name: "Harbor Garden Grill", isFood: true, take: "Order the blackened grouper." }, kinds), "a card whose own words sell the fish goes");
+  ok(!isRefusedPlace({ id: "x", name: "Mote Aquarium", primaryType: "aquarium", take: "Sharks and tropical fish up close." }, kinds), "control: an aquarium is not a menu");
+  eq(kinds.map((k) => [k.key, Boolean(k.hard), k.allergies]), [["seafood", false, undefined]], "it stays a preference, never an allergy");
+  const shell = heldKinds({ allergies: ["shellfish"], refused: [] });
+  ok((await withMenuNotes(shell, { env: null })).every((k) => !k.lists), "an allergy's kinds are left to the allergy rule, so salmon stays for a shellfish allergy");
+  // "No fish" said beside a shellfish allergy still rules out the fish, and nothing calls it an allergy (review of #3965).
+  const both = await withMenuNotes(chatConstraints(null, [], "no fish, I'm allergic to peanuts and shellfish").refused, { env: null });
+  ok(isRefusedPlace(GRILL, both) && !isRefusedPlace(GRILL, both.filter((k) => k.hard)), "the branzino grill is out as a preference, not as an allergy");
+  let reads = 0;
+  const env = { url: "https://db.test", key: "k" }, fetchImpl = async () => { reads += 1; return Response.json([]); };
+  await Promise.all([withMenuNotes(plainNo, { env, fetchImpl }), listedAllergenKind(["shellfish"], { env, fetchImpl })]);
+  eq(reads, 2, "an allergy and a no seafood asked together share one read of the notes (two lists, not four)");
+  resetMenuNotes();
+  const beach = splitRefused("not the beach").refused;
+  eq(await withMenuNotes(beach, { env: null, fetchImpl: () => { throw new Error("no read"); } }), beach, "nothing about seafood reads nothing");
+  ok((await listedAllergenKind(["fish"], { env: null })).lists(GRILL), "and a fish allergy now sees that grill's notes too");
+  resetMenuNotes();
+}
+
 // 3. The real route, both hosts, AI limit used up.
 {
   for (const k of ["ANTHROPIC_API_KEY", "LLM_API_KEY", "GEMINI_API_KEY", "GOOGLE_MAPS_SERVER_KEY", "WAYFIND_SEARCH_UNDERSTAND", "NEXT_PUBLIC_SUPABASE_URL",
@@ -287,6 +314,22 @@ eq(splitRefused("no shellfish please").refused.map((k) => k.key), ["seafood"], "
     ok(names(fun).length > 0 && !/beach/i.test(everything(fun)), `${voice}: a ruled out beach stays out two questions later: ${everything(fun)}`);
     ok(/beach/i.test(everything(await picky("ok show me beaches"))), `${voice} control: asking for it brings it back`);
     ok(!UNSAFE.test(everything(await chat(voice)("3 museums"))), `${voice}: a new chat starts clean`);
+
+    // "No seafood", with no allergy: the oyster bar and the bistro known for oysters both go, and nothing speaks of allergies.
+    const noFish = chat(voice);
+    const meal = await noFish("10 dinner spots. No seafood");
+    ok(names(meal).includes("Harbor Garden Grill") && names(meal).includes("Harbor Satay House") && !/oyster|corner bistro/i.test(names(meal).join(" ")), `${voice}: no seafood drops the places known for it and keeps the rest: ${names(meal)}`);
+    ok(/notes show seafood on the menu/.test(meal.reply) && !/allerg|check a kitchen/i.test(meal.reply), `${voice}: a short list says why, with no allergy line: ${meal.reply}`);
+    const mixed = names(await chat(voice)("10 dinner spots. No fish, I'm allergic to peanuts and shellfish"));
+    ok(mixed.includes("Harbor Garden Grill") && !/oyster|corner bistro|satay/i.test(mixed.join(" ")), `${voice}: no fish beside two allergies holds all three: ${mixed}`);
+    const cleared = chat(voice);
+    await cleared("I'm allergic to shellfish");
+    await cleared("I'm not allergic to shellfish anymore");
+    const after = names(await cleared("10 dinner spots"));
+    ok(["Harbor Oyster Bar", "Harbor Corner Bistro", "Harbor Garden Grill"].every((x) => after.includes(x)), `${voice}: taking the allergy back brings every place back, notes included (review of #3965): ${after}`);
+    await noFish("3 museums");
+    ok(!/oyster|corner bistro/i.test(names(await noFish("10 dinner spots")).join(" ")), `${voice}: and it still holds two questions later`);
+    ok(names(await noFish("10 seafood spots")).includes("Harbor Oyster Bar"), `${voice} control: asking for seafood brings it back`);
   }
   eq(paid, [], "no request left for OpenAI, Anthropic or Google in any of these turns");
   granted = true;

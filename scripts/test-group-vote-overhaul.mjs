@@ -1,7 +1,7 @@
 // Lock test for the 2026-11-23 Group Vote overhaul:
 // 1. Site-wide Share -> Group Vote prefill preservation (including places/ChIJ... & tours)
 // 2. Wayfind IP location/type/vibe recommendations + matching experiences (1..5 options)
-// 3. Optional Santa AI co-pilot (grounded-only, deterministic fallback, share drafts)
+// 3. Optional "Let Wayfind pick" (Santa hosted it until Christmas 2026 ended) (grounded-only, deterministic fallback, share drafts)
 // 4. Legacy Twilio helpers and HMAC callback, with SMS off in the public and worker runtime
 // 5. Service end-to-end (custom selectedPlaceIds, groupToken, join_respond -> slotToken, delete/clean/dismiss)
 // 6. Native Wayfind styling (zero purple hex overrides) & simplified ballot / organizer / history UI
@@ -122,15 +122,16 @@ eq(recs.experiences[0].id, "vx_11P1", "matched Riverwalk cruise experience");
   eq(foundExp[0].id, "vx_11P1", "searchExperiences finds matching tours");
 }
 
-// 3. Optional Santa AI co-pilot (grounded-only & deterministic fallback)
+// 3. Optional "Let Wayfind pick" (Santa hosted it until Christmas 2026 ended) (grounded-only & deterministic fallback)
 {
   const fb = deterministicSantaLineup({
     seed: { id: "ChIJ1", name: "Ulele" },
     places: [{ id: "ChIJ2", name: "Bistro" }, { id: "ChIJ3", name: "Grill" }],
     experiences: [{ id: "vx_11P1", name: "Food Cruise" }],
   });
-  eq(fb.selectedIds, ["ChIJ1", "ChIJ2", "ChIJ3", "vx_11P1"], "deterministic Santa pairs seed + top places + matching experience");
-  absent(fb.note, /[-\u2013\u2014]/, "Santa note has no dashes");
+  eq(fb.selectedIds, ["ChIJ1", "ChIJ2", "ChIJ3", "vx_11P1"], "the deterministic lineup pairs seed + top places + matching experience");
+  absent(fb.note, /[-\u2013\u2014]/, "the note has no dashes");
+  absent(fb.note, /santa|ho ho|nice list/i, "and no Santa");
 
   const parsed = parseSantaCurate('{"selectedIds":["ChIJ2","INVENTED_ID","vx_11P1"],"note":"Great coastal evening lineup for your crew."}', ["ChIJ1", "ChIJ2", "vx_11P1"], "ChIJ1");
   eq(parsed.selectedIds, ["ChIJ1", "ChIJ2", "vx_11P1"], "parseSantaCurate strips any hallucinated IDs");
@@ -142,11 +143,11 @@ eq(recs.experiences[0].id, "vx_11P1", "matched Riverwalk cruise experience");
   eq(fetched, 0, "no Anthropic call when key absent");
   eq(noKeyOut.source, "fallback", "gracefully falls back deterministically");
 
-  const plainSingle = groupShareMessage({ organizerName: "gabriel", places: [{ name: "Ulele" }], url: "https://www.gowayfind.com/group-plans/x#group=t", santa: false, single: true });
-  const santaGroup = groupShareMessage({ organizerName: "gabriel", places: [{ name: "Ulele" }, { name: "Armature Works" }], url: "https://www.gowayfind.com/group-plans/x#group=t", santa: true, single: false });
+  const plainSingle = groupShareMessage({ organizerName: "gabriel", places: [{ name: "Ulele" }], url: "https://www.gowayfind.com/group-plans/x#group=t", single: true });
+  const plainGroup = groupShareMessage({ organizerName: "gabriel", places: [{ name: "Ulele" }, { name: "Armature Works" }], url: "https://www.gowayfind.com/group-plans/x#group=t", santa: true, single: false });
   matches(plainSingle, /^Gabriel started a quick Wayfind vote/, "capitalizes host name in plain single message");
-  matches(santaGroup, /^Ho ho, crew! Gabriel put Ulele and 1 other option/, "Santa group draft includes host, option count, and URL");
-  matches(santaGroup, /#group=t$/, "message carries exact group URL");
+  matches(plainGroup, /^Gabriel started a Wayfind group vote for Ulele and 1 other option/, "group draft includes host, option count, and URL, even for an old page that still asks for Santa");
+  matches(plainGroup, /#group=t$/, "message carries exact group URL");
 }
 
 // 4. Compliant First-Party Twilio SMS
@@ -424,12 +425,11 @@ const UI = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.
   const orgView = { ...organizerPlanView(plan, { now: NOW }), role: "organizer", groupToken: "fixture-group-tok", organizerSmsTail: "99", invites: [] };
   const orgHtml = renderToStaticMarkup(React.createElement(UI.GroupOrganizer, { plan: orgView, onCommand() {}, onDelete() {}, busy: false }));
   matches(orgHtml, /class="gpo-share-actions".*?>Text the group<\/a>.*?>Copy link<\/button>.*?>Share options<\/button>/s, "organizer shows one primary text action before two secondary actions");
-  matches(orgHtml, /aria-pressed="true">Simple text/, "invite style communicates selection to assistive technology");
   const messagePreview=orgHtml.match(/<div class="gpo-share-preview">([\s\S]*?)<\/div>/)?.[1]||"";
   matches(messagePreview, /Voting link included/, "invite preview acknowledges the link without its raw URL");
   absent(messagePreview, /fixture-group-tok/, "raw voting secret isn't printed in the invite preview");
   matches(orgHtml, /href="sms:\?&amp;body=/, "1-tap text uses sms: URI with prefilled message");
-  matches(orgHtml, /Santa’s text \(optional\)/, "organizer offers optional Santa message toggle");
+  absent(orgHtml, /santa|ho ho/i, "organizer shows no Santa: Christmas is over (owner 2026-12-31)");
   absent(orgHtml, /Text updates on/, "organizer does not show an SMS status badge even with legacy data");
   matches(orgHtml, /Delete from history/, "organizer page exposes delete from history");
 

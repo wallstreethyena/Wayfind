@@ -307,10 +307,13 @@ ok(/context\.avoidAllergies = held\.allergies/.test(src("app/components/ReserveC
   // Reserve: the next restaurant takes the spot.
   const row = (id, name) => ({ place_id: id, name, locality: "Sarasota", metro: "sarasota", cuisines: ["american"], primary_type: "american_restaurant", status: "OPERATIONAL", lat: 27.33, lng: -82.53, signals: { rating: 4.6, reviews: 900 } });
   const repository = { async listVisiblePartners() { return []; }, async listActivePlatformPlaceIds() { return []; }, async listPlatformLinks() { return []; }, async getInventoryPlace() { return null; }, async slots() { return []; },
-    async searchRestaurants() { return [row(BOCA.id, "Boca"), row("ChIJplaindiner0000001", "Main Street Grill")]; } };
-  const find = async (avoidAllergies) => (await findTables({ repository, env: {}, request: cleanFindRequest({ cuisine: "american", lat: 27.33, lng: -82.53, recommend: true, avoidAllergies }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) })).picks.map((p) => p.name).sort();
-  eq(await find([]), ["Boca", "Main Street Grill"], "control: with no allergy both are offered");
-  eq(await find(["shellfish"]), ["Main Street Grill"], "the table finder skips Boca for a shellfish allergy");
+    async searchRestaurants() { return [row(BOCA.id, "Boca"), row("ChIJr1xnGG1Aw4gRgQvFL3emTcI", "1592 Wood Fired Kitchen"), row("ChIJplaindiner0000001", "Main Street Grill")]; } };
+  const find = async (avoidAllergies, avoid = []) => (await findTables({ repository, env: {}, request: cleanFindRequest({ cuisine: "american", lat: 27.33, lng: -82.53, recommend: true, avoidAllergies, avoid }, TODAY), nowMs: Date.parse(`${TODAY}T20:00:00Z`) })).picks.map((p) => p.name).sort();
+  eq(await find([]), ["1592 Wood Fired Kitchen", "Boca", "Main Street Grill"], "control: with no allergy all three are offered");
+  const shell = await find(["shellfish"]);
+  ok(!shell.includes("Boca") && shell.includes("Main Street Grill"), "the table finder skips Boca for a shellfish allergy: " + shell);
+  eq(await find([], ["seafood"]), ["Main Street Grill"], "a plain no seafood skips the branzino grill as well");
+  eq(await find(["shellfish"], ["seafood"]), ["Main Street Grill"], "and still does beside a shellfish allergy");
 
   const cfg = readFileSync(new URL("../next.config.js", import.meta.url), "utf8");
   for (const r of ["/api/planner", "/api/reserve/find", "/api/reserve/concierge"]) ok(new RegExp(`"${r}": \\[[^\\]]*data/atlas/editorial-cards\\.json`).test(cfg), `${r} ships the notes file, or the rule would silently see nothing live`);

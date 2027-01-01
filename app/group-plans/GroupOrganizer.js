@@ -6,7 +6,6 @@ import { shareOut } from "../../lib/shareOut.js";
 import { copyShareLink } from "../../lib/shareChooser.js";
 import { SITE_URL } from "../../lib/site.js";
 import { C } from "../components/kit.js";
-import { SantaSvg } from "../components/santaArt.js";
 import IconicPlaceCard from "../components/IconicPlaceCard.js";
 import { PhotoSrcFilterContext } from "../components/photoPolicyContext.js";
 import { GroupPlaceOptions, PlaceCard, staleFactsNote, groupPhotoFilter } from "./GroupPlaceOptions.js";
@@ -66,7 +65,6 @@ export const GROUP_ORGANIZER_CSS=`
 .gpo-response-ring{--response:0%;flex:none;width:60px;height:60px;padding:5px;display:grid;place-items:center;background:conic-gradient(var(--gpo-ok) var(--response),var(--gpo-track) 0);border-radius:50%}.gpo-response-ring b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--gp-panel);color:var(--gpo-ok);font-size:17px}
 .gpo-members{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--gp-border)}.gpo-member{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;border:1px solid var(--gp-border);border-radius:99px;background:var(--gp-card);font-size:13px;font-weight:800}.gpo-member.is-replied{border-color:var(--gpo-ok)}.gpo-member>i{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;background:var(--gp-light);color:#040810;font-style:normal;font-size:12px}.gpo-member:nth-child(3n+1)>i{background:var(--gpo-ok)}.gpo-member:nth-child(3n+2)>i{background:var(--gpo-accent)}.gpo-member-name{overflow-wrap:anywhere}.gpo-member-check{color:var(--gpo-ok)}
 .gpo-group-share{padding:16px!important;border:1px solid rgba(249,115,22,.42)!important;border-radius:16px!important;background:linear-gradient(130deg,rgba(249,115,22,.12),var(--gp-card))!important;margin-bottom:20px!important}
-.gpo-share-toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.gpo-share-toggle .gp-button{min-height:44px;padding:8px 14px;font-size:13px}
 .gpo-share-preview{margin:10px 0 14px;padding:12px;border:1px solid var(--gp-border);border-radius:12px;background:var(--gp-field);font-size:13px;line-height:1.5;color:var(--gp-light);overflow-wrap:anywhere}
 .gpo-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .gpo-share-actions>.gp-button{min-width:0;min-height:44px;box-sizing:border-box;text-align:center;line-height:1.2;border-radius:12px;padding:10px 8px}
@@ -75,7 +73,6 @@ export const GROUP_ORGANIZER_CSS=`
 .gpo-share-actions svg{width:16px;height:16px;flex:none}
 .gpo-link-note{display:block;margin-top:6px;color:var(--gp-muted);font-size:12px}
 @media(max-width:360px){.gpo-share-actions>.gp-button:not(.primary) svg{display:none}}
-.gpo-santa-mini{width:20px;height:24px;display:inline-block;flex:none}
 .gpo-ballot>.gpo-invites{padding-top:18px;border-top:1px solid var(--gp-border)}.gpo-invites .gp-row{align-items:flex-start}.gpo-invites .gp-row .gp-button{font-size:13px;flex-shrink:0;padding:10px 13px}.gpo-invites .gpo-circle{width:32px;height:32px;font-size:12px}.gpo-invites .gpo-friend{gap:8px}.gpo-invites .gpo-friend-state{font-size:12px}.gpo-invites .gp-muted{font-size:14px}
 .gpo-ballot>.gpo-results{padding-top:20px;border-top:1px solid var(--gp-border)}.gpo-results h2{font-size:18px;color:var(--gp-text)}.gpo-bars{gap:10px;margin:14px 0 20px}.gpo-vote-result{padding:13px 14px;border:1px solid var(--gp-border);border-radius:14px;background:var(--gp-card)}.gpo-vote-result.is-leading{border:2px solid var(--gpo-accent);padding:12px 13px;background:linear-gradient(115deg,rgba(249,115,22,.14),var(--gp-card))}.gpo-bar-label{font-size:15px;line-height:1.4;margin-bottom:8px}.gpo-bar-label>span:first-child{overflow-wrap:anywhere;min-width:0}.gpo-bar-label>span:last-child{flex-shrink:0;color:var(--gp-light)}.gpo-vote-result.is-leading .gpo-bar-label>span:last-child{color:${C.gold}}.gpo-bar{height:9px}.gpo-bar span{background:var(--gp-light)}.gpo-bar.lead span{background:linear-gradient(90deg,var(--gpo-accent),${C.gold})}
 .gpo-times{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:14px}.gpo-time{display:flex;flex-direction:column;gap:8px;justify-content:center;padding:14px;border-radius:14px;background:var(--gp-card)}.gpo-time strong{font-size:15px;line-height:1.45}.gpo-time.everyone{border:2px solid var(--gpo-ok);background:rgba(34,197,94,.1)}.gpo-pill{order:-1;align-self:flex-start;margin:0;background:var(--gpo-ok);color:#04120A;font-size:10px;letter-spacing:.3px;text-transform:uppercase}.gpo-time .gpo-listing{font-size:13px}.gpo-time.everyone .gpo-listing{color:#86EFAC}
@@ -153,7 +150,7 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride,o
   const [ackPartial,setAckPartial]=useState(false),[ackTie,setAckTie]=useState(false),[ackUnavailable,setAckUnavailable]=useState(false),[hoursAck,setHoursAck]=useState(false);
   const [clock,setClock]=useState(()=>Date.now());
   // New state hooks kept after original slots so positional test seeds stay aligned.
-  const [useSantaText,setUseSantaText]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
+  const [confirmDelete,setConfirmDelete]=useState(false);
   const nowMs=nowOverride??clock;
   const clearAcks=()=>{setAckPartial(false);setAckTie(false);setAckUnavailable(false);setHoursAck(false);};
   const previousStatus=useRef(plan.status);
@@ -171,7 +168,7 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride,o
     if(needUnavailable&&ackUnavailable)command.acknowledgeUnavailable=true;if(needHours&&hoursAck)command.acknowledgeVenueHours=true;return command;};
   const groupUrl=plan.groupToken?planUrl(plan,plan.groupToken,"group"):"";
   const isSingleFriend=plan.invitees.length===1&&!plan.openGroup;
-  const groupBody=groupUrl?groupShareMessage({organizerName:plan.organizerName,places:plan.places,url:groupUrl,santa:useSantaText,single:isSingleFriend}):"";
+  const groupBody=groupUrl?groupShareMessage({organizerName:plan.organizerName,places:plan.places,url:groupUrl,single:isSingleFriend}):"";
   const copyGroupLink=async()=>{
     if(!groupUrl)return;
     const copied=await copyShareLink(groupUrl);
@@ -208,10 +205,6 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride,o
       <div className="gp-step">Group invite</div>
       <h2>Share the ballot</h2>
       <p className="gp-muted">Send one link in a text or DM. Friends open it, enter a first name, and vote on the spot and dates.</p>
-      <div className="gpo-share-toggle" role="group" aria-label="Invite message style">
-        <button type="button" className={`gp-button${!useSantaText?" is-active":""}`} aria-pressed={!useSantaText} onClick={()=>setUseSantaText(false)}>Simple text</button>
-        <button type="button" className={`gp-button${useSantaText?" is-active":""}`} aria-pressed={useSantaText} onClick={()=>setUseSantaText(true)}><span className="gpo-santa-mini" aria-hidden="true"><SantaSvg face="wink" arm="wave" glow={false}/></span>Santa’s text (optional)</button>
-      </div>
       <div className="gpo-share-preview">{groupBody.slice(0,-groupUrl.length).trim()}
         <span className="gpo-link-note">Voting link included</span>
       </div>
