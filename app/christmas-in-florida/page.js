@@ -28,6 +28,7 @@ import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks, christmasRegionLinks } from "../../lib/christmasTopicPages.js";
+import { christmasSeasonOver } from "../../lib/christmasClock.js";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import NewYearsNextStrip from "../components/NewYearsNextStrip";
 import { loadNyeTicketPicks } from "../../lib/nyeNextPicks.js";
@@ -233,7 +234,7 @@ export default async function Page() {
       <ChristmasCityGuides today={today} />
       {/* Flying in for the holidays (owner 2026-12-16). Below the listings; changes none of the standard pieces. */}
       <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="christmas_airports" kicker="Flying in for Christmas?" title="Rent a car or book your airport ride" style={{ margin: "0 0 24px" }} />
-      <NewsletterSignup source="christmas" theme="christmas" back="/christmas-in-florida" heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
+      <NewsletterSignup source="christmas" theme={christmasSeasonOver(today) ? "wayfind" : "christmas"} back="/christmas-in-florida" heading={christmasSeasonOver(today) ? "Your weekend, sorted" : "Never miss a Christmas weekend"} style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
 
     </>} />
     <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly className={styles.page} />

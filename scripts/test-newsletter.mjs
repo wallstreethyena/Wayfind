@@ -342,7 +342,7 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   const xm = strip(read("app/christmas-in-florida/page.js"));
   const xmBrowse = xm.indexOf("<ChristmasBrowse ");
   const xmCityGuides = xm.indexOf("<ChristmasCityGuides ");
-  const xmSignup = xm.indexOf('<NewsletterSignup source="christmas" theme="christmas"');
+  const xmSignup = xm.indexOf('<NewsletterSignup source="christmas" theme={christmasSeasonOver(today) ? "wayfind" : "christmas"}');
   const xmBrowseEnd = xm.indexOf("</>} />", xmCityGuides);
   ok(xmBrowse >= 0 && xmBrowse < xmCityGuides && xmCityGuides < xmSignup && xmSignup < xmBrowseEnd, "Christmas signup must follow the city guides inside the browse content");
   const xb = strip(read("app/components/ChristmasBrowse.js"));

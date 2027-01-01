@@ -148,7 +148,6 @@ export default async function LatestReelPage() {
 
         <nav style={S.more} aria-label="More from Wayfind">
           <p style={S.moreH}>Keep planning</p>
-          <Link href="/christmas-in-florida" style={S.ghost}>Christmas in Florida 2026</Link>
           <Link href="/florida-events" style={S.ghost}>Florida events this week</Link>
           <Link href="/" style={S.ghost}>Find places near you</Link>
         </nav>

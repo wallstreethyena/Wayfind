@@ -3,6 +3,7 @@
 // pages) point readers and Google to the Christmas hub and its overview pages
 // while the season runs. Plain server HTML; renders nothing after the season.
 import { siteTodayStr } from "../../lib/siteTime";
+import { christmasSeasonOver } from "../../lib/christmasClock.js";
 import { christmasTopicLinks, christmasRegionPageForPlace, christmasTopicPath } from "../../lib/christmasTopicPages.js";
 
 const BOX = { margin: "26px 0", padding: "16px 18px", border: "1px solid #3a2b2c", borderRadius: 14, background: "#1b1415" };
@@ -12,6 +13,7 @@ const LIST = { display: "flex", flexWrap: "wrap", gap: 8, margin: 0, padding: 0,
 const LINK = { display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 13px", border: "1px solid #4a3536", borderRadius: 999, color: "#efd0a6", fontSize: 14, fontWeight: 700, textDecoration: "none" };
 
 export default function ChristmasSeasonLinks({ today = siteTodayStr(), place = "" }) {
+  if (christmasSeasonOver(today)) return null;
   // The six biggest searches only: the full list lives on the hub.
   const topics = christmasTopicLinks(today).slice(0, 6);
   if (!topics.length) return null;

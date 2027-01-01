@@ -9,6 +9,7 @@ import { safeLocalStorage } from "../../../lib/safeStorage.js";
 import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
+import { christmasBackdropActive } from "../../../lib/christmasClock.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 import { startAreaHandoff } from "../../../lib/startAreaHandoff.js";
@@ -215,7 +216,7 @@ function chooseApp() {
   safe(() => { document.cookie = HOME_APP_COOKIE + "=1; path=/; max-age=" + HOME_APP_COOKIE_MAX_AGE + "; samesite=lax"; });
 }
 
-export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null, ticketSurface = INSIDER_PREVIEW_TICKET_SURFACE }) {
+export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null, ticketSurface = INSIDER_PREVIEW_TICKET_SURFACE, festive = christmasBackdropActive() }) {
   const [answer, setAnswer] = useState(initial);
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
@@ -329,6 +330,8 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   const polishing = phase === "ai";
   const loading = phase !== "done";
   const weekendTiles = (sell && Array.isArray(sell.weekend) ? sell.weekend : []).filter((t) => t && t.photo && !broken.has(t.id));
+  // After Christmas the same still-open events sit in Wayfind's own dark cards, with no Christmas red or wording
+  // (owner 2027-01-01). The section leaves by itself when its last event ends.
   const christmasRows = sell && Array.isArray(sell.christmas) ? sell.christmas : [];
   // New Year's Eve tickets lead the page Dec 20 to Dec 31 (owner 2026-12-22): the
   // server sends rows only in that window (lib/nyeNextPicks.js).
@@ -420,10 +423,10 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
         </section>
 
         {christmasRows.length ? (
-          <section className="it-xmas" aria-labelledby="it-xmas-h" data-sell-christmas="">
+          <section className={festive ? "it-xmas" : "it-stillon"} aria-labelledby="it-xmas-h" data-sell-christmas="">
             <div className="it-sellhead">
-              <h2 id="it-xmas-h">Christmas events worth the ticket</h2>
-              <a className="it-more" href="/christmas-in-florida">See all Christmas events{Icon.arrow}</a>
+              <h2 id="it-xmas-h">{festive ? "Christmas events worth the ticket" : "Still on, with tickets"}</h2>
+              <a className="it-more" href="/christmas-in-florida">{festive ? "See all Christmas events" : "See everything still on"}{Icon.arrow}</a>
             </div>
             <ul className="it-xgrid">
               {christmasRows.map((row) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={false} /></li>)}

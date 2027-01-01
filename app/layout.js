@@ -44,7 +44,7 @@ import BooCompanionLoader from "./components/BooCompanionLoader";
 import { SANTA_DOCK_ROOT_CSS } from "./components/santaDockMetrics.js";
 import { styleHtml } from "../lib/styleHtml.js";
 import WayfindPlannerLoader from "./components/WayfindPlannerLoader";
-import ChristmasSiteBackdrop from "./components/ChristmasSiteBackdrop";
+import ChristmasSiteBackdrop from "./components/ChristmasSiteBackdropLoader";
 import { christmasBackdropActive, christmasBackdropBootScript } from "../lib/christmasBackdrop.js";
 import { SITE_DESCRIPTION, siteGraph } from "../lib/brandEntity.js";
 import { FLORIDA_HUB_LINKS, footerCultureKeys } from "../lib/floridaHubLinks.js";
@@ -176,7 +176,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: christmasBackdropBootScript() }} />
       </head>
       <body style={{ margin: 0, background: "#040810", minHeight: "100dvh", overflowX: "clip", overscrollBehaviorX: "none", maxWidth: "100vw", fontFamily: "var(--wf-sans)" }}>
-        <ChristmasSiteBackdrop />
+        {christmasBackdropActive() ? <ChristmasSiteBackdrop /> : null}
         {/* Stale-tab watch: a long-lived tab silently runs yesterday's bundle
             forever, so shipped fixes never reach it (see the component's
             header for the 2026-08-07 incident). Renders nothing. */}
