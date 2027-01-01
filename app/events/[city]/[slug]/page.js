@@ -18,6 +18,7 @@ import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
 import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates.js";
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
+import { providerDocumentTitle } from "../../../../lib/eventSeoTitle.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import { cityListFeedQuery } from "../../../../lib/eventsFeedKey.js";
@@ -188,7 +189,7 @@ export async function generateMetadata({ params }) {
   const og = `${CANON}/api/og/hero?kind=event&id=${encodeURIComponent(e.id)}`
     + `&t=${encodeURIComponent(e.name)}&cat=Event&loc=${encodeURIComponent(where || e.city || "")}`;
   return {
-    title: `${e.name}${where ? " at " + where : ""} · Wayfind Events`,
+    title: providerDocumentTitle(e),
     description: eventMetaDescription({ name: e.name, when: e.date ? fmtDate(e.date, e.time) : "", where, ticketed: e.ticketed }),
     alternates: { canonical: `${CANON}/events/${params.city}/${params.slug}` },
     openGraph: { title: ogTitle, description: ogDesc, images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: ogTitle }] },

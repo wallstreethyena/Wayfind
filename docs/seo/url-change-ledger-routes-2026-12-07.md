@@ -103,3 +103,7 @@ These pages hold unique, high-effort hand-written local prose, interactive maps,
    - **All `noindex` routes** (`/partners/rio-body-wax-gastonia`, all 20 `/movies/*`, `/eat/[metro]`, `/eat/[metro]/[cuisine]`) continue returning **HTTP 200** with full interactive content and working booking/outbound links, so every existing QR code, social share, ad link, or bookmark continues working identically.
    - **Internal hub links cleaned up:** `/beaches` (`CategoryHub.js`), sibling category links (`lib/landingPage.js`), `/florida/[town]` (`app/florida/[town]/page.js`), and `/christmas-in-florida/[topic]` (`app/christmas-in-florida/[topic]/page.js`) no longer link to redirected landlocked beach URLs or redirected `-2026` seasonal guides, preventing internal redirect loops.
    - **Sitemap & `llms.txt` 100% synced:** Every URL in `app/sitemap.js` and `app/llms.txt/route.js` excludes all 21 `SEO_REDIRECT_SOURCES`, all 20 `/movies/*`, and all non-Florida sponsors.
+
+## January 1, 2027 · Library program alias
+
+The older address `/events/nearby/national-alliance-on-mental-illness-nami-art-therapy--lib_LibCal1483418083062` points directly to `/events/nearby/national-alliance-on-mental-illness-nami-mindful-meet-ups-cr--lib_LibCal1483418083062`. Both public responses showed the same library identifier and the same January 5 session, room and start time. The destination uses the current program name. This keeps previously shared links working and leaves the event ID, calendar, ticket policy and noindex directive intact.
