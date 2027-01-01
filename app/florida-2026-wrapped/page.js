@@ -3,14 +3,13 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { GUIDE_OFFER_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
-import { guidePhotoSrcSet } from "../../lib/guideImageUrl.js";
 import { ticketCardSlots } from "../../lib/ticketCardSlots.js";
 import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import { TicketCard, TicketCardStyles } from "../components/ChristmasTicketCard.js";
 import {
-  WRAPPED_COVER, WRAPPED_DESCRIPTION, WRAPPED_METHOD, WRAPPED_PATH, WRAPPED_REEL_URL, WRAPPED_SURFACE, WRAPPED_TITLE,
+  WRAPPED_COVER, WRAPPED_DESCRIPTION, WRAPPED_METHOD, WRAPPED_PATH, WRAPPED_REEL, WRAPPED_SURFACE, WRAPPED_TITLE,
   readWrappedLiveRows, wrappedRows, wrappedSchema,
 } from "../../lib/floridaWrapped2026.js";
 
@@ -43,11 +42,11 @@ const CSS = `
 .fw26 h2{margin:34px 0 10px;font-family:var(--wf-display);font-size:26px;line-height:1.15;color:#fff}
 .fw26-story{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
 .fw26-story p{max-width:640px;margin:0 0 12px;font-size:16px;line-height:1.55}
-.fw26-story img{display:block;width:100%;max-width:230px;height:auto;margin:0 auto;border-radius:16px;border:1px solid rgba(148,163,184,.3)}
+.fw26-story video{display:block;width:100%;max-width:300px;height:auto;aspect-ratio:9/16;margin:0 auto;border-radius:16px;border:1px solid rgba(148,163,184,.3);background:#000}
 .fw26-links{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .fw26 a.fw26-link{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:#151C25;color:#F8FAFC;font-size:15px;font-weight:700;text-align:center;text-decoration:none}
 .fw26 a.fw26-link:focus-visible{outline:2px solid #FDBA74;outline-offset:2px}
-@media(min-width:680px){.fw26-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fw26-grid>li:first-child{grid-column:1/-1}.fw26-story{grid-template-columns:230px minmax(0,1fr);gap:26px}.fw26-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:680px){.fw26-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fw26-grid>li:first-child{grid-column:1/-1}.fw26-story{grid-template-columns:300px minmax(0,1fr);gap:26px}.fw26-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1000px){.fw26-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.fw26-grid>li,.fw26-grid>li:first-child{grid-column:span 2}.fw26-grid>li:nth-child(-n+2){grid-column:span 3}}
 `;
 
@@ -76,11 +75,10 @@ export default async function FloridaWrapped2026Page() {
 
     <h2>Why a ditch came first</h2>
     <div className="fw26-story">
-      <img src={WRAPPED_COVER.src} srcSet={guidePhotoSrcSet(WRAPPED_COVER.src, { maxWidth: 640 })} sizes="230px" alt={WRAPPED_COVER.alt} width={WRAPPED_COVER.width} height={WRAPPED_COVER.height} loading="lazy" decoding="async" />
+      <video src={WRAPPED_REEL.src} poster={WRAPPED_COVER.src} aria-label={WRAPPED_REEL.label} width={WRAPPED_COVER.width} height={WRAPPED_COVER.height} controls playsInline preload="none" />
       <div>
         <p>In the 1950s this corner of Lido Key had a mosquito problem, so crews dug ditches through it. Mangroves grew over the water, and today you paddle straight through the tunnels they made.</p>
-        <p>We told the whole story in a one minute Reel.</p>
-        <a className="fw26-link" href={WRAPPED_REEL_URL} target="_blank" rel="noopener">Watch the Reel on Instagram</a>
+        <p>Press play for the whole countdown. It runs about a minute, with sound.</p>
       </div>
     </div>
 

@@ -5,7 +5,7 @@
 // builder and RENDERS the real page; static source checks are named as such.
 import { existsSync, readFileSync } from "node:fs";
 import {
-  WRAPPED_COVER, WRAPPED_DESCRIPTION, WRAPPED_METHOD, WRAPPED_PATH, WRAPPED_PICKS, WRAPPED_SURFACE, WRAPPED_TITLE,
+  WRAPPED_COVER, WRAPPED_DESCRIPTION, WRAPPED_METHOD, WRAPPED_PATH, WRAPPED_PICKS, WRAPPED_REEL, WRAPPED_SURFACE, WRAPPED_TITLE,
   readWrappedLiveRows, wrappedRows, wrappedSchema, wrappedSitemapRows,
 } from "../lib/floridaWrapped2026.js";
 import { pageKeyFromPath } from "../lib/commerce.js";
@@ -39,7 +39,7 @@ for (const p of WRAPPED_PICKS) {
   const copy = [p.name, p.chip, p.city, p.when, p.whenOpen, p.label, p.via, p.priceNote, p.pageLabel].filter(Boolean).join(" ");
   ok(!DASH.test(copy) && !PRICE.test(copy), p.id + ": no dash and no typed price in the copy");
 }
-ok(existsSync(root + "public" + WRAPPED_COVER.src), "the Reel cover exists");
+ok(existsSync(root + "public" + WRAPPED_COVER.src) && existsSync(root + "public" + WRAPPED_REEL.src), "the Reel and its cover exist");
 ok(!DASH.test(WRAPPED_TITLE + WRAPPED_DESCRIPTION + WRAPPED_METHOD), "no dash in title, description or method");
 
 // 2. Rows: every card sells in season, and no card is ever a dead end.
@@ -83,6 +83,7 @@ ok(wrappedSchema("https://www.gowayfind.com")[0].itemListElement.map((x) => x.po
     ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), "cards render in rank order");
     ok((html.match(/class="xm-buy"/g) || []).length === 5, "a main button on every card");
     ok(!/https?:\/\/(?:www\.)?(?:viator|undercovertourist)\.com/.test(html), "no raw partner URL in the HTML");
+    ok(html.includes(`<video src="${WRAPPED_REEL.src}"`) && / controls=""/.test(html) && !/ autoplay/i.test(html) && !/instagram\.com/.test(html), "the Reel plays on the page, on a tap, and nothing sends the visitor to Instagram");
     ok(html.split(GUIDE_OFFER_COMMISSION_LINE).length === 2, "the disclosure shows once, on the page and not per card");
     ok(WRAPPED_PICKS.filter((p) => p.photo).every((p) => html.includes(p.photo.creditHref)), "photo credits link to their source");
     ok(mod.revalidate === 3600 && mod.metadata.alternates.canonical.endsWith(WRAPPED_PATH), "hourly copy with a canonical URL");
