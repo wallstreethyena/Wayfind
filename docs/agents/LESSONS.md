@@ -2270,3 +2270,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sales view hid a live booking-feed row whenever a partner-report row existed, so a later cancellation lost to the older pending report. Fever links carried only a surface tag, and the sales view never joined Viator campaign click tokens.
 - Rule or check that prevents it: a feed cancellation wins over a stale pending report, reversals stay a separate reporting stage, and unknown money stays unknown. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
 - Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 sales review blockers
+- What happened: the sales truth pull request counted unread sales as zero, counted an approved lead as a booking, treated Impact clearing as cash, and could mark a sale matched from a click token alone.
+- Real cause: the weekly report turned a missing ledger into an empty list, booking counts used commission state, and the sales view treated token presence as a click join.
+- Rule or check that prevents it: unread stays unknown, a booking needs an order and is not a lead, cash stays unknown until a bank remittance is read, and a match needs a stored click join. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW

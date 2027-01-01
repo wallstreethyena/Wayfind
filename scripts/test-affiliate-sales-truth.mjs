@@ -10,6 +10,7 @@ import { viatorCampaign, withViatorTracking, feverOutUrl, feverGoUrl } from "../
 import { viatorAttributedCampaign, extractViatorClickToken } from "../lib/viatorAttribution.js";
 import { withImpactSubId2, isClickToken, IMPACT_SUBID_MAX } from "../lib/affiliateClickAttribution.js";
 import { normalizeImpactAction, providerFor } from "../lib/affiliateSales.js";
+import { summarizeConfirmedBookings, formatWeeklySeoReportMarkdown, buildWeeklySeoReport } from "../lib/seoWeeklyReport.js";
 
 let checks = 0;
 const check = (cond, msg) => { assert.ok(cond, msg); checks += 1; };
@@ -37,22 +38,40 @@ check(unknownCancel.state === "reversed" && unknownCancel.commission_usd === nul
 const ledger = buildAffiliateSalesLedger({
   commissions: [
     fixture.report,
-    { network: "cj", action_id: "cj-ut-1", provider: "undercover_tourist", advertiser_name: "Undercover Tourist", state: "approved", event_at: "2026-12-20T00:00:00Z", sale_amount_usd: 80, commission_usd: 6.4, currency: "USD", click_token: "wf_" + "ab".repeat(16), sub_id: "coupon_wdw" },
+    { network: "cj", action_id: "cj-ut-1", order_ref: "UT-1", action_name: "Sale", provider: "undercover_tourist", advertiser_name: "Undercover Tourist", state: "approved", event_at: "2026-12-20T00:00:00Z", sale_amount_usd: 80, commission_usd: 6.4, currency: "USD", click_token: "wf_" + "ab".repeat(16), sub_id: "coupon_wdw" },
     { network: "impact", action_id: "fever-1", provider: "fever", advertiser_name: "Fever", state: "pending", event_at: "2026-12-25T18:00:00Z", sale_amount_usd: 40, commission_usd: 3.2, currency: "USD", click_token: null, sub_id: "christmas_tickets" },
     { network: "impact", action_id: "fever-2", provider: "fever", advertiser_name: "Fever", state: "pending", event_at: "2026-12-25T19:00:00Z", sale_amount_usd: 55, commission_usd: null, currency: "USD", click_token: null, sub_id: "event_detail" },
   ],
   bookings: [
     fixture.booking,
     { booking_ref: "BR-1460333831", status: "confirmed", attribution_status: "unmatched_no_token", currency: "USD", gross_booking_value: 170, original_booking_at: "2026-10-28T01:26:01Z" },
-    { booking_ref: "BR-FUTURE", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_" + "cd".repeat(16), matched_surface: "guide", matched_page_key: "g-sarasota", matched_offer_id: "136885P3", currency: "USD", gross_booking_value: 90, estimated_commission: null, original_booking_at: "2026-12-28T00:00:00Z" },
+    { booking_ref: "BR-FUTURE", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_" + "cd".repeat(16), matched_surface: "guide", matched_page_key: "g-sarasota", matched_offer_id: "136885P3", product_code: "136885P3", currency: "USD", gross_booking_value: 90, estimated_commission: null, original_booking_at: "2026-12-28T00:00:00Z" },
   ],
   clicks: [{ click_token: "wf_" + "ab".repeat(16), surface: "coupons_tab", page: "/coupons", offer_id: "5", content_id: null, clicked_at: "2026-12-19T00:00:00Z" }],
+  viatorClicks: [{ click_token: "wfv_" + "cd".repeat(16), offer_id: "136885P3", clicked_at: "2026-12-27T00:00:00Z" }],
 });
 check(ledger.filter((r) => r.action_id === "BR-1460387381").length === 1, "the cancelled booking appears once");
 check(ledger.find((r) => r.action_id === "BR-1460387381").state === "reversed", "ledger row for the cancelled booking is reversed");
 check(ledger.find((r) => r.action_id === "cj-ut-1").matched_to_click === true, "the CJ sale with a stored click token matches");
 check(ledger.find((r) => r.action_id === "fever-1").matched_to_click === false, "a Fever sale with only a surface tag does not match a click");
-check(ledger.find((r) => r.action_id === "BR-FUTURE").matched_to_click === true, "a Viator booking matched to its campaign click token matches");
+check(ledger.find((r) => r.action_id === "BR-FUTURE").matched_to_click === true, "a Viator booking matches only when the stored click joins and the offer is the same");
+const tokenOnly = resolveViatorSale(
+  null,
+  { booking_ref: "BR-TOKEN", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_" + "cd".repeat(16), matched_offer_id: "136885P3", product_code: "136885P3", currency: "USD" },
+  null,
+);
+check(tokenOnly.matched_to_click === false, "a Viator token with no stored click join is not a match");
+const skuMismatch = resolveViatorSale(
+  null,
+  { booking_ref: "BR-SKU", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_" + "cd".repeat(16), matched_offer_id: "OTHER", product_code: "OTHER", currency: "USD" },
+  { click_token: "wfv_" + "cd".repeat(16), offer_id: "136885P3" },
+);
+check(skuMismatch.matched_to_click === false, "a joined click for a different offer is not a match");
+const unknownFeed = resolveViatorSale(
+  { network: "viator", action_id: "BR-KNOWN", state: "approved", commission_usd: 5.28, sale_amount_usd: 66, currency: "USD", event_at: "2026-10-28T00:00:00Z" },
+  { booking_ref: "BR-KNOWN", status: "unknown", currency: "USD" },
+);
+check(unknownFeed.state === "approved" && unknownFeed.commission_usd === 5.28, "an unknown feed status does not erase the known report row");
 check(ledger.find((r) => r.action_id === "BR-FUTURE").commission_usd === null, "unknown Viator commission stays null");
 
 // ── 2. Stages stay separate; unknown is not zero ──
@@ -63,7 +82,19 @@ check(stages.bookings === ledger.filter((r) => r.state !== "reversed").length, "
 check(stages.pendingCommissionUsd === 3.2, "pending commission sums only known pending amounts");
 check(stages.pendingCommissionUnknownCount === 3, "pending rows with unknown commission are counted as unknown, not added as zero");
 check(stages.approvedCommissionUsd === 6.4, "approved commission is separate from pending");
-check(stages.cashReceivedUsd === 0, "no paid row means cash received is a known zero");
+check(stages.cashReceivedUsd === null, "cash received stays unknown until a bank remittance is read");
+const leadStages = summarizeAffiliateStages({
+  sales: [{ network: "cj", action_id: "lead-1", order_ref: "LEAD-1", action_name: "Newsletter lead", state: "approved", commission_usd: 1.5 }],
+  qualifiedClicks: 1,
+});
+check(leadStages.bookings === 0 && leadStages.approvedCommissionUsd === 1.5, "an approved lead is commission, not a booking");
+const cleared = normalizeImpactAction({
+  Id: "clr-1", CampaignName: "Fever", ActionTrackerName: "Online Sale", State: "APPROVED",
+  Payout: "9.52", Amount: "158.74", Currency: "USD", EventDate: "2026-12-25T18:00:00Z",
+  ClearedDate: "2026-12-30T00:00:00Z", Oid: "FV-1",
+});
+check(cleared.state === "approved", "Impact clearing does not mark the sale paid");
+check(summarizeAffiliateStages({ sales: [cleared], qualifiedClicks: 0 }).cashReceivedUsd === null, "a cleared Impact commission is not cash received");
 check(stages.stagesAddedTogether === false, "stages are never added together");
 const unread = summarizeAffiliateStages({ sales: null, qualifiedClicks: null });
 check(unread.qualifiedClicks === null && unread.bookings === null && unread.pendingCommissionUsd === null && unread.cashReceivedUsd === null, "an unread source is unknown, not zero");
@@ -104,9 +135,31 @@ check(providerFor("impact", "Fever") === "fever" && feverSale.provider === "feve
 
 // ── 4. The new migration is marked not executed and encodes the same rules ──
 const mig = readFileSync(new URL("../supabase/migrations/20270101180000_wf_affiliate_sales_truth.sql", import.meta.url), "utf8");
+const unreadReport = summarizeConfirmedBookings({ affiliateSales: null, viatorBookings: [], tpConversions: [], now: new Date("2027-01-01T00:00:00Z") });
+check(unreadReport.affiliateSales.windowCount === null && unreadReport.affiliateSales.stages.bookings === null && unreadReport.affiliateSales.stages.cashReceivedUsd === null, "unread sales stay unknown, not zero");
+const now = new Date("2027-01-01T00:00:00Z");
+const mixedWindow = summarizeConfirmedBookings({
+  now,
+  windowDays: 7,
+  affiliateSales: [
+    { network: "cj", action_id: "a1", order_ref: "ORD-1", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 4, sale_amount_usd: 40 },
+    { network: "cj", action_id: "a1b", order_ref: "ORD-1", action_name: "Sale", state: "approved", event_at: "2026-12-30T01:00:00Z", commission_usd: 4, sale_amount_usd: 40 },
+    { network: "cj", action_id: "old", order_ref: "ORD-OLD", action_name: "Sale", state: "pending", event_at: "2026-11-01T00:00:00Z", commission_usd: 9, sale_amount_usd: 90 },
+  ],
+  viatorBookings: [],
+  tpConversions: [],
+});
+check(mixedWindow.affiliateSales.windowCount === 1 && mixedWindow.affiliateSales.allTime === 2, "duplicate order rows count once, and the window count uses that same order key");
+check(mixedWindow.affiliateSales.stages.bookings === 1 && mixedWindow.affiliateSales.stages.approvedCommissionUsd === 4, "stage bookings and approved commission use the same 7 day window");
+check(mixedWindow.affiliateSales.stages.pendingCommissionUsd === 0, "an out-of-week pending sale is outside the stage window");
+const md = formatWeeklySeoReportMarkdown(buildWeeklySeoReport({ now, windowDays: 7, affiliateSales: null, viatorBookings: null, tpConversions: null }));
+check(md.includes("bookings unknown") && md.includes("cash received unknown") && md.includes("sales ledger unread"), "the weekly report labels unread sales as unknown");
+
 check(/^-- NOT EXECUTED/m.test(mig), "migration is marked not executed");
 check(/b\.status in \('cancelled', 'rejected'\) or c\.state = 'reversed'/.test(mig), "migration lets a feed cancellation win");
-check(/BR-1460387381/.test(mig) && /state = 'pending'/.test(mig), "migration names the stale pending row and only rewrites it while pending");
+check(/BR-1460387381/.test(mig) && /state = 'pending'/.test(mig) && /cancellation_at is not null/.test(mig), "migration rewrites the stale row only while pending and only with a feed cancellation");
+check(/vk\.offer_id = coalesce\(b\.matched_offer_id, b\.product_code\)/.test(mig), "migration matches a Viator sale only when the joined click offer is the same SKU");
+check(/c\.action_id is not null/.test(mig), "migration keeps a known report row when the feed status is unknown");
 check(!/commission_usd\s*=\s*0/.test(mig.split("update public.wf_affiliate_commissions")[0]), "the view itself never coerces unknown commission to 0");
 
 console.log(`test-affiliate-sales-truth: OK (${checks} checks)`);

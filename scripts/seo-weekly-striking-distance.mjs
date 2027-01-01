@@ -150,10 +150,13 @@ async function ledger(url, key, query) {
 async function fetchSales(url, key) {
   const [sales, refs] = await Promise.all([
     ledger(url, key, "wf_affiliate_sales?select=network,action_id,provider,state,event_at,posted_at,sale_amount_usd,commission_usd,matched_to_click,surface&order=network,action_id"),
-    ledger(url, key, "wf_affiliate_commissions?select=network,action_id,order_ref&order=network,action_id"),
+    ledger(url, key, "wf_affiliate_commissions?select=network,action_id,order_ref,action_name&order=network,action_id"),
   ]);
-  const index = new Map(refs.map(r => [r.network + ":" + r.action_id, r.order_ref]));
-  return sales.map(r => ({ ...r, order_ref: index.get(r.network + ":" + r.action_id) }));
+  const index = new Map(refs.map(r => [r.network + ":" + r.action_id, r]));
+  return sales.map(r => {
+    const ref = index.get(r.network + ":" + r.action_id);
+    return { ...r, order_ref: ref?.order_ref ?? r.order_ref ?? null, action_name: ref?.action_name ?? r.action_name ?? null };
+  });
 }
 
 async function fetchPartnerClickAudit(sbUrl, sbKey, fromIso) {
