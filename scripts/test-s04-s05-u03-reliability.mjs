@@ -244,7 +244,13 @@ const ok = (cond, msg) => {
     if (!options && existsSync("/opt/pw-browsers/chromium-1194/chrome-linux/chrome")) options = { executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", args: ["--no-sandbox"] };
     if (!options && process.platform === "darwin") options = {};
   }
-  ok(Boolean(options), "U03: Playwright Chromium available for 360/390/430 verification");
+  // The GitHub guards workflow installs Chromium, so there a missing browser fails. Vercel's production build has none and
+  // runs this same file: requiring one there stopped every production deploy (dpl_fc6WxkDc, 2026-12-31).
+  if (!options && process.env.GITHUB_ACTIONS !== "true" && !process.argv.includes("--require-browser")) {
+    console.log("test-s04-s05-u03-reliability: U03 geometry NOT VERIFIED — Chromium unavailable; the GitHub check must run it");
+  } else {
+    ok(Boolean(options), "U03: Playwright Chromium available for 360/390/430 verification");
+  }
   if (options) {
     const dir = mkdtempSync(path.join(ROOT, ".wf-u03-recut-"));
     const fontUrl = (f) => "file://" + path.join(ROOT, "scripts/fixtures/fonts", f);
