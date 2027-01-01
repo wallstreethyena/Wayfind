@@ -3287,6 +3287,7 @@ node scripts/test-selby-nye-sold-out.mjs
 node scripts/test-event-related-picks.mjs
 # Free Picked by Wayfind website badge (2026-12-23): public /picked-by-wayfind hub, place and guide URL selector, official wordmark SVG, copy paste HTML, sitemap and schema.
 node scripts/test-picked-by-wayfind.mjs
+node scripts/test-florida-wrapped-2026.mjs
 # One card layout for every card rail: buttons always on the same line, one action row (owner 2026-12-24).
 node scripts/test-card-rail-alignment.mjs
 # Every holiday page is the shared page: same pieces, same order as Christmas, a photo on every card (owner 2026-12-24).

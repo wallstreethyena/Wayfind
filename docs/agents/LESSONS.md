@@ -2246,3 +2246,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each seasonal piece carried its own end date, and several carried none.
 - Rule or check that prevents it: one clock, `CHRISTMAS_BG_ENDS_AT` in `lib/christmasBackdrop.js` (`christmasBackdropActive()` for an instant, `christmasSeasonOver(day)` for a date). A new Christmas surface asks it. After the season the look and the promotion go; open events keep their listings and ticket buttons.
 - Status: PROMOTED → scripts/test-christmas-is-over.mjs
+
+### 2027-01-01 · claude.exe (Wayfind lane) · One page behind a "comment WRAPPED" Reel
+- What happened: the Florida 2026 Wrapped Reel promises five links to anyone who comments WRAPPED. They lived on five different pages with five different buttons, so the automatic reply was a wall of untracked links.
+- Real cause: the Reel was made before the page it sends people to.
+- Rule or check that prevents it: a post that promises a link ships with one Wayfind page for it, and the reply carries that single tagged URL. Each card on it falls back to our own page when its tour is withdrawn or its event ends. Locked in scripts/test-florida-wrapped-2026.mjs.
+- Status: NEW

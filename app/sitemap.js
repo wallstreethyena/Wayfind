@@ -16,6 +16,7 @@ import { CROWN_PATH, CROWN_PUBLISHED } from "../lib/crownCampaign.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch";
 import { CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../lib/christmasTopicPages.js";
 import { compareSitemapRows } from "../lib/comparePages.js";
+import { wrappedSitemapRows } from "../lib/floridaWrapped2026.js";
 import { grandOpeningsSitemapRows } from "../lib/grandOpenings.js";
 import { LANDING_CITIES, landingPaths } from "../lib/landing";
 import { LANDING_CITIES as CITY_STATES } from "../lib/landingCities";
@@ -263,5 +264,5 @@ export default async function sitemap() {
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
   // Never offer 301-redirected consolidation sources in the sitemap.
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...festivals, ...bestOfAreas, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...wrappedSitemapRows(SITE_URL), ...grandOpenings, ...airports, ...cruisePorts, ...nyeRegions, ...springBreak, ...festivals, ...bestOfAreas, ...valentines, ...january, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }
