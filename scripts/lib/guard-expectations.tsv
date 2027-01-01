@@ -550,8 +550,8 @@ scripts/test-activation.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	411634c80791a
 scripts/test-adaptive-widen.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	93eaec882e8c59f405304cdbea58b34d97e73d1ff97735522415ea6284974d09
 scripts/test-address-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	124	0	0	da86fe2b89c4d9412112edf48dbfa7dad9c81a6dbd79ab5c39384ab8f0e77fba
 scripts/test-affiliate-chip.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	51b2e8430c66e6a504d795aed9e59e0ed3443bf36cdde234285e8b34ea068c2a
-scripts/test-affiliate-sales-truth.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	55	0	0	304d873ea92eb44871bc263c2ea91a293e491a744ec60f1d7e04a641783ddc3a
-scripts/test-affiliate-sales-view-pglite.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	de3d66371cdf993dcefaf2c0f277229e23182f92cda8f2788d52259bf23bd3b9
+scripts/test-affiliate-sales-truth.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	60	0	0	1e24bfa8444437e4b3f006c1f51e28800541f37d4f9e21e66d87e2f4b2841412
+scripts/test-affiliate-sales-view-pglite.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	25	0	0	3ce881fbf8bab8b087b31277b76ebe5c1592f2ed7e88968b9af7d0fcab7b32da
 scripts/test-affiliate-sales.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	dfe61a56bfcdae6df298c50ee889fbc3254ca118d625098164fb2e5af657f0ae
 scripts/test-affiliate-tags.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	c6816c329a1a3cefe2cf8e2aec37cfee8e0d871fb8082575e5c9e85c27635ffd
 scripts/test-affiliates.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	50facb4684811511654df66a057b13563dcb91afed2961a4f266b5093d9d4343

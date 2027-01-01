@@ -162,9 +162,9 @@
   },
   {
     "file": "supabase/migrations/20270101180000_wf_affiliate_sales_truth.sql",
-    "sha256": "e3a6b85e927a5504dbc20da26c5e7b51909aae7318b2d094f07d91f06fcc7e98",
+    "sha256": "8bd957b2c6a2317e27ecaf7e3529e13bb779617ee7bdc4570ec5c5e8b4560d72",
     "decision_owner": "wallstreethyena",
     "tracking": "#3980",
-    "reason": "NOT EXECUTED. Replaces wf_affiliate_sales so a Viator feed cancellation wins over a stale pending partner-report row, an unknown feed status keeps the known report row, and a sale matches only when a stored click joins and the Viator offer is the same. Rewrites BR-1460387381 to reversed with USD 0 only while it is still pending and the feed records that same booking as cancelled with a cancellation time. No agent session applied this file. Owner applies via scripts/apply-migration.mjs after review and replaces this pending entry with an applied receipt."
+    "reason": "NOT EXECUTED. Replaces wf_affiliate_sales so a Viator feed cancellation wins over a stale pending report, an unknown feed status keeps the known report row, and a sale matches only when a stored click joins and the click offer is the booked product. A click on a different offer is not a match. Rewrites BR-1460387381 only while pending and only when the feed records that booking as cancelled. No agent session applied this file. Owner applies via scripts/apply-migration.mjs after review."
   }
 ]

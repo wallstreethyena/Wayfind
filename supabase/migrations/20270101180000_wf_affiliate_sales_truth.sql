@@ -83,12 +83,13 @@ select
     b.attribution_status = 'matched'
     and vk.click_token is not null
     and vk.offer_id is not null
-    and vk.offer_id = coalesce(b.matched_offer_id, b.product_code)
+    and b.product_code is not null
+    and vk.offer_id = b.product_code
   ) as matched_to_click,
   coalesce(b.matched_surface, c.sub_id) as surface,
   b.matched_content_id as content_id,
   b.matched_page_key as page,
-  coalesce(b.matched_offer_id, b.product_code) as offer_id,
+  b.product_code as offer_id,
   vk.clicked_at
 from public.wf_affiliate_commissions c
 full outer join public.wf_viator_bookings b

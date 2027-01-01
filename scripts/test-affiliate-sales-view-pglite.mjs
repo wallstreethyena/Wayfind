@@ -79,7 +79,8 @@ await db.exec(`
   insert into public.wf_viator_clicks (click_token, offer_id, clicked_at)
   values
     ('wfv_cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '136885P3', '2026-12-27T00:00:00Z'),
-    ('wfv_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'OTHER', '2026-12-27T00:00:00Z');
+    ('wfv_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'OTHER', '2026-12-27T00:00:00Z'),
+    ('wfv_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'OFFER-A', '2026-12-27T00:00:00Z');
   insert into public.wf_viator_bookings
     (booking_ref, status, product_code, attribution_status, matched_click_token, matched_offer_id, confirmed_commission, estimated_commission, gross_booking_value, currency, original_booking_at, cancellation_at)
   values
@@ -87,7 +88,8 @@ await db.exec(`
     ('BR-KNOWN', 'unknown', 'SKU-A', 'unmatched_no_token', null, null, null, null, 66.00, 'USD', '2026-10-28T00:00:00Z', null),
     ('BR-TOKEN', 'confirmed', '136885P3', 'matched', 'wfv_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', '136885P3', 5, 5, 50.00, 'USD', '2026-10-28T00:00:00Z', null),
     ('BR-FUTURE', 'confirmed', '136885P3', 'matched', 'wfv_cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '136885P3', null, null, 90.00, 'USD', '2026-12-28T00:00:00Z', null),
-    ('BR-STILL', 'confirmed', '108117P1', 'unmatched_no_token', null, null, 9.20, 9.20, 115.00, 'USD', '2026-10-28T08:29:12Z', null);
+    ('BR-STILL', 'confirmed', '108117P1', 'unmatched_no_token', null, null, 9.20, 9.20, 115.00, 'USD', '2026-10-28T08:29:12Z', null),
+    ('BR-CROSS', 'confirmed', 'PRODUCT-B', 'matched', 'wfv_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'OFFER-A', 4, 4, 40.00, 'USD', '2026-12-28T00:00:00Z', null);
   update public.wf_viator_bookings
      set matched_surface = 'guide'
    where booking_ref in ('BR-FUTURE', 'BR-TOKEN');
@@ -106,6 +108,7 @@ assert.equal(Number(byId["BR-KNOWN"].commission_usd), 5.28, "unknown feed status
 assert.equal(byId["BR-FUTURE"].matched_to_click, true, "joined click with the same offer marks the sale matched");
 assert.equal(byId["BR-FUTURE"].commission_usd, null, "unknown commission stays null");
 assert.equal(byId["BR-TOKEN"].matched_to_click, false, "a token whose joined click is a different offer is not matched");
+assert.equal(byId["BR-CROSS"].matched_to_click, false, "a click on offer A does not match a booking of product B");
 assert.equal(byId["cj-ut-1"].matched_to_click, false, "a CJ token with no stored click join is not matched");
 assert.equal(byId["cj-ut-1"].state, "approved", "CJ sale stays on the ledger");
 
@@ -129,6 +132,13 @@ const jsMismatch = resolveViatorSale(
 );
 assert.equal(jsMismatch.matched_to_click, false, "JS does not match a joined click for a different offer");
 assert.equal(byId["BR-TOKEN"].matched_to_click, Boolean(jsMismatch.matched_to_click), "SQL and JS agree that a different offer is not a match");
+const jsCross = resolveViatorSale(
+  null,
+  { booking_ref: "BR-CROSS", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", matched_offer_id: "OFFER-A", product_code: "PRODUCT-B", currency: "USD" },
+  { click_token: "wfv_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", offer_id: "OFFER-A" },
+);
+assert.equal(jsCross.matched_to_click, false, "JS does not treat a cross-sell click as the booked product");
+assert.equal(byId["BR-CROSS"].matched_to_click, jsCross.matched_to_click, "SQL and JS agree that offer A is not booked product B");
 
 const stale = (await db.query(`select state, commission_usd::text as commission_usd from public.wf_affiliate_commissions where action_id = 'BR-1460387381'`)).rows[0];
 assert.equal(stale.state, "reversed", "the migration corrects the stale pending commission row when the feed cancellation is present");
