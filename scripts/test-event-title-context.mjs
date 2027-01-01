@@ -65,6 +65,37 @@ for (const event_name of ["Sunshine Market at Midtown", "Sunday Market at Westsh
   assert.doesNotMatch(archive({ ...row, start_date: "2026-09-06" }, "Cancelled"), /Ended/);
 }
 
+// January 1 crawl: six archive titles collided across 21 different outings.
+// Reproduce each city's performance dates, including the all-caps ballet listing.
+const archivedTitles = new Set();
+for (const [event_name, city, days] of [
+  ["Daniel B. Marshall Live", "Tampa", [14, 15, 22, 29]],
+  ["Evan Taylor Jones Live", "Tampa", [16, 23, 30]],
+  ["Joe Hite Live", "Tampa", [17, 20, 21, 24, 27, 28]],
+  ["Ken Apperson Live", "Tampa", [19, 26, 31]],
+  ["New Year's Eve at Dave & Buster's", "Gainesville", [31]],
+  ["New Year's Eve at Dave & Buster's", "Jacksonville", [31]],
+  ["New Year's Eve at Dave & Buster's", "Tampa", [31]],
+  ["Nutcracker! Magical Christmas Ballet", "Jacksonville", [31]],
+  ["NUTCRACKER! Magical Christmas Ballet", "St. Petersburg", [27]],
+]) {
+  for (const day of days) {
+    const row = { event_name, city, year: 2026, start_date: "2026-12-" + day };
+    const title = archive(row);
+    assert.ok(title.includes(city + ", Dec " + day + " (Ended)"), title);
+    assert.ok(title.startsWith(/nutcracker/i.test(event_name) ? "Nutcracker! Christmas Ballet" : event_name), title);
+    assert.ok(title.length <= 70, title);
+    assert.equal(title.match(/2026/g)?.length, 1);
+    archivedTitles.add(title.toLowerCase());
+  }
+}
+assert.equal(archivedTitles.size, 21);
+const gig = { event_name: "Joe Hite Live", city: "Tampa", year: 2026, start_date: "2026-12-24" };
+assert.equal(live(gig), eventDocumentTitle(gig));
+assert.doesNotMatch(archive({ ...gig, year: 2027, start_date: "2027-12-24" }), /Tampa|2026/);
+assert.doesNotMatch(archive({ ...gig, season_undated: true }), /Dec 24/);
+assert.doesNotMatch(archive(gig, "Postponed"), /Ended|Dec 24/);
+
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 assert.ok(page.includes("eventTitleContext(ended, baseName, word)"));
 assert.ok(page.includes("eventTitleContext(e, ordinary)"));
