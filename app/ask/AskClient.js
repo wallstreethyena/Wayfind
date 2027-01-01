@@ -316,6 +316,29 @@ export default function AskClient({ inv, bad = false }) {
 
   useEffect(() => { setHydrated(true); }, []);
 
+  // The invite fills the whole screen and the site's top row of links sits over it. That row wraps to two or three lines
+  // on a phone, so the invite starts under wherever the row really ends, not under a guessed height. What is left decides
+  // how big the picture can be, so the headline, YES and No stay in view on a short screen too.
+  const [room, setRoom] = useState(null);
+  useEffect(() => {
+    const nav = document.querySelector("[data-site-quick-nav]");
+    const read = () => {
+      const top = nav ? Math.max(0, Math.round(nav.getBoundingClientRect().bottom)) : 0;
+      const left = Math.round(window.innerHeight) - top;
+      setRoom((was) => (was && was.top === top && was.left === left ? was : { top, left }));
+    };
+    read();
+    const seen = nav && typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
+    if (seen) seen.observe(nav);
+    window.addEventListener("resize", read);
+    window.addEventListener("scroll", read, { passive: true, capture: true });
+    return () => {
+      if (seen) seen.disconnect();
+      window.removeEventListener("resize", read);
+      window.removeEventListener("scroll", read, { capture: true });
+    };
+  }, []);
+
   const memKey = inv && inv.key ? "wf_ask_" + inv.key : "";
   useEffect(() => {
     setStep("ask");
@@ -886,8 +909,13 @@ export default function AskClient({ inv, bad = false }) {
         ? inv.place
         : (inv && inv.place ? inv.place : "Pick a spot"));
 
+  // 198px is the picture's full size; the words and buttons around it need the rest.
+  const tight = Boolean(room) && room.left < 430;
+  const picture = room ? Math.max(0.3, Math.min(1, (room.left - (tight ? 205 : 295)) / 198)).toFixed(2) : undefined;
+
   return (
-    <div className={"wfx" + (paused ? " wfx-paused" : "")} data-hydrated={hydrated ? "1" : undefined}>
+    <div className={"wfx" + (paused ? " wfx-paused" : "") + (tight ? " wfx-tight" : "")} data-hydrated={hydrated ? "1" : undefined}
+      style={room ? { "--wfx-top": room.top + "px", "--wfx-pic": picture } : undefined}>
       <style dangerouslySetInnerHTML={styleHtml(ASK_CSS)} />
       <Decor />
       <div className="wfx-stage">
