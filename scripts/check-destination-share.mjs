@@ -69,6 +69,8 @@ const STANDARD = {
   "app/cruise-ports/[slug]/page.js": "app/cruise-ports/[slug]/page.js",
   "app/grand-openings/[slug]/page.js": "app/grand-openings/[slug]/page.js",
   "app/compare/page.js": "app/compare/page.js",
+  // 2027-01-01: the page behind the Florida 2026 Wrapped Reel, own ShareButton.
+  "app/florida-2026-wrapped/page.js": "app/florida-2026-wrapped/page.js",
   "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",
   // 2026-11-27: AI engine pages. Guide and itinerary detail share via the shared renderer; hubs carry their own.
   "app/community/[slug]/page.js": "app/components/CommunityTripPage.js",

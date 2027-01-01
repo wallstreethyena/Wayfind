@@ -1184,6 +1184,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-florida-wrapped-2026.mjs": {
+  "protects": "The /florida-2026-wrapped page (lib/floridaWrapped2026.js), the one link sent to everyone who comments WRAPPED on the Florida 2026 Reel: five cards in rank order, each with a button through /api/commerce/go, prices only from the live catalogue, licensed and credited photos, and a Wayfind page instead of a dead ticket once a tour is withdrawn or Nights of Lights ends on January 18, 2027.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2027-01-01: an automatic Instagram and Facebook reply sends this page to every commenter. A dead offer, a raw partner URL or an ended event selling tickets would hit every one of them at the moment they are ready to book."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-compare-pages.mjs": {
   "protects": "The /compare head-to-head pages (lib/comparePages.js): both sides carry a ticket button through /api/commerce/go with a resolvable offer, any second seller sits inside the yellow button box, copy carries no prices or opening hours, photos are licensed and credited, URLs carry no year, FAQ markup matches the visible FAQ, holiday rows show only the current edition and a sold-out event never gets a buy button, and the pages are in the sitemap and linked from their event pages.",
   "blastRadius": {
