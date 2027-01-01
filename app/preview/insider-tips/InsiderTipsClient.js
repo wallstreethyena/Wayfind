@@ -9,7 +9,7 @@ import { safeLocalStorage } from "../../../lib/safeStorage.js";
 import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
-import { christmasBackdropActive } from "../../../lib/christmasBackdrop.js";
+import { christmasBackdropActive } from "../../../lib/christmasClock.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 import { startAreaHandoff } from "../../../lib/startAreaHandoff.js";

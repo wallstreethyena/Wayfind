@@ -11,7 +11,7 @@ import { listingCardPhoto } from "../../../lib/placePhoto.js";
 import { eventGridVenueHosted } from "../../../lib/eventGridVenuePhoto.js";
 import { eventPriceFact } from "../../../lib/eventPriceFact.js";
 import { fallSkinLive } from "../../../lib/fallSkin.js";
-import { christmasSeasonOver } from "../../../lib/christmasBackdrop.js";
+import { christmasSeasonOver } from "../../../lib/christmasClock.js";
 import { isSpookyCard, sayHalloween, withSpookyChip } from "../../../lib/spookySkin.js";
 import { rankIntentEvents } from "../../../lib/eventPopularity.js";
 import { useDeviceLocation } from "../PlaceDistance.js";

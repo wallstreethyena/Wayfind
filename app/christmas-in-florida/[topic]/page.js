@@ -5,7 +5,7 @@ import NewYearsNextStrip from "../../components/NewYearsNextStrip";
 import { loadNyeTicketPicks } from "../../../lib/nyeNextPicks.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
-import { christmasSeasonOver } from "../../../lib/christmasBackdrop.js";
+import { christmasSeasonOver } from "../../../lib/christmasClock.js";
 import { ChristmasBrowseCardGroup } from "../../components/ChristmasBrowse";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
 import StayCityPicks from "../../components/StayCityPicks.js";

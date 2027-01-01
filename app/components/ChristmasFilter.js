@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { christmasBackdropActive } from "../../lib/christmasBackdrop.js";
+import { christmasBackdropActive } from "../../lib/christmasClock.js";
 import { AFTER_CHRISTMAS_THEME } from "../../lib/holidayThemes.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { HOLIDAY_SHEET_CSS } from "../../lib/holidayBrowseCss.js";

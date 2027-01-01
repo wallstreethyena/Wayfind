@@ -3,7 +3,7 @@
 // pages) point readers and Google to the Christmas hub and its overview pages
 // while the season runs. Plain server HTML; renders nothing after the season.
 import { siteTodayStr } from "../../lib/siteTime";
-import { christmasSeasonOver } from "../../lib/christmasBackdrop.js";
+import { christmasSeasonOver } from "../../lib/christmasClock.js";
 import { christmasTopicLinks, christmasRegionPageForPlace, christmasTopicPath } from "../../lib/christmasTopicPages.js";
 
 const BOX = { margin: "26px 0", padding: "16px 18px", border: "1px solid #3a2b2c", borderRadius: 14, background: "#1b1415" };

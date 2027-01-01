@@ -34,7 +34,7 @@ const ok = (cond, msg) => { assert.equal(!!cond, true, msg); checks += 1; };
 ok(CHRISTMAS_BG_ENDS_AT === "2026-12-26T00:00:00-05:00", "the single end constant is 2026-12-26 00:00 America/New_York");
 ok(CHRISTMAS_BG_ENDS_AT_MS === Date.parse("2026-12-26T00:00:00-05:00"), "the millisecond value is derived from that constant");
 ok(CHRISTMAS_BG_MAX_STALE_MS === 180000, "the stale ceiling is three minutes");
-ok((read("lib/christmasBackdrop.js").match(/CHRISTMAS_BG_ENDS_AT = /g) || []).length === 1, "one end-date constant, not a second copy");
+ok(((read("lib/christmasClock.js") + read("lib/christmasBackdrop.js")).match(/CHRISTMAS_BG_ENDS_AT = /g) || []).length === 1, "one end-date constant, not a second copy");
 
 const on = [
   new Date("2026-11-23T19:30:00Z"),

@@ -28,7 +28,7 @@ import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks, christmasRegionLinks } from "../../lib/christmasTopicPages.js";
-import { christmasSeasonOver } from "../../lib/christmasBackdrop.js";
+import { christmasSeasonOver } from "../../lib/christmasClock.js";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import NewYearsNextStrip from "../components/NewYearsNextStrip";
 import { loadNyeTicketPicks } from "../../lib/nyeNextPicks.js";
