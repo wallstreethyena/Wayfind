@@ -70,7 +70,7 @@ export default async function Page() {
         <meta name="twitter:data2" content="In stock" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }} />
       </> : null}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+      {model.haunts.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} /> : null}
       {model.tours.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(toursSchema).replace(/</g, "\\u003c") }} /> : null}
       <BoHalloweenHaunt
         model={model}

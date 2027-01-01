@@ -200,7 +200,7 @@ export default async function Page() {
     name: "Florida events in the next 14 days",
     url: pageUrl,
     numberOfItems: list.length,
-    itemListElement: list.slice(0, 30).map(({ e }, i) => ({
+    itemListElement: list.map(({ e }, i) => ({
       "@type": "ListItem", position: i + 1, name: e.event_name, url: `${SITE_URL}/florida-events/${e.slug}`,
     })),
   };

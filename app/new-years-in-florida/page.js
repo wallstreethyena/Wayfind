@@ -34,7 +34,7 @@ import theme from "./theme.module.css";
 import { GOOGLE_AD_SCRIPT, RESALE_NOTE, RESALE_NOTE_CSS } from "../../lib/resaleNote.js";
 import StatewideHolidayQuickLinks from "../components/StatewideHolidayQuickLinks";
 import NewYearsBookNight from "../components/NewYearsBookNight";
-import { nyeLiveTopics, nyeTopic, nyeTopicCards, nyeTopicFaq, nyeTopicPath, nyeTopicSummary } from "../../lib/newYearsEveTopics.js";
+import { NYE_TOPICS, nyeLiveTopics, nyeTopic, nyeTopicCards, nyeTopicFaq, nyeTopicPath, nyeTopicSummary } from "../../lib/newYearsEveTopics.js";
 import { nyeAfterIntro, nyeAfterValentineDay, nyeAfterView } from "../../lib/newYearsAfter.js";
 import { loadNyeAfterNearby, loadNyeAfterValentinePicks } from "../../lib/newYearsAfterData.js";
 import NewYearsAfterNearby from "../components/NewYearsAfterNearby";
@@ -161,7 +161,12 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
   const rows = area ? listed.map((row) => (!row.photos.length && area.photosById?.get(row.id) ? { ...row, photos: [area.photosById.get(row.id)] } : row)) : listed;
   // A listing with no photo of its own event or venue shows the designed tile,
   // never a stand in picture (owner 2026-12-24; lib/holidayRows.js photo rule).
-  const liveTopics = nyeLiveTopics(model, rowsById).filter((t) => t.slug !== topic?.slug);
+  // The same area and topic guides remain open between seasons. Let readers
+  // reach them from the hub without implying any past ticket is still on sale.
+  const pastHub = after && !topic && !area;
+  const liveTopics = pastHub
+    ? NYE_TOPICS.map((t) => ({ slug: t.slug, path: nyeTopicPath(t.slug), label: t.nav }))
+    : nyeLiveTopics(model, rowsById).filter((t) => t.slug !== topic?.slug);
   const photosById = new Map(rows.filter((row) => row.photos.length).map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
   // The editors' ticket order first, then any other partner ticket listing
@@ -182,7 +187,7 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
   const elsewhere = topicIds ? rows.filter((row) => row.regionId === "elsewhere").length : model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
   // An area page links to the other areas; the hub and topic pages to every area they list.
-  const regionLinks = (area ? model.regions.filter((region) => region.id !== area.view.id) : regions).filter((region) => region.hasPage);
+  const regionLinks = pastHub ? model.regions : (area ? model.regions.filter((region) => region.id !== area.view.id) : regions).filter((region) => region.hasPage);
   const sarasotaArea = regions.find((region) => region.id === "sarasota-bradenton");
   const sarasotaArticle = year === 2026 ? sarasotaArea?.blog : null;
   const relatedArticles = area ? [] : regions.filter((region) => (
@@ -261,7 +266,7 @@ export default async function Page({ topic: topicSlug = null, area = null } = {}
           <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
           {liveTopics.length ? (
             <nav className={styles.regionNav} aria-label="New Year's Eve plans by kind" data-nye-topic-nav="">
-              <h2>{crumb ? <>More New Year&rsquo;s Eve plans</> : <>Find your kind of New Year&rsquo;s Eve</>}</h2>
+              <h2>{pastHub ? <>New Year&rsquo;s Eve guides by activity</> : crumb ? <>More New Year&rsquo;s Eve plans</> : <>Find your kind of New Year&rsquo;s Eve</>}</h2>
               <ul>
                 {crumb ? <li><a href={NYE_HUB_PATH}>All plans</a></li> : null}
                 {liveTopics.map((t) => <li key={t.slug}><a href={t.path}>{t.label}</a></li>)}

@@ -225,7 +225,10 @@ try {
   globalThis.__wfHauntFixtureNow = "2026-11-05T12:00:00-05:00";
   const offSeason = renderToStaticMarkup(await renderHauntRoute());
   ok(!offSeason.includes('"@type":"Product"') && !/property="(?:product:|og:(?:price|availability))|name="twitter:data[12]"/.test(offSeason), "off season page omits expired campaign product and prices");
-  ok(offSeason.includes('"@type":"ItemList"'), "off season page keeps event listing schema");
+  // This fixture supplies no tours. Keep live haunts in season, and never
+  // advertise an empty set when the last haunt has closed.
+  ok(campaign.includes('"@type":"ItemList"') && campaign.includes('"numberOfItems":17'), "the active page keeps all 17 haunts in structured data");
+  ok(!offSeason.includes('"@type":"ItemList"') && offSeason.includes('"@type":"BreadcrumbList"'), "with no tours or haunts, breadcrumbs remain without an empty list");
 } finally {
   delete globalThis.__wfHauntFixtureNow;
 }
@@ -233,6 +236,7 @@ ok(!page.includes('type: "website"'), "page openGraph does not declare website t
 const nextConfig = readFileSync("next.config.js", "utf8");
 ok(nextConfig.includes('source: "/products/halloween-in-florida"') && nextConfig.includes('source: "/product/halloween-in-florida"') && nextConfig.includes('destination: "/halloween-in-florida"'), "product paths rewrite internally to the haunt page");
 
+ok(page.includes("model.haunts.length ? <script") && page.includes("model.tours.length ? <script"), "empty haunt and tour lists have independent structured-data gates");
 const schema = halloweenHauntSchema(model);
 ok(schema["@type"] === "ItemList", "event list schema stays an ItemList");
 ok(schema.numberOfItems === 17 && schema.itemListElement.length === 17, "schema lists 17 events");

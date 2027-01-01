@@ -266,6 +266,10 @@ for (const slug of ["santas-christmas-tree-forest-eustis-2026", "lickety-split-h
   ok(oneDay.endDate === "2026-12-12T20:00:00-05:00", "control: a one day event with no end_date ends that day");
   ok(eventJsonLdDates({ start_date: "2026-12-01", end_date: "2026-12-05" }, { openEnd: true }).endDate === "2026-12-05", "control: openEnd never drops a known end date");
   const ny = { timezone: "America/New_York" };
+  const rollover = { ...ny, event_name: "New Year’s Eve countdown", slug: "countdown", event_status: "scheduled", city: "Cape Coral", state: "FL", start_date: "2026-12-31", end_date: "2027-01-01", start_time: "18:00", end_time: "00:00:00" };
+  ok(eventJsonLd(rollover).endDate === "2027-01-01T00:00:00-05:00", "one countdown crosses midnight only once");
+  ok(eventJsonLd({ ...rollover, event_name: "New Year’s Day and Eve" }).endDate === "2027-01-02T00:00:00-05:00", "a second event day retains its own midnight");
+  ok(eventJsonLd({ ...rollover, end_time: "01:30" }).endDate === "2027-01-01T01:30:00-05:00", "an explicit late finish stays on Jan 1");
   ok(eventJsonLdDates({ ...ny, start_date: "2026-11-07", end_date: "2027-01-02", start_time: "17:00", end_time: "00:00" }).endDate === "2027-01-03T00:00:00-05:00", "a 00:00 close ends at midnight after the last day, not the start of it");
   ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "20:00", end_time: "02:00" }).endDate === "2026-12-13T02:00:00-05:00", "a one night event past midnight ends the next morning");
   ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "17:00", end_time: "21:00" }).endDate === "2026-12-12T21:00:00-05:00", "control: an evening event ends the same day");

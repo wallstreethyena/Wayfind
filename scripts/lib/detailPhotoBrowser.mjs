@@ -23,7 +23,7 @@ export async function checkDetailFrames(heroText) {
   const ready = detailHeroLayout(waiting, "fixture", true);
   assert.ok(waiting.compact && !ready.compact);
   const fixture = `
-    const { useState, useRef, useCallback, useEffect } = React;
+    const { useState, useRef, useCallback, useEffect, useSyncExternalStore } = React;
     ${component("PortraitAwareImg")}
     ${component("CardPhoto")}
     ${component("PhotoCredit")}

@@ -1,3 +1,4 @@
+import ShareButton from "../../components/ShareButton";
 import { archiveMonth, archiveRoot, periods } from "../../../lib/pastEventCalendar";
 import { SITE_URL } from "../../../lib/site";
 import styles from "./archive.module.css";
@@ -17,9 +18,13 @@ export function archiveMetadata(period) {
 
 export function ArchiveFrame({ period, children }) {
   const month = archiveMonth(period);
+  const shareUrl = SITE_URL + archiveRoot + (month ? "/" + period : "");
   return (
     <main className={styles.page}>
-      <a href="/florida-events">‹ Upcoming Florida events</a>
+      <div className={styles.heading}>
+        <a href="/florida-events">‹ Upcoming Florida events</a>
+        <ShareButton url={shareUrl} title={archiveMetadata(period).title} tone="dark" label="Share" />
+      </div>
       <h1>{month ? "Florida events in " + month : "Past Florida events"}</h1>
       <p>{month
         ? "These listings are past. Dates show the original start, including for events that changed. Check the listing for the full schedule."
