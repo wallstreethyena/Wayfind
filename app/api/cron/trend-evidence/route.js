@@ -9,7 +9,7 @@ import { cget, cset, lastWrite, sbEnv } from "../../../../lib/serverCache.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
 import { fetchGoogleTrendingRss } from "../../../../lib/trendSources/googleTrendsRss.js";
 import { runWithTraffic, TRAFFIC } from "../../../../lib/spendGate.js";
-import { SHOW_MAX_AGE_MS, TREND_DOC_KEY, TREND_SHOWS_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
+import { SHOW_MAX_AGE_MS, isTicketedShow, TREND_DOC_KEY, TREND_SHOWS_KEY, TREND_WIKI_KEY } from "../../../../lib/trendEvidence.js";
 import { currentShows } from "../../../../lib/trendShows.js";
 import {
   TREND_AUDIT_AREAS, TREND_DOC_TTL_MS, TREND_WIKI_TTL_MS, auditServed, eventReader, eventsUnreadable, liveEvents, measureTrends, overTextIssues, placeReader, publicEnv, storedDoc,
@@ -95,6 +95,9 @@ async function runTrendEvidence(req) {
       + (names.length ? `; names to fix: ${names.map((n) => n.slug).join(", ")}` : "");
     const checkedCount = Math.max(1, before.checked);
     await recordPulse("trending-accuracy", { attempted: checkedCount, succeeded: failing ? 0 : checkedCount, note: accuracyNote });
+    // The same counts in the function log, for whoever checks a release and has no
+    // business reading the database.
+    console.log(JSON.stringify({ tag: "trend_evidence", stored, items: doc.items.length, tickets: doc.items.filter(isTicketedShow).map((i) => i.event?.name).slice(0, 12), sources: doc.sources, served: after.byArea, removed: wrong, ms: Date.now() - started }));
     return Response.json({
       ok: stored, at: doc.at, items: doc.items.map((i) => ({ kind: i.kind, id: i.id, source: i.signal.source, growthPct: i.signal.growthPct })),
       held: doc.held, overText: doc.overText, sources: doc.sources, audit: { ...doc.audit, newViolations: after.violations },
