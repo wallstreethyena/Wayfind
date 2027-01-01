@@ -128,7 +128,7 @@ scripts/check-curated-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	71	0	0	116c5fd9
 scripts/check-curated-library-fallback.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	9853a598fe599efafd8308324dc89d2e8085e38e5d139b13ac655c1b4a46595d
 scripts/check-customer-copy-leaks.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	abcaac7de2704211b26a30c5bb6b6f09940b7804d3cb44167b3180203a55e8ff
 scripts/check-cwv.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	1	0	005e59cd7fbc6966cb81707a9fb96e29b187307a7c21c1747d6d05f9619bd328
-scripts/check-date-invite.mjs	0	RENDER	blocks-ci-and-deploy	1	-	345	0	0	4a7e538f1e6acef60047ca188a8a70d1905985aaee16d3533ca3b4b09960210a
+scripts/check-date-invite.mjs	0	RENDER	blocks-ci-and-deploy	1	-	347	0	0	a25db4480bacd094afba340e1c58a6be5e0711c540863a4f030412a7ed0a6c18
 scripts/check-date-night-cacheable.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	adba11a0d2edf37a44381d5aac7b3afb557e4b0df1785d075150e091fce3f391
 scripts/check-date-night-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	38cf8b5e6c320b50bfba2a3709cfc90f383f51f5a90cf40edc5843319553441c
 scripts/check-datenight-rail-uncropped.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	1a933ff7b33b847adfa41da0e8550f800b2fbecc8870e2bd19ea325c867dc645
@@ -671,7 +671,7 @@ scripts/test-cc-alert-drill.mjs	0	CALL	blocks-ci-and-deploy	1	-	48	0	0	c3b2c94d8
 scripts/test-cc-partner-click-predicate.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	880e81fdbc029d7c084fa2a50b17496a19f40a50e10ca8aeb6d9ed6a26d0bafa
 scripts/test-cc-stale-cache-shape.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	4b85015ef776258c3041f5fc30a1258207ea8f4d748192974201e94eda7cb694
 scripts/test-cc-vercel-scope.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	18591175ef8662ac64baa53db04ce3f30ffcea122be16426f095ba19e9f2a4b6
-scripts/test-chat-safety-at-cap.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	5ad81b35db8a1c1575455918a57d89a1c727fb7373de8ae44bace2dc79a139bd
+scripts/test-chat-safety-at-cap.mjs	0	RENDER	blocks-ci-and-deploy	1	-	85	0	0	d8136e754b102d44e24290335599b43dd7427c48bbe972f6c0a21266479ee6c4
 scripts/test-chat-uses-search.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	b4b842bbffc116f97c4cf0e18a764d41b0d7b2592fc71391f25241aa83fa9d78
 scripts/test-chip-contracts.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	58e675164312b60944182e83e4b1d7353f67b6951e5964dd418ebae12ebd0804
 scripts/test-christmas-cached-page.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	7c7a5e5c00f14b9df23bc2a6da4351f533fac2294f470828423513f79f015b77
@@ -944,7 +944,7 @@ scripts/test-group-plan-notifications.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0
 scripts/test-group-plan-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	7bb7c952b106870ee40ed001cc1bd3ebf70f295c837e4561f1abf4407addcc1c
 scripts/test-group-plan-service.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	7177e168ebf2792e08828f7869c671e9ebeb214c5fb5e02e72fe738a6b59d625
 scripts/test-group-plan-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	b6937b9293bd382fc23966a12012e9dc39bedb27b585cc5e25ab5ba57c068b38
-scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	282	0	0	73678219a90822caf624f2f5ba3d6ee4fcb5f969ed76b16fcd8db52a72addb68
+scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	283	0	0	8f45c962f0df02043e6a9a0d48e5c80797ce9c12195f44c9ad3f2968de7f6b1a
 scripts/test-group-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	141	0	0	db8920554c0862bafff61d0e113c6df3256e712fd8a3834a8140dd4545fbad20
 scripts/test-group-vote-ballot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	168	0	0	e8c0165a04d6ff818e3d10f6c4e89c23c0967acec8a1db8fd4328194bf54477a
 scripts/test-group-vote-deck-fit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	0	0	1678221a5fcc55defbca50fdbc81cfbb182a8f8bcdb28d6784f2778685ed301b
@@ -954,7 +954,7 @@ scripts/test-group-vote-frame.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	0	0	6656a
 scripts/test-group-vote-from-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	79	0	0	896eff4a69f6138bfb789f81f097c5370814850ebdea4eca7687cea1659cabb2
 scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	107	0	0	b993c9a55ec2908b7529e0b0ff1ac17f5058b8d8b9db682d34e1df536c1d74ce
 scripts/test-group-vote-organizer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	229	0	0	606ff0d0a3db94cf6a7f1aa43eb4ed78b824bdc015321ff3f2c6f380008d214a
-scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	81	0	0	081b6313604354ca7a395463a24ba5fce242a8e1dace29bc99b73a6073100e7d
+scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	83	0	0	cb7d1dd8eda9ea01dbf4c7b81f0ea90978c83ba52a2f6490160b4363dc064467
 scripts/test-group-vote-quick.mjs	0	RENDER	blocks-ci-and-deploy	1	-	55	0	0	120cefcec20eb55c4f2b9eba6876bb3b356104255aa7d3dc468b111db3ba3b4f
 scripts/test-group-vote-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	5106470cfbf6c6f3231d6823ade1ef54396405b3df0d77e481ebd612468b98a1
 scripts/test-guard-shards.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	3a4ae5e50aa2dd75c86f1f8a55d5d4b6be34d45a9da2dcb2947e7daefd50e6ed
@@ -1379,7 +1379,7 @@ scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3ed
 scripts/test-santa-deck-fit-swipe.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	c3db5a9188865e5da47a09e5f4e42c8d7845d88952c0fc7339aa1bfa57956774
 scripts/test-santa-dock.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	5b5f8d769d77bb9259b6463f1db2a0a0867534e0f62afb809a2ec50a4cc8c359
 scripts/test-santa-fallback-fix.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e7096d1cb4b7f4fd74dfc37ee42c7190d2dd89a11ba52972633d8485babbd7b4
-scripts/test-santa-holds-allergies.mjs	0	RENDER	blocks-ci-and-deploy	1	-	108	0	0	ecd529bb742237cf0df45b828e883ab34603bb4d9f8eb95cd3cd5d0078742517
+scripts/test-santa-holds-allergies.mjs	0	RENDER	blocks-ci-and-deploy	1	-	111	0	0	b25968c3b77bbc5d1a6fb771cf946e9022d787bf0692c620e878890c0a70466a
 scripts/test-santa-knows-where.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	b04ea5d12f99c3cb7df19adb309f8f54dd023f815a287b95e251d5d72fe10dfc
 scripts/test-santa-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	a39c3be132f3536b9cd464d2d3d910aa3ba504ac7aab11fc7da53fa3135553d1
 scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d94879ad00f35511c901bed59aae7f03a76831f07d8949cbdb824700237fedf3

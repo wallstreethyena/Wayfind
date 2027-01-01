@@ -94,7 +94,7 @@ import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage, TRIP_WORDS } from "../../../lib/santaIntent.js";
 import { markBookableCandidates, attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
-import { listedAllergenKind, listedAllergenNote } from "../../../lib/placeMenuNotes.js";
+import { listedAllergenKind, listedAllergenNote, withMenuNotes } from "../../../lib/placeMenuNotes.js";
 import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
@@ -1244,10 +1244,11 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // Owner rule 2026-12-26: a place whose menu notes name the allergen gives its spot to another place. Dropped before
   // ranking, so the next best place fills it; `listed` only counts them for the reason when the list comes up short.
   const listedKind = ruledOutKinds.find((k) => k.key === "listed_allergen");
+  const notedKind = listedKind || ruledOutKinds.find((k) => k.lists);
   let listed = 0;
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => !plannerFullHost(voice) || !hasRestrictedVisit(c))
-    .filter((c) => { if (!listedKind?.lists(c) || (!similar && isWrongKind(c, subject.key, whole))) return true; listed += 1; return false; })
+    .filter((c) => { if (!notedKind?.lists(c) || (!similar && isWrongKind(c, subject.key, whole))) return true; listed += 1; return false; })
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
     .map((c) => withVerifiedHours(c, nowMs))
     .filter(c => !plannerFullHost(voice) || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
@@ -1294,7 +1295,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     return { ...pick, ...label, ...(ctaById.has(pick.id) ? { cta: ctaById.get(pick.id) } : {}), ...(call ? { call } : {}) };
   }) };
   const baseReply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets: eased?.extra.facets || facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
-  const listedNote = subject.food && ranked.picks.length < ask.count ? listedAllergenNote(listed, listedKind?.allergies) : "";
+  const listedNote = subject.food && ranked.picks.length < ask.count ? listedAllergenNote(listed, listedKind?.allergies || (notedKind && [notedKind.key])) : "";
   const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
   // No place to show, but the search has a page on it: the line points at the link under it instead of stopping.
   const pageNote = !ranked.picks.length && finds.length ? `${finds.length === 1 ? "This page" : "These pages"} might help.` : "";
@@ -1586,9 +1587,10 @@ export async function POST(req) {
   // An allergy holds for the whole chat, whoever writes the words: every answer that offers food places says it.
   // The chat sends only its last 12 messages (Skynet bug hunt 2026-12-25: a shellfish allergy was gone seven messages
   // later), so the allergies and ruled out kinds are kept on the outing and replayed with the visitor's newer words.
-  const { held, allergies, refused: said } = chatConstraints(priorHeld, conversationHistory, message);
+  const { held, allergies, refused: saidNo } = chatConstraints(priorHeld, conversationHistory, message);
+  // "No seafood" is read against the menu notes as well, so a grill known for its fish is not the first pick.
+  const [said, listedAllergen] = await Promise.all([withMenuNotes(saidNo), allergies.length ? listedAllergenKind(allergies) : null]);
   // Plus every food place whose own menu notes name the allergen, for picks, new plans, plan edits and the last check.
-  const listedAllergen = allergies.length ? await listedAllergenKind(allergies) : null;
   // An allergy no note can speak to ("a food allergy") still counts for coupons and the call ahead line.
   const refused = allergies.length ? [...said, listedAllergen || { key: "listed_allergen", hard: true, allergies, lists: () => false }] : said;
   const outingOut = fullHost ? withHeldConstraints(outing, held) : outing;
@@ -1804,7 +1806,7 @@ export async function POST(req) {
     }
     if (answer.action === "picks") {
       const pickText = normalizeAskText(answer.query);
-      const pickRefused = [...new Map([...refused, ...splitRefused(pickText).refused].map((k) => [k.key, k])).values()];
+      const pickRefused = [...new Map([...splitRefused(pickText).refused, ...refused].map((k) => [k.key, k])).values()];
       const pickFacets = catalogFacets(splitRefused(pickText).wanted);
       const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
       const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
