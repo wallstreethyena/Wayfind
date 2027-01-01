@@ -2240,3 +2240,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: widen what is MEASURED, never the bar. An act counts only through the article Ticketmaster links on it, with the same name on the event, the act and the article, and Wikipedia's own line calling it something that performs or plays. A place without a map point counts only under its exact name in its own Florida city. Rows with no slug are matched by id, because two missing slugs compare equal. Locked by `scripts/test-trending-proof.mjs`.
 - Follow-up the same evening: checking real reads showed a week can pass while the rise is over (Tim Allen, up 47% to Dec 29 on Christmas movies, his last three days a third below the week before). The newest three days now have to beat the same weekdays a week earlier. The job also writes its counts to the function log, so a release can be checked without database access.
 - Status: NEW
+
+### 2027-01-01 · codex (Wayfind lane) · Departed cruise listings still showed tickets
+- What happened: both Tampa New Year’s Eve cruises linked to expired ticket pages from their own details and from related event cards.
+- Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out.
+- Rule or check that prevents it: close booking and offers at the published departure, archive the canonical detail at the sailing end, and keep the newer overlay authoritative after filtering. Render pages with timed cruise cards per request while reusing the shared catalog cache.
+- Status: PROMOTED → scripts/test-florida-pulse-20261228.mjs

@@ -26,8 +26,14 @@ function ok(cond, msg) {
 const origFetch = globalThis.fetch;
 let googleCalls = 0;
 
-// Relative to current Date.now() so GET(req)'s live clock sees exact fresh vs stale (>21d, <29d)
-const nowMs = Date.now();
+// Exercise the populated 2026 Christmas pool and the hours age thresholds
+// on the same date even when the guard runs after the season closes.
+const OriginalDate = globalThis.Date;
+const nowMs = OriginalDate.parse("2026-12-15T15:30:00Z");
+globalThis.Date = class extends OriginalDate {
+  constructor(...args) { super(...(args.length ? args : [nowMs])); }
+  static now() { return nowMs; }
+};
 const verifiedIso = new Date(nowMs - 2 * 86400000).toISOString();
 const freshOpenHours = buildOwnedHoursRecord({
   periods: [0, 1, 2, 3, 4, 5, 6].map((d) => ({
@@ -251,6 +257,7 @@ try {
 } finally {
   resetDetailTelemetryForTests();
   globalThis.fetch = origFetch;
+  globalThis.Date = OriginalDate;
   delete process.env.CRON_SECRET;
   delete process.env.METRICS_SECRET;
   delete process.env.SUPABASE_URL;

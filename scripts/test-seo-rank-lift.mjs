@@ -326,7 +326,22 @@ try {
   // ── 5. Sitemap hygiene & factual NYE lastModified ────────────────────────
   {
     const smMod = await loadComponent(path.join(ROOT, "app/sitemap.js"), ROOT);
-    const rows = await smMod.default();
+    const OriginalDate = globalThis.Date;
+    const inSeason = OriginalDate.parse(`${NYE_CONTENT_UPDATED}T15:00:00Z`);
+    let clock = inSeason;
+    let rows, afterSeasonRows;
+    // Exercise the public sitemap both during and after the archived season.
+    globalThis.Date = class extends OriginalDate {
+      constructor(...args) { super(...(args.length ? args : [clock])); }
+      static now() { return clock; }
+    };
+    try {
+      rows = await smMod.default();
+      clock = OriginalDate.parse("2027-01-02T15:00:00Z");
+      afterSeasonRows = await smMod.default();
+    } finally {
+      globalThis.Date = OriginalDate;
+    }
     const byUrl = new Map(rows.map((r) => [r.url, r]));
     ok(byUrl.size === rows.length, `sitemap has zero duplicate URLs (${rows.length} unique rows)`);
     ok(rows.every((r) => !isSeoRedirectedPath(r.url)), "sitemap contains zero 301-redirected URLs");
@@ -334,13 +349,15 @@ try {
     const nyeHubRow = byUrl.get(`${SITE_URL}${NYE_HUB_PATH}`);
     ok(nyeHubRow && nyeHubRow.lastModified instanceof Date && nyeHubRow.lastModified.toISOString().startsWith(NYE_CONTENT_UPDATED),
       `sitemap /new-years-in-florida carries factual lastModified ${NYE_CONTENT_UPDATED}`);
-    const liveNyeIds = nyeRegionPageIds(nyeModel([], NYE_CONTENT_UPDATED));
+    const liveNyeIds = nyeRegionPageIds(nyeModel([], NYE_CONTENT_UPDATED, { now: new Date(inSeason) }));
     ok(liveNyeIds.length >= 9, `offline NYE model yields >=9 live region pages (${liveNyeIds.length})`);
     for (const id of liveNyeIds) {
       const r = byUrl.get(`${SITE_URL}${NYE_HUB_PATH}/${id}`);
       ok(r && r.lastModified instanceof Date && r.lastModified.toISOString().startsWith(NYE_CONTENT_UPDATED),
         `sitemap ${NYE_HUB_PATH}/${id} is listed with factual lastModified ${NYE_CONTENT_UPDATED}`);
     }
+    ok(!afterSeasonRows.some((r) => r.url.startsWith(`${SITE_URL}${NYE_HUB_PATH}/`)),
+      "the previous season’s regional New Year's Eve pages leave the sitemap after rollover");
   }
 } finally {
   globalThis.fetch = realFetch;

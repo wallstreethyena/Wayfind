@@ -11,8 +11,11 @@ import {
   floridaPulse20261228PlaceEditorial,
   ENDED_DEC_2026_RAIL_SLUGS,
 } from "../lib/floridaPulse20261228.js";
-import { fetchCuratedEventBySlug, fetchCuratedEvents, fetchEndedEventBySlug } from "../lib/curatedEvents.js";
-import { nyeRegionForCity } from "../lib/newYearsEve.js";
+import { eventDetailTicketAction, eventJsonLd, eventWebsiteUrl, fetchCuratedEventBySlug, fetchCuratedEvents, fetchEndedEventBySlug } from "../lib/curatedEvents.js";
+import { mergeFloridaPulseOverlay } from "../lib/floridaPulseOverlay.js";
+import { siteTodayStr } from "../lib/siteTime.js";
+import { readEventNearbySource } from "../lib/eventNearbyPicks.js";
+import { nyeModel, nyeRegionForCity } from "../lib/newYearsEve.js";
 import { christmasResearchSitemapRows } from "../lib/christmasResearch.js";
 
 let failures = 0;
@@ -82,6 +85,68 @@ ok(ended == null, "a live overlay slug is not treated as ended on December 28");
 const endedLater = await fetchEndedEventBySlug("cedar-hollow-christmas-lights-sarasota-2026", { db: fakeReader([]), today: "2027-01-02" });
 ok(endedLater?.event_status === "completed", "the same overlay slug reads as ended on January 2");
 ok((await fetchCuratedEventBySlug("yacht-starship-nye-dinner-cruise-2026", { db: fakeReader([]), today: "2027-01-02" })) === null, "the dinner cruise is no longer served live on January 2");
+
+// The second of the local clock is important, including the moment the
+// archived row replaces the live row. The older Premium overlay cannot return.
+for (const [slug, departure] of [
+  ["yacht-starship-nye-cruise-2026", "2026-12-31T21:30:00-05:00"],
+  ["yacht-starship-nye-dinner-cruise-2026", "2026-12-31T22:30:00-05:00"],
+]) {
+  const row = bySlug[slug];
+  const departAt = new Date(departure);
+  const beforeDeparture = new Date(departAt.getTime() - 1000);
+  const beforeEnd = new Date("2027-01-01T00:29:59-05:00");
+  const endAt = new Date("2027-01-01T00:30:00-05:00");
+  for (const surface of ["florida_event_page", "event_related_picks"]) {
+    ok(eventDetailTicketAction(row, { surface, now: beforeDeparture })?.href === row.official_ticket_url, `${slug}: verified ${surface} ticket before departure`);
+    ok(!eventDetailTicketAction(row, { surface, now: departAt }), `${slug}: ${surface} ticket closes at departure`);
+    ok(!eventDetailTicketAction(row, { surface, now: endAt }), `${slug}: ${surface} ticket stays closed at sailing end`);
+  }
+  ok(eventJsonLd(row, { now: beforeDeparture })?.offers?.url === row.official_ticket_url, `${slug}: publishes an offer before departure`);
+  ok(!eventJsonLd(row, { now: departAt })?.offers, `${slug}: omits the offer at departure`);
+  ok(eventWebsiteUrl(row, { now: beforeDeparture }) === row.official_event_url && !eventWebsiteUrl(row, { now: departAt }), `${slug}: expired seller page is not used as the official-site action`);
+  const readList = (now) => mergeFloridaPulseOverlay([], { upcomingFrom: siteTodayStr(now), now });
+  ok(readList(beforeDeparture).filter((r) => r.slug === slug).length === 1, `${slug}: one upcoming card before departure`);
+  ok(!readList(departAt).some((r) => r.slug === slug), `${slug}: no upcoming card at departure, even from the older overlay`);
+  const entry = { id: slug, name: row.event_name, city: row.city, ticketUrl: row.official_ticket_url };
+  const rail = (rows, now) => nyeModel(rows, siteTodayStr(now), { now, researched: [entry], ticketed: [] }).all;
+  for (const rows of [[], [row]]) {
+    ok(rail(rows, beforeDeparture).some((c) => c.ticket?.href === row.official_ticket_url), `${slug}: New Year's rail offers the cruise before departure`);
+    ok(!rail(rows, departAt).some((c) => c.id === slug), `${slug}: neither curated nor researched New Year's card resurfaced at departure`);
+  }
+  const correctedReturn = { ...row, end_time: "01:00:00" };
+  ok(!eventDetailTicketAction(correctedReturn, { now: departAt }), `${slug}: correcting the return time never reopens tickets`);
+  ok((await fetchCuratedEventBySlug(slug, { db: fakeReader([correctedReturn]), now: endAt }))?.slug === slug, `${slug}: revised return time keeps the event detail live until the new close`);
+  ok((await fetchCuratedEventBySlug(slug, { db: fakeReader([]), now: beforeEnd }))?.slug === slug, `${slug}: live detail one second before sailing end`);
+  ok((await fetchEndedEventBySlug(slug, { db: fakeReader([]), now: beforeEnd })) === null, `${slug}: no premature archive`);
+  ok((await fetchCuratedEventBySlug(slug, { db: fakeReader([]), now: endAt })) === null, `${slug}: no live detail at sailing end`);
+  const catalog = { db: fakeReader([row]), now: endAt };
+  ok((await fetchCuratedEventBySlug(slug, catalog)) === null, `${slug}: same scheduled catalog record also leaves the live detail`);
+  ok((await fetchEndedEventBySlug(slug, catalog))?.event_status === "completed", `${slug}: same catalog schedule is archived on time`);
+  const revised = { ...row, start_date: "2027-01-02", end_date: "2027-01-03" };
+  ok((await fetchCuratedEventBySlug(slug, { db: fakeReader([revised]), now: endAt }))?.start_date === revised.start_date, `${slug}: a revised catalog date retains its live detail`);
+  ok(eventDetailTicketAction(revised, { now: endAt })?.href === revised.official_ticket_url, `${slug}: a revised catalog date retains its ticket action`);
+  ok(!await fetchEndedEventBySlug(slug, { db: fakeReader([{ ...row, event_status: "cancelled" }]), now: endAt }), `${slug}: exact cutoff does not overwrite cancellation`);
+  for (const now of [endAt, new Date("2027-01-01T08:00:00-05:00")]) {
+    ok((await fetchEndedEventBySlug(slug, { db: fakeReader([]), now }))?.event_status === "completed", `${slug}: canonical archived detail at ${now.toISOString()}`);
+  }
+}
+
+// Simulate a warm nearby snapshot crossing the premium departure. The
+// standard sailing still has tickets and the memo has not refreshed.
+const premium = bySlug["yacht-starship-nye-cruise-2026"];
+const cruises = [premium, dinner];
+let browseReads = 0;
+const nearby = (now) => readEventNearbySource("2026-12-31", {
+  now: Date.parse(now),
+  browse: () => { browseReads++; return { rows: cruises, listings: cruises.map((row) => ({ id: row.event_id })) }; },
+  readDeals: () => ({ ok: true, deals: new Map() }),
+  readYearRound: () => [],
+});
+const warm = await nearby("2026-12-31T21:29:59-05:00");
+const filtered = await nearby("2026-12-31T21:30:00-05:00");
+ok(warm.rows.length === 2 && warm.listings.length === 2 && browseReads === 1, "both nearby cruise cards are in the cached pre-departure snapshot");
+ok(filtered.rows.length === 1 && filtered.rows[0].slug === dinner.slug && filtered.listings.length === 1 && filtered.listings[0].id === dinner.event_id, "only the still-bookable cruise survives in warm nearby recommendations at departure");
 
 // Dedupe before filtering (reviewer, Dec 28): the catalog's own record for an
 // overlay key, read with no status or date filter, wins over the overlay. A
