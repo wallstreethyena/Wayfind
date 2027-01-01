@@ -2264,3 +2264,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the weekly report turned a missing ledger into an empty list, booking counts used commission state, and the sales view treated token presence as a click join.
 - Rule or check that prevents it: unread stays unknown, a booking needs an order and is not a lead, cash stays unknown until a bank remittance is read, and a match needs a stored click join. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
 - Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 booking and booked-product review
+- What happened: an approved download or a blank tracker with only an action id still counted as a booking, and a click on one offer could match a booking of a different product.
+- Real cause: the order key fell back to the action id, and the match compared the click with the attributed offer instead of the booked product.
+- Rule or check that prevents it: a booking needs a partner order, or a Viator booking ref, plus sale evidence. A match needs the click offer to equal the booked product. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW

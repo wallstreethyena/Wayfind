@@ -67,6 +67,13 @@ const skuMismatch = resolveViatorSale(
   { click_token: "wfv_" + "cd".repeat(16), offer_id: "136885P3" },
 );
 check(skuMismatch.matched_to_click === false, "a joined click for a different offer is not a match");
+const crossSell = resolveViatorSale(
+  null,
+  { booking_ref: "BR-X", status: "confirmed", attribution_status: "matched", matched_click_token: "wfv_" + "aa".repeat(16), matched_offer_id: "OFFER-A", product_code: "PRODUCT-B", currency: "USD" },
+  { click_token: "wfv_" + "aa".repeat(16), offer_id: "OFFER-A" },
+);
+check(crossSell.click_attributed === true && crossSell.cross_sell === true && crossSell.booked_sku_match === false && crossSell.matched_to_click === false, "a click on offer A is not a match when the booked product is B");
+check(crossSell.offer_id === "PRODUCT-B", "the sales row keeps the booked product, not the clicked offer");
 const unknownFeed = resolveViatorSale(
   { network: "viator", action_id: "BR-KNOWN", state: "approved", commission_usd: 5.28, sale_amount_usd: 66, currency: "USD", event_at: "2026-10-28T00:00:00Z" },
   { booking_ref: "BR-KNOWN", status: "unknown", currency: "USD" },
@@ -78,7 +85,20 @@ check(ledger.find((r) => r.action_id === "BR-FUTURE").commission_usd === null, "
 const stages = summarizeAffiliateStages({ sales: ledger, qualifiedClicks: 12 });
 check(stages.qualifiedClicks === 12, "qualified clicks stay their own stage");
 check(stages.reversals === 1, "the cancellation is counted as a reversal");
-check(stages.bookings === ledger.filter((r) => r.state !== "reversed").length, "bookings exclude reversals");
+check(stages.bookings === 3, "only the CJ sale with an order and the Viator booking refs count as bookings");
+check(ledger.find((r) => r.action_id === "fever-1").order_ref == null, "a Fever commission with no order stays on the ledger");
+const orderControls = summarizeAffiliateStages({
+  sales: [
+    { network: "impact", action_id: "dl-1", action_name: "App download", state: "approved", commission_usd: 2 },
+    { network: "impact", action_id: "blank-1", action_name: "", state: "approved", commission_usd: 3 },
+    { network: "impact", action_id: "sale-1", action_name: "Online Sale", state: "approved", commission_usd: 4 },
+    { network: "impact", action_id: "sale-2", order_ref: "OID-2", action_name: "Online Sale", state: "approved", commission_usd: 5 },
+    { network: "viator", provider: "viator", action_id: "BR-9", state: "approved", commission_usd: 6 },
+  ],
+  qualifiedClicks: 0,
+});
+check(orderControls.bookings === 2, "an approved download, a blank tracker, and a sale with no order are not bookings");
+check(orderControls.approvedCommissionUsd === 20, "non-sale commissions stay in approved commission");
 check(stages.pendingCommissionUsd === 3.2, "pending commission sums only known pending amounts");
 check(stages.pendingCommissionUnknownCount === 3, "pending rows with unknown commission are counted as unknown, not added as zero");
 check(stages.approvedCommissionUsd === 6.4, "approved commission is separate from pending");
@@ -158,7 +178,7 @@ check(md.includes("bookings unknown") && md.includes("cash received unknown") &&
 check(/^-- NOT EXECUTED/m.test(mig), "migration is marked not executed");
 check(/b\.status in \('cancelled', 'rejected'\) or c\.state = 'reversed'/.test(mig), "migration lets a feed cancellation win");
 check(/BR-1460387381/.test(mig) && /state = 'pending'/.test(mig) && /cancellation_at is not null/.test(mig), "migration rewrites the stale row only while pending and only with a feed cancellation");
-check(/vk\.offer_id = coalesce\(b\.matched_offer_id, b\.product_code\)/.test(mig), "migration matches a Viator sale only when the joined click offer is the same SKU");
+check(/vk\.offer_id = b\.product_code/.test(mig) && !/coalesce\(b\.matched_offer_id, b\.product_code\)/.test(mig), "migration matches a Viator sale only when the joined click offer is the booked product");
 check(/c\.action_id is not null/.test(mig), "migration keeps a known report row when the feed status is unknown");
 check(!/commission_usd\s*=\s*0/.test(mig.split("update public.wf_affiliate_commissions")[0]), "the view itself never coerces unknown commission to 0");
 
