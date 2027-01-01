@@ -2288,3 +2288,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the headline used its own order rule, the weekly stage list kept only order-keyed rows, duplicate rows kept whichever arrived first, and the window check had no upper bound.
 - Rule or check that prevents it: the headline and the stages use the same booking rule, dated non-order commissions stay in the weekly commission, a newer row wins or a same-time conflict stays unknown, and a window needs both dates. Locked by scripts/test-affiliate-sales-truth.mjs.
 - Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 Viator report sources disagreed
+- What happened: the weekly report counted a Viator booking as confirmed from the raw feed after the sales view had already reversed that same booking.
+- Real cause: the headline dropped the reversed sales row, then counted the raw feed row without reconciling the two sources.
+- Rule or check that prevents it: the same booking is reconciled across the sales view and the raw feed before either count. A status conflict stays unresolved. A later posted time is not treated as the status update. Locked by scripts/test-affiliate-sales-truth.mjs.
+- Status: NEW

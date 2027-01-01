@@ -342,7 +342,7 @@ async function main() {
     sbRpc(sbUrl, sbKey, "wf_cc_excluded_devices", {}),
     fetchPartnerClickAudit(sbUrl, sbKey, fromWindowIso),
     fetchSales(sbUrl, sbKey),
-    ledger(sbUrl, sbKey, "wf_viator_bookings?select=booking_ref,status,attribution_status,original_booking_at,transaction_at&order=booking_ref"),
+    ledger(sbUrl, sbKey, "wf_viator_bookings?select=booking_ref,status,attribution_status,original_booking_at,transaction_at,provider_modified_at,cancellation_at&order=booking_ref"),
     ledger(sbUrl, sbKey, "wf_tp_conversions?select=action_created_at&order=network,action_id"),
     fetchGscStrikingDistance(env, now),
     fetchPostHogFieldCwv(env, args.days),

@@ -189,11 +189,38 @@ const noOrderReport = summarizeConfirmedBookings({
 });
 check(noOrderReport.affiliateSales.stages.bookings === 0 && noOrderReport.affiliateSales.stages.approvedCommissionUsd === 5, "a dated approved action with no order stays out of bookings and stays in weekly commission");
 
-const approvedDup = { network: "cj", order_ref: "ORD-1", action_id: "a1", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 4 };
-const reversedDup = { network: "cj", order_ref: "ORD-1", action_id: "a2", action_name: "Sale", state: "reversed", event_at: "2026-12-31T00:00:00Z", commission_usd: 0 };
+const approvedDup = { network: "cj", order_ref: "ORD-1", action_id: "a1", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", provider_updated_at: "2026-12-30T01:00:00Z", commission_usd: 4 };
+const reversedDup = { network: "cj", order_ref: "ORD-1", action_id: "a2", action_name: "Sale", state: "reversed", event_at: "2026-12-30T00:00:00Z", provider_updated_at: "2026-12-31T00:00:00Z", commission_usd: 0 };
 const dupForward = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [approvedDup, reversedDup] });
 const dupReverse = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [reversedDup, approvedDup] });
-check(dupForward.affiliateSales.stages.reversals === 1 && dupReverse.affiliateSales.stages.reversals === 1 && dupForward.affiliateSales.stages.bookings === 0 && dupReverse.affiliateSales.stages.bookings === 0, "a newer reversal wins for the same order whichever row arrives first");
+check(dupForward.affiliateSales.stages.reversals === 1 && dupReverse.affiliateSales.stages.reversals === 1 && dupForward.affiliateSales.stages.bookings === 0 && dupReverse.affiliateSales.stages.bookings === 0, "a newer status update wins for the same order whichever row arrives first");
+
+const postedOnlyA = { network: "cj", order_ref: "ORD-P", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", posted_at: "2026-12-30T01:00:00Z", commission_usd: 4 };
+const postedOnlyB = { network: "cj", order_ref: "ORD-P", action_name: "Sale", state: "reversed", event_at: "2026-12-30T00:00:00Z", posted_at: "2026-12-31T00:00:00Z", commission_usd: 0 };
+const postedForward = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [postedOnlyA, postedOnlyB] });
+const postedReverse = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [postedOnlyB, postedOnlyA] });
+check(postedForward.affiliateSales.stages.bookings === 0 && postedReverse.affiliateSales.stages.bookings === 0 && postedForward.affiliateSales.stages.reversals === 0 && postedReverse.affiliateSales.stages.reversals === 0, "a later posted_at does not decide a status conflict");
+
+const amountA = { network: "cj", order_ref: "ORD-M", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 4 };
+const amountB = { network: "cj", order_ref: "ORD-M", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 9 };
+const amountForward = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [amountA, amountB] });
+const amountReverse = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [amountB, amountA] });
+check(amountForward.affiliateSales.stages.approvedCommissionUsd === amountReverse.affiliateSales.stages.approvedCommissionUsd && amountForward.affiliateSales.stages.bookings === 0 && amountReverse.affiliateSales.stages.bookings === 0, "equal-time conflicting amounts do not depend on row order");
+
+const clashReport = buildWeeklySeoReport({
+  now, windowDays: 7, tpConversions: [],
+  affiliateSales: [{ network: "viator", provider: "viator", action_id: "BR-SAME", booking_ref: "BR-SAME", state: "reversed", event_at: "2026-12-30T00:00:00Z", commission_usd: 0 }],
+  viatorBookings: [{ booking_ref: "BR-SAME", status: "confirmed", original_booking_at: "2026-12-30T00:00:00Z" }],
+});
+const clashMd = formatWeeklySeoReportMarkdown(clashReport);
+check(clashReport.funnel.confirmedBookings.orders.window === 0 && clashReport.funnel.confirmedBookings.affiliateSales.stages.bookings === 0, "a reversed sales row and a confirmed raw feed row for the same booking are not a headline booking");
+check(clashMd.includes("Provider-Confirmed Bookings") && clashMd.includes("bookings 0"), "the formatted report does not count the conflicting Viator booking");
+
+const feedOnlyReport = summarizeConfirmedBookings({
+  now, windowDays: 7, tpConversions: [], affiliateSales: [],
+  viatorBookings: [{ booking_ref: "BR-ONLY", status: "confirmed", original_booking_at: "2026-12-30T00:00:00Z" }],
+});
+check(feedOnlyReport.orders.window === 1 && feedOnlyReport.affiliateSales.stages.bookings === 1, "a feed-only confirmed Viator booking counts in the headline and the stages");
 
 const futureReport = summarizeConfirmedBookings({
   now, windowDays: 7, viatorBookings: [], tpConversions: [],
