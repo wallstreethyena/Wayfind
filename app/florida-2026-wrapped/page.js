@@ -18,15 +18,14 @@ import {
 export const revalidate = 3600;
 
 const PAGE_URL = SITE_URL + WRAPPED_PATH;
-const OG_IMAGE = { url: SITE_URL + "/guides/picks/things-to-do-sarasota/lido-mangrove-tunnel.webp", width: 954, height: 716, alt: "Kayakers paddling through a red mangrove tunnel at Lido Key in Sarasota" };
 
 export const metadata = {
   title: WRAPPED_TITLE + " | Wayfind",
   description: WRAPPED_DESCRIPTION,
   alternates: { canonical: PAGE_URL },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  openGraph: { title: WRAPPED_TITLE, description: WRAPPED_DESCRIPTION, url: PAGE_URL, siteName: "Wayfind", type: "article", images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: WRAPPED_TITLE, description: WRAPPED_DESCRIPTION, images: [OG_IMAGE] },
+  openGraph: { title: WRAPPED_TITLE, description: WRAPPED_DESCRIPTION, url: PAGE_URL, siteName: "Wayfind", type: "article", images: [{ url: SITE_URL + "/guides/picks/things-to-do-sarasota/lido-mangrove-tunnel.webp", width: 954, height: 716, alt: "Kayakers paddling through a red mangrove tunnel at Lido Key in Sarasota" }] },
+  twitter: { card: "summary_large_image", title: WRAPPED_TITLE, description: WRAPPED_DESCRIPTION, images: [{ url: SITE_URL + "/guides/picks/things-to-do-sarasota/lido-mangrove-tunnel.webp", width: 954, height: 716, alt: "Kayakers paddling through a red mangrove tunnel at Lido Key in Sarasota" }] },
 };
 
 // Phones first: one column at 390px, two on a tablet, and on a computer the top
