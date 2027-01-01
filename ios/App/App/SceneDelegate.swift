@@ -3,7 +3,70 @@ import WebKit
 import Capacitor
 import WidgetKit
 
+/// Returns `true` only for WKWebView external-handoff / cancellation errors
+/// where Capacitor's `WebViewDelegationHandler` would otherwise replace the
+/// live app with `server.errorPath` (`offline.html`):
+///   - `WebKitErrorDomain` code `102` (frame load interrupted after a same-tab
+///     302 external redirect was handed off to Safari)
+///   - `NSURLErrorDomain` code `NSURLErrorCancelled` (`-999`)
+/// Genuine network errors (`-1009`, `-1001`, `-1003`, etc.) return `false` so
+/// `offline.html` still loads when the device is actually offline.
+func shouldSuppressErrorPage(for error: Error) -> Bool {
+    let nsError = error as NSError
+    if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 {
+        return true
+    }
+    if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+        return true
+    }
+    return false
+}
+
+/// Transparent forwarding proxy around Capacitor's `WKNavigationDelegate`
+/// (`WebViewDelegationHandler`). Forwards every delegate selector via
+/// `responds(to:)` / `forwardingTarget(for:)` and suppresses only `102` and
+/// `NSURLErrorCancelled` (`-999`) in `didFailProvisionalNavigation` / `didFail`.
+final class WayfindNavigationDelegateProxy: NSObject, WKNavigationDelegate {
+    private weak var target: WKNavigationDelegate?
+
+    init(target: WKNavigationDelegate?) {
+        self.target = target
+        super.init()
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        if super.responds(to: aSelector) {
+            return true
+        }
+        guard let target = target else { return false }
+        return target.responds(to: aSelector)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if let target = target, target.responds(to: aSelector) {
+            return target
+        }
+        return super.forwardingTarget(for: aSelector)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if shouldSuppressErrorPage(for: error) {
+            return
+        }
+        target?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if shouldSuppressErrorPage(for: error) {
+            return
+        }
+        target?.webView?(webView, didFail: navigation, withError: error)
+    }
+}
+
 final class WayfindBridgeViewController: CAPBridgeViewController {
+    private var navigationDelegateProxy: WayfindNavigationDelegateProxy?
+
     override func capacitorDidLoad() {
         // registerPluginType is intentionally a no-op while Capacitor's
         // package auto-registration is enabled. These app-owned plugins are
@@ -44,6 +107,13 @@ final class WayfindBridgeViewController: CAPBridgeViewController {
             WKUserScript(source: WayfindBridgeViewController.geolocationShim,
                          injectionTime: .atDocumentStart,
                          forMainFrameOnly: true))
+
+        if let currentDelegate = webView?.navigationDelegate,
+           !(currentDelegate is WayfindNavigationDelegateProxy) {
+            let proxy = WayfindNavigationDelegateProxy(target: currentDelegate)
+            navigationDelegateProxy = proxy
+            webView?.navigationDelegate = proxy
+        }
     }
 
     // Executed by scripts/check-ios-shell-wiring.mjs (extracted between the
