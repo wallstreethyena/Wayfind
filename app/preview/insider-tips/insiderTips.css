@@ -115,8 +115,8 @@
 .it-signup > section{margin:0 auto !important;max-width:none !important;padding:0 !important}
 .it-find{margin:54px 0 0;padding:34px 0 0;border-top:1px solid var(--it-line);text-align:center;content-visibility:auto;contain-intrinsic-size:auto 290px}
 .it-find .it-h2{font-family:var(--wf-display),Georgia,serif;font-weight:600;font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
-.it-xmas{margin:56px 0 0;content-visibility:auto;contain-intrinsic-size:auto 920px}
-.it-xmas .it-sellhead{margin-bottom:14px}
+.it-xmas,.it-stillon{margin:56px 0 0;content-visibility:auto;contain-intrinsic-size:auto 920px}
+.it-xmas .it-sellhead,.it-stillon .it-sellhead{margin-bottom:14px}
 .it-nye{margin:22px 0 34px}.it-nye .it-sellhead{margin-bottom:14px}
 @media (max-width:640px){.it-nye .it-xgrid>li:nth-child(n+4){display:none}}
 .it-xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}

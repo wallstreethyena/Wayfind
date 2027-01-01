@@ -60,7 +60,7 @@ ok(homeSeasonAt("not a date") === null && homeSeasonAt(NaN) === null, "an invali
 ok(Date.parse(HOME_NYE_STARTS_AT) === CHRISTMAS_BG_ENDS_AT_MS, "the New Year's sky starts at the exact instant the Christmas backdrop ends (never both, never a gap)");
 ok(!christmasBackdropActive(new Date("2026-12-29T12:00:00-05:00")), "the Christmas backdrop is off on Dec 29");
 ok(christmasBackdropActive(new Date("2026-12-25T23:59:59-05:00")) && homeSeasonAt(new Date("2026-12-25T23:59:59-05:00")) === null, "while Christmas is on, no home season");
-ok(Date.parse(HOME_NYE_ENDS_AT) === SNOWMAN_ENDS_AT_MS, "the fireworks leave with the snowman, at the end of New Year's Day");
+ok(Date.parse(HOME_NYE_ENDS_AT) === Date.parse("2027-01-02T00:00:00-05:00") && SNOWMAN_ENDS_AT_MS < Date.parse(HOME_NYE_ENDS_AT), "the fireworks stay through New Year's Day; the snowman is already gone");
 ok(HOME_VALENTINES_STARTS_AT === HOME_NYE_ENDS_AT, "Valentine's starts the instant the fireworks end");
 ok(HOME_VALENTINES_ENDS_AT === "2027-02-15T00:00:00-05:00", "Valentine's ends at Feb 15 00:00 EST");
 ok(HOME_SEASONS.length === 2 && HOME_SEASONS[0].endMs <= HOME_SEASONS[1].startMs, "two windows, in order, never overlapping");

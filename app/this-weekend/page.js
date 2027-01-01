@@ -19,7 +19,7 @@ export const dynamic = "force-static";
 
 export const metadata = {
   title: { absolute: "Things to Do in Florida This Weekend | Wayfind" },
-  description: "This weekend's best things to do in Florida with prices and ticket buttons, Christmas events worth the ticket and local insider tips.",
+  description: "This weekend's best things to do in Florida with prices and ticket buttons, events worth the trip and local insider tips.",
   alternates: { canonical: "/" },
 };
 

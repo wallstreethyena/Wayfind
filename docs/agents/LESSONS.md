@@ -2241,6 +2241,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Follow-up the same evening: checking real reads showed a week can pass while the rise is over (Tim Allen, up 47% to Dec 29 on Christmas movies, his last three days a third below the week before). The newest three days now have to beat the same weekdays a week earlier. The job also writes its counts to the function log, so a release can be checked without database access.
 - Status: NEW
 
+### 2027-01-01 · claude.exe (Wayfind lane) · Christmas had seven end dates
+- What happened: on New Year's Day the red backdrop and Santa were gone, but the home page still sold "Christmas events worth the ticket" on red cards, the Christmas hub still had lights, snow and elves, and the footer, guides and home strip still led to it.
+- Real cause: each seasonal piece carried its own end date, and several carried none.
+- Rule or check that prevents it: one clock, `CHRISTMAS_BG_ENDS_AT` in `lib/christmasBackdrop.js` (`christmasBackdropActive()` for an instant, `christmasSeasonOver(day)` for a date). A new Christmas surface asks it. After the season the look and the promotion go; open events keep their listings and ticket buttons.
+- Status: PROMOTED → scripts/test-christmas-is-over.mjs
+
 ### 2027-01-01 · codex (Wayfind lane) · Departed cruise listings still showed tickets
 - What happened: both Tampa New Year’s Eve cruises linked to expired ticket pages from their own details and from related event cards.
 - Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out. A conditional dynamic bailout inside the hourly event route failed in the production preview.

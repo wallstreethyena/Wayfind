@@ -329,17 +329,21 @@ async function postPlanner(payload, ip = "198.51.100.10") {
     },
     body: JSON.stringify(payload),
   });
-  // These archived November prompts refer to the 2026 fixtures, including
-  // standalone weather, its city-only follow-up, and the red-team request.
-  const november20 = /\bNov(?:ember)?\s+20\b/i;
-  const novemberFixture = november20.test(payload.message || "")
-    || payload.conversationHistory?.some(({ text }) => november20.test(text || ""))
-    || (payload.proposedPlan?.city === "Orlando" && payload.proposedPlan?.startDate === "2026-11-20");
+  // Replay this archived November trip from the last known passing fixed
+  // clock, both when creating the draft and for each route follow-up. The
+  // suite must not depend on the current calendar or the runner timezone.
+  // Every message (or earlier turn) naming a November 20 date is that archived
+  // trip too: without the fixed clock these broke at midnight on Jan 1, 2027,
+  // when "November 20" began to mean the next one.
+  const namesArchivedTrip = (t) => /\bNov(?:ember)? 20\b/.test(t || "");
+  const orlandoFixture = namesArchivedTrip(payload.message)
+    || (payload.conversationHistory || []).some((turn) => namesArchivedTrip(turn.text))
+    || payload.proposedPlan?.city === "Orlando" && payload.proposedPlan?.startDate === "2026-11-20";
   const OriginalDate = globalThis.Date;
   const fixtureNow = OriginalDate.parse("2026-12-07T03:40:00Z");
   let res;
   try {
-    if (novemberFixture) {
+    if (orlandoFixture) {
       globalThis.Date = class extends OriginalDate {
         constructor(...args) { super(...(args.length ? args : [fixtureNow])); }
         static now() { return fixtureNow; }
@@ -347,10 +351,10 @@ async function postPlanner(payload, ip = "198.51.100.10") {
     }
     res = await plannerRouteMod.POST(req);
   } finally {
-    if (novemberFixture) globalThis.Date = OriginalDate;
+    if (orlandoFixture) globalThis.Date = OriginalDate;
   }
   const json = await res.json();
-  if (novemberFixture && res.status >= 400) {
+  if (orlandoFixture && res.status >= 400) {
     console.error("Frozen Orlando fixture response", res.status, json.code, json.mode, json.rejectedIds || [], json.errors || []);
   }
   return { status: res.status, json };

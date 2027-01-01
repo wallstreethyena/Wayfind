@@ -17,7 +17,7 @@ import { WEEKEND_CSS } from "./weekendCss.js";
 export const dynamic = "force-dynamic";
 
 const TITLE = "Florida Weekend Itineraries: Ready Made Plans | Wayfind";
-const DESCRIPTION = "Ready made Friday to Sunday Florida plans for Christmas in Orlando and Tampa Bay, Gasparilla, manatee season, the State Fair and the Daytona 500.";
+const DESCRIPTION = "Ready made Friday to Sunday Florida plans for Gasparilla, manatee season, the State Fair and the Daytona 500.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -70,7 +70,7 @@ export default async function WeekendHub() {
         <nav className="wk-crumb" aria-label="Breadcrumb"><a href="/itineraries">‹ Florida itineraries</a></nav>
         <p className="wk-kicker">Florida weekends</p>
         <h1>Florida weekend itineraries</h1>
-        <p className="wk-lede">Ready made Friday to Sunday plans for the weekends Florida searches for most, from Christmas lights to race day. Each one has the tickets, a day by day plan, dinner picks and hotels nearby, with dates from the event's own listing.</p>
+        <p className="wk-lede">Ready made Friday to Sunday plans for the weekends Florida searches for most, from Gasparilla to race day. Each one has the tickets, a day by day plan, dinner picks and hotels nearby, with dates from the event's own listing.</p>
         <div className="wk-actions"><ShareButton url={shareUrl} title="Florida weekend itineraries" text="Florida weekend itineraries on Wayfind" label="Share" event="weekend_hub_share" /></div>
         <div className="wk-hub-grid">
           {items.map((x) => <article key={x.slug} className="wk-card">
