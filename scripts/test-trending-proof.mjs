@@ -399,6 +399,15 @@ ok(leaky.violations.some((v) => v.id === "gone") && leaky.violations.some((v) =>
   ok(!(await measureTrends({ env, now, events: [], deps: news })).doc.items.some((i) => i.id === "tm_f"), "a burst of searches for an act is as often bad news as a show, so it proves nothing here");
   const late = await measureTrends({ env, now, events: [rising], deadline: 0, deps: { ...deps, fetchImpl: wikiFetch, shows: async () => ({ list: shows, error: null }) } });
   ok(late.doc.sources.performers.partial === true && m.doc.sources.performers.partial === undefined, "acts nobody had time to look at are not called flat");
+  // Wikipedia says "slow down" the moment the places are counted, and means everyone.
+  let slowed = false;
+  const slowFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("/pageviews/") && !/Styx|Flat_Band|Tiny_Band/.test(decodeURIComponent(u))) slowed = true;
+    return slowed && /wiki(p|m)edia\.org/.test(u) ? { ok: false, status: 429, json: async () => ({}) } : wikiFetch(url);
+  };
+  const cut = await measureTrends({ env, now, events: [rising], deps: { ...deps, fetchImpl: slowFetch, shows: async () => ({ list: shows, error: null }) } });
+  ok(slowed && cut.doc.sources.performers.read === 3 && cut.doc.items.some((i) => i.id === "tm_a") && cut.wiki.performers.articles["Styx (band)"]?.weeks, `the acts are counted before the places can use up what Wikipedia allows (${JSON.stringify(cut.doc.sources)})`);
   const noList = await measureTrends({ env, now, events: [rising], deps: { ...deps, shows: async () => ({ list: null, error: "ticketmaster 500" }) } });
   ok(noList.doc.sources.shows.ok === false && noList.doc.items.length === doc.items.length, "with no ticket list the rest is measured as before, and the job reports it");
   // Two feed rows without our slug are not the same event.
