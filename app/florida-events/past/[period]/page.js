@@ -10,7 +10,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { period } = await params;
   if (!periods.includes(period)) notFound();
-  return archiveMetadata(period);
+  return { ...archiveMetadata(period), robots: { index: false, follow: true } };
 }
 
 export default async function PastMonth({ params }) {

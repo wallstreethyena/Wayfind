@@ -2,7 +2,7 @@ import { undatedChanges } from "../../../lib/pastEventCalendar";
 import { archiveMetadata, ArchiveFrame, Listing } from "./Archive";
 import styles from "./archive.module.css";
 
-export const metadata = archiveMetadata();
+export const metadata = { ...archiveMetadata(), robots: { index: false, follow: true } };
 
 export default function PastEvents() {
   return <ArchiveFrame>

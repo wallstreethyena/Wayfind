@@ -12,7 +12,6 @@ export function archiveMetadata(period) {
       ? "Look up past Florida events listed for " + month + " by city and original start date. Check each listing for cancellations or changes."
       : "Find a past Florida festival, concert or community event by its original month and city. Look up date changes or return to upcoming Florida events.",
     alternates: { canonical: SITE_URL + archiveRoot + (month ? "/" + period : "") },
-    robots: { index: false, follow: true },
   };
 }
 
