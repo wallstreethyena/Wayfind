@@ -2270,3 +2270,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the order key fell back to the action id, and the match compared the click with the attributed offer instead of the booked product.
 - Rule or check that prevents it: a booking needs a partner order, or a Viator booking ref, plus sale evidence. A match needs the click offer to equal the booked product. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
 - Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 weekly report still counted leads
+- What happened: the formatted weekly report counted a keyed lead as a booking, dropped a dated commission with no order, changed totals when duplicate rows swapped order, and counted a future sale in the current window.
+- Real cause: the headline used its own order rule, the weekly stage list kept only order-keyed rows, duplicate rows kept whichever arrived first, and the window check had no upper bound.
+- Rule or check that prevents it: the headline and the stages use the same booking rule, dated non-order commissions stay in the weekly commission, a newer row wins or a same-time conflict stays unknown, and a window needs both dates. Locked by scripts/test-affiliate-sales-truth.mjs.
+- Status: NEW

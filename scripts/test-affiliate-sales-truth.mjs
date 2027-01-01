@@ -175,6 +175,32 @@ check(mixedWindow.affiliateSales.stages.pendingCommissionUsd === 0, "an out-of-w
 const md = formatWeeklySeoReportMarkdown(buildWeeklySeoReport({ now, windowDays: 7, affiliateSales: null, viatorBookings: null, tpConversions: null }));
 check(md.includes("bookings unknown") && md.includes("cash received unknown") && md.includes("sales ledger unread"), "the weekly report labels unread sales as unknown");
 
+const leadReport = buildWeeklySeoReport({
+  now, windowDays: 7, viatorBookings: [], tpConversions: [],
+  affiliateSales: [{ network: "impact", provider: "fever", action_id: "lead-1", order_ref: "LEAD-1", action_name: "Lead", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 2 }],
+});
+const leadMd = formatWeeklySeoReportMarkdown(leadReport);
+check(leadReport.funnel.confirmedBookings.orders.window === 0 && leadReport.funnel.confirmedBookings.affiliateSales.stages.bookings === 0, "a keyed approved lead is not a provider-confirmed booking in the headline or the stages");
+check(leadMd.includes("bookings 0") && leadMd.includes("approved commission $2.00"), "the formatted report keeps the lead commission and shows zero bookings");
+
+const noOrderReport = summarizeConfirmedBookings({
+  now, windowDays: 7, viatorBookings: [], tpConversions: [],
+  affiliateSales: [{ network: "impact", provider: "fever", action_id: "sale-x", action_name: "Online Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 5, sale_amount_usd: 50 }],
+});
+check(noOrderReport.affiliateSales.stages.bookings === 0 && noOrderReport.affiliateSales.stages.approvedCommissionUsd === 5, "a dated approved action with no order stays out of bookings and stays in weekly commission");
+
+const approvedDup = { network: "cj", order_ref: "ORD-1", action_id: "a1", action_name: "Sale", state: "approved", event_at: "2026-12-30T00:00:00Z", commission_usd: 4 };
+const reversedDup = { network: "cj", order_ref: "ORD-1", action_id: "a2", action_name: "Sale", state: "reversed", event_at: "2026-12-31T00:00:00Z", commission_usd: 0 };
+const dupForward = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [approvedDup, reversedDup] });
+const dupReverse = summarizeConfirmedBookings({ now, windowDays: 7, viatorBookings: [], tpConversions: [], affiliateSales: [reversedDup, approvedDup] });
+check(dupForward.affiliateSales.stages.reversals === 1 && dupReverse.affiliateSales.stages.reversals === 1 && dupForward.affiliateSales.stages.bookings === 0 && dupReverse.affiliateSales.stages.bookings === 0, "a newer reversal wins for the same order whichever row arrives first");
+
+const futureReport = summarizeConfirmedBookings({
+  now, windowDays: 7, viatorBookings: [], tpConversions: [],
+  affiliateSales: [{ network: "cj", order_ref: "FUT", action_id: "f1", action_name: "Sale", state: "approved", event_at: "2027-01-02T00:00:00Z", commission_usd: 8 }],
+});
+check(futureReport.affiliateSales.windowCount === 0 && futureReport.orders.window === 0 && futureReport.affiliateSales.stages.bookings === 0, "a future-dated sale stays out of the current window count, the headline, and the stages");
+
 check(/^-- NOT EXECUTED/m.test(mig), "migration is marked not executed");
 check(/b\.status in \('cancelled', 'rejected'\) or c\.state = 'reversed'/.test(mig), "migration lets a feed cancellation win");
 check(/BR-1460387381/.test(mig) && /state = 'pending'/.test(mig) && /cancellation_at is not null/.test(mig), "migration rewrites the stale row only while pending and only with a feed cancellation");
