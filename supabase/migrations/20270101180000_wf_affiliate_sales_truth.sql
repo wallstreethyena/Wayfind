@@ -11,15 +11,16 @@
 -- This replacement view:
 --   1. lists each Viator booking once;
 --   2. lets a feed cancellation or rejection win over a stale pending report;
---   3. reports that sale as reversed, a separate stage from pending;
---   4. keeps unknown commission null (never coerced to 0);
---   5. marks a Viator sale matched when the booking feed matched its campaign
---      click token to a stored wf_viator_clicks row.
+--   3. keeps a known report row when the feed status is unknown;
+--   4. reports a cancellation as reversed, a separate stage from pending;
+--   5. keeps unknown commission null (never coerced to 0);
+--   6. marks a sale matched only when a stored click joins and the offer/SKU
+--      is the same. A click token on the sale row is not enough.
 --
--- Also corrects the known stale report row for BR-1460387381 when that row is
--- still pending. The feed is the cancellation source. Commission is set to 0
--- only for this booking, which the feed recorded as cancelled with USD 0.
--- Readers of wf_affiliate_commissions then agree with the view.
+-- The known stale report row for BR-1460387381 is rewritten only when that
+-- row is still pending AND the booking feed records the same booking as
+-- cancelled or rejected, with a cancellation time at least as new as the
+-- report. Readers of wf_affiliate_commissions then agree with the view.
 --
 -- Rollback: restore the view from 20261207220000_wf_viator_sales_ledger.sql
 -- and leave the commission row as the founder decides.
@@ -79,30 +80,46 @@ select
   end::numeric(12, 2) as commission_usd,
   coalesce(c.currency, b.currency, 'USD') as currency,
   (
-    (b.attribution_status = 'matched' and b.matched_click_token is not null)
-    or c.click_token is not null
+    b.attribution_status = 'matched'
+    and vk.click_token is not null
+    and vk.offer_id is not null
+    and vk.offer_id = coalesce(b.matched_offer_id, b.product_code)
   ) as matched_to_click,
   coalesce(b.matched_surface, c.sub_id) as surface,
   b.matched_content_id as content_id,
   b.matched_page_key as page,
   coalesce(b.matched_offer_id, b.product_code) as offer_id,
-  null::timestamptz as clicked_at
+  vk.clicked_at
 from public.wf_affiliate_commissions c
 full outer join public.wf_viator_bookings b
   on c.network = 'viator' and c.action_id = b.booking_ref
+left join public.wf_viator_clicks vk
+  on vk.click_token = b.matched_click_token
 where (c.network = 'viator' or c.network is null)
-  and (b.booking_ref is null or b.status not in ('unrecognized', 'unknown'))
+  and (
+    c.action_id is not null
+    or (b.booking_ref is not null and b.status not in ('unrecognized', 'unknown'))
+  )
   and coalesce(c.action_id, b.booking_ref) is not null;
 
 revoke all on table public.wf_affiliate_sales from public, anon, authenticated;
 grant select on table public.wf_affiliate_sales to service_role;
 
 -- Known stale row: Dec 7 report left this pending; the booking feed recorded
--- the Dec 17 cancellation. Only rewrite a row that is still pending.
-update public.wf_affiliate_commissions
+-- the Dec 17 cancellation. Rewrite only that identity, only while pending,
+-- and only when the feed cancellation is present and at least as new as the report.
+update public.wf_affiliate_commissions c
    set state = 'reversed',
        commission_usd = 0,
        last_seen_at = clock_timestamp()
- where network = 'viator'
-   and action_id = 'BR-1460387381'
-   and state = 'pending';
+ where c.network = 'viator'
+   and c.action_id = 'BR-1460387381'
+   and c.state = 'pending'
+   and exists (
+     select 1
+       from public.wf_viator_bookings b
+      where b.booking_ref = c.action_id
+        and b.status in ('cancelled', 'rejected')
+        and b.cancellation_at is not null
+        and b.cancellation_at >= coalesce(c.provider_updated_at, c.event_at)
+   );

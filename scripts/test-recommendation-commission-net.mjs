@@ -95,8 +95,8 @@ try {
   }
   const current = normalizeImpactAction({ Id: "impact-snapshot", State: "APPROVED",
     ClearedDate: late, EventDate: when, Currency: "CAD", Amount: "19", Payout: "2" });
-  eq([current.state, current.currency, current.commission_usd], ["paid", "CAD", null],
-    "actual Impact settlement and currency contract");
+  eq([current.state, current.currency, current.commission_usd], ["approved", "CAD", null],
+    "Impact clearing stays approved commission, not cash received");
   await ledger("two-o", 2, 1.85, { state: "pending" });
   await ledger("two-c", 2, -1.85, { state: "corrected", token: null, event: late });
   await ledger("three-o", 3, 5);
