@@ -74,7 +74,8 @@ ok(head.includes("christmasBackdropBootScript()"), "the clock script is in <head
 ok(!/christmasBackdropBootScript\(\)[\s\S]{0,80}(async|defer)/.test(head), "the clock script is blocking");
 ok(layout.includes('background: "#040810"'), "the body keeps the master black as the off-season color");
 ok(layout.includes("christmasBackdropActive()"), "the server attribute is the no-JS fallback");
-ok(layout.includes("<ChristmasSiteBackdrop />"), "the backdrop mounts from the root layout");
+ok(/\{christmasBackdropActive\(\) \? <ChristmasSiteBackdrop \/> : null\}/.test(layout) && /from "\.\/components\/ChristmasSiteBackdropLoader"/.test(layout), "the backdrop mounts from the root layout, in season only");
+ok(/dynamic\(\(\) => import\("\.\/ChristmasSiteBackdrop\.js"\)\)/.test(read("app/components/ChristmasSiteBackdropLoader.js")), "its code is its own chunk, out of every page's first load");
 ok(!/export const revalidate/.test(layout), "the root layout does not shorten every route's ISR to force the cutoff");
 
 const siteCss = read("lib/christmasBackdrop.js");
