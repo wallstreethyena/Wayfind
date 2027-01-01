@@ -1,5 +1,6 @@
 // Run from the project root with node scripts/test-event-title-context.mjs.
 // No network, database, clock or provider dependencies.
+import { pastByCity, periods, undatedChanges, archiveMonth } from "../lib/pastEventCalendar.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { eventTitleWithYear } from "../lib/eventTitle.js";
@@ -95,6 +96,34 @@ assert.equal(live(gig), eventDocumentTitle(gig));
 assert.doesNotMatch(archive({ ...gig, year: 2027, start_date: "2027-12-24" }), /Tampa|2026/);
 assert.doesNotMatch(archive({ ...gig, season_undated: true }), /Dec 24/);
 assert.doesNotMatch(archive(gig, "Postponed"), /Ended|Dec 24/);
+
+// The archive is a public lookup by the original month and city. A
+// cancelled listing must never look like a past appearance by the artist.
+const archiveRows = new Map();
+for (const period of periods) {
+  assert.match(archiveMonth(period), /2026$/);
+  const groups = pastByCity(period);
+  assert.ok(groups.length > 0);
+  for (const [city, rows] of groups) {
+    let previous = "";
+    for (const row of rows) {
+      assert.ok(row.name && row.city === city && city.trim());
+      assert.match(row.slug, /^[a-z0-9-]+$/);
+      assert.ok(row.start.startsWith(period + "-") && row.start >= previous);
+      assert.equal(new Date(row.start).toISOString().slice(0, 10), row.start);
+      assert.ok(!row.status || ["cancelled", "postponed"].includes(row.status));
+      assert.ok(!archiveRows.has(row.slug), row.slug);
+      archiveRows.set(row.slug, row);
+      previous = row.start;
+    }
+  }
+}
+assert.equal(archiveRows.get("wild-n-out-live-miami-2026").status, "postponed");
+assert.equal(archiveRows.get("forbici-tampa-live-music-2026-12-22-daniel-b-marshall").dateLabel, "Dec 22");
+assert.ok(undatedChanges.every(row => !row.start && row.status === "cancelled" && !archiveRows.has(row.slug)));
+assert.equal(archiveMonth("2027-12"), null);
+assert.deepEqual(pastByCity("constructor"), []);
+assert.deepEqual(pastByCity("undated"), []);
 
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 assert.ok(page.includes("eventTitleContext(ended, baseName, word)"));

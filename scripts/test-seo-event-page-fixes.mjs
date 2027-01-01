@@ -21,7 +21,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
 import { mergeChristmasResearch, christmasDbDatedSinceResearch, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_DB_RESEARCH_IDS } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, christmasLiveEventPageRow, christmasEndedResearchPageRow, christmasResearchEnded, christmasCheckedAt } from "../lib/christmasEventPage.js";
-import { eventJsonLd } from "../lib/curatedEvents.js";
+import { eventJsonLd, fetchCuratedEvents, fetchCuratedEventBySlug, currentEventRows } from "../lib/curatedEvents.js";
+import { appleDirectionsUrl } from "../lib/placeWhere.js";
+import { eventStaySchedule } from "../lib/eventStaySchedule.js";
+import { eventDocumentTitle } from "../lib/eventSeoTitle.js";
+import { eventCostSummary } from "../lib/eventVisitFacts.js";
+import { ticketPrice } from "../lib/christmasTickets.js";
+import { buildEventFaq } from "../lib/eventFaq.js";
+import { eventSchemaParityProblems } from "../lib/eventFreshness.js";
+import { jsonLdProblems } from "../lib/jsonLdCheck.js";
 import { eventJsonLdDates } from "../lib/eventTime.js";
 import { isUnservablePhotoSrc } from "../lib/cardPhotoRequest.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
@@ -31,6 +39,26 @@ const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks += 1; };
 const LEAK = /\b(?:null|undefined)\b|\bNaN\b/;
+
+// The original Naples listing went away. The same dates now appear on a
+// Sarasota listing. Keep the Naples page without selling a trip to either city.
+{
+  const old = JSON.parse(read("scripts/festivals/verified/batch-046.json")).publish.find(row => row.slug === "naples-fine-art-show-2027");
+  const replacement = { ...old, source_url: "https://example.org/confirmed-naples", official_event_url: "https://example.org/confirmed-naples" };
+  const reader = row => ({
+    from() { return this; }, select() { return this; }, eq() { return this; }, in() { return this; },
+    order() { return this; }, abortSignal() { return this; }, retry() { return this; },
+    maybeSingle: () => ({ data: row }), limit: () => ({ data: [row] }), range: () => ({ data: [row] }),
+  });
+  const db = reader(old);
+  const pending = await fetchCuratedEventBySlug(old.slug, { db });
+  ok(pending.slug === old.slug && pending.schedule_pending && pending.source_url === "https://hotworks.org/events-hot-works/" && pending.official_event_url === pending.source_url, "Naples retains its own URL and both source links use the organizer calendar");
+  ok(!pending.start_date && !pending.end_date && !pending.is_free && !eventJsonLd(pending) && !/free|Apr/i.test(eventDocumentTitle(pending) + eventCostSummary(pending)), "the unconfirmed show makes no free claim and has no dated title or Event schema");
+  ok(!appleDirectionsUrl(pending) && pending.venue_pending && !Object.keys(eventStaySchedule(pending, "2027-01-01")).length, "no map or stay dates from an unverified old venue");
+  ok(!(await fetchCuratedEvents({ db })).length && !(await fetchCuratedEvents({ db, limit: 5 })).length && !currentEventRows([old], [old.slug]).length, "the old edition cannot lead an upcoming list");
+  const restored = await fetchCuratedEventBySlug(old.slug, { db: reader(replacement) });
+  ok(restored.source_url === replacement.source_url && restored.start_date === old.start_date && currentEventRows([replacement], [old.slug]).length === 1, "a verified replacement takes priority over the dated hold");
+}
 
 // 1. SCHEDULE NOTES ─────────────────────────────────────────────────────────
 // The four crawl pages, word for word as wf_events holds them on 2026-12-04.
@@ -160,6 +188,19 @@ for (const [db, when] of DATED) {
   ok(/^\$30 online or \$35 at the gate/.test(zoo.christmas_price_line), `ZOOLights shows the zoo's printed price (${zoo.christmas_price_line})`);
   const gardens = christmasEventPageRow({ event_id: "glowing-gardens-2026", slug: "glowing-gardens-2026", event_name: "Glowing Gardens", event_status: "scheduled", start_date: "2026-11-27", end_date: "2027-01-03", city: "Jacksonville", state: "FL", last_verified_at: V }, "glowing-gardens-2026");
   ok(/^\$22 adults ages 16 and up, \$15 children/.test(gardens.christmas_price_line) && gardens.start_date === "2026-11-27", `Glowing Gardens shows the arboretum's printed price (${gardens.christmas_price_line})`);
+  const rates = eventJsonLd(gardens, {});
+  const faq = JSON.stringify(buildEventFaq({ name: gardens.event_name, cost: gardens.christmas_price_line }));
+  const summary = ticketPrice(gardens);
+  ok(summary.tiered && summary.kind === "note" && summary.text === "General admission $22 adults, $15 children", "the Glowing Gardens card and decision line name the general prices instead of a bare floor");
+  ok(gardens.christmas_price_line.includes("ages 4 to 15") && faq.includes("$19 per adult and $12 per child") && faq.includes("Ages 3 and under enter free"), "all ages and member prices appear in the cost FAQ");
+  const tiers = [["General admission, ages 16 and up", "22"], ["General admission, ages 4 to 15", "15"], ["Arboretum member, ages 16 and up", "19"], ["Arboretum member, ages 4 to 15", "12"]];
+  ok(rates.offers.length === tiers.length && tiers.every(([name, price]) => rates.offers.some(o => o.name === name && o.price === price && o.priceCurrency === "USD" && !o.availability)) && !rates.isAccessibleForFree, "four named paid offers match the age and membership conditions without claiming stock or free general admission");
+  ok(!eventSchemaParityProblems(gardens, rates).length && !jsonLdProblems(rates, "glowing gardens").length, "named offers match the paid floor and schema rules");
+  const wrongRates = { ...rates, offers: rates.offers.map((o, i) => i === 1 ? { ...o, price: "12", availability: "https://schema.org/InStock" } : o) };
+  ok(eventSchemaParityProblems(gardens, wrongRates).length >= 2, "a conditional price assigned to the wrong group and an unsupported stock claim are both detected");
+  const sold = { ...gardens, event_status: "sold_out" };
+  ok(ticketPrice(sold).soldOut && eventJsonLd(sold).offers.every(o => o.availability === "https://schema.org/SoldOut"), "a verified sellout still takes precedence");
+  ok(!eventJsonLd({ ...gardens, ticket_status: "lottery" }).offers, "tiered prices do not bypass the lottery gate");
   // The zoo's lantern festival reopens Jan 2: a verified row leads, the older postponed row does not.
   const lanterns = { event_id: "asian-lantern-festival-central-florida-zoo-2026", slug: "asian-lantern-festival-central-florida-zoo-2026", event_name: "Asian Lantern Festival", event_status: "scheduled", start_date: "2027-01-02", end_date: "2027-02-14", city: "Sanford", state: "FL", last_verified_at: "2026-12-31T15:50:00+00:00" };
   const open = christmasEventPageRow(lanterns, lanterns.slug);

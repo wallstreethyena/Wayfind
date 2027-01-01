@@ -177,7 +177,7 @@ export async function generateMetadata({ params }) {
   const runsLabel = (label) => String(label || "").replace(/^(Select|Every|Daily|Nightly|Most)\b/, (w) => w.toLowerCase());
   const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${runsLabel(eventDatesLabel(e, dateRangeLabel(e)))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
-  const desc = article?.description || (e.christmas_watchlist
+  const desc = article?.description || (e.schedule_pending ? e.card_hook : e.christmas_watchlist
     ? `${e.event_name} in ${e.city}: ${e.when_label}. ${asSentence(e.card_hook)} Wayfind checks the official page and updates this listing.`
     : usesVerifiedEventFactsOnly(e) ? datedFacts
       : eventSeoDescription(e, { datedFacts, hook: e.card_hook || aiWhyGo })).trim();
@@ -506,6 +506,7 @@ export default async function CuratedEventPage({ params }) {
     if (!e.christmas_research_id) return ticketDecisionLine(e, pageToday, { days: listedDays });
     const xp = christmasTicketPrice(e);
     if (xp.soldOut) return null;
+    if (xp.tiered) return ticketDecisionLine(e, pageToday, { price: xp.text, days: listedDays });
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
     return ticketDecisionLine(e, pageToday, { price, days: listedDays });
   })();
@@ -589,7 +590,7 @@ export default async function CuratedEventPage({ params }) {
   // They render inside <EventWhere> (numbered cards + the same numbers as pins).
   // Nearby inventory does not tell us which park gates an event ticket opens
   // or whether a ride is available after the party. Use the verified entry note.
-  const pairingResult = e.christmas_park_admission_note
+  const pairingResult = e.christmas_park_admission_note || e.schedule_pending
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
   const pairings = selbyOutingCopy(e, timeEventPairings(e, pairingResult.places).map((p) => {
@@ -725,7 +726,7 @@ export default async function CuratedEventPage({ params }) {
   // Use the verified UNF fields for both the visible answers and their schema.
   }, e.visitAnswer && e.slug === "florida-ballet-nutcracker-2026"
     ? storedFaq.filter(({ q, a }) => !/Thrasher|Orange Park|December 12|Dec 12/i.test(q + " " + a))
-    : storedFaq);
+    : e.schedule_pending ? [] : storedFaq);
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [

@@ -243,6 +243,9 @@ export default async function FloridaEventsHub() {
         <a style={S.link} href="/things-to-do/sarasota">Sarasota</a> and{" "}
         <a style={S.link} href="/guides/things-to-do-in-parrish-florida">Parrish</a>.
       </p>
+      <p style={S.railSub}>
+        Looking for a past date? <a href="/florida-events/past" style={S.link}>Browse past events by month and city</a>.
+      </p>
     </main>
   );
 }

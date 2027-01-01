@@ -2246,3 +2246,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: each seasonal piece carried its own end date, and several carried none.
 - Rule or check that prevents it: one clock, `CHRISTMAS_BG_ENDS_AT` in `lib/christmasBackdrop.js` (`christmasBackdropActive()` for an instant, `christmasSeasonOver(day)` for a date). A new Christmas surface asks it. After the season the look and the promotion go; open events keep their listings and ticket buttons.
 - Status: PROMOTED → scripts/test-christmas-is-over.mjs
+
+### 2027-01-01 · Codex · Event search results and access to past listings
+- What happened: distinct shows shared page titles, past pages lost incoming links, a member child price appeared as the general starting price, and five hotel cards replaced their first HTML during loading.
+- Real cause: titles lost date context at rollover. The active hub drops old dates. A single minimum could not describe four admission groups. A venue photo could become available between server rendering and the browser's first render.
+- Rule or check that prevents it: compare names and original dates after rollover, separate past records by city from current suggestions, and compare each named price with the visible terms. Render the card with a photo becoming available during page startup. Keep valid links even when facts are incomplete, without manufacturing a location or an empty list.
+- Status: PROMOTED → scripts/test-event-title-context.mjs, scripts/test-card-photo-viewer.mjs, scripts/test-city-weekend-seo.mjs, scripts/check-event-rich-results.mjs and scripts/test-seo-event-page-fixes.mjs.
