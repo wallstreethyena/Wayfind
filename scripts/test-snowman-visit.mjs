@@ -4,8 +4,8 @@
 // and lib/snowmanSeason.js.
 //
 // What must stay true:
-//   1. Season: Dec 1 through Jan 1, ET, gone at 2027-01-02 00:00 ET, and it
-//      outlives the Christmas backdrop (he waves people through New Year's).
+//   1. Season: Dec 1 through Dec 31, ET, gone at 2027-01-01 00:00 ET, and it
+//      outlives the Christmas backdrop.
 //   2. He never stands on anything people read or tap: the spot probe rejects
 //      links, buttons, photos, words, the Santa dock and dialogs, and accepts a
 //      plain empty block (positive control).
@@ -37,8 +37,8 @@ const code = (rel) => readFileSync(path.join(root, rel), "utf8")
 ok(!snowmanSeasonActive(new Date("2026-11-30T23:59:59-05:00")), "off on Nov 30 ET");
 ok(snowmanSeasonActive(new Date("2026-12-01T00:00:00-05:00")), "on at Dec 1 00:00 ET");
 ok(snowmanSeasonActive(new Date("2026-12-22T17:00:00-05:00")), "on Dec 22");
-ok(snowmanSeasonActive(new Date("2027-01-01T23:59:59-05:00")), "on through New Year's Day ET");
-ok(!snowmanSeasonActive(new Date("2027-01-02T00:00:00-05:00")), "off at 2027-01-02 00:00 ET");
+ok(snowmanSeasonActive(new Date("2026-12-31T23:59:59-05:00")), "on through Dec 31 ET");
+ok(!snowmanSeasonActive(new Date("2027-01-01T00:00:00-05:00")), "off at 2027-01-01 00:00 ET (owner: christmas is over)");
 ok(!snowmanSeasonActive("not a date"), "an invalid date is off");
 ok(SNOWMAN_STARTS_AT_MS < SNOWMAN_ENDS_AT_MS, "start before end");
 ok(SNOWMAN_ENDS_AT_MS > CHRISTMAS_BG_ENDS_AT_MS, "snowman stays past the Christmas backdrop");

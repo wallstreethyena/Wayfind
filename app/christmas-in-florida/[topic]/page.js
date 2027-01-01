@@ -5,6 +5,7 @@ import NewYearsNextStrip from "../../components/NewYearsNextStrip";
 import { loadNyeTicketPicks } from "../../../lib/nyeNextPicks.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ChristmasTickets from "../../components/ChristmasTickets";
+import { christmasSeasonOver } from "../../../lib/christmasBackdrop.js";
 import { ChristmasBrowseCardGroup } from "../../components/ChristmasBrowse";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
 import StayCityPicks from "../../components/StayCityPicks.js";
@@ -210,7 +211,7 @@ export default async function ChristmasTopicPage({ params }) {
       <h2>Good to know</h2>
       {topic.faq.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
     </section>
-    <div className="xt-signup"><NewsletterSignup source="christmas" back={path} heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px" }} /></div>
+    <div className="xt-signup"><NewsletterSignup source="christmas" back={path} heading={christmasSeasonOver(today) ? "Your weekend, sorted" : "Never miss a Christmas weekend"} style={{ padding: 0, margin: "0 0 24px" }} /></div>
   </div>;
   return <ChristmasTickets model={model} topPicks={topPicks} share={share} browse={listings}
     surface="christmas_topic_page" filtersId={null} listId="christmas-topic-listings" />;

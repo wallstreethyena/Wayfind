@@ -11,6 +11,7 @@ import { listingCardPhoto } from "../../../lib/placePhoto.js";
 import { eventGridVenueHosted } from "../../../lib/eventGridVenuePhoto.js";
 import { eventPriceFact } from "../../../lib/eventPriceFact.js";
 import { fallSkinLive } from "../../../lib/fallSkin.js";
+import { christmasSeasonOver } from "../../../lib/christmasBackdrop.js";
 import { isSpookyCard, sayHalloween, withSpookyChip } from "../../../lib/spookySkin.js";
 import { rankIntentEvents } from "../../../lib/eventPopularity.js";
 import { useDeviceLocation } from "../PlaceDistance.js";
@@ -249,8 +250,11 @@ export function expandedEventRails(rows, { today, eventDate = "all", eventBucket
   const dated = eventDate === "all" ? all : all.filter((e) => eventRunsOn(e, eventDate));
   const remaining = new Set(dated);
   const defs = eventFiltersFor(fallSkinLive(today));
-  // Seasonal rails lead, but do not duplicate those events in Local events.
-  defs.sort((a, b) => (a.key === "christmas" ? -1 : b.key === "christmas" ? 1 : 0));
+  // Seasonal rails lead while the season is on, but do not duplicate those events in Local events.
+  // Once it is over what is still open goes last, under a plain name (owner 2027-01-01).
+  const over = christmasSeasonOver(today);
+  if (over) for (const [i, f] of defs.entries()) if (f.key === "christmas") defs[i] = { ...f, label: "Still on from the holidays" };
+  defs.sort((a, b) => (a.key === "christmas" ? -1 : b.key === "christmas" ? 1 : 0) * (over ? -1 : 1));
   return defs.map((f) => {
     const matching = dated.filter((e) => remaining.has(e) && filterMatches(f, e, eventBucket));
     matching.forEach((e) => remaining.delete(e));

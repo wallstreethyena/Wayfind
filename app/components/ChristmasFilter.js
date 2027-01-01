@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { christmasBackdropActive } from "../../lib/christmasBackdrop.js";
+import { AFTER_CHRISTMAS_THEME } from "../../lib/holidayThemes.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { HOLIDAY_SHEET_CSS } from "../../lib/holidayBrowseCss.js";
 
@@ -64,7 +66,7 @@ export default function ChristmasFilter({ query, facets, onSet, onNear, onReset 
       Filters{active ? <span className="xm-filter-badge" aria-label={active + " filters on"}>{active}</span> : null}
       <span aria-hidden="true" className="xm-filter-caret">▾</span>
     </button>
-    {open ? createPortal(<div className="xm-menu-overlay" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+    {open ? createPortal(<div className="xm-menu-overlay" data-holiday-theme={christmasBackdropActive() ? undefined : AFTER_CHRISTMAS_THEME} onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div ref={dialog} id={id} className="xm-menu" role="dialog" aria-modal="true" aria-labelledby={id + "-title"} data-boo-clear="">
         <div className="xm-menu-head"><div><span className="xm-menu-kicker">Christmas in Florida</span><h2 id={id + "-title"}>Christmas, your way</h2></div><button ref={close} type="button" className="xm-menu-close" aria-label="Close filter" onClick={() => setOpen(false)}>×</button></div>
         <div className="xm-menu-body">

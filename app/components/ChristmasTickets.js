@@ -7,7 +7,8 @@ import { christmasPickMeasurement } from "../../lib/christmasPickMeasurement.js"
 import { XM_CARD_CSS, organizerTap } from "./ChristmasTicketCard.js";
 import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { useCommerceImpression } from "./useCommerceImpression.js";
-import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS } from "../../lib/christmasBackdrop.js";
+import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS, christmasBackdropActive } from "../../lib/christmasBackdrop.js";
+import { AFTER_CHRISTMAS_THEME, holidayThemeCss } from "../../lib/holidayThemes.js";
 import ChristmasElves from "./ChristmasElves.js";
 import SnowmanVisitLoader from "./SnowmanVisitLoader.js";
 import { FestivalLights } from "./ChristmasDecor.js";
@@ -178,20 +179,24 @@ export function TopPicks({ picks, surface = SURFACE, labelId = "xm-picks-label",
 // Christmas in Florida page") reuse this exact shell: its own analytics name,
 // no Filters button when the page has no filter panel, and the Tickets button
 // pointing at its own listings when it has no top picks.
-export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null, surface = SURFACE, filtersId = "xm-filters-trigger", listId = "browse" }) {
+export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null, surface = SURFACE, filtersId = "xm-filters-trigger", listId = "browse", festive = christmasBackdropActive() }) {
   const { chrome } = model;
+  // `festive` ends with the season clock. Christmas is over (owner 2027-01-01): same page, same listings and ticket
+  // buttons, in Wayfind's own dark look with no lights, snow, elves or snowman.
   const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : listId;
   return (
-    <section className="xm-page" aria-labelledby="xm-title" data-analytics-page={surface}>
-      <style dangerouslySetInnerHTML={styleHtml(CSS)} />
+    <section className="xm-page" data-holiday-theme={festive ? undefined : AFTER_CHRISTMAS_THEME} aria-labelledby="xm-title" data-analytics-page={surface}>
+      <style dangerouslySetInnerHTML={styleHtml(festive ? CSS : CSS + holidayThemeCss(AFTER_CHRISTMAS_THEME))} />
       <CommerceClickBeacon surface={surface} />
+      {festive ? <>
       <div className="xm-doodles" aria-hidden="true" />
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
       <ChristmasElves />
       {/* The snowman (owner 2026-12-22): visits in season, never over words or buttons. */}
       <SnowmanVisitLoader />
-      <StatewideHolidayHeader decoration={<FestivalLights />} />
+      </> : null}
+      <StatewideHolidayHeader decoration={festive ? <FestivalLights /> : null} />
 
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}

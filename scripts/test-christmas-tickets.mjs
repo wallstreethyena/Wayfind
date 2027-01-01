@@ -536,6 +536,7 @@ ok(partnerModel.hasAffiliate, "a partner card is in the fixture model");
 const pageOf = (cards, deals = allDeals, day = "2026-10-30") => attachRows({ total: cards.length, page: 1, hasMore: false, cards: cards.map(cardJson) }, cards, day, deals);
 const renderPage = (m, cards, props = {}) => renderToStaticMarkup(createElement(ChristmasTickets, {
   model: m,
+  festive: true, // the in-season page; test-christmas-is-over.mjs covers the page after Christmas
   ...props,
   browse: createElement(ChristmasBrowse, { initial: pageOf(cards), facets: { ...facetsOf(), pills: pillsOf(cards) }, today: "2026-10-30", initialQuery: {} }),
 }));
