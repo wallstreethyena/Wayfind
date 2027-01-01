@@ -34,7 +34,7 @@ const ok = (cond, msg) => { assert.equal(!!cond, true, msg); checks += 1; };
 ok(CHRISTMAS_BG_ENDS_AT === "2026-12-26T00:00:00-05:00", "the single end constant is 2026-12-26 00:00 America/New_York");
 ok(CHRISTMAS_BG_ENDS_AT_MS === Date.parse("2026-12-26T00:00:00-05:00"), "the millisecond value is derived from that constant");
 ok(CHRISTMAS_BG_MAX_STALE_MS === 180000, "the stale ceiling is three minutes");
-ok((read("lib/christmasBackdrop.js").match(/CHRISTMAS_BG_ENDS_AT = /g) || []).length === 1, "one end-date constant, not a second copy");
+ok(((read("lib/christmasClock.js") + read("lib/christmasBackdrop.js")).match(/CHRISTMAS_BG_ENDS_AT = /g) || []).length === 1, "one end-date constant, not a second copy");
 
 const on = [
   new Date("2026-11-23T19:30:00Z"),
@@ -74,7 +74,8 @@ ok(head.includes("christmasBackdropBootScript()"), "the clock script is in <head
 ok(!/christmasBackdropBootScript\(\)[\s\S]{0,80}(async|defer)/.test(head), "the clock script is blocking");
 ok(layout.includes('background: "#040810"'), "the body keeps the master black as the off-season color");
 ok(layout.includes("christmasBackdropActive()"), "the server attribute is the no-JS fallback");
-ok(layout.includes("<ChristmasSiteBackdrop />"), "the backdrop mounts from the root layout");
+ok(/\{christmasBackdropActive\(\) \? <ChristmasSiteBackdrop \/> : null\}/.test(layout) && /from "\.\/components\/ChristmasSiteBackdropLoader"/.test(layout), "the backdrop mounts from the root layout, in season only");
+ok(/dynamic\(\(\) => import\("\.\/ChristmasSiteBackdrop\.js"\)\)/.test(read("app/components/ChristmasSiteBackdropLoader.js")), "its code is its own chunk, out of every page's first load");
 ok(!/export const revalidate/.test(layout), "the root layout does not shorten every route's ISR to force the cutoff");
 
 const siteCss = read("lib/christmasBackdrop.js");

@@ -52,7 +52,7 @@ for (const y of [2026, 2027, 2028]) {
   const before = siteTodayStr(new Date(`${y}-12-26T04:59:59Z`));
   const after = siteTodayStr(new Date(`${y}-12-26T05:00:00Z`));
   ok(christmasLeads(before) && newYearLeads(after) && !posterSeasonLive("christmas", after) && posterSeasonLive("newyear", after), `${y}: exact Eastern midnight switch`);
-  ok(christmasHubLive(after) && christmasHubLive(`${y+1}-01-01`) && !christmasHubLive(`${y+1}-01-02`), `${y}: editorial hub stays live independently through Jan 1`);
+  ok(christmasHubLive(before) && !christmasHubLive(after) && !christmasHubLive(`${y+1}-01-01`), `${y}: the home page Christmas card leaves with the Christmas poster`);
   ok(posterDropLive("christmas", before) && !posterDropLive("christmas", after) && posterDropLive("today", after), `${y}: Christmas collection retires, ordinary selections survive`);
   ok(posterSeasonLive("breakfast", `${y}-03-03`) && posterSeasonLive("tonight", `${y}-07-04`), `${y}: non-seasonal rails are always live`);
   ok(!halloweenLeads(`${y}-10-24`) && halloweenLeads(`${y}-10-25`) && halloweenLeads(`${y}-10-31`) && !halloweenLeads(`${y}-11-01`), `${y}: halloweenLeads is active Oct 25..Oct 31 every year`);

@@ -557,7 +557,7 @@ function withDom(url, fn) {
 // ── 8. InsiderTipsClient & insiderTips.css (EXECUTED) ────────────────────────
 {
   const css = read("app/preview/insider-tips/insiderTips.css");
-  for (const sel of [".it-card", ".it-find", ".it-xmas", ".it-join", ".it-explore"]) {
+  for (const sel of [".it-card", ".it-find", ".it-stillon", ".it-join", ".it-explore"]) {
     const idx = css.indexOf(sel + "{");
     const rule = idx >= 0 ? css.slice(idx, css.indexOf("}", idx)) : "";
     ok(rule.includes("content-visibility:auto") && rule.includes("contain-intrinsic-size:"),

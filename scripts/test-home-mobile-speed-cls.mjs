@@ -117,7 +117,7 @@ const ok = (cond, msg) => {
   ok(sellImgs[1].getAttribute("loading") === "eager", "SellTile #1 (peeking card) is loading=eager");
   ok((sellImgs[1].getAttribute("fetchpriority") || "").toLowerCase() === "low", "SellTile #1 yields network priority to #0 (fetchPriority=low)");
   ok(sellImgs[2].getAttribute("loading") === "lazy" && sellImgs[3].getAttribute("loading") === "lazy", "SellTile #2+ stay loading=lazy");
-  const xmasImgs = [...doc.querySelectorAll(".it-xmas img")];
+  const xmasImgs = [...doc.querySelectorAll("[data-sell-christmas] img")];
   ok(xmasImgs.length === 2, `rendered 2 below-the-fold Christmas TicketCard images (got ${xmasImgs.length})`);
   ok(xmasImgs.every((img) => img.getAttribute("loading") === "lazy"), "every below-the-fold Christmas TicketCard image on /start is loading=lazy (never preloaded ahead of LCP)");
   const tipImg = doc.querySelector("img.it-photo");

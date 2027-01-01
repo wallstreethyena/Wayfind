@@ -14,6 +14,7 @@ for (const k of [
 process.env.WAYFIND_GATE = "shut";
 process.env.WF_SUPPRESS_ANALYTICS = "1";
 
+import { siteTodayStr } from "../lib/siteTime.js";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -336,7 +337,8 @@ try {
       `sitemap /new-years-in-florida carries factual lastModified ${NYE_CONTENT_UPDATED}`);
     const liveNyeIds = nyeRegionPageIds(nyeModel([], NYE_CONTENT_UPDATED));
     ok(liveNyeIds.length >= 9, `offline NYE model yields >=9 live region pages (${liveNyeIds.length})`);
-    for (const id of liveNyeIds) {
+    // Area pages leave the sitemap as their last party ends (Jan 1 on), so check the ones still live today.
+    for (const id of nyeRegionPageIds(nyeModel([], siteTodayStr()))) {
       const r = byUrl.get(`${SITE_URL}${NYE_HUB_PATH}/${id}`);
       ok(r && r.lastModified instanceof Date && r.lastModified.toISOString().startsWith(NYE_CONTENT_UPDATED),
         `sitemap ${NYE_HUB_PATH}/${id} is listed with factual lastModified ${NYE_CONTENT_UPDATED}`);

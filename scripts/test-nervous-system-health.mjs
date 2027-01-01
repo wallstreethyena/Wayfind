@@ -11,6 +11,8 @@
 //
 // Strictly hermetic: reads ZERO `process.env` properties.
 
+import { christmasSeasonOver } from "../lib/christmasClock.js";
+import { siteTodayStr } from "../lib/siteTime.js";
 import "./lib/nodeResolveHook.mjs";
 import { GET } from "../app/api/health/nervous-system/route.js";
 import { buildOwnedHoursRecord } from "../lib/ownedHours.js";
@@ -217,7 +219,8 @@ try {
   ok(
     typeof body.metrics.christmasOpenTonightCount.tonight === "number" &&
       typeof body.metrics.christmasOpenTonightCount.openingSoon === "number" &&
-      body.metrics.christmasOpenTonightCount.all > 100,
+      // A full pool in season. It empties by itself as the last events close in January.
+      body.metrics.christmasOpenTonightCount.all >= (christmasSeasonOver(siteTodayStr()) ? 0 : 101),
     `christmasOpenTonightCount populated from statewide Christmas pool`,
   );
 

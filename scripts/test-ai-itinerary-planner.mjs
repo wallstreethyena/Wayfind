@@ -332,7 +332,12 @@ async function postPlanner(payload, ip = "198.51.100.10") {
   // Replay this archived November trip from the last known passing fixed
   // clock, both when creating the draft and for each route follow-up. The
   // suite must not depend on the current calendar or the runner timezone.
-  const orlandoFixture = /^Orlando Nov 20 to 23, two adults, Christmas and food\.$/.test(payload.message || "")
+  // Every message (or earlier turn) naming a November 20 date is that archived
+  // trip too: without the fixed clock these broke at midnight on Jan 1, 2027,
+  // when "November 20" began to mean the next one.
+  const namesArchivedTrip = (t) => /\bNov(?:ember)? 20\b/.test(t || "");
+  const orlandoFixture = namesArchivedTrip(payload.message)
+    || (payload.conversationHistory || []).some((turn) => namesArchivedTrip(turn.text))
     || payload.proposedPlan?.city === "Orlando" && payload.proposedPlan?.startDate === "2026-11-20";
   const OriginalDate = globalThis.Date;
   const fixtureNow = OriginalDate.parse("2026-12-07T03:40:00Z");
