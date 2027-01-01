@@ -1,0 +1,39 @@
+{
+  "_note": "Fixture only. Not a live database read. Models the Dec 7 Viator partner-report row and the later booking-feed cancellation for the Anna Maria Island dolphin tour.",
+  "report": {
+    "network": "viator",
+    "action_id": "BR-1460387381",
+    "provider": "viator",
+    "advertiser_name": "Viator",
+    "action_name": "Anna Maria Island Dolphin Sunset Boat Tour",
+    "sub_id": null,
+    "click_token": null,
+    "state": "pending",
+    "event_at": "2026-10-28T08:29:12.000Z",
+    "posted_at": null,
+    "sale_amount_usd": 115,
+    "commission_usd": 9.2,
+    "currency": "USD",
+    "provider_updated_at": "2026-12-07T21:48:00.000Z"
+  },
+  "booking": {
+    "booking_ref": "BR-1460387381",
+    "status": "cancelled",
+    "product_code": "203023P2",
+    "campaign_value": "wf-g-things-to-do-sarasota-rail-136885p1",
+    "click_token": null,
+    "attribution_status": "unmatched_no_token",
+    "matched_click_token": null,
+    "matched_surface": null,
+    "matched_content_id": null,
+    "matched_page_key": null,
+    "matched_offer_id": null,
+    "gross_booking_value": 115,
+    "estimated_commission": 0,
+    "confirmed_commission": 0,
+    "currency": "USD",
+    "original_booking_at": "2026-10-28T08:29:12.000Z",
+    "transaction_at": "2026-12-17T00:00:00.000Z",
+    "provider_modified_at": "2026-12-17T00:00:00.000Z"
+  }
+}

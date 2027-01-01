@@ -64,6 +64,8 @@ const ROUTES = {
     q: () => "name=" + encodeURIComponent("Days Inn Bradenton - Near the Gulf") + "&address=" + encodeURIComponent("3506 1st Street West, Bradenton, FL") + "&content=wfh-days-inn-bradenton-near-the-gulf-27469" },
   ticketmaster: { rel: "app/api/ticketmaster/go/route.js", host: "ticketmaster.com",
     q: (i = 1) => "url=" + encodeURIComponent("https://www.ticketmaster.com/event/" + (100 + i)) },
+  fever: { rel: "app/api/fever/go/route.js", host: "fever.pxf.io",
+    q: (i = 1) => "url=" + encodeURIComponent("https://feverup.com/m/" + (766580 + i)) },
   viator: { rel: "app/api/viator/go/route.js", host: "viator.com",
     q: () => "product=" + encodeURIComponent("https://www.viator.com/tours/Orlando/Airboat/d827-1234P5") },
   stubhub: { rel: "app/api/stubhub/go/route.js", host: "stubhub.prf.hn",

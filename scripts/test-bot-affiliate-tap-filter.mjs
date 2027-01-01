@@ -318,6 +318,7 @@ function mkReq(url, { ua, meta = false, extra = {} } = {}) {
   const commerceRoute = await import("../app/api/commerce/go/route.js");
   const hotelsRoute = await import("../app/api/hotels/go/route.js");
   const tmRoute = await import("../app/api/ticketmaster/go/route.js");
+  const feverRoute = await import("../app/api/fever/go/route.js");
   const stubhubRoute = await import("../app/api/stubhub/go/route.js");
   const reserveRoute = await import("../app/api/reserve/go/route.js");
 
@@ -444,6 +445,7 @@ function mkReq(url, { ua, meta = false, extra = {} } = {}) {
     ["viator", viatorRoute, `https://www.gowayfind.com/api/viator/go?product=${encodeURIComponent("https://www.viator.com/tours/Tampa/Clean-Tour/d666-7777P1")}`, "viator.com"],
     ["hotels", hotelsRoute, "https://www.gowayfind.com/api/hotels/go?name=" + encodeURIComponent("Days Inn Bradenton - Near the Gulf") + "&address=" + encodeURIComponent("3506 1st Street West, Bradenton, FL") + "&content=wfh-days-inn-bradenton-near-the-gulf-27469", "stay22.com"],
     ["ticketmaster", tmRoute, "https://www.gowayfind.com/api/ticketmaster/go?url=" + encodeURIComponent("https://www.ticketmaster.com/event/Z777"), "ticketmaster.com"],
+    ["fever", feverRoute, "https://www.gowayfind.com/api/fever/go?url=" + encodeURIComponent("https://feverup.com/m/766582"), "fever.pxf.io"],
     ["stubhub", stubhubRoute, "https://www.gowayfind.com/api/stubhub/go?url=" + encodeURIComponent("https://www.stubhub.com/event/S777"), "stubhub.prf.hn"],
     ["commerce", commerceRoute, "https://www.gowayfind.com/api/commerce/go?provider=unknown&offer=clean777", null],
     ["reserve", reserveRoute, "https://www.gowayfind.com/api/reserve/go?placeId=ChIJ3Vyq7WTEwogRA-WDC7Mze2E&date=2026-12-20&time=19:00&party=2", null],
@@ -576,7 +578,7 @@ function mkReq(url, { ua, meta = false, extra = {} } = {}) {
   const navBlock = (/const NAV_302_ROUTES = new Set\(\[([^\]]*)\]\)/.exec(mw) || [, ""])[1];
   const rlBlock = (/const RATE_LIMIT_ONLY_ROUTES = new Set\(\[([^\]]*)\]\)/.exec(mw) || [, ""])[1];
   const matcherBlock = (/matcher:\s*\[([\s\S]*?)\n\s*\],/.exec(mw) || [, ""])[1];
-  for (const routePath of ["/api/viator/go", "/api/commerce/go", "/api/hotels/go", "/api/ticketmaster/go", "/api/stubhub/go", "/api/reserve/go"]) {
+  for (const routePath of ["/api/viator/go", "/api/commerce/go", "/api/hotels/go", "/api/ticketmaster/go", "/api/fever/go", "/api/stubhub/go", "/api/reserve/go"]) {
     ok(matcherBlock.includes(`"${routePath}"`), `middleware.js matcher includes ${routePath}`);
     ok(navBlock.includes(`"${routePath}"`) || rlBlock.includes(`"${routePath}"`), `middleware.js treats ${routePath} as rate-limit-only (never same-origin 403)`);
   }

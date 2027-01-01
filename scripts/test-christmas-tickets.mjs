@@ -375,7 +375,7 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
     // A Fever page leaves through Fever's Impact link (owner 2026-12-18); it still opens the row's own page.
     const orgHref = row.cta.kind === "organizer" ? unwrapFeverImpactLink(row.cta.href) : "";
     ok(row.cta.kind !== "organizer" || (new URL(orgHref).hostname === new URL(card.official_ticket_url).hostname && new URL(orgHref).pathname.replace(/\/$/, "") === new URL(card.official_ticket_url).pathname.replace(/\/$/, "")), row.id + " organizer link is the row's own official_ticket_url");
-    ok(row.cta.kind !== "organizer" || !isFeverUrl(card.official_ticket_url) || isFeverImpactLink(row.cta.href), row.id + " a Fever organizer link goes through Fever's Impact link: " + row.cta.href);
+    ok(row.cta.kind !== "organizer" || !isFeverUrl(card.official_ticket_url) || String(row.cta.href).startsWith("/api/fever/go?"), row.id + " a Fever organizer link goes through /api/fever/go: " + row.cta.href);
     ok(["Get Park Tickets", "Get Tickets", "Book Tour ↗", "Official Tickets"].includes(row.cta.label), row.id + " label approved: " + row.cta.label);
     for (const [k, v] of Object.entries({ name: row.name, chip: row.chip, city: row.city, venue: row.venue, when: row.when, price: row.price.text, unit: row.price.unit || "", via: row.cta.via, label: row.cta.label })) {
       ok(typeof v === "string" && !DASH.test(v), row.id + " " + k + " is dash free: " + v);

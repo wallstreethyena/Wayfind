@@ -32,8 +32,8 @@ import { fileURLToPath } from "node:url";
 import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
 import { FEVER_OCCURRENCES_2026_12 } from "../lib/eventOccurrencesFever202612.js";
 import { eventDetailTicketAction, curatedToFeedEvent } from "../lib/curatedEvents.js";
-import { feverImpactLink } from "../lib/affiliates.js";
-import { planOrganizerClick } from "../lib/partnerClick.js";
+import { feverGoUrl } from "../lib/affiliates.js";
+import { planPartnerClick } from "../lib/partnerClick.js";
 import { christmasEventRail } from "../lib/christmasIntentRails.js";
 import { CHRISTMAS_EVENT_RAIL } from "../lib/christmasDiscoveries2026.js";
 import { isNyeCuratedRow } from "../lib/newYearsEve.js";
@@ -122,12 +122,12 @@ for (const row of rows) {
   // 2. the button
   const dbRow = { ...row, event_status: "scheduled", state: "FL", verification_confidence: "high", source_tier: 1 };
   const action = eventDetailTicketAction(dbRow, { today: FLOOR });
-  const pageHref = feverImpactLink(url, "florida_event_page");
-  ok(action && action.kind === "organizer" && action.href === pageHref, `${row.event_id}: event page button opens ${url} through Fever's Impact link ${pageHref} (got ${action && action.href})`);
+  const pageHref = feverGoUrl(url, { surface: "florida_event_page", contentId: row.event_id, offerId: row.event_id });
+  ok(action && action.kind === "organizer" && action.href === pageHref, `${row.event_id}: event page button opens ${url} through /api/fever/go (got ${action && action.href})`);
   const feed = curatedToFeedEvent(dbRow);
-  ok(feed && feed.url === feverImpactLink(url), `${row.event_id}: card button opens ${url} through Fever's Impact link (got ${feed && feed.url})`);
-  const click = planOrganizerClick({ href: action.href, locationHost: "gowayfind.com", surface: "florida_event_page", contentId: row.slug, mint: () => "click-test" });
-  ok(click && click.ctx.merchant === "feverup.com" && click.ctx.provider === "organizer", `${row.event_id}: tap is counted as a feverup.com organizer click`);
+  ok(feed && feed.url === feverGoUrl(url), `${row.event_id}: card button opens ${url} through /api/fever/go (got ${feed && feed.url})`);
+  const click = planPartnerClick({ href: action.href, owned: false, locationHost: "gowayfind.com", pagePath: "/florida-events/" + row.slug, mint: () => "click-test" });
+  ok(click && click.ctx && click.ctx.provider === "fever", `${row.event_id}: tap is counted as a Fever partner click`);
   // 4. placement
   const isXmas = row.tags.includes("christmas");
   const rail = christmasEventRail(dbRow);

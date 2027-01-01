@@ -288,6 +288,7 @@ export const config = {
     "/api/commerce/go",
     "/api/hotels/go",
     "/api/ticketmaster/go",
+    "/api/fever/go",
     "/api/stubhub/go",
     // Event reminder (.ics download): a free GET that reads one owned event row.
     // No paid upstream, so this is the per-IP rate limit only (it is a
@@ -351,7 +352,7 @@ export const config = {
 // link resolves through this route, so the comment described the intent and the
 // code did the opposite. check-clipp-deals.mjs asserts membership in this Set, not
 // merely that the path appears somewhere in this file.
-const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/hotels/go", "/api/ticketmaster/go", "/api/stubhub/go", "/api/events/reminder", "/api/events/calendar", "/api/partner/outbound"]);
+const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/hotels/go", "/api/ticketmaster/go", "/api/fever/go", "/api/stubhub/go", "/api/events/reminder", "/api/events/calendar", "/api/partner/outbound"]);
 // Image proxies loaded via <img> — including cross-origin OG/share-preview
 // crawlers (Facebook, Twitter, iMessage). A same-origin 403 would break every
 // shared-link image, so keep the per-IP rate limit (the real cost guard) but

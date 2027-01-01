@@ -2264,3 +2264,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
 - Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
 - Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
+### 2027-01-01 · cursor (Wayfind lane) · Affiliate sales stayed pending after a cancellation
+- What happened: a cancelled Viator booking still showed as pending in the sales view, and most sales could not be joined to a Wayfind click.
+- Real cause: the sales view hid a live booking-feed row whenever a partner-report row existed, so a later cancellation lost to the older pending report. Fever links carried only a surface tag, and the sales view never joined Viator campaign click tokens.
+- Rule or check that prevents it: a feed cancellation wins over a stale pending report, reversals stay a separate reporting stage, and unknown money stays unknown. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW
