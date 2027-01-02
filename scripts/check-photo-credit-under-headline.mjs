@@ -8,7 +8,8 @@
 // static line, and a caller cannot pin THAT line or put a box behind it.
 //
 // RENDER: compiles the REAL app/components/PhotoCredit.js. The viewer path
-// drops absolute/background. The onPhoto path is the bottom-left line.
+// drops absolute/background. The onPhoto path is the bottom-right line
+// (owner rule 2026-12-10: "credit shows bottom right on every photo").
 // SOURCE: the place detail sheet and header draw the credit on the photo.
 
 import { readFileSync } from "node:fs";
@@ -52,7 +53,7 @@ ok(renderToStaticMarkup(React.createElement(PhotoCredit, { credit: null })) === 
 
 const onPhoto = renderToStaticMarkup(React.createElement(PhotoCredit, { credit, onPhoto: true, style: pinned }));
 ok(onPhoto.includes("Photo: ") && onPhoto.includes("Google Maps") && /href="https:\/\/maps\.google\.com\/\?cid=1"/.test(onPhoto), "onPhoto keeps the Google Maps attribution link");
-ok(onPhoto.includes("position:absolute") && onPhoto.includes("left:6px") && onPhoto.includes("bottom:6px"), "onPhoto pins the credit to the bottom left of the photo");
+ok(onPhoto.includes("position:absolute") && onPhoto.includes("right:6px") && onPhoto.includes("bottom:6px") && onPhoto.includes("text-align:right"), "onPhoto pins the credit to the bottom right of the photo");
 ok(onPhoto.includes("font-size:9.5px") && onPhoto.includes("rgba(255,255,255,.6)"), "onPhoto is the tiny muted line");
 ok(onPhoto.includes("background:transparent") && !/#000|rgba\(13,17,23/.test(onPhoto), "onPhoto drops a caller background or pill");
 ok(!/border-radius/.test(onPhoto), "onPhoto has no rounded chip");
@@ -133,4 +134,4 @@ ok(/\{ftcNearPrimary && !\(expandedHero && creditCommission\) && <FTCDisclosure 
 const lineTag = detail.slice(detail.lastIndexOf("<div", lineAt), detail.indexOf(">", lineAt));
 ok(!/position|background|borderRadius|nowrap|ellipsis/.test(lineTag) && /fontSize: 12\b/.test(lineTag), "the combined line is plain readable in-flow text: no pin, pill, or truncation");
 
-console.log(`check-photo-credit-under-headline: OK — ${pass} assertions; viewer credit stays plain text, onPhoto credit is the tiny bottom-left line, place pages put it on the picture`);
+console.log(`check-photo-credit-under-headline: OK — ${pass} assertions; viewer credit stays plain text, onPhoto credit is the tiny bottom-right line, place pages put it on the picture`);

@@ -89,6 +89,7 @@ import { PLACE_DETAIL_PHOTO_STANDARD } from "../../../lib/placeDetailPhotoStanda
 import { railPhotoSrc } from "../../../lib/cardPhotoRequest.js";
 import CreatorPlaceCover from "../CreatorPlaceCover.js";
 import { acquireDetailPhoto, isLivePlaceId, detailGalleryPhotos, liveCreditFor } from "../../../lib/livePhoto";
+import useDetailPhotoCredits from "../useDetailPhotoCredits";
 import PhotoCredit from "../PhotoCredit";
 import { editorialRequestQuery, carriedEditorial, hasSourcedEditorialFields } from "../../../lib/editorialLookup";
 import { whyWayfindPickedBody } from "../../../lib/insightWhy";
@@ -1364,6 +1365,7 @@ export default function DetailSheet({ ctx }) {
   }, [detail && detail.id, liveId, !!(detail && (detail._live || detail._liveDone))]);
   // detailGalleryPhotos normalizes storage object and render/image URLs so the
   // vault file and the /api/photo resize of that same file count once.
+  useDetailPhotoCredits(detail);
   const galleryPhotos = detailGalleryPhotos(detail);
   const hasSamePlaceLive = !!(detail && detail._live && (!detail._live.placeId || !liveId || detail._live.placeId === liveId));
   const showHero = galleryPhotos.length > 0 && (hasRealPlacePhoto(detail) || hasSamePlaceLive);
@@ -1449,7 +1451,7 @@ export default function DetailSheet({ ctx }) {
                   <div data-detail-photo-media style={{ ...(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: C.bg }}>
                     {showHero ? <div ref={galleryRef} onScroll={onGalleryScroll} style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
                     {galleryPhotos.map((src, i) => (
-                      <FallbackImg portraitFit defer={i >= 2} hideCredit={!!heroCredit && src === detail._live?.src} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
+                      <FallbackImg portraitFit defer={i >= 2} hideCredit={!!heroCredit} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
                     {heroCredit ? <PhotoCredit onPhoto credit={heroCredit} /> : null}

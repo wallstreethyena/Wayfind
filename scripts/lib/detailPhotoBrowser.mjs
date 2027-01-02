@@ -25,6 +25,7 @@ export async function checkDetailFrames(heroText) {
   const fixture = `
     const { useState, useRef, useCallback, useEffect } = React;
     ${component("PortraitAwareImg")}
+    const SavedPhotoCredit = () => null;
     ${component("CardPhoto")}
     ${component("PhotoCredit")}
     ${component("PhotoCreditLink")}

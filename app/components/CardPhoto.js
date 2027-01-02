@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PhotoCreditLink from "./PhotoCreditLink.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
+import SavedPhotoCredit from "./SavedPhotoCredit.js";
 import { cardPhotoRequest, fetchCardPhoto, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
 import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
 import { upgradePartnerImageUrl, optimizePartnerThumbSrc } from "../../lib/partnerImageUrl.js";
@@ -71,13 +72,13 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
   }, [anchor, photo]);
   const label = bounds ? (photo.source === "google" ? "Google Maps" : nonGoogleCreditLabel(photo)) : "";
   if (!label) return null;
-  // Owner rule 2026-11-04: the credit is a tiny line on the photo, bottom left.
+  // Owner rule 2026-12-10: the credit is a tiny line on the photo, bottom right.
   // It stays a portal so the control never nests inside the card's link, and it
   // still opens the full credit viewer. No pill, badge, or background.
   return createPortal(<button type="button" data-linked-photo-credit aria-haspopup="dialog"
     aria-label={alt ? "View photo and photographer credit for " + alt : "View photo and photographer credit"}
     onKeyDown={activateKey(open)}
-    onClick={open} style={{ ...control, ...creditLine, position: "fixed", zIndex: 30, left: bounds.left + 6, top: Math.max(bounds.top + 2, bounds.bottom - 18), maxWidth: Math.max(44, bounds.right - bounds.left - 12), minHeight: 0, height: 12, padding: 0, background: "transparent", border: 0, borderRadius: 0, textAlign: "left" }}>
+    onClick={open} style={{ ...control, ...creditLine, position: "fixed", zIndex: 30, right: Math.max(0, document.documentElement.clientWidth - bounds.right + 6), top: Math.max(bounds.top + 2, bounds.bottom - 18), maxWidth: Math.max(44, bounds.right - bounds.left - 12), minHeight: 0, height: 12, padding: 0, background: "transparent", border: 0, borderRadius: 0, textAlign: "right" }}>
     {label}
   </button>, document.body);
 }
@@ -93,7 +94,7 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
 // never a broken glyph): pending = quiet tile, no photo / refused / network / decode
 // error = "Photo not available" tile. `fallbackIcon` / `fallbackCategory` only choose
 // the tile's art; they never reach the <img>.
-export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, hideCredit = false, optimizeLocal = false, optimizePartner = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, hideCredit = false, optimizeLocal = false, optimizePartner = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, creditPlaceId, ...props }) {
   const src = upgradePartnerImageUrl(srcProp);
   // Linked cards remain read-only. Retained Google answers keep their exact
   // credit through a separate control without changing card geometry.
@@ -197,7 +198,10 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
     // A custom handler owns its fallback. Without one, a failed direct photo
     // or a failed replacement uses the same unavailable tile.
     if (!onError && (!rawSrc || rawFailed === rawSrc)) return placeholder || <PhotoFallbackTile name={alt} icon={fallbackIcon} category={fallbackCategory} compact={compact} style={style} />;
-    return <img {...props} key={activeRawSrc} ref={rawImage} src={activeRawSrc} alt={alt} style={style} onError={handleRawError} onLoad={onLoad} onClick={request ? undefined : onClick} />;
+    return <>
+      <img {...props} key={activeRawSrc} ref={rawImage} src={activeRawSrc} alt={alt} style={style} onError={handleRawError} onLoad={onLoad} onClick={request ? undefined : onClick} />
+      {compact || hideCredit ? null : <SavedPhotoCredit src={rawSrc} placeId={creditPlaceId} linked={!inLink} onMissing={() => { if (onError && !missSrc) notifyError(); else setRawFailed(rawSrc); }} />}
+    </>;
   }
   // The viewer holds the exact {photo, credit} object of THIS request; a place
   // change makes viewer.request stale, so an old photo/credit pair can't render.
@@ -216,7 +220,7 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
       : <span ref={anchor} data-card-photo-request={request} style={{ display: "block", width: "100%", height: "100%", minHeight: compact ? 40 : 60, overflow: "hidden", ...style, borderRadius: style?.borderRadius ?? "inherit" }}>
           {(failed === request && placeholder) || <PhotoFallbackTile pending={failed !== request} name={alt} icon={fallbackIcon} category={fallbackCategory} compact={compact} />}
         </span>}
-    {!compact && !inLink && !hideCredit && creditLabel ? <div data-card-photo-credit onKeyDown={stop} style={{ position: "absolute", bottom: 4, left: 4, right: 4, zIndex: 8, display: "flex", alignItems: "flex-start", pointerEvents: "none" }}>
+    {!compact && !inLink && !hideCredit && creditLabel ? <div data-card-photo-credit onKeyDown={stop} style={{ position: "absolute", bottom: 4, left: 4, right: 4, zIndex: 8, display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
       <PhotoCreditLink href={safe(isGoogle ? photo.credit.mapsUri : photo.credit.uri)} rel="noreferrer" translate={isGoogle ? "no" : undefined} onClick={stop} style={{ ...creditLine, display: "inline-block", maxWidth: "100%", fontStyle: "normal", letterSpacing: "normal", textDecoration: "none", pointerEvents: "auto" }}>{creditLabel}</PhotoCreditLink>
     </div> : null}
     {inLink && creditLabel ? <LinkedPhotoCredit anchor={anchor} photo={photo} alt={alt} open={open} /> : null}
