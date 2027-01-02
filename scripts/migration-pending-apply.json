@@ -164,7 +164,7 @@
     "file": "supabase/migrations/20270102140000_wf_events_january_2027_list.sql",
     "sha256": "41ec4db4b99e55ecc8e17540c6dc99a23826a2786328eb0a0b0cbdbbafecbba9",
     "decision_owner": "wallstreethyena",
-    "tracking": "PRNUM",
+    "tracking": "#3986",
     "reason": "Owner request 2027-01-02: 13 missing January events from his list, plus one Winter Village admission correction. Insert only, with duplicate and identity checks. Applied right after merge through the Supabase connector with the exact merged bytes; a receipt replaces this entry. Rollback: remove only the 13 event_ids in the file after checking for newer edits."
   }
 ]
