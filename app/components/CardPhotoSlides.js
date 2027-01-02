@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import PhotoCredit from "./PhotoCredit.js";
-import SavedPhotoCredit from "./SavedPhotoCredit.js";
 import { useRailIndex } from "./PhotoRailIndicators.js";
 import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 
@@ -33,7 +32,7 @@ export default function CardPhotoSlides({ slides, name = "", layout = "card", ea
               loading={eager && i === 0 ? "eager" : "lazy"} decoding="async"
               onError={(e) => { const img = e.currentTarget; if (img.getAttribute("data-fallback") && img.src.includes("/_next/image")) img.src = item.src; }}
               style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: item.position || "50% 50%" }} />
-            {item.credit ? <PhotoCredit onPhoto credit={{ name: item.credit, license: item.license || "", uri: item.href, source: "licensed" }} /> : <SavedPhotoCredit src={item.src} />}
+            <PhotoCredit onPhoto credit={{ name: item.credit, license: item.license || "", uri: item.href, source: "licensed" }} />
           </div>
         ))}
       </div>

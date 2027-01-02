@@ -3,7 +3,7 @@
 // re-renders the sheet when they arrive. detailGalleryPhotos and liveCreditFor
 // (lib/livePhoto.js) then find each photo's own credit. A card with no saved
 // photo asks for nothing: a live photo brings its credit with it.
-import { useSavedCredits } from "./SavedPhotoCredit.js";
+import { useSavedCredits } from "./SavedPhotoCreditLine.js";
 import { ownedGalleryUrls } from "../../lib/placePhoto.js";
 
 export default function useDetailPhotoCredits(detail) {

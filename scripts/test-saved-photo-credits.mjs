@@ -19,7 +19,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { creditPlaceFor, savedPhotoKey, savedPhotoPlaceId } from "../lib/savedPhotoKey.js";
 import { MAX_CREDIT_PLACES, creditName, creditsForRow, parseCreditPlaces, readSavedPhotoCredits } from "../lib/savedPhotoCredits.js";
-import { loadSavedCredits, peekSavedCredits, savedCreditFor } from "../lib/savedPhotoCreditBook.js";
+import { peekSavedCredits, savedCreditFor } from "../lib/savedPhotoCreditBook.js";
+import { loadSavedCredits } from "../lib/savedPhotoCreditLoader.js";
 import { detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 
@@ -106,9 +107,11 @@ eq(liveCreditFor({ id: ID, _live: { placeId: ID, src: "/g.jpg", source: "google"
 const load = async (f) => {
   let graph;
   const mod = await loadComponent(new URL("../app/components/" + f, import.meta.url).pathname, ROOT, { onGraph: (g) => { graph = g; } });
-  // The compiled component has its own copy of the book: read the place into it.
-  const book = graph.get(fileURLToPath(new URL("../lib/savedPhotoCreditBook.js", import.meta.url)));
-  if (book) await (await import(pathToFileURL(book).href)).loadSavedCredits(ID);
+  // The compiled component has its own copies: load the credit line and read
+  // the place into the page's memory, as the first saved photo on a page does.
+  const own = (p) => { const at = graph.get(fileURLToPath(new URL("../" + p, import.meta.url))); return at ? import(pathToFileURL(at).href) : null; };
+  await (await own("lib/savedPhotoCreditLoader.js"))?.loadSavedCredits(ID);
+  await (await own("app/components/SavedPhotoCredit.js"))?.loadCreditLine();
   return mod;
 };
 const { default: CardPhoto } = await load("CardPhoto.js");
