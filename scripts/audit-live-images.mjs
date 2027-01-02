@@ -1,210 +1,61 @@
-#!/usr/bin/env node
-// scripts/audit-live-images.mjs — WHAT DOES A VISITOR ACTUALLY SEE?
-//
-// Owner report 2026-11-27: "Images are missing all over ... we cannot have a
-// broken site." photo-monitor.mjs measures the /api/photo placeholder rate and
-// guide-visual-monitor.mjs reads guide JSON; neither opens a real page. This
-// opens real pages in a real browser at phone and desktop size and counts,
-// per page, what a person would see:
-//
-//   broken      <img> that finished loading with naturalWidth 0 (the browser's
-//               broken-image icon or an empty box), plus image responses >= 400
-//               and failed image requests
-//   fallback    [data-photo-fallback="unavailable"] tiles (honest "no photo"
-//               art: not broken, but the sourcing backlog the owner sees)
-//   ok          <img> that decoded with real pixels
-//
-// It never calls a paid provider itself: it only loads public pages the way a
-// visitor does. Run it against production (default) or a preview:
-//
-//   AUDIT_BASE_URL=https://www.gowayfind.com AUDIT_OUT=live-image-audit.json node scripts/audit-live-images.mjs
-//
-// Output: a JSON report (AUDIT_OUT) and a
-// markdown summary on stdout (and in $GITHUB_STEP_SUMMARY when set).
-// Exit code 0 means the instrument ran; findings never fail the run unless
-// AUDIT_FAIL_ON_BROKEN=1.
 import { chromium } from "@playwright/test";
-import { writeFileSync, appendFileSync } from "node:fs";
-
-const BASE = (process.env.AUDIT_BASE_URL || "").replace(/\/$/, "");
-const OUT = process.env.AUDIT_OUT || "";
-if (!BASE || !OUT) {
-  console.error("audit-live-images: set AUDIT_BASE_URL (e.g. https://www.gowayfind.com) and AUDIT_OUT (report path)");
-  process.exit(1);
-}
-const MAX_PAGES = Number(process.env.AUDIT_MAX_PAGES || 70);
-const PER_PATTERN = Number(process.env.AUDIT_PER_PATTERN || 5);
-const UA = "WayfindBot/1.0 (https://gowayfind.com) live-image-audit";
-
-const SEEDS = [
-  "/", "/christmas-in-florida", "/events", "/florida-events", "/trending", "/tonight",
-  "/date-night", "/family", "/guides", "/things-to-do/sarasota", "/restaurants/sarasota",
-  "/nightlife/sarasota", "/things-to-do/tampa", "/things-to-do/orlando", "/things-to-do/miami",
-  "/things-to-do/st-petersburg", "/restaurants/tampa", "/restaurants/orlando", "/r/breakfast",
-  "/r/locals", "/r/birthday", "/creators/cindy.selects", "/best-beaches/manatee-sarasota",
-  "/new-years-in-florida", "/spring-break-in-florida", "/festivals-in-florida", "/group-plans", "/search?q=pizza",
-  "/search?q=christmas%20lights", "/coupons", "/map", "/places", "/hidden-gems", "/latest",
-];
-
-// Discovered links are bucketed by route shape so one rail of 30 place links
-// does not eat the whole budget.
-const PATTERNS = [
-  ["place", /^\/(p|places)\/[^/?#]+/],
-  ["event", /^\/events\/[^/]+\/[^/?#]+/],
-  ["guide", /^\/guides\/[^/?#]+/],
-  ["city", /^\/(things-to-do|restaurants|nightlife|events)\/[^/?#]+$/],
-  ["rail", /^\/r\/[^/?#]+/],
-  ["creator", /^\/creators\/[^/?#]+/],
-  ["florida", /^\/florida\/[^/?#]+/],
-  ["itinerary", /^\/itineraries\/[^/?#]+/],
-];
-const VIEWPORTS = [
-  { name: "phone", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  { name: "desktop", width: 1366, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
-];
-
-function bucketOf(path) {
-  for (const [name, rx] of PATTERNS) if (rx.test(path)) return name;
-  return null;
-}
-
-async function scrollEverything(page) {
-  // Pages scroll the window and also inner rails (horizontal scrollers).
-  await page.evaluate(async () => {
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const h = () => Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-    for (let y = 0; y < h() && y < 40000; y += Math.round(window.innerHeight * 0.8)) {
-      window.scrollTo(0, y);
-      await sleep(220);
-    }
-    const rails = [...document.querySelectorAll("*")].filter((el) => {
-      const s = getComputedStyle(el);
-      return (s.overflowX === "auto" || s.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 40;
-    }).slice(0, 60);
-    for (const r of rails) {
-      for (let x = 0; x < r.scrollWidth && x < 12000; x += r.clientWidth) { r.scrollLeft = x; await sleep(90); }
-    }
-    window.scrollTo(0, 0);
-  });
-}
-
-async function auditPage(context, path) {
-  const page = await context.newPage();
-  const badResponses = [];
-  const failedRequests = [];
-  page.on("response", (res) => {
-    const req = res.request();
-    if (req.resourceType() === "image" && res.status() >= 400) badResponses.push({ url: res.url(), status: res.status() });
-  });
-  page.on("requestfailed", (req) => {
-    if (req.resourceType() === "image") {
-      const err = req.failure()?.errorText || "failed";
-      if (!/ERR_ABORTED/.test(err)) failedRequests.push({ url: req.url(), error: err });
-    }
-  });
-  let status = 0, error = null;
+import fs from "node:fs";
+const BASE = process.env.AUDIT_BASE_URL; const OUT = process.env.AUDIT_DIR; fs.mkdirSync(OUT, { recursive: true });
+const { css, hearts, heartsCss } = JSON.parse(fs.readFileSync(process.env.AUDIT_CSS, "utf8"));
+const MODE = process.env.AUDIT_MODE || "inject"; // inject | live
+const SIZES = { phone: { width: 390, height: 844, dpr: 1.5, mobile: true }, computer: { width: 1440, height: 900, dpr: 1, mobile: false } };
+const PAGES = { valentines: "/valentines-day-in-florida", start: "/", app: "/?app=1" };
+const report = {};
+const shot = async (page, name) => { const t = (await page.screenshot({ type: "jpeg", quality: 72 })).toString("base64"); for (let i = 0, n = 0; i < t.length; i += 30000, n++) console.log(`@@IMG ${name} ${String(n).padStart(3, "0")} ${t.slice(i, i + 30000)}`); };
+const b = await chromium.launch();
+const jobs = [];
+for (const [size, s] of Object.entries(SIZES)) for (const [name, path] of Object.entries(PAGES)) for (const phase of MODE === "live" ? ["live"] : ["before", "after"]) jobs.push([size, s, name, path, phase]);
+const run = async ([size, s, name, path, phase]) => {
+  const ctx = await b.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.dpr, isMobile: s.mobile, hasTouch: s.mobile, timezoneId: "America/New_York", userAgent: undefined });
+  const page = await ctx.newPage(); const key = `${name}-${size}-${phase}`; const r = report[key] = {};
+  await page.addInitScript(() => { window.__cls = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls.push([+e.value.toFixed(4), Math.round(e.startTime), (e.sources || []).slice(0, 3).map((x) => x.node && (x.node.className || x.node.nodeName)).join("|").slice(0, 120)]); }).observe({ type: "layout-shift", buffered: true }); });
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
   try {
-    const res = await page.goto(BASE + path, { waitUntil: "domcontentloaded", timeout: 45000 });
-    status = res?.status() || 0;
-    await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-    await scrollEverything(page);
-    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-  } catch (e) {
-    error = String(e?.message || e).slice(0, 200);
-  }
-  let dom = { imgs: [], fallbacks: [], links: [], bgBroken: [] };
-  try {
-    dom = await page.evaluate(() => {
-      const imgs = [...document.images].map((im) => ({
-        src: im.currentSrc || im.src || "",
-        alt: im.alt || "",
-        complete: im.complete,
-        w: im.naturalWidth,
-        visible: !!(im.offsetWidth || im.offsetHeight || im.getClientRects().length),
-        lazy: im.loading === "lazy",
-      }));
-      const fallbacks = [...document.querySelectorAll('[data-photo-fallback="unavailable"]')].map((el) => ({
-        label: el.getAttribute("aria-label") || "",
-        visible: !!(el.offsetWidth || el.offsetHeight),
-      }));
-      const links = [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
-      return { imgs, fallbacks, links };
-    });
-  } catch {}
-  await page.close();
-  const broken = dom.imgs.filter((i) => i.src && !i.src.startsWith("data:") && i.complete && i.w === 0 && i.visible);
-  const emptySrc = dom.imgs.filter((i) => !i.src && i.visible);
-  const ok = dom.imgs.filter((i) => i.complete && i.w > 0);
-  return {
-    path, status, error,
-    images: dom.imgs.length, ok: ok.length,
-    broken: broken.map((b) => ({ src: b.src.slice(0, 300), alt: b.alt.slice(0, 120) })),
-    emptySrc: emptySrc.length,
-    fallbacks: dom.fallbacks.filter((f) => f.visible).length,
-    fallbackNames: dom.fallbacks.filter((f) => f.visible).map((f) => f.label.replace(/^Photo not available( for )?/, "")).slice(0, 40),
-    badResponses: badResponses.slice(0, 40),
-    failedRequests: failedRequests.slice(0, 40),
-    links: dom.links,
-  };
-}
+    await page.goto(BASE + path, { waitUntil: "load", timeout: 60000 });
+    if (name !== "valentines") await page.waitForSelector(".wf-hs-bg", { state: "attached", timeout: 20000 }).catch(() => { r.noSky = true; });
+    await page.waitForTimeout(5000);
+    if (phase === "after") await page.evaluate(({ css, hearts, heartsCss, name }) => {
+      const st = document.createElement("style"); document.querySelectorAll(".wf-shell div").forEach((d) => { if (d.style.marginTop === "18px" && d.style.paddingTop === "14px" && d.style.textAlign === "center") d.classList.add("wf-home-foot"); });
+      if (name === "valentines") { st.textContent = heartsCss; document.head.append(st); document.querySelector(".wf-hp-doodles").insertAdjacentHTML("afterend", hearts); return; }
+      const bg = document.querySelector(".wf-hs-bg"); const old = bg.previousElementSibling; if (old && old.tagName === "STYLE") old.textContent = css; else throw new Error("no style");
+      bg.querySelector(".wf-hs-hearts")?.insertAdjacentHTML("afterend", hearts); bg.querySelector(".wf-hs-hearts")?.remove();
+    }, { css, hearts, heartsCss, name });
+    await page.waitForTimeout(6000);
+    await shot(page, `${key}-top`);
+    Object.assign(r, await page.evaluate(() => {
+      const P = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const a = m[1].split(/[ ,/]+/).map(Number); return [a[0], a[1], a[2], a[3] ?? 1]; };
+      const lin = (c) => { const s = c / 255; return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; };
+      const L = (c) => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
+      const mix = (t, u) => [0, 1, 2].map((i) => t[i] * t[3] + u[i] * (1 - t[3]));
+      const low = {}; const seen = new Set(); let onSky = 0;
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode; if (!t.data.trim()) continue; const el = t.parentElement; if (!el || seen.has(el) || ["SCRIPT", "STYLE", "NOSCRIPT", "OPTION"].includes(el.tagName)) continue; seen.add(el);
+        const cs = getComputedStyle(el); if (cs.visibility === "hidden" || !el.getClientRects().length) continue;
+        const layers = []; let opaque = false; let op = 1;
+        for (let n = el; n && n !== document.documentElement; n = n.parentElement) { const c = getComputedStyle(n); op *= +c.opacity; if (c.backgroundImage !== "none") { opaque = true; break; } const bg = P(c.backgroundColor); if (bg && bg[3] > .95) { opaque = true; break; } if (bg && bg[3] > 0) layers.push(bg); }
+        if (opaque) continue; onSky++;
+        let under = [142, 18, 56]; for (const l of layers.reverse()) under = mix(l, under);
+        const col = P(cs.color); if (!col) continue; col[3] *= op; const fg = mix(col, under); const [a, b2] = [L(fg), L(under)].sort((x, y) => y - x); const ratio = (a + .05) / (b2 + .05);
+        if (ratio < 4.5) { const k = `${cs.color} op${op.toFixed(2)} ${ratio.toFixed(2)}`; (low[k] ||= []).push(`<${el.tagName.toLowerCase()} class="${String(el.className.baseVal ?? el.className).slice(0, 50)}" style="${(el.getAttribute("style") || "").slice(0, 0)}"> ${t.data.trim().slice(0, 40)} @${Math.round(el.getBoundingClientRect().top)}`); } }
+      for (const k in low) if (low[k].length > 14) low[k] = [...low[k].slice(0, 14), "+" + (low[k].length - 14)];
+      const anim = {}; for (const a of document.getAnimations()) { const k = (a.animationName || a.transitionProperty || "?") + " " + (a.effect?.target?.className || "").toString().slice(0, 40); anim[k] = (anim[k] || 0) + 1; }
+      const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+      return { onSky, low, anim, cls: window.__cls, boxes: { topbar: box(".wf-topbar"), logo: box(".wf-wordmark,.it-logo"), itbar: box(".it-bar"), qnav: box(".wf-qnav"), scroller: box("#wf-scroll") }, scrollW: document.documentElement.scrollWidth };
+    }));
+    await page.mouse.move(s.width / 2, s.height * .7); await page.mouse.wheel(0, 1500); await page.waitForTimeout(2500);
+    await shot(page, `${key}-mid`);
+    await page.mouse.wheel(0, 30000); await page.waitForTimeout(2500);
+    await shot(page, `${key}-end`);
+  } catch (e) { r.error = String(e).slice(0, 300); }
+  r.errs = errs; await ctx.close();
+};
+await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
+await b.close();
+fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 
-async function main() {
-  const browser = await chromium.launch();
-  const report = { base: BASE, ranAt: new Date().toISOString(), viewports: {} };
-  for (const vp of VIEWPORTS) {
-    const context = await browser.newContext({ ...vp, userAgent: UA + " " + vp.name, viewport: { width: vp.width, height: vp.height } });
-    const queue = [...SEEDS];
-    const seen = new Set(queue);
-    const perBucket = {};
-    const pages = [];
-    while (queue.length && pages.length < MAX_PAGES) {
-      const path = queue.shift();
-      const r = await auditPage(context, path);
-      const { links, ...rest } = r;
-      pages.push(rest);
-      console.error(`[${vp.name}] ${path} status=${r.status} imgs=${r.images} ok=${r.ok} broken=${r.broken.length} bad=${r.badResponses.length} failed=${r.failedRequests.length} fallback=${r.fallbacks}${r.error ? " ERR " + r.error : ""}`);
-      for (const href of links || []) {
-        if (!href || !href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
-        const clean = href.split("#")[0];
-        const bucket = bucketOf(clean.split("?")[0]);
-        if (!bucket || seen.has(clean)) continue;
-        perBucket[bucket] = (perBucket[bucket] || 0) + 1;
-        if (perBucket[bucket] > PER_PATTERN) continue;
-        seen.add(clean);
-        queue.push(clean);
-      }
-    }
-    await context.close();
-    report.viewports[vp.name] = pages;
-  }
-  await browser.close();
-  writeFileSync(OUT, JSON.stringify(report, null, 2));
-
-  const lines = [`# Live image audit: ${BASE}`, `Ran ${report.ranAt}`, ""];
-  for (const [vp, pages] of Object.entries(report.viewports)) {
-    const sum = (k) => pages.reduce((a, p) => a + (Array.isArray(p[k]) ? p[k].length : p[k] || 0), 0);
-    lines.push(`## ${vp}: ${pages.length} pages`, "",
-      `- images loaded fine: ${sum("ok")} of ${sum("images")}`,
-      `- broken images (visible, 0 px): ${sum("broken")}`,
-      `- image responses >= 400: ${sum("badResponses")}; failed image requests: ${sum("failedRequests")}`,
-      `- empty-src images: ${sum("emptySrc")}`,
-      `- "no photo" fallback tiles: ${sum("fallbacks")}`, "",
-      "| page | imgs | ok | broken | 4xx/5xx | failed | fallback |", "|---|---|---|---|---|---|---|");
-    for (const p of pages) lines.push(`| ${p.path} | ${p.images} | ${p.ok} | ${p.broken.length} | ${p.badResponses.length} | ${p.failedRequests.length} | ${p.fallbacks} |`);
-    const hosts = {};
-    for (const p of pages) for (const b of [...p.broken.map((x) => x.src), ...p.badResponses.map((x) => x.url + " (" + x.status + ")"), ...p.failedRequests.map((x) => x.url + " (" + x.error + ")")]) {
-      let key; try { const u = new URL(b.split(" (")[0]); key = u.host + u.pathname.split("/").slice(0, 3).join("/"); } catch { key = b.slice(0, 60); }
-      hosts[key] = (hosts[key] || 0) + 1;
-    }
-    lines.push("", "### broken by source", "", ...Object.entries(hosts).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([h, n]) => `- ${h}: ${n}`), "");
-    lines.push("### sample broken", "", ...pages.flatMap((p) => [...p.broken.map((b) => `- ${p.path}: ${b.src} (${b.alt})`), ...p.badResponses.map((b) => `- ${p.path}: ${b.url} -> ${b.status}`), ...p.failedRequests.map((b) => `- ${p.path}: ${b.url} -> ${b.error}`)]).slice(0, 80), "");
-  }
-  const md = lines.join("\n");
-  console.log(md);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
-  const totalBroken = Object.values(report.viewports).flat().reduce((a, p) => a + p.broken.length + p.badResponses.length, 0);
-  if (process.env.AUDIT_FAIL_ON_BROKEN === "1" && totalBroken > 0) process.exit(2);
-}
-
-main().catch((e) => { console.error(e); process.exit(1); });
+for (const [k, v] of Object.entries(report)) console.log(`@@REP ${k} ${JSON.stringify(v)}`);

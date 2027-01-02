@@ -38,10 +38,12 @@ jobs:
       - name: Audit live pages
         env:
           AUDIT_BASE_URL: ${{ inputs.base_url || 'https://www.gowayfind.com' }}
-          AUDIT_OUT: ${{ github.workspace }}/live-image-audit.json
+          AUDIT_DIR: ${{ github.workspace }}/audit-out
+          AUDIT_CSS: ${{ github.workspace }}/lab-css.json
+          AUDIT_MODE: inject
         run: node "$RUNNER_TEMP/pw/audit.mjs"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-image-audit
-          path: live-image-audit.json
+          path: audit-out
