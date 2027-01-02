@@ -2282,3 +2282,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the headline dropped the reversed sales row, then counted the raw feed row without reconciling the two sources.
 - Rule or check that prevents it: the same booking is reconciled across the sales view and the raw feed before either count. A status conflict stays unresolved. A later posted time is not treated as the status update. Locked by scripts/test-affiliate-sales-truth.mjs.
 - Status: NEW
+
+### 2027-01-02 · cursor (Wayfind lane) · #3980 token matches and cancellation amounts
+- What happened: a CJ or Impact sale could be marked matched from a click token and time window alone, and a Viator cancellation could treat an estimate or a forced zero as the commission.
+- Real cause: the sales view confirmed a network sale when the token joined, without requiring the same named offer or a unique token, and the cancellation path filled a missing confirmed amount from an estimate or rewrote the stored amount to zero.
+- Rule or check that prevents it: a network match needs one stored click, the existing time window, the same named offer, and a token used once. Unresolved candidates stay separate. A cancellation reports confirmed commission only, including an explicit zero, and does not rewrite the stored amount. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW
