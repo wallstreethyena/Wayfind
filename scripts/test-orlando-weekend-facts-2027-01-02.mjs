@@ -7,6 +7,7 @@
 // (universalorlando.com), and a walk sold in 15 minute arrival slots (Dazzling Nights,
 // dazzlingorlando.com/faq: "Every 15 minutes from 5:30 to 9:00 p.m.") is one card a night.
 // Hermetic: zero network, the real correction and the real feed pipeline are run.
+import { readFileSync } from "node:fs";
 import { withVerifiedEventCorrections } from "../lib/verifiedEventCorrections2026.js";
 import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
 import { currentCuratedFeed } from "../lib/curatedEventsFeed.js";
@@ -111,6 +112,7 @@ ok(cirque.every((e) => folded.includes(e)), "two Cirque performances a day both 
 ok(others.every((e) => spreadAcrossDays(foldTimedEntrySlots(all, NOON), 60).includes(e)) && !others.every((e) => spreadAcrossDays(all, 60).includes(e)), "real events the repeats had pushed off the page are back (control: they were cut)");
 ok(dazzling(foldTimedEntrySlots(slots, new Date("2027-01-02T00:20:00Z")))[0].time === "19:30:00", "at 7:20 PM tonight's card is the 7:30 entry, never one that has started");
 const two = slots.slice(0, 2), sold = slots.slice(0, 4).map((e, i) => (i ? e : { ...e, windowAvailability: "sold_out" }));
+ok(/spreadAcrossDays\(filterByWindow\(foldTimedEntrySlots\(res\.events, now\)/.test(readFileSync(new URL("../app/events/[city]/[slug]/page.js", import.meta.url), "utf8")), "the city list page folds the slots before it caps the list");
 ok(foldTimedEntrySlots(two, NOON).length === 2, "two listings are never treated as a timed entry");
 ok(foldTimedEntrySlots(sold, NOON)[0].time === "17:45:00", "a sold out slot is not the one that stays");
 ok(foldTimedEntrySlots(slots.slice(0, 4).map((e, i) => ({ ...e, venue: "V" + i })), NOON).length === 4, "the same name at different venues is different events");

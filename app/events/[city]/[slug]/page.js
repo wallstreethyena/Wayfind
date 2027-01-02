@@ -239,8 +239,8 @@ async function EventListPage({ params }) {
   const dateLabel = range.start === range.end ? fmtDay(range.start) : `${fmtDay(range.start)} to ${fmtDay(range.end)}`;
   // Every day in the window gets a slot before any day gets a second one
   // (a plain slice(0, 60) of the date-ordered feed made this-month == this-weekend).
-  const events = spreadAcrossDays(foldTimedEntrySlots(filterByWindow(res.events, params.slug, now).filter((event) =>
-    !pickSlugs.has(event.dest) && (!region || eventInWeekendRegion(event, region))), now), 60);
+  const events = spreadAcrossDays(filterByWindow(foldTimedEntrySlots(res.events, now), params.slug, now).filter((event) =>
+    !pickSlugs.has(event.dest) && (!region || eventInWeekendRegion(event, region))), 60);
   const A = "#2EC9A6";
   const canonBase = `${CANON}/events/${params.city}/${params.slug}`;
   // ItemList + per-item Event schema (Phase 5). Only real, validated events.
