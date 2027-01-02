@@ -2258,3 +2258,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the chat read a fixed word list. A word outside it was dropped in silence, the search ran on what was left, and the ranker filled the empty cards with the closest wrong places. The stored cuisines and the readable cuisines were two lists nobody compared.
 - Rule or check that prevents it: a word no reader knows goes to the model with the whole thread (`lib/plannerUnderstand.js`); a named thing is required of every pick; the inventory is asked for it by name. `scripts/test-chat-understands-asks.mjs` fails when a stored cuisine cannot be read.
 - Status: NEW
+### 2027-01-01 · claude.exe · place cards that opened empty
+- What happened: about 20,400 of 22,057 Florida place cards opened with a name, a town and a score (the owner sent Frozen Ever After). Some held a description the whole time.
+- Real cause: two. The sheet printed the description near its very bottom, and everything else (hours, phone, website, words) came only from live lookups whose free monthly allowance is gone within hours of the 1st. Nothing counted cards that opened empty.
+- Rule or check that prevents it: a place card never depends on a metered lookup alone. Free facts we hold (`lib/openPlaceFacts.js`) travel with every details answer, and `lib/placeAbout.js` always has a sentence. Locked by `scripts/test-place-card-has-info.mjs` (real sheet, real route, 3 red proofs).
+- Status: PROMOTED → scripts/test-place-card-has-info.mjs

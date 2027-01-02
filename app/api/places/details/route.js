@@ -31,6 +31,7 @@ import { floridaTimezoneForCoords, utcOffsetMinutesForTimezone } from "../../../
 import { recordDetailMetric } from "../../../../lib/detailTelemetry.js";
 import { isSyntheticRequest } from "../../../../lib/productionWriteFirewall.js";
 import { isSavedGoogleMapsPhotoUrl } from "../../../../lib/savedGooglePhoto.js";
+import { openPlaceFactsFor } from "../../../../lib/openPlaceFacts.js";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +109,10 @@ async function handleDetailsPost(req) {
     try { allowPartial = new URL(req.url).searchParams.get("allowPartial") === "1"; } catch {}
   }
   const forceLive = Boolean(body.forceLive);
+  // Every detail answer carries the free facts we hold for the place, whichever
+  // path served it, so a spent allowance can never open an empty card.
+  const openFacts = kind === "detail" && typeof openPlaceFactsFor === "function" ? openPlaceFactsFor(placeId) : null;
+  const withFacts = (payload) => (openFacts ? { ...payload, facts: openFacts } : payload);
   if (!PLACE_ID_RX.test(placeId)) return NextResponse.json({ error: "bad request" }, { status: 400 });
   // The wf_inventory identity for this id, read AT MOST ONCE per request.
   // kind "place" resolves it below before the gate; the budget refusals near
@@ -136,7 +141,7 @@ async function handleDetailsPost(req) {
   if (kind === "detail" && typeof resolveOwnedDetailBeforeSpend === "function") {
     try {
       const ownedDetail = await resolveOwnedDetailBeforeSpend(placeId, { forceLive });
-      if (ownedDetail) return NextResponse.json(ownedDetail);
+      if (ownedDetail) return NextResponse.json(withFacts(ownedDetail));
     } catch {}
   }
   // An official-source intake ID belongs to Wayfind. No Google Details SKU
@@ -144,18 +149,18 @@ async function handleDetailsPost(req) {
   if (placeId.startsWith("wfadd_")) {
     if (kind === "detail") {
       const detail = await resolveGracefulDetailFallback(placeId, { reason: "native inventory", allowPartial });
-      if (detail) return NextResponse.json(detail);
+      if (detail) return NextResponse.json(withFacts(detail));
     }
     const identity = await ownedIdentity();
     return identity && (kind !== "detail" || allowPartial)
-      ? NextResponse.json({ place: identity, source: "inventory" })
+      ? NextResponse.json(withFacts({ place: identity, source: "inventory" }))
       : NextResponse.json({ error: "owned detail unavailable" }, { status: 404 });
   }
   if (!serverKey) {
     if (kind === "detail" && typeof resolveGracefulDetailFallback === "function") {
       try {
         const graceful = await resolveGracefulDetailFallback(placeId, { reason: "server key not configured", allowPartial, isUpstreamError: false });
-        if (graceful) return NextResponse.json(graceful);
+        if (graceful) return NextResponse.json(withFacts(graceful));
       } catch {}
     }
     const fallback = kind === "detail" ? null : await inventoryPlace(placeId);
@@ -187,7 +192,7 @@ async function handleDetailsPost(req) {
       if (kind === "detail" && typeof resolveGracefulDetailFallback === "function") {
         try {
           const graceful = await resolveGracefulDetailFallback(placeId, { reason, allowPartial, isUpstreamError: false });
-          if (graceful) return NextResponse.json(graceful);
+          if (graceful) return NextResponse.json(withFacts(graceful));
         } catch {}
       }
       // NEVER borrow a bare identity row for kind "detail" unless allowPartial
@@ -214,7 +219,7 @@ async function handleDetailsPost(req) {
       if (kind === "detail" && typeof resolveGracefulDetailFallback === "function") {
         try {
           const graceful = await resolveGracefulDetailFallback(placeId, { reason: "upstream " + r.status, allowPartial, isUpstreamError: true });
-          if (graceful) return NextResponse.json(graceful);
+          if (graceful) return NextResponse.json(withFacts(graceful));
         } catch {}
       }
       const fallback = kind === "detail" ? null : await inventoryPlace(placeId);
@@ -239,12 +244,12 @@ async function handleDetailsPost(req) {
     // body is cached by clients. Reduce photos to one place-only pseudo-ref
     // (or none): no real names, no author attributions.
     if ("photos" in place) place.photos = Array.isArray(place.photos) && place.photos.length ? [{ name: placeDiscoveryRef(placeId) }] : [];
-    return NextResponse.json({ place });
+    return NextResponse.json(withFacts({ place }));
   } catch {
     if (kind === "detail" && typeof resolveGracefulDetailFallback === "function") {
       try {
         const graceful = await resolveGracefulDetailFallback(placeId, { reason: "upstream failure", allowPartial, isUpstreamError: true });
-        if (graceful) return NextResponse.json(graceful);
+        if (graceful) return NextResponse.json(withFacts(graceful));
       } catch {}
     }
     const fallback = kind === "detail" ? null : await inventoryPlace(placeId);
