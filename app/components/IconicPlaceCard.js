@@ -16,7 +16,8 @@ import { resolveDisplayedWayfindScore } from "../../lib/creatorBoost.js";
 import { wayfindScore } from "../../lib/google";
 import { priceLabel } from "../../lib/price";
 import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
-import { placePartnerPick } from "../../lib/placePartnerPicks";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices";
 import { commerceSurfaceForPlaceCard, railPlacementCode } from "../../lib/railCampaign.js";
 import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { fallCardClass } from "../../lib/fallSkin.js";
