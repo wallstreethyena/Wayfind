@@ -1,6 +1,6 @@
 {
  "reviewed": "2026-12-24 global photo audit (data/photo-audit rows, area \"Place cards\"), owner rule restated 2026-12-24",
- "rule": "A photo listed here is never served on a place card, place page gallery or /api/photo answer. Matching is by path only (origin and query ignored). An entry with \"prefix\" matches every file in that place folder whose name starts with it (the audit recorded only the start of a stored file name). An entry with \"places\" applies only to those place ids (a shared remote file); every other entry is already place specific because its path carries the place id. The card falls back to its next real photo, the place's own live photo, or the designed no-photo tile. Remove an entry only with a reviewed reason.",
+ "rule": "A photo listed here is never served on a place card, place page gallery or /api/photo answer. Matching is by path only (origin and query ignored). An entry with \"prefix\" matches every file in that place folder whose name starts with it (the audit recorded only the start of a stored file name). An entry with \"places\" applies only to those place ids (a shared remote file); every other entry is already place specific because its path carries the place id. A \"/api/photo/stored/<place id>\" entry refuses the Google visitor photo saved for that place and stops it being bought again; the saved file stays in place. The card falls back to its next real photo, the place's own live photo, or the designed no-photo tile. Remove an entry only with a reviewed reason.",
  "photos": {
   "/media/ceb49d_9fef3c33613a409e9ccd0aefc1726514~mv2.png/v1/fill/w_254,h_134,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/AIHistoricToursSUM24_edited.png": {
    "name": "Amelia Island Historic Tours",
@@ -2141,6 +2141,12 @@
     "wfadd_snowcat_ridge_dade_city",
     "ChIJF05ORfWpwogRI74PwJotNf4"
    ]
+  },
+  "/api/photo/stored/ChIJC4qBgvHHwogRpobL5gaayiQ": {
+   "place": "ChIJC4qBgvHHwogRpobL5gaayiQ",
+   "name": "Keke's Breakfast Cafe (Tampa)",
+   "problem": "wrong_subject",
+   "why": "The saved Google visitor photo shows a Tampa Bay Buccaneers bus stop, not the cafe. Seen on /restaurants/tampa on 2027-01-01."
   }
  }
 }

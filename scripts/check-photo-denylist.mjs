@@ -18,6 +18,8 @@
 //   4. MUTATION: the same read points loaded with a no-op filter (the filter
 //      removed) fail step 3, so this guard cannot pass on a read point that
 //      stopped filtering.
+//   5. a saved Google visitor photo of a listed place is never served, never
+//      bought again, and nothing is deleted (section 4b).
 // Also: lib/photoDenylist.js stays out of every "use client" module graph.
 import fs from "node:fs";
 import path from "node:path";
@@ -183,6 +185,47 @@ for (const name of Object.keys(mutants)) {
   const missed = await checkReadPoints(single, "mutant");
   ok(missed > 0, `mutation: ${name} without the filter is caught (${missed} misses)`);
 }
+
+// ── 4b. A saved Google visitor photo ─────────────────────────────────────────
+// Keke's Breakfast Cafe in Tampa (2027-01-01) opened the restaurants page with
+// a visitor's picture of a Buccaneers bus stop. Those photos live in
+// wf_google_photo_store, not on the place row, so the store itself must refuse
+// a listed place: no photo, no bytes, no second purchase, and nothing deleted.
+const KEKES_TAMPA = "ChIJC4qBgvHHwogRpobL5gaayiQ";
+const STORED_CONTROL = "ChIJcontrolPlace000";
+const HASH64 = "a".repeat(64);
+const storedRow = (id) => ({ place_id: id, state: "ready", storage_path: `${id}/7fcd08eb-7421-4777-9298-f5f91ccb973e/${HASH64}`, version: HASH64,
+  credit: { name: "Visitor", uri: null, mapsUri: null, authors: [{ name: "Visitor", uri: null, photoUri: null }] }, width: 1280, height: 960, bytes: 1000, content_type: "image/jpeg" });
+ok(helper.isDeniedPhoto(`/api/photo/stored/${KEKES_TAMPA}?v=${HASH64}`, KEKES_TAMPA), "Keke's Tampa bus stop photo is on the list");
+async function checkStored(store, ready) {
+  const calls = [];
+  const deps = { env: { SUPABASE_URL: "https://store-fixture.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "fixture" }, fetchImpl: async (url, init = {}) => {
+    const u = new URL(url); const method = init.method || "GET"; calls.push(method + " " + u.pathname);
+    const id = (u.searchParams.get("place_id") || "").replace(/^eq\./, "") || (init.body ? JSON.parse(init.body).p_place_id : "");
+    const row = storedRow(id);
+    return new Response(JSON.stringify(u.pathname.includes("/rpc/") ? { state: "ready", row } : [row]), { status: 200, headers: { "content-type": "application/json" } });
+  } };
+  const out = [];
+  const t = (cond, msg) => out.push([!!cond, msg]);
+  t(await store.readStoredGooglePhoto(KEKES_TAMPA, deps) === null, "a listed place's saved Google photo is never read out");
+  t(store.storedGooglePhotoFromRow(storedRow(KEKES_TAMPA)) === null, "a listed place's saved Google photo never reaches the map");
+  t(await store.readStoredGooglePhotoBytes({ placeId: KEKES_TAMPA, version: HASH64 }, deps) === null, "the old address of a listed photo serves no picture");
+  const before = calls.length;
+  t((await store.claimGooglePhotoStore(KEKES_TAMPA, deps)).state === "removed" && calls.length === before, "a listed photo is never bought again and its row is not touched");
+  t(!calls.some((c) => c.startsWith("DELETE")), "refusing a photo deletes nothing");
+  t((await store.readStoredGooglePhoto(STORED_CONTROL, deps))?.version === HASH64, "another place keeps its saved Google photo");
+  t((await store.claimGooglePhotoStore(STORED_CONTROL, deps)).state === "ready", "another place's saved photo still answers a claim");
+  const ids = await ready.storedPhotoIds([KEKES_TAMPA, STORED_CONTROL], { env: { url: "https://store-fixture.supabase.co", key: "fixture" },
+    fetchImpl: async (url) => new Response(JSON.stringify(url.includes("wf_google_photo_store") ? [{ place_id: KEKES_TAMPA }, { place_id: STORED_CONTROL }] : []), { status: 200 }) });
+  t(!ids.has(KEKES_TAMPA) && ids.has(STORED_CONTROL), "a photo-only town does not count a listed photo as ready");
+  return out;
+}
+const loadStore = (q) => Promise.all(["googlePhotoStore", "landingPhotoReady"].map((n) => import(pathToFileURL(path.join(ROOT, "lib", n + ".js")).href + q)));
+const [realStore, realReady] = await loadStore("");
+for (const [cond, msg] of await checkStored(realStore, realReady)) ok(cond, msg);
+const [mutStore, mutReady] = await loadStore("?photo-denylist-mutant");
+ok((await checkStored(mutStore, realReady)).some(([cond]) => !cond), "mutation: the saved photo store without the filter is caught");
+ok((await checkStored(realStore, mutReady)).some(([cond]) => !cond), "mutation: the photo-ready list without the filter is caught");
 
 // ── 5. Server only ───────────────────────────────────────────────────────────
 const files = [];
