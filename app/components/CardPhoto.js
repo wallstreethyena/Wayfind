@@ -48,8 +48,8 @@ function PhotoViewer({ photo, alt, close }) {
     <dialog ref={dialog} aria-label="Photo viewer" onKeyDown={stop} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { stop(e); if (e.target === e.currentTarget) close(); }} style={{ width: "min(94vw, 1100px)", maxHeight: "94dvh", padding: 16, border: "1px solid #64748b", borderRadius: 12, background: "#101820", color: "#fff" }}>
       <button autoFocus type="button" onClick={close} style={{ ...control, minHeight: 44, padding: "8px 16px", float: "right", marginBottom: 8 }}>Close photo</button>
       <img src={photo.src} alt={alt || "Place photo"} style={{ display: "block", width: "100%", height: "auto", maxHeight: "68dvh", objectFit: "contain", clear: "both" }} />
-      <div data-card-photo-full-credit style={{ paddingTop: 12, fontSize: 14, lineHeight: 1.5 }}>
-        {authors.map((a, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div data-card-photo-full-credit style={{ textAlign: "right", paddingTop: 12, fontSize: 14, lineHeight: 1.5 }}>
+        {authors.map((a, i) => <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           {safe(a.photoUri) ? <img src={a.photoUri} alt="" width={32} height={32} style={{ borderRadius: "50%" }} /> : null}
           {a.name ? <PhotoCreditLink href={safe(a.uri)} rel="noreferrer" style={{ color: "#fff" }}>{a.name}</PhotoCreditLink> : null}
         </div>)}

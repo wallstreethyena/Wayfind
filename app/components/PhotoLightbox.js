@@ -18,7 +18,7 @@ const S = {
   track: { display: "flex", width: "100%", height: "100%", overflowX: "auto", overscrollBehaviorX: "contain", overflowY: "hidden", scrollSnapType: "x mandatory", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" },
   slide: { flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "center", scrollSnapStop: "always", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0 calc(28px + env(safe-area-inset-bottom))", boxSizing: "border-box" },
   img: { display: "block", maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto", objectFit: "contain", userSelect: "none", WebkitUserDrag: "none" },
-  credit: { margin: "10px 16px 0", font: "500 12px/1.4 var(--wf-sans, system-ui)", color: "rgba(255,255,255,.7)", textAlign: "center" },
+  credit: { margin: "10px 16px 0", font: "500 12px/1.4 var(--wf-sans, system-ui)", color: "rgba(255,255,255,.7)", textAlign: "right" },
   arrow: { position: "absolute", top: "50%", zIndex: 3, width: 48, height: 48, marginTop: -24, borderRadius: 24, border: "1px solid rgba(255,255,255,.28)", background: "rgba(20,24,32,.72)", color: "#fff", fontSize: 26, lineHeight: "44px", cursor: "pointer" },
 };
 

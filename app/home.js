@@ -12330,12 +12330,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 // the photo actually on screen.
                 // Google/permitted/licensed credit comes ONLY from the live JSON for the image on screen.
                 const liveCredit = liveCreditFor(detail, lightbox);
-                if (liveCredit) return <div style={{ marginBottom: 3 }}><PhotoCredit credit={liveCredit} style={{ color: "rgba(255,255,255,.85)" }} /></div>;
+                if (liveCredit) return <div style={{ marginBottom: 3 }}><PhotoCredit credit={liveCredit} style={{ color: "rgba(255,255,255,.85)", textAlign: "right", padding: "0 16px" }} /></div>;
                 const oi = detail && Array.isArray(detail.photos) ? detail.photos.indexOf(lightbox) : -1;
                 const by = oi >= 0 && Array.isArray(detail.photoAttrs) ? (detail.photoAttrs[oi] || "") : "";
                 const singleSourceAttr = detail && Array.isArray(detail.photoAttrs) && detail.photoAttrs.length === 0 ? (detail.photoAttr || "") : "";
                 const label = by === "Wayfind" ? "Photo: Wayfind" : singleSourceAttr ? "Photo: " + singleSourceAttr : "";
-                return label ? <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, marginBottom: 3 }}>{label}</div> : null;
+                return label ? <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, margin: "0 16px 3px", textAlign: "right" }}>{label}</div> : null;
               })()}
               {canPage && <div aria-live="polite" style={{ color: "rgba(255,255,255,.92)", fontSize: 12.5, fontWeight: 700, marginBottom: 3 }}>{lightboxIndex + 1} / {total}</div>}
               <div style={{ color: "rgba(255,255,255,.6)", fontSize: 12 }}>{canPage ? "Swipe to browse · tap to close" : "Tap anywhere to close"}</div>
