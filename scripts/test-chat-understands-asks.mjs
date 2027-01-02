@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { ALL_CUISINES } from "../lib/cuisine.js";
-import { askedCraving, askedSubject, cravingHit, splitRefused } from "../lib/plannerAsk.js";
+import { askedCraving, askedSubject, cravingHit, normalizeAskText, splitAsk, splitRefused } from "../lib/plannerAsk.js";
 import { rankRecommendations, recommendReply } from "../lib/plannerRecommend.js";
 import { cleanTerms, understoodCraving, unreadWords } from "../lib/plannerUnderstand.js";
 import { cravingFoodRows, cravingWhere } from "../lib/plannerNearFood.js";
@@ -46,6 +46,10 @@ for (const said of ["Those are not brazilian dude", "that's not brazilian", "no 
 }
 eq(splitRefused("something to do thats not a bar").refused.map((k) => k.key), ["bars"], "control: a real refusal still holds");
 eq(splitRefused("dinner, not sushi").refused.map((k) => k.key), ["sushi"], "control: so does this one");
+
+for (const [typo, good] of [["afforsabel", "affordable"], ["brazillian", "brazilian"], ["restauramt", "restaurant"], ["vietnamse", "vietnamese"]]) eq(normalizeAskText(typo), good, `"${typo}" is read as ${good}`);
+for (const real of ["Columbia", "expensive", "Argentina", "breathtaking", "reservation", "vegetation"]) eq(normalizeAskText(real), real, `control: ${real} is left alone`);
+eq(splitAsk("dinner tonight, its our anniversary and my wife is vegetarian"), null, "a diet beside a meal is one ask, not two stops");
 
 // ── 2. A word nobody knows is noticed, never dropped ────────────────────────────────────────────────────────
 eq(unreadWords("hungarian goulash in St Pete"), ["hungarian", "goulash"], "unknown words are noticed, also beside a town's nickname");
@@ -154,6 +158,10 @@ answers = [{ action: "picks", query: "goulash nearby", must: ["goulash", "hungar
 const goulash = await post(route, { message: "best goulash around here" });
 ok(goulash.mode === "recommend" && !goulash.picks.length && /don't have any goulash spots/.test(goulash.reply), `a dish nobody has gets an honest no, never a park (got ${goulash.reply} ${goulash.picks?.map((p) => p.name)})`);
 ok(/goulash/.test(JSON.stringify(sent[0])), "the model read the word no list knows");
+answers = [{ action: "picks", query: "more Brazilian restaurants nearby", must: ["brazilian"], reply: "" }];
+answers = [{ action: "picks", query: "cheaper Brazilian restaurants nearby", must: ["brazilian"], reply: "" }];
+const cheaper = await post(route, { message: "anything cheaper?", conversationHistory: history, shown: ["eskina", "helio"] });
+ok(cheaper.mode === "recommend" && cheaper.picks?.length, `"anything cheaper?" gets cheaper picks, not a question back (got ${cheaper.reply})`);
 answers = [{ action: "picks", query: "more Brazilian restaurants nearby", must: ["brazilian"], reply: "" }];
 const more = await post(route, { message: "anything closer?", conversationHistory: history });
 ok(more.picks?.length && more.picks.every((p) => ["sabor", "eskina", "helio", "express", "sodie"].includes(p.id)), `a follow up keeps the thread's ask (got ${more.picks?.map((p) => p.name)})`);
