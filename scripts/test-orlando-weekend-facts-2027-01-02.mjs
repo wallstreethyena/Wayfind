@@ -15,6 +15,7 @@ import { foldTimedEntrySlots, spreadAcrossDays } from "../lib/eventsList.js";
 import { noticeForParkItself, sellablePartnerPick } from "../lib/parkNotices.js";
 import { placePartnerPick } from "../lib/placePartnerPicks.js";
 import { parkNotice } from "../lib/placeAbout.js";
+import { buildGamePlanVerdict } from "../lib/gamePlan.js";
 import { resolveDetailCta } from "../lib/detailCta.js";
 import { attractionTicketOffer } from "../lib/attractionTickets.js";
 import { eventTicketmasterExactUrl } from "../lib/eventTicketmasterExact.js";
@@ -69,6 +70,12 @@ ok(/closed for maintenance/.test(parkNotice(bay, SHUT) || "") && /April 1, 2027/
 ok(placePartnerPick(bay)?.provider === "klook", "control: the registry still holds the park's ticket");
 ok(sellablePartnerPick(bay, undefined, SHUT) === null, "no ticket is sold for a shut park");
 ok(sellablePartnerPick(bay, undefined, OPEN)?.provider === "klook" && parkNotice(bay, OPEN) === null, "on April 1 the line goes and the ticket comes back");
+{
+  // A sunny 1 PM with weekly hours that say open: the pill may not say go.
+  const pill = (iso) => buildGamePlanVerdict({ detail: bay, weather: { tempF: 78, code: 0 }, openState: true, nowMs: Date.parse(iso) })?.text || "";
+  ok(/closed now/.test(pill("2027-01-02T18:00:00Z")), "the timing pill says closed while the park is shut");
+  ok(/go now/i.test(pill("2027-04-02T17:00:00Z")), "control: the same pill says go once the park is open");
+}
 for (const name of ["Volcano Bay", "Universal's Volcano Bay", "Universal Orlando Volcano Bay"]) ok(noticeForParkItself({ name }, SHUT), `${name} is the same park`);
 for (const name of ["Universal Islands of Adventure", "Universal Epic Universe", "Universal Studios Florida"]) {
   ok(noticeForParkItself({ name }, SHUT) === null && sellablePartnerPick({ name }, undefined, SHUT), `${name} is open and keeps its ticket`);
