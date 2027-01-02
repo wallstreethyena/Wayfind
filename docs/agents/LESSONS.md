@@ -2257,7 +2257,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: "something brazilian and affordable near me" in Kissimmee got an ice cream shop; the inventory held more than 30 Brazilian kitchens. "Cheap pho" got nothing and "feijoada" got two parks.
 - Real cause: the chat read a fixed word list. A word outside it was dropped in silence, the search ran on what was left, and the ranker filled the empty cards with the closest wrong places. The stored cuisines and the readable cuisines were two lists nobody compared.
 - Rule or check that prevents it: a word no reader knows goes to the model with the whole thread (`lib/plannerUnderstand.js`); a named thing is required of every pick; the inventory is asked for it by name. `scripts/test-chat-understands-asks.mjs` fails when a stored cuisine cannot be read.
-- Status: NEW
+- Status: PROMOTED → scripts/test-chat-understands-asks.mjs
+
+### 2027-01-01 · claude.exe · "Only free options" forgot the ask before it
+- What happened: an indoor family ask in Orlando, then "Only free options", got "Want food, something fun, tickets, or a full plan?". A database read that broke was told as "I don't have any", and a missing admission price as nothing "open right now".
+- Real cause: every message was read alone, so only the model could look back, and with it down the thread was lost. A failed read, an unknown price and a true zero all reached the reply as the same empty list.
+- Rule or check that prevents it: a message made only of refinements is joined to the ask it refines in code (`lib/plannerFollowUp.js`); a new subject or an unknown word is not. Every read says whether it failed, and the reply names which of the three it is.
+- Status: PROMOTED → scripts/test-chat-follow-ups.mjs
 ### 2027-01-01 · claude.exe · place cards that opened empty
 - What happened: about 20,400 of 22,057 Florida place cards opened with a name, a town and a score (the owner sent Frozen Ever After). Some held a description the whole time.
 - Real cause: two. The sheet printed the description near its very bottom, and everything else (hours, phone, website, words) came only from live lookups whose free monthly allowance is gone within hours of the 1st. Nothing counted cards that opened empty.

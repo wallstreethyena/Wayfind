@@ -56,6 +56,7 @@ import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { cravingFoodRows, nearFoodRows } from "../../../lib/plannerNearFood.js";
+import { readFollowUp } from "../../../lib/plannerFollowUp.js";
 import { understoodCraving, unreadWords } from "../../../lib/plannerUnderstand.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, STATUS_LABEL, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
 import { allergyNote, complaintCraving, askedCount, askedSubject, chatConstraints, isRefusedPlace, isWrongKind, saidWet, splitAsk, splitRefused, statedAllergies, withAllergyCheck, withoutRefused, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
@@ -245,9 +246,11 @@ async function ownedSearchAnswer(q, originPoint, { facets = [], similar = null }
     if (Array.isArray(data && data.cards)) rows.push(...data.cards);
     if (!facets.length && !similar && Array.isArray(data && data.places)) rows.push(...data.places);
     // Guides, dated events, section pages and coupons: what the search box lists beside the places.
-    return { rows, results: Array.isArray(data && data.results) ? data.results : [] };
+    // Search answers 200 with this status when its own read broke. That is not "nothing there".
+    const failed = !res.ok || (data?.status === "unavailable" && data.reason === "source_unavailable" && !rows.length);
+    return { rows, results: Array.isArray(data && data.results) ? data.results : [], failed };
   } catch {
-    return { rows: [], results: [] };
+    return { rows: [], results: [], failed: true };
   }
 }
 
@@ -300,7 +303,7 @@ async function lookUpOnSite(siteAsk, { area, nowMs, refused = [] }) {
 }
 
 function searchExperienceCatalog(area, { facets, similar, topic = "" }) {
-  return runOwnedSearchQuery(`${topic} ${area?.name || ""}`.trim(), area, { facets, similar });
+  return ownedSearchAnswer(`${topic} ${area?.name || ""}`.trim(), area, { facets, similar }).then((answer) => ({ ...answer, results: [] }));
 }
 
 function catalogFacets(text) {
@@ -1132,7 +1135,7 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
 // Words about the mood of a place. Few places carry them, so they rank a pick but never empty an answer.
 const MOOD_FACETS = new Set(["cozy", "quiet"]);
 
-async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets: askedFacets, reference, seedPlace, shown = [], refused = [], must = null }) {
+async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets: askedFacets, reference, seedPlace, shown = [], refused = [], must = null, closer = false }) {
   let facets = askedFacets;
   // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
   // when and the weather, which every part shares.
@@ -1190,7 +1193,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const forecastDate = dates.find((date) => date >= localDate) || targetDate;
   const future = dates.length ? dates.some((date) => date > localDate) : targetDate && targetDate > localDate;
   const when = future ? { when: "later" } : askedWhen(whole, localHour);
-  const indoors = outing?.preferences?.interests?.includes("indoors") || false;
+  // "Outdoor instead" is newer than an indoor choice the outing still carries.
+  const indoors = (outing?.preferences?.interests?.includes("indoors") && !facets.includes("outdoor")) || false;
   // "tonight" typed in this message makes verified hours a must. A "tonight" remembered from an earlier turn only
   // puts verified evening slots first: it must not empty a new ask (live Dec 1: "date night St Pete" after a tonight
   // plan found nothing, because no date night room had a verified slot).
@@ -1212,7 +1216,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   if (facets.length || similar) {
     const topic = subject.key === "fun" ? "" : subject.q[0];
     const scopedFacets = subject.food ? [...new Set([...facets.slice(0, 5), "category:food"])] : facets;
-    searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }).then((rows) => ({ rows, results: [] })));
+    searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }));
   }
   // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
   // so close places are judged on what they are, not on what a text search happened to return.
@@ -1226,7 +1230,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     future ? fetchForecast(area, undefined, 1800).then(days => weatherLean(days, [forecastDate])) : fetchCurrentWeather(area),
     closeFood ? nearFoodRows(anchor || area, { quick: Boolean(subject.quick) }) : Promise.resolve([]),
     wantsHoliday ? holidayCards(area) : Promise.resolve([]),
-    craving && subject.food ? cravingFoodRows(anchor || area, craving) : Promise.resolve([]),
+    craving && subject.food ? cravingFoodRows(anchor || area, craving) : Promise.resolve({ rows: [], failed: false }),
   ]);
   const lists = answers.map((answer) => answer.rows);
   // The guide, page or live deal the same search already found on this subject goes out under the picks.
@@ -1237,7 +1241,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const ctaById = new Map(holiday.map((card) => [String(card.id), ticketCtaOf(card)]).filter(([, cta]) => cta));
   const rawGroups = [
     ...(holiday.length ? [{ sourceKind: "christmas", items: holiday }] : []),
-    ...(named.length ? [{ sourceKind: "owned_search", items: named }] : []),
+    ...(named.rows.length ? [{ sourceKind: "owned_search", items: named.rows }] : []),
     ...(nearFood.length ? [{ sourceKind: "owned_search", items: nearFood }] : []),
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
     ...(similar ? [] : [{ sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() }]),
@@ -1261,10 +1265,21 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .filter(c => !plannerFullHost(voice) || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
   let candidates = poolWithin(40);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
-  const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: Math.min(ask.count + BENCH, 10), subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, areaKm: area.radiusKm || null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
+  const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: Math.min(ask.count + BENCH, 10), subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, areaKm: area.radiusKm || null, nearestFirst: closer, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
   let rankedRaw = rankWith(candidates);
   // Nothing nearby carries it: the closest real one, said as a drive, beats a close wrong one.
   let farther = false;
+  // The read this answer rests on. When it broke, an empty list proves nothing, so nothing is relaxed or denied from it.
+  const lookupFailed = craving && subject.food ? named.failed : facets.length || similar ? Boolean(answers[0]?.failed) : answers.length > 0 && answers.every((a) => a.failed);
+  if (!rankedRaw.picks.length && lookupFailed) {
+    console.error("[planner] lookup failed, no answer given", JSON.stringify({ subject: subject.key, craving: craving?.key || null, facets }));
+    return {
+      mode: "recommend", voice, picks: [], planPrompt: null, followUps: [], source: "deterministic", fallbackReason: "lookup_failed",
+      reply: `My place lookup didn't finish just now, so I can't tell you yet what's ${area.name ? `near ${area.name}` : "there"}. Ask me again in a moment.`,
+      ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
+      metrics: { candidateCount: candidates.length, matched: 0, closedSkipped: 0, outcome: "lookup_failed" },
+    };
+  }
   if (craving && !rankedRaw.picks.length && !area.radiusKm) {
     listed = 0;
     const wide = poolWithin(FAR_CRAVING_KM), next = rankWith(wide, { maxKm: FAR_CRAVING_KM });
@@ -1284,7 +1299,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
       ...(laterToday.dayWindow ? [{ later: true, extra: laterToday, pool: candidates }] : []),
     ];
     if (dropped.length) {
-      const rows = firm.length ? await searchExperienceCatalog(area, { facets: firm, similar: null, topic: "" }) : [];
+      const { rows } = firm.length ? await searchExperienceCatalog(area, { facets: firm, similar: null, topic: "" }) : { rows: [] };
       const wider = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: rows }], { destination: area, maxRadiusKm: 40, today: localDate })
         .filter((c) => (!plannerFullHost(voice) || !hasRestrictedVisit(c)) && !isRefusedPlace(c, ruledOutKinds) && !isWrongKind(c, subject.key, whole)).map((c) => withVerifiedHours(c, nowMs));
       const pool = [...new Map([...candidates, ...wider].map((c) => [c.id, c])).values()];
@@ -1296,10 +1311,37 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
       if (next.picks.length) { rankedRaw = next; eased = attempt; break; }
     }
   }
-  const easedNote = eased ? [
+  // "Free" needs evidence, and Wayfind holds an admission price for few places. So an empty free list says which it is:
+  // places that fit but whose admission nobody confirmed, or none at all. What they asked for last (free) and who is
+  // coming stay firm; only indoors or outdoors gives way, out loud, and never indoors while it rains.
+  let freeNote = "", outcome = "matched";
+  if (!rankedRaw.picks.length && !similar && facets.includes("free")) {
+    const setting = facets.filter((id) => id === "indoor" || id === "outdoor");
+    const poolFor = async (ids) => {
+      const answer = await searchExperienceCatalog(area, { facets: ids, similar: null, topic: "" });
+      return answer.failed ? null : buildGroundedCandidatePool([{ sourceKind: "owned_search", items: answer.rows }], { destination: area, maxRadiusKm: 40, today: localDate })
+        .filter((c) => (!plannerFullHost(voice) || !hasRestrictedVisit(c)) && !isRefusedPlace(c, ruledOutKinds) && !isWrongKind(c, subject.key, whole)).map((c) => withVerifiedHours(c, nowMs));
+    };
+    const rest = facets.filter((id) => id !== "free"), eased2 = setting.length && !(setting.includes("indoor") && weather?.wet) ? facets.filter((id) => !setting.includes(id)) : null;
+    const [fitPool, freePool] = await Promise.all([rest.length ? poolFor(rest) : [], eased2 ? poolFor(eased2) : []]);
+    const fits = fitPool ? rankWith(fitPool, { facets: rest }).matched : 0;
+    const words = rest.map((id) => (setting.includes(id) ? id : experienceFacet(id)?.label.toLowerCase())).filter(Boolean).join(", ");
+    const next = freePool?.length ? rankWith(freePool, { facets: eased2, indoors: false }) : null;
+    const gap = !fitPool ? `I couldn't finish checking free ${words} spots near ${area.name || "you"} just now.` : fits ? `I know ${fits === 1 ? "one" : fits} ${words} ${fits === 1 ? "spot" : "spots"} near ${area.name || "you"}, but free admission isn't confirmed for ${fits === 1 ? "it" : "any of them"}.` : `I don't have a confirmed free ${words} spot near ${area.name || "you"}.`;
+    if (next?.picks.length) {
+      rankedRaw = next; facets = eased2; outcome = "relaxed";
+      freeNote = `${gap} ${Math.min(next.picks.length, ask.count) === 1 ? "This one is free" : "These are free"}, just not ${setting.includes("indoor") ? "marked as indoors" : "marked as outdoors"}.`;
+    } else {
+      outcome = !fitPool || !freePool ? "lookup_failed" : fits ? "unconfirmed" : "none";
+      freeNote = `${gap} ${!fitPool ? "Ask me again in a moment." : fits ? "Want to see them anyway and check the price yourself, or should I try another town?" : "Want me to drop one of those, or try another town?"}`;
+    }
+  }
+  const easedNote = freeNote ? freeNote : eased ? [
     eased.dropped ? `Nothing on Wayfind near ${area.name || "you"} is marked ${eased.dropped.map((id) => experienceFacet(id)?.label.toLowerCase()).filter(Boolean).join(" or ")} right now, so I went with the closest fit.` : "",
     eased.later ? (rankedRaw.picks.every((pick) => pick.status === "scheduled") ? "These open later today." : "These are for later today, so check hours first.") : "",
   ].filter(Boolean).join(" ") : farther ? `Nothing closer on Wayfind, so ${ask.count === 1 ? "this one is" : "these are"} a drive.` : "";
+  // "Anything closer?" when nothing is: said, so the same cards do not look like a broken answer.
+  const closerNote = closer && rankedRaw.picks.length && rankedRaw.picks.slice(0, ask.count).every((pick) => shown.includes(pick.id)) ? "Those were already the closest ones I have." : "";
   const holidayName = rankedRaw.picks.some((pick) => pick.statusLabel === STATUS_LABEL.usual) ? plannerHoliday(targetDate || localDate, timeZone) : null;
   const everyPick = rankedRaw.picks;
   rankedRaw = { ...rankedRaw, picks: everyPick.slice(0, ask.count) };
@@ -1319,7 +1361,9 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
   // No place to show, but the search has a page on it: the line points at the link under it instead of stopping.
   const pageNote = !ranked.picks.length && finds.length ? `${finds.length === 1 ? "This page" : "These pages"} might help.` : "";
-  const reply = [easedNote, baseReply, pageNote, afterNote].filter(Boolean).join(" ");
+  // With no pick to show, the free note is the whole answer; the plain "couldn't find" line would only repeat it.
+  const before = [easedNote, closerNote].filter(Boolean).join(" ");
+  const reply = [before, freeNote && !ranked.picks.length ? "" : baseReply, pageNote, afterNote].filter(Boolean).join(" ");
   const thing = craving && ranked.picks.length ? craving.noun[1] : subject.noun[1];
   const focus = craving ? thing : [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
@@ -1327,7 +1371,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     voice,
     reply,
     // Said whoever writes the words: what was relaxed, and that holiday hours are unconfirmed.
-    notes: { before: easedNote, listed: listedNote, after: holidayNote },
+    notes: { before, listed: listedNote, after: holidayNote },
     picks: ranked.picks,
     ...(bench.length ? { bench } : {}),
     ...(finds.length ? { finds } : {}),
@@ -1343,7 +1387,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     planPrompt: area.name && !similar ? `Plan my day ${forecastDate || "today"} in ${area.name} around ${focus}` : null,
     // What Santa offers next, so the visitor is never left to think of the next question (owner 2026-12-11).
     followUps: ranked.picks.length && !similar && !anchor ? followUpPrompts({ subject: subject.key, focus: thing, areaName: area.name, count: ask.count }) : [],
-    metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped },
+    metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped, outcome: ranked.picks.length ? outcome : outcome === "matched" ? "none" : outcome },
     source: "deterministic",
   };
 }
@@ -1645,6 +1689,26 @@ export async function POST(req) {
     const weatherMessage = priorWeatherQuestion ? `${message}. ${priorWeatherQuestion}` : message;
     return okJson(await answerPlannerWeather({ message: weatherMessage, voice, draft, outing, contextCity, point, nowMs, today }));
   }
+  // One way to answer a full ask for places that is not the visitor's latest words themselves: the model's reading of the
+  // thread, or a short follow up joined to the ask it refines. What they ruled out holds for both.
+  const picksFor = (words, { terms = null, closer = false } = {}) => {
+    const pickText = normalizeAskText(words);
+    const pickRefused = [...new Map([...splitRefused(pickText).refused, ...refused].map((k) => [k.key, k])).values()];
+    const pickFacets = catalogFacets(splitRefused(pickText).wanted);
+    const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
+    const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
+    const clean = withoutRefused(pickAsk, pickFacets, pickRefused);
+    // A kind they ruled out is never what a place must carry, whatever the model hands back.
+    const must = (terms || []).filter((term) => !pickRefused.some((kind) => kind.ask?.test(String(term).toLowerCase())));
+    return recommendPicks({ message: pickText, ask: clean.ask, voice, contextCity, homeCity, point, nowMs, outing: askOuting, facets: clean.facets, reference: null, seedPlace, shown, refused: pickRefused, must, closer });
+  };
+  // "Only free options" after an ask for places is that ask, free. Read here, before any reader that takes the words alone,
+  // and with no model call, so it works the same when the model is down. An open plan keeps its own follow ups.
+  const followUp = fullHost && !activeTrip && !hasRawDraft && !dateOnlyReply && routed.kind !== "reserve"
+    ? readFollowUp(message, body?.movedTown === true ? conversationHistory.map((turn) => (turn.role === "user" ? { ...turn, text: withoutTownNames(turn.text) || turn.text } : turn)) : conversationHistory) : null;
+  if (followUp && !followUp.unread.length) {
+    return okJson(await voiced(picksFor(followUp.text, { closer: followUp.refined.includes("closer") }), message));
+  }
   const dinnerBudget = budgetTurn?.amount ?? (!budgetTurn?.ambiguous ? outing?.budgetPerPerson : null) ?? null;
   if (budgetTurn?.needsAmount && dinnerBudget == null) {
     return okJson({ mode: "clarify", voice, source: "deterministic", reply: DINNER_BUDGET_QUESTION });
@@ -1770,7 +1834,7 @@ export async function POST(req) {
   // the model first; with the model down it keeps the old path (owner 2026-12-23: "make it reason").
   const judged = fullHost && !talkTurn && !correction && !dateOnlyReply && !budgetTurn && !activeTrip && !hasRawDraft
     && routed.kind !== "reserve" && !explicitPlan && !TRIP_WORDS.test(message) && !messageDates.dayCount;
-  const conversationTurn = talkTurn || correction || judged || needsReading;
+  const conversationTurn = talkTurn || correction || judged || needsReading || Boolean(followUp);
   // Resolves the reply for a conversation turn, or null when the visitor does want the plan path below.
   const converse = async (draft = null) => {
     const area = parsePlannerCity(contextCity || "") || parsePlannerCity(homeCity || "");
@@ -1827,6 +1891,14 @@ export async function POST(req) {
       source: src,
       ...(src === "deterministic" ? { fallbackReason } : {}),
     });
+    // A follow up on an ask with a word nobody here knows ("best goulash in Tampa", then "cheaper"): the model reads the
+    // thread, and with it down the joined ask still holds the town and the refinement, and says what it could not match.
+    if (followUp && !answer) {
+      const exact = await picksFor(followUp.text, { terms: followUp.unread });
+      const found = exact.picks?.length || exact.fallbackReason === "lookup_failed" ? exact : await picksFor(followUp.text);
+      const note = found !== exact && found.picks?.length ? `I couldn't match "${followUp.unread.slice(0, 3).join(" ")}" to a place, so these are general picks.` : "";
+      return okJson(await voiced(note ? { ...found, reply: `${note} ${found.reply}`, notes: { ...found.notes, before: [note, found.notes?.before].filter(Boolean).join(" ") } } : found, message));
+    }
     // They asked for places. With the model down (or reading a plan nobody asked for) they still get places: the ones that
     // carry the unread words when any do, else the ordinary picks, said as general ones.
     if (needsReading && (!answer || answer.action === "plan")) {
@@ -1855,15 +1927,7 @@ export async function POST(req) {
       return okJson({ mode: "reserve", voice, kind: "reserve", reply: persona.reserveIntro, reserve: routed.details, text: routed.text || message, source, fallbackReason: "routed_to_reserve" });
     }
     if (answer.action === "picks") {
-      const pickText = normalizeAskText(answer.query);
-      const pickRefused = [...new Map([...splitRefused(pickText).refused, ...refused].map((k) => [k.key, k])).values()];
-      const pickFacets = catalogFacets(splitRefused(pickText).wanted);
-      const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
-      const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
-      const clean = withoutRefused(pickAsk, pickFacets, pickRefused);
-      // A kind they ruled out is never what a place must carry, whatever the model hands back.
-      const must = (answer.must || []).filter((term) => !pickRefused.some((kind) => kind.ask?.test(String(term).toLowerCase())));
-      return okJson(await voiced(recommendPicks({ message: pickText, ask: clean.ask, voice, contextCity, homeCity, point, nowMs, outing: askOuting, facets: clean.facets, reference: null, seedPlace, shown, refused: pickRefused, must }), message));
+      return okJson(await voiced(picksFor(answer.query, { terms: answer.must }), message));
     }
     return talk(answer.reply, source);
   };

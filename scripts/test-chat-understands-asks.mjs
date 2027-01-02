@@ -106,7 +106,9 @@ const brazilian = askedCraving("something brazilian and affordable near me");
 // ── 4. The inventory is asked for the thing by name ─────────────────────────────────────────────────────────
 ok(/cuisines\.cs/.test(cravingWhere(brazilian)) && /brazilian/.test(cravingWhere(brazilian)), "the read names the cuisine");
 ok(!/[();"]/.test(cravingWhere(understoodCraving(["x),or(id.gt.0", "goulash"])).replace(/^or\(|\)$/g, "").replace(/ilike|cs/g, "")), "a visitor's word can never change the query");
-eq(await cravingFoodRows(KISSIMMEE, brazilian, { fetchPool: async () => { throw new Error("down"); } }), [], "a failed read adds nothing and never throws");
+eq(await cravingFoodRows(KISSIMMEE, brazilian, { fetchPool: async () => { throw new Error("down"); } }), { rows: [], failed: true }, "a failed read never throws, and says it failed");
+eq(await cravingFoodRows(KISSIMMEE, brazilian, { fetchPool: () => new Promise(() => {}), deadlineMs: 20 }), { rows: [], failed: true }, "a read that runs out of time says so too");
+eq(await cravingFoodRows(KISSIMMEE, brazilian, { fetchPool: async () => ({ places: [] }) }), { rows: [], failed: false }, "control: a read that worked and found none is a true zero");
 
 // ── 5. The host chooses from the shortlist, and only from it ────────────────────────────────────────────────
 const P = (id, name, type) => ({ id, name, type, statusLabel: "Open now", distanceMi: 2, facts: { tags: [], matchesAsk: null } });
