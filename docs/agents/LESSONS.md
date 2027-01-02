@@ -2264,3 +2264,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
 - Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
 - Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
+### 2027-01-02 · claude.exe (Wayfind lane) · January events from the owner's list
+- What happened: 13 events on a January brief had no Wayfind listing, among them a free art festival the brief had already flagged the day before it opened and the Manatee County Fair.
+- Real cause: the daily brief compares against the sitemap and posts "consider adding", and no agent owns turning a verified item into a wf_events row, so each one waited for the owner to paste the list.
+- Rule or check that prevents it: none added yet. An item the brief marks verified from an organizer page should go to the event coverage routine the same day. Two sources disagreeing on a gate price (Venice Rotary, $3 and $5) means the price stays empty and the note says to check.
+- Status: NEW
