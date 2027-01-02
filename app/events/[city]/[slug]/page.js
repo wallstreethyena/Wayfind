@@ -17,7 +17,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
 import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates.js";
-import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
+import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, foldTimedEntrySlots, spreadAcrossDays } from "../../../../lib/eventsList.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import { cityListFeedQuery } from "../../../../lib/eventsFeedKey.js";
@@ -239,7 +239,7 @@ async function EventListPage({ params }) {
   const dateLabel = range.start === range.end ? fmtDay(range.start) : `${fmtDay(range.start)} to ${fmtDay(range.end)}`;
   // Every day in the window gets a slot before any day gets a second one
   // (a plain slice(0, 60) of the date-ordered feed made this-month == this-weekend).
-  const events = spreadAcrossDays(filterByWindow(res.events, params.slug, now).filter((event) =>
+  const events = spreadAcrossDays(filterByWindow(foldTimedEntrySlots(res.events, now), params.slug, now).filter((event) =>
     !pickSlugs.has(event.dest) && (!region || eventInWeekendRegion(event, region))), 60);
   const A = "#2EC9A6";
   const canonBase = `${CANON}/events/${params.city}/${params.slug}`;

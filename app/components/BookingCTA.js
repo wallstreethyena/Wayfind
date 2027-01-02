@@ -36,7 +36,9 @@ function clickIdFor(mapRef, key) {
 }
 
 import { bookingTargets, hasBookingCTA, hasVerifiedTours, placeEvidence } from "../../lib/bookingResolve";
-import { nearbyTourListAllowed, placePartnerPick } from "../../lib/placePartnerPicks";
+import { nearbyTourListAllowed } from "../../lib/placePartnerPicks";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices";
 import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { usePlaceProduct } from "../../lib/placeProduct";
 import { placeProductHref } from "../../lib/placeProductHref";
