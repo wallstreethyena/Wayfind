@@ -20,16 +20,23 @@
 //      aria-hidden, off on screens that own a theme and while Christmas is on.
 //   4. Reduced motion: no fireworks canvas, no rising hearts, no twinkle; the
 //      sky and the wallpaper stay.
-//   5. Readable: the home page's grey words keep 4.5:1 contrast against the
-//      brightest point of each sky.
+//   5. Readable: every word the home page puts on the sky keeps 4.5:1 contrast
+//      against the brightest point of each sky. On the Valentine's sky the greys
+//      give way to the Valentine's page's own text colors.
 //   6. The LOVE poster (Date Night) is the first card Jan 2 through Feb 14, in
 //      every daypart, and only then; nothing is dropped or duplicated.
+//   7. The Valentine's sky IS the Valentine's page's background (owner
+//      2027-01-02: "should match ... same animations, same everything"): the
+//      same sky, wallpaper, strength, string of hearts and floating hearts, all
+//      read from one source (lib/holidayThemes.js, lib/valentinesHearts.js).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { HOME_NYE_STARTS_AT, HOME_NYE_ENDS_AT, HOME_VALENTINES_STARTS_AT, HOME_VALENTINES_ENDS_AT, HOME_SEASONS, homeSeasonAt, nextHomeSeasonChangeMs } from "../lib/homeSeasonBackdrop.js";
-import { homeSeasonCss, HOME_SEASON_GATE, HOME_VAL_GLOW_RGB, HOME_VAL_GLOW_ALPHA, HOME_VAL_STOPS, HOME_VAL_IT_FAINT, HOME_FIREWORKS_REPLAY_S, HOME_HEART_COUNT } from "../lib/homeSeasonArt.js";
-import { CHRISTMAS_BG_ENDS_AT_MS, christmasBackdropActive } from "../lib/christmasBackdrop.js";
+import { homeSeasonCss, HOME_SEASON_GATE, HOME_FIREWORKS_REPLAY_S } from "../lib/homeSeasonArt.js";
+import { VALENTINES_HEARTS_CSS, VALENTINES_HEART_COUNT } from "../lib/valentinesHearts.js";
+import { HOLIDAY_THEMES, holidayThemeCss } from "../lib/holidayThemes.js";
+import { CHRISTMAS_BG_ENDS_AT_MS, christmasBackdropActive, christmasSvgUrl } from "../lib/christmasBackdrop.js";
 import { SNOWMAN_ENDS_AT_MS } from "../lib/snowmanSeason.js";
 import { DAYPART_IDS, orderFor, valentinesLeads, newYearLeads } from "../lib/dayparts.js";
 import { RAILS } from "../lib/rails.js";
@@ -109,11 +116,10 @@ ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fw) && /motion\.matches/.test(fw)
   const nye = homeSeasonCss("nye");
   const val = homeSeasonCss("valentines");
   const nyeRm = nye.match(/@media\(prefers-reduced-motion:reduce\)\{([\s\S]*)\}$/m)?.[1] || "";
-  const valRm = val.match(/@media\(prefers-reduced-motion:reduce\)\{([\s\S]*)\}$/m)?.[1] || "";
   ok(/\.wf-hs-fireworks\{display:none !important\}/.test(nyeRm) && /\.wf-hs-sparkles\{animation:none !important\}/.test(nyeRm), "New Year's CSS: reduced motion hides the canvas and stops the twinkle");
-  ok(/\.wf-hs-hearts\{display:none !important\}/.test(valRm), "Valentine's CSS: reduced motion hides the rising hearts");
+  ok(/@media\(prefers-reduced-motion:reduce\)\{\.wf-vh\{display:none !important\}\}/.test(val) && /@media\(prefers-reduced-motion:reduce\)\{\.wf-vh\{display:none !important\}\}/.test(holidayThemeCss("valentines")), "reduced motion hides the floating hearts on the home page and on the Valentine's page");
   ok(/\.wf-hs-tile\{background-image:url\("data:image\/svg\+xml,/.test(nye) && /\.wf-hs-tile\{background-image:url\("data:image\/svg\+xml,/.test(val), "the still wallpaper stays for everyone");
-  ok(HOME_HEART_COUNT >= 6 && HOME_HEART_COUNT <= 12, "a handful of hearts, not a blizzard");
+  ok(VALENTINES_HEART_COUNT >= 6 && VALENTINES_HEART_COUNT <= 12, "a handful of hearts, not a blizzard");
 }
 
 // 5. Contrast of the home page's grey words against the brightest point of each sky.
@@ -130,16 +136,25 @@ const homeGreys = { "C.muted": kitColor("muted"), "C.text": kitColor("text"), "C
 const startGreys = { "--it-text": itVar("text"), "--it-soft": itVar("soft") };
 ok(Object.values(homeGreys).every(Boolean) && Object.values(startGreys).every(Boolean), "read the home page's own text colors from app/components/kit.js and insiderTips.css");
 ok(new RegExp(`\\.wf-navtab\\{[^}]*color:#8A96AE`).test(raw("app/components/css.js")) && /\.wf-dest\{[^}]*color:#94A1BC/.test(raw("app/components/css.js")), "the nav tab and destination greys checked here are the ones the home page uses");
-const valBrightest = blend(HOME_VAL_GLOW_RGB, HOME_VAL_GLOW_ALPHA, hex(HOME_VAL_STOPS[0]));
-const valSky = [valBrightest, ...HOME_VAL_STOPS.map(hex)];
+const VAL = HOLIDAY_THEMES.valentines;
+const valCss = homeSeasonCss("valentines");
+// The brightest point of the Valentine's page's own sky: the first stop of its glow.
+const valBrightest = hex(VAL.bg.match(/#[0-9A-Fa-f]{6}/)[0]);
+const valSky = [valBrightest, hex(VAL.base)];
 const nyeBrightest = blend([233, 194, 122], 0.08, [0, 0, 0]);
 for (const [name, color] of Object.entries({ ...homeGreys, ...startGreys })) {
-  const worst = Math.min(...valSky.map((s) => contrast(hex(color), s)));
-  ok(worst >= 4.5, `${name} ${color} reads on the Valentine's sky (worst ${worst.toFixed(2)}:1, needs 4.5)`);
   ok(contrast(hex(color), nyeBrightest) >= 4.5, `${name} ${color} reads on the New Year's sky`);
 }
-ok(contrast(hex(HOME_VAL_IT_FAINT), valBrightest) >= 4.5, `the visitor homepage's faint grey is lifted to ${HOME_VAL_IT_FAINT} on the Valentine's sky`);
-ok(homeSeasonCss("valentines").includes(`.it-page{--it-faint:${HOME_VAL_IT_FAINT}}`), "the lifted faint grey is applied on the visitor homepage");
+// On the Valentine's sky: the whites stay, every grey is lifted to the theme's text colors.
+for (const [name, color] of Object.entries({ "C.text": homeGreys["C.text"], "C.light": homeGreys["C.light"], "--it-text": startGreys["--it-text"], "theme muted": VAL.muted, "theme soft": VAL.soft, "theme accent": VAL.accent })) {
+  const worst = Math.min(...valSky.map((k) => contrast(hex(color), k)));
+  ok(worst >= 4.5, `${name} ${color} reads on the Valentine's sky (worst ${worst.toFixed(2)}:1, needs 4.5)`);
+}
+ok(valCss.includes(`.it-page{--it-soft:${VAL.muted};--it-faint:${VAL.soft}}`), "the visitor homepage's greys wear the Valentine's page's text colors");
+const lifted = valCss.match(new RegExp(`([^{}]+)\\{color:${VAL.muted} !important;opacity:1 !important\\}`))?.[1] || "";
+for (const sel of [".wf-navtab:not(.is-on)", ".wf-dest", ".wf-weather-button span", ".wf8-mhd", ".wf-rail-deck", 'aria-label="This week in Florida"', 'aria-label="Read the local edit"', ".wf-home-foot :is(a,button)"]) ok(lifted.includes(sel), `the app home's words on the sky wear the Valentine's page's text color: ${sel}`);
+ok(lifted.split(",\n").every((l) => l.trim().startsWith(HOME_SEASON_GATE)), "every lifted word is inside the season gate");
+for (const [file, hook] of [["app/home.js", 'className="wf-home-foot"'], ["app/home.js", 'className="wf-weather-button"'], ["app/components/RailHeading.js", "wf-rail-deck"], ["app/components/ThisWeekEvents.js", 'aria-label="This week in Florida"'], ["app/components/LocalEdit.js", 'aria-label="Read the local edit"']]) ok(raw(file).includes(hook), `${file} still has the hook ${hook} the lifted colors hang on`);
 // The sky must not be painted over. Every page wrapper that holds a home
 // surface and paints its own background has to be cleared while a season is on.
 // Found by reading the roots the two home pages actually render, not a list.
@@ -156,9 +171,25 @@ ok(homeSeasonCss("valentines").includes(`.it-page{--it-faint:${HOME_VAL_IT_FAINT
     ok(cleared.includes(`${HOME_SEASON_GATE} body`), `${season}: body is cleared`);
   }
 }
-// Control: the Valentine's page's full strength glow would fail the nav tab grey, so the check can fail.
-ok(contrast(hex("#8A96AE"), hex("#8E1238")) < 4.5, "control: the undimmed Valentine's page glow is too bright for the home page's grey (the check can fail)");
-ok(raw("lib/holidayThemes.js").includes("#8E1238") && raw("lib/holidayThemes.js").includes(`base: "${HOME_VAL_STOPS[0]}"`), "the Valentine's sky is the Valentine's page's own colors");
+// Control: the home page's own greys would fail on this sky, so the check can fail.
+ok(contrast(hex("#8A96AE"), valBrightest) < 4.5 && contrast(hex(homeGreys["C.muted"]), valBrightest) < 4.5, "control: the home page's untouched greys are too dim for the Valentine's sky (the check can fail)");
+
+// 7. The same background as the Valentine's page, from the same source.
+{
+  const pageCss = holidayThemeCss("valentines");
+  const tile = `background-image:${christmasSvgUrl(VAL.doodles)};background-size:${VAL.doodleTile};opacity:${VAL.doodleOpacity}`;
+  ok(valCss.includes(`{background:${VAL.bg}}`) && pageCss.includes(`background:${VAL.bg}}`), "same sky: both paint the theme's own gradient, at full strength");
+  ok(valCss.includes(tile) && pageCss.includes(tile), "same wallpaper: same drawing, same size, same strength");
+  ok(valCss.includes(VALENTINES_HEARTS_CSS) && pageCss.includes(VALENTINES_HEARTS_CSS), "same animation: both carry the one floating hearts stylesheet");
+  const page = code("app/components/HolidayPage.js");
+  ok(VAL.hearts === true && /art\.hearts \? <ValentinesHearts \/> : null/.test(page) && /season === "valentines" && motionOk \? <ValentinesHearts \/> : null/.test(comp), "both draw the one ValentinesHearts layer");
+  ok(valCss.includes(christmasSvgUrl(VAL.headerGarland)) && pageCss.includes(christmasSvgUrl(VAL.garland)), "both hang the string of hearts");
+  const art = (svg) => ({ fills: [...svg.matchAll(/<g fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]).join(), hearts: [...svg.matchAll(/translate\(([\d.]+) \d+\) rotate\((-?\d+)\) scale\(([\d.]+)\)/g)].map((m) => m.slice(1).join()).join(";") });
+  ok(art(VAL.garland).hearts.split(";").length === 9 && JSON.stringify(art(VAL.garland)) === JSON.stringify(art(VAL.headerGarland)), "the home page's string has the same hearts, colors, sizes and spacing; it only hangs higher");
+  const src = code("lib/homeSeasonArt.js");
+  const valSrc = src.slice(src.indexOf("const VALENTINES_CSS"));
+  ok(valSrc.length > 200 && !/#[0-9A-Fa-f]{6}\b|rgba\(/.test(valSrc.slice(0, valSrc.indexOf("export function"))), "the home page keeps no Valentine's colors of its own to drift");
+}
 
 // 6. The LOVE poster leads Jan 2 through Feb 14.
 const ids = RAILS.map((r) => r.id);

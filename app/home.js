@@ -12144,7 +12144,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               {/* Wayfind Picks list removed from home: the ranked list now lives behind the Wayfind Picks hero card above, which opens the curated top 10 sheet. */}
               {/* Roll the Dice now renders as the last hook card inside the "Worth a look" section above, matching the editorial cards. */}
               {/* Inline ranked feed removed from home: browsing the full ranked list now happens inside the Wayfind Picks sheet, the Nearby tile, search, and categories. */}
-              <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.border}`, textAlign: "center" }}>
+              <div className="wf-home-foot" style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.border}`, textAlign: "center" }}>
               <div style={{ height: 24 }} />
                 {/* Community strip — Instagram, the creator call, and in-app
                     feedback (to the DB, never email). Placed HERE, the one
