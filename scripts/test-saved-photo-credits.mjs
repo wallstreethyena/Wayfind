@@ -140,5 +140,9 @@ const home = code("app/home.js");
 const fallback = home.slice(home.indexOf("function FallbackImg("), home.indexOf("function ImgTile("));
 ok(/<SavedPhotoCredit src=\{activeSrc\} placeId=\{creditPlaceId\} onMissing=\{\(\) => markOutcome\(activeSrc, "error"\)\} \/>/.test(fallback), "home cards credit a saved photo, and drop one with no credit");
 ok(/hideCredit=\{!!photoAttr && !creditedLane\}/.test(code("app/components/RailCard.js")) && /hideCredit=\{!!photoAttr && !!primaryPhoto\}/.test(code("app/components/IconicPlaceCard.js")), "a caller's own credit wins on both shared cards");
+// The three full-size photo viewers follow the same rule as the cards.
+ok(/<PhotoCredit credit=\{liveCredit\} style=\{\{[^}]*textAlign: "right"/.test(home) && /textAlign: "right" \}\}>\{label\}<\/div>/.test(home), "the full-size photo on an opened card credits at the bottom right");
+ok(/data-card-photo-full-credit style=\{\{ textAlign: "right"/.test(code("app/components/CardPhoto.js")) && /justifyContent: "flex-end"/.test(code("app/components/CardPhoto.js")), "a list card's full-size photo credits at the bottom right");
+ok(/credit: \{[^}]*textAlign: "right"/.test(code("app/components/PhotoLightbox.js")), "the gallery's full-size photo credits at the bottom right");
 
 console.log(`test-saved-photo-credits: OK - ${n} assertions; every saved photo finds its own credit, and it sits at the bottom right`);

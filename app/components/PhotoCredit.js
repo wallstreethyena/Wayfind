@@ -4,7 +4,7 @@
 // Match Holidays at UTC (9.5px / 12px medium, muted white with soft shadow, no
 // pill/badge/background). Cards, galleries and place detail headers draw the
 // compact credit ON the photo at bottom right (`onPhoto`, owner rule 2026-12-10); `inline` keeps the
-// bare compact text for inline callers. The lightbox and full photo viewer keep
+// bare compact text for inline callers. The full-size viewers, right-aligned, keep
 // the readable static line (no pill there either). Layout keys a caller passes
 // cannot pin or box that line.
 // Locked by scripts/check-photo-credit-under-headline.mjs.
