@@ -654,10 +654,11 @@ ok("an SSG skip is not a healthy empty — no empty copy, no ItemList:0", () => 
     const detail = strip(read("app/florida-events/[slug]/page.js"));
     const pageFn = detail.match(/export default async function CuratedEventPage\([\s\S]*?\n\}/);
     assert.ok(pageFn, "detail page function");
-    const head = pageFn[0].slice(0, 500);
-    assert.match(head, /const e = await fetchCuratedEventBySlug\(params\.slug\)/);
-    assert.match(head, /if \(!e\) notFound\(\)/);
-    assert.doesNotMatch(head, /\bcatch\b/);
+    const notFound = pageFn[0].indexOf("if (!e) notFound()");
+    assert.ok(notFound > 0, "a successful miss gives an honest 404");
+    const beforeNotFound = pageFn[0].slice(0, notFound);
+    assert.match(beforeNotFound, /const e = await fetchCuratedEventBySlug\(params\.slug, \{ now \}\)/);
+    assert.doesNotMatch(beforeNotFound, /\bcatch\b/);
   });
 }
 

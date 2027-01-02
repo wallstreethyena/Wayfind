@@ -93,11 +93,12 @@ for (const [label, src, want] of [["/florida-events/[slug]", florida, 5], ["/eve
 const direct = callsOf(florida, "fetchCuratedEvents");
 ok(direct.length === 1, "/florida-events/[slug] calls fetchCuratedEvents() directly once (found " + direct.length + ")");
 ok(/export\s+async\s+function\s+generateStaticParams\s*\(\)\s*\{\s*const\s+all\s*=\s*await\s+fetchCuratedEvents\(\)/.test(florida), "…and that one call is generateStaticParams (skipped during the build)");
-ok(callsOf(florida, "readEventPageCatalog").length === 2, "the ended page list and the sold out alternatives read the shared entry (2 readEventPageCatalog calls)");
+ok(callsOf(florida, "readEventPageCatalog").length === 0 && callsOf(florida, "eventPageCatalogRows").length === 5, "the five catalog reads on the Florida event page use the shared reader with serve-time cruise filtering");
 ok(callsOf(city, "fetchCuratedEvents").length === 0, "/events/[city]/[slug] never calls fetchCuratedEvents() directly");
 
 // 3. One shared entry.
 const lib = code("lib/eventPageCatalog.js");
+ok(/function eventPageCatalogRows\(\)\s*\{\s*try\s*\{\s*const rows = await readEventPageCatalog\(\)/.test(lib), "eventPageCatalogRows filters the same hourly entry without a direct catalog fetch");
 const key = (lib.match(/export\s+const\s+EVENT_PAGE_CATALOG_KEY\s*=\s*"([^"]+)"/) || [])[1];
 const hubKey = (code("app/florida-events/page.js").match(/cachedCuratedEventList\(\s*"[^"]*"\s*,\s*\[\s*"([^"]+)"\s*\]\s*\)/) || [])[1];
 ok(!!key && key === hubKey, "the event page catalog key equals the events hub key (" + key + " vs " + hubKey + ")");

@@ -822,7 +822,7 @@ scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	2b6
 scripts/test-event-nearby-isr-safe.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	b0dab6cbce64a87f0f83af7211a4a288d705aa41272049f7e4a295df73a9a042
 scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	83	0	0	5b2c33f6df41a3dff4d8d1e64419dbd831a468828cbcb6c020535981deedb12d
 scripts/test-event-next-date.mjs	0	CALL	blocks-ci-and-deploy	1	-	70	0	0	85621855cbef0844a5ccfdc27fac7767c0b17d2acfb59acab48f5a58a7da1548
-scripts/test-event-page-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	19601da89e533cf6587c905d71c03940733febc471a8f70af53a26838f07f499
+scripts/test-event-page-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	4f797d3d0812810b916439858770ba2ebb1ab72b3072d702a71e6c2b081684ef
 scripts/test-event-page-flow.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	7409c9d2934998f44e98b2867c3c7323cf3643ace031d350ae7c592f523c0c6c
 scripts/test-event-page-standards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	04bdb359a1702ca1a44236a1ced42aa764ab4aecb33915256bd8b43a906d139c
 scripts/test-event-page-static-reads.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	7e6304f197580b046b1f6a2dfd12190ad0cb9de44b586828bc39701e68035aa9
@@ -904,7 +904,7 @@ scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0
 scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	102	0	0	e62676459b0786cfe61a2c54b6adf67e7ea635963138a63e72f4e32177102363
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
 scripts/test-florida-pulse-20261223.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	d82d44db892a941e2a6ba26723fee7ca0b6f9117801fa4280bd3dfabb9cf735c
-scripts/test-florida-pulse-20261228.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	71b01732bfa56db71145898161344027138f2ef242eb40887b896212aab63ddf
+scripts/test-florida-pulse-20261228.mjs	0	CALL	blocks-ci-and-deploy	1	-	72	0	0	f4cff1af6bc3585c19051b1c4e51e89c613a397778f085f984f69e694b51367a
 scripts/test-florida-town-shared-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	9	0	0	54c5e287161aba1e89b81823c4b612d2d04b141fd7db8eb378814ccf86dfd6c8
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
 scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	72	0	0	1f13550d6b046659e4ec6a6219f692d83ea67e0708efedabbab661701d99d966
@@ -1445,7 +1445,7 @@ scripts/test-seo-loop-lcp-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	d7
 scripts/test-seo-loop-q1-2027.mjs	0	RENDER	blocks-ci-and-deploy	1	-	77	0	0	a051347a3cdfe445e6ee4330abc9ceedd1f41103692f4c1272bfde0bb1a1e459
 scripts/test-seo-loop-q1-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	154b3f6fca0dd6fdebbbd7eeb262de16d0bc63eaad559afc581bcd05b81e36c2
 scripts/test-seo-money-headlines.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	609ba56d7b53c24cbffd638dc5c85bb9dbb0b99fbd3cd8141a3171294464f033
-scripts/test-seo-rank-lift.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	543cda2c15415af60b45b3444dd62d00553721dd8f8bd09f275760002f8a66b0
+scripts/test-seo-rank-lift.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	197b189b1b5499070855595227bfa8236381f215c3a4145eafe27c0ffc61c168
 scripts/test-seo-title-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	1e76ac6ea2e2b74fd36a7fc53db8f00366a6205a3f1ec3c3ed1c051ece179f57
 scripts/test-seo-wave2-graph.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b0f583f8bbf311b84fd764b7aac7e464fe43821d3e245e1e88398d82462b90da
 scripts/test-session-map-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	1	1	a36511cafb73ba6a31abf5983ddac2df07a17ef57d391695c6b292814fabca4e

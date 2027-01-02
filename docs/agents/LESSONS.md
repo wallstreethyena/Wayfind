@@ -2264,3 +2264,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
 - Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
 - Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
+### 2027-01-01 · codex (Wayfind lane) · Departed cruise listings still showed tickets
+- What happened: both Tampa New Year’s Eve cruises linked to expired ticket pages from their own details and from related event cards.
+- Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out. A conditional dynamic bailout inside the hourly event route failed in the production preview.
+- Rule or check that prevents it: close booking and offers at the published departure, archive the canonical detail at the sailing end, and keep the newer overlay authoritative after filtering. Use concrete request-rendered cruise routes and keep direct cruise links out of the hourly recommendation snapshot. Confirm the two URLs in a production build.
+- Status: PROMOTED → scripts/test-florida-pulse-20261228.mjs

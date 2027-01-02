@@ -130,6 +130,8 @@ const STANDARD = {
   "app/nightlife/page.js": "app/components/CategoryHub.js",
   "app/beaches/page.js": "app/components/CategoryHub.js",
   "app/florida-events/[slug]/page.js": "app/florida-events/[slug]/page.js",
+  "app/florida-events/yacht-starship-nye-cruise-2026/page.js": "app/florida-events/[slug]/page.js",
+  "app/florida-events/yacht-starship-nye-dinner-cruise-2026/page.js": "app/florida-events/[slug]/page.js",
   "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js": "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js",
   // 2026-12-23: Florida events in January roundup, own ShareButton.
   "app/florida-events/january/page.js": "app/florida-events/january/page.js",

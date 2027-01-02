@@ -14,11 +14,11 @@ for (const k of [
 process.env.WAYFIND_GATE = "shut";
 process.env.WF_SUPPRESS_ANALYTICS = "1";
 
-import { siteTodayStr } from "../lib/siteTime.js";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { register } from "node:module";
+import { mock } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
@@ -327,7 +327,17 @@ try {
   // ── 5. Sitemap hygiene & factual NYE lastModified ────────────────────────
   {
     const smMod = await loadComponent(path.join(ROOT, "app/sitemap.js"), ROOT);
-    const rows = await smMod.default();
+    const inSeasonTime = new Date(`${NYE_CONTENT_UPDATED}T17:00:00Z`);
+    const offSeasonTime = new Date("2027-01-02T17:00:00Z");
+    mock.timers.enable({ apis: ["Date"], now: inSeasonTime });
+    let rows, offSeasonRows;
+    try {
+      rows = await smMod.default();
+      mock.timers.setTime(offSeasonTime.getTime());
+      offSeasonRows = await smMod.default();
+    } finally {
+      mock.timers.reset();
+    }
     const byUrl = new Map(rows.map((r) => [r.url, r]));
     ok(byUrl.size === rows.length, `sitemap has zero duplicate URLs (${rows.length} unique rows)`);
     ok(rows.every((r) => !isSeoRedirectedPath(r.url)), "sitemap contains zero 301-redirected URLs");
@@ -337,12 +347,15 @@ try {
       `sitemap /new-years-in-florida carries factual lastModified ${NYE_CONTENT_UPDATED}`);
     const liveNyeIds = nyeRegionPageIds(nyeModel([], NYE_CONTENT_UPDATED));
     ok(liveNyeIds.length >= 9, `offline NYE model yields >=9 live region pages (${liveNyeIds.length})`);
-    // Area pages leave the sitemap as their last party ends (Jan 1 on), so check the ones still live today.
-    for (const id of nyeRegionPageIds(nyeModel([], siteTodayStr()))) {
+    for (const id of liveNyeIds) {
       const r = byUrl.get(`${SITE_URL}${NYE_HUB_PATH}/${id}`);
       ok(r && r.lastModified instanceof Date && r.lastModified.toISOString().startsWith(NYE_CONTENT_UPDATED),
         `sitemap ${NYE_HUB_PATH}/${id} is listed with factual lastModified ${NYE_CONTENT_UPDATED}`);
     }
+    const offSeasonHub = offSeasonRows.find((r) => r.url === `${SITE_URL}${NYE_HUB_PATH}`);
+    ok(offSeasonHub && !offSeasonHub.lastModified, "the post-season NYE hub stays listed without the prior season's lastModified");
+    ok(!offSeasonRows.some((r) => r.url.startsWith(`${SITE_URL}${NYE_HUB_PATH}/`)),
+      "NYE regional and topic URLs leave the sitemap after the season");
   }
 } finally {
   globalThis.fetch = realFetch;

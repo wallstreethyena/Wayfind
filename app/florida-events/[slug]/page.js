@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { floridaPulseCruiseWindow } from "../../../lib/floridaPulse20261228.js";
 import { compareLinksForEventSeries } from "../../../lib/comparePages.js";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCovers.js";
@@ -65,7 +67,7 @@ import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { loadPartnerRates } from "../../../lib/partnerRatesServer.js";
-import { readEventPageCatalog, eventPageCatalogRows, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
+import { eventPageCatalogRows, EVENT_PAGE_NEARBY_DEPS } from "../../../lib/eventPageCatalog.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
@@ -120,22 +122,25 @@ function asSentence(text) {
 }
 
 export const revalidate = 3600;
+const readEventClock = () => new Date();
+const eventRequestNow = typeof cache === "function" ? cache(readEventClock) : readEventClock;
 
 export async function generateStaticParams() {
   const all = await fetchCuratedEvents();
-  return all.map((e) => ({ slug: e.slug }));
+  return all.filter((event) => !floridaPulseCruiseWindow(event.slug)).map((event) => ({ slug: event.slug }));
 }
 
 export async function generateMetadata({ params }) {
+  const now = eventRequestNow();
   // Throws on a failed read. Do not catch — an outage is not "this event
   // has no metadata", and catching would hide the same soft-fail the hub
   // used to cache as a successful empty page.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
+  const e = await fetchCuratedEventBySlug(params.slug, { now }).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
   if (!e) {
     // A finished event keeps its page (owner, 2026-11-25): see EndedEvent.js.
     // A called off event (cancelled or postponed) keeps its page too (SEO engine 2026-12-05).
     // A research-only Christmas listing past its last day gets the same page (2026-12-12).
-    const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug)) || christmasEndedResearchPageRow(params.slug);
+    const ended = (await fetchEndedEventBySlug(params.slug, { now })) || (await fetchCalledOffEventBySlug(params.slug)) || christmasEndedResearchPageRow(params.slug);
     if (!ended) return {};
     const word = endedStatusWord(ended);
     const shareTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
@@ -303,8 +308,8 @@ async function redirectRetiredChristmasEvent(slug) {
 // A finished event (event_status "completed") keeps its page instead of a
 // 404 (owner, 2026-11-25; 447 such URLs in Search Console). When the same
 // series has a newer scheduled edition, the old URL redirects to it.
-async function endedEventPage(slug) {
-  const ended = (await fetchEndedEventBySlug(slug)) || (await fetchCalledOffEventBySlug(slug)) || christmasEndedResearchPageRow(slug);
+async function endedEventPage(slug, now) {
+  const ended = (await fetchEndedEventBySlug(slug, { now })) || (await fetchCalledOffEventBySlug(slug)) || christmasEndedResearchPageRow(slug);
   if (!ended) return null;
   const next = await fetchNextEditionSlug(ended);
   if (next) permanentRedirect("/florida-events/" + next);
@@ -312,7 +317,7 @@ async function endedEventPage(slug) {
   let rows = null;
   const today = siteTodayStr();
   try {
-    rows = await readEventPageCatalog();
+    rows = await eventPageCatalogRows();
     const city = String(ended.city || "").toLowerCase();
     upcoming = city ? rows.filter((u) => u && u.slug && !eventCalledOff(u) && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
@@ -363,13 +368,14 @@ function withServableHero(row) {
 }
 
 export default async function CuratedEventPage({ params }) {
+  const now = eventRequestNow();
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
+  const e = await fetchCuratedEventBySlug(params.slug, { now }).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
-  if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
+  if (!e) { const ended = await endedEventPage(params.slug, now); if (ended) return ended; }
   if (!e) notFound();
   // A normal retired-page redirect only runs on a missing record. Both IDs still exist.
   if (params.slug === GULFPORT_ALIAS && matchesGulfportParade(e)) {
@@ -483,7 +489,7 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates() });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates(), now });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
   const ticket = sellerDate?.action || primaryTicket;
   // One button per night when the seller is Ticketmaster and the row has two or more
@@ -531,7 +537,7 @@ export default async function CuratedEventPage({ params }) {
   if (soldOut) {
     const today = siteTodayStr();
     let alts = [];
-    try { alts = availableAlternatives(e, await readEventPageCatalog(), today); } catch { alts = []; }
+    try { alts = availableAlternatives(e, await eventPageCatalogRows(), today); } catch { alts = []; }
     availability = {
       note: unavailableNote(e, alts.length > 0),
       alternatives: alts.map((a) => ({ href: "/florida-events/" + encodeURIComponent(a.slug), label: alternativeLabel(a, today) })),
@@ -689,7 +695,7 @@ export default async function CuratedEventPage({ params }) {
   );
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
-  const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
+  const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL, now });
   // when_line: an organizer-checked line for nights that start at different times
   // (lib/verifiedEventCorrections2026.js), so one start_time is never shown for both.
   const whenLine = e.visitAnswer?.when || e.when_line || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
