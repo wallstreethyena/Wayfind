@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { askedCraving, normalizeAskText } from "../lib/plannerAsk.js";
 import { readFollowUp, refinementsOf } from "../lib/plannerFollowUp.js";
+import { rankRecommendations, recommendReply } from "../lib/plannerRecommend.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let count = 0;
@@ -173,6 +174,29 @@ eq([brokenCatalog.fallbackReason, /didn't finish/.test(brokenCatalog.reply)], ["
 globalThis.__searchDown = false;
 const haitian = await post(route, { message: "haitian food in Tampa" });
 eq([haitian.fallbackReason ?? null, /don't have any Haitian spots/.test(haitian.reply)], [null, true], "control: a read that worked and found none is a plain no");
+
+// Nothing confirmed for the hours they named is a third kind of empty, and is not "nothing there" either.
+{
+  const RealDate = Date, at = RealDate.parse("2027-01-02T04:20:00Z"); // Friday 11:20 PM in Orlando
+  globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(at); } static now() { return at; } };
+  const late = await post(route, { message: "something fun tonight" });
+  globalThis.Date = RealDate;
+  eq([ids(late), late.metrics.outcome], [[], "unconfirmed"], "11:20 PM, no listed hours: no pick is claimed open");
+  ok(/can't confirm any of them are open/.test(late.reply) && !/couldn't find/.test(late.reply), `and the places are not denied (got ${late.reply})`);
+}
+
+// The thing itself leads. Seen on the preview: a Vietnamese kitchen with a sushi tag above the sushi bar.
+{
+  const sushi = askedCraving("sushi");
+  const row = (id, name, primaryType, rating, tags = []) => ({ id, name, primaryType, tags, category: "food", lat: 28.54, lng: -81.38, rating, reviews: 900 });
+  const order = (rows) => rankRecommendations(rows, { subject: "food", craving: sushi, origin: ORLANDO, nowMs: 0, localHour: 18 }).picks.map((p) => p.id);
+  eq(order([row("tag", "Green Lotus", "vietnamese_restaurant", 4.9, ["sushi"]), row("bar", "Saint Counter", "sushi_restaurant", 4.6)]), ["bar", "tag"], "the sushi bar first, the tagged kitchen still offered");
+  const meal = await post(route, { message: "korean bbq in Tampa", conversationHistory: thread(FAMILY), outing: { preferences: { interests: ["indoors"] } } });
+  ok(meal.picks.length === 3 && meal.picks.every((p) => !/indoor preference/.test(p.fitReason || "")), "an indoor outing never explains a dinner");
+  const said = (price) => recommendReply({ picks: [{ status: "open", facts: { price, matchesAsk: "sushi" } }, { status: "open", facts: { price: "$", matchesAsk: "sushi" } }], count: 2, subject: "food", cheap: true, craving: sushi });
+  ok(/Not all of these list a price/.test(said(null)) && !/cheap sushi/.test(said(null)), "cheaper, with a price missing, says so");
+  ok(/cheap sushi/.test(said("$")) && !/list a price/.test(said("$")), "control: all known to be cheap is said plainly");
+}
 
 // A word nobody here knows: the model reads the thread first. Down, the town and the refinement still hold, out loud.
 eq(readFollowUp("cheaper", thread("best goulash restaurant in Tampa"))?.unread, ["goulash"], "the unknown word is handed on, never dropped");

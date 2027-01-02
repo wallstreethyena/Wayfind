@@ -1193,8 +1193,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const forecastDate = dates.find((date) => date >= localDate) || targetDate;
   const future = dates.length ? dates.some((date) => date > localDate) : targetDate && targetDate > localDate;
   const when = future ? { when: "later" } : askedWhen(whole, localHour);
-  // "Outdoor instead" is newer than an indoor choice the outing still carries.
-  const indoors = (outing?.preferences?.interests?.includes("indoors") && !facets.includes("outdoor")) || false;
+  // "Outdoor instead" is newer than an indoor choice the outing still carries, and a meal never inherits one.
+  const indoors = (outing?.preferences?.interests?.includes("indoors") && !facets.includes("outdoor") && !(subject.food && !facets.includes("indoor"))) || false;
   // "tonight" typed in this message makes verified hours a must. A "tonight" remembered from an earlier turn only
   // puts verified evening slots first: it must not empty a new ask (live Dec 1: "date night St Pete" after a tonight
   // plan found nothing, because no date night room had a verified slot).
@@ -1257,12 +1257,13 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const listedKind = ruledOutKinds.find((k) => k.key === "listed_allergen");
   const notedKind = listedKind || ruledOutKinds.find((k) => k.lists);
   let listed = 0;
+  const slotless = []; // fit the ask, but nothing confirms they are open in the hours the visitor named
   const poolWithin = (maxRadiusKm) => buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm, today: localDate })
     .filter(c => !plannerFullHost(voice) || !hasRestrictedVisit(c))
     .filter((c) => { if (!notedKind?.lists(c) || (!similar && isWrongKind(c, subject.key, whole))) return true; listed += 1; return false; })
     .filter((c) => !isRefusedPlace(c, ruledOutKinds) && (similar || !isWrongKind(c, subject.key, whole)))
     .map((c) => withVerifiedHours(c, nowMs))
-    .filter(c => !plannerFullHost(voice) || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0);
+    .filter(c => !plannerFullHost(voice) || !saidDayPart || !dayWindow || sameDaySlots(c, { ...dayWindow, usualHours: true }).length > 0 || (slotless.push(c), false));
   let candidates = poolWithin(40);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const rankWith = (pool, extra = {}) => rankRecommendations(pool, { count: Math.min(ask.count + BENCH, 10), subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, areaKm: area.radiusKm || null, nearestFirst: closer, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving, ...extra });
@@ -1361,9 +1362,12 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const afterNote = [listedNote, holidayNote].filter(Boolean).join(" ");
   // No place to show, but the search has a page on it: the line points at the link under it instead of stopping.
   const pageNote = !ranked.picks.length && finds.length ? `${finds.length === 1 ? "This page" : "These pages"} might help.` : "";
+  // Nothing confirmed for the hours they named is not "nothing there" (live 2027-01-01, 11:20 PM: "something fun tonight").
+  const unknownHours = !ranked.picks.length && !freeNote && !ranked.closedSkipped && slotless.length > 0 && rankWith(slotless, { dayWindow: null }).matched > 0;
+  if (unknownHours) outcome = "unconfirmed";
   // With no pick to show, the free note is the whole answer; the plain "couldn't find" line would only repeat it.
   const before = [easedNote, closerNote].filter(Boolean).join(" ");
-  const reply = [before, freeNote && !ranked.picks.length ? "" : baseReply, pageNote, afterNote].filter(Boolean).join(" ");
+  const reply = [before, freeNote && !ranked.picks.length ? "" : unknownHours ? `I know places like that near ${area.name || "you"}, but I can't confirm any of them are open at that time. Want ideas for tomorrow, or the list so you can call ahead?` : baseReply, pageNote, afterNote].filter(Boolean).join(" ");
   const thing = craving && ranked.picks.length ? craving.noun[1] : subject.noun[1];
   const focus = craving ? thing : [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
