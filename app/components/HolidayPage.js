@@ -17,6 +17,7 @@ import FieldVitals from "./FieldVitals.js";
 import PlanWithFriends from "./PlanWithFriends.js";
 import HolidayAsk from "./HolidayAsk.js";
 import HolidayBrowse from "./HolidayBrowse.js";
+import ValentinesHearts from "./ValentinesHearts.js";
 import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks.js";
 import { HOLIDAY_CONTROLS_CSS } from "../../lib/holidayBrowseCss.js";
 import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
@@ -109,6 +110,7 @@ export default function HolidayPage({ theme, path, surface, title, summary, noti
       <FieldVitals />
       {art.doodles ? <div className="wf-hp-doodles" aria-hidden="true" /> : null}
       {(art.layers || []).map((layer) => <div key={layer} className={layer} aria-hidden="true" />)}
+      {art.hearts ? <ValentinesHearts /> : null}
       <StatewideHolidayHeader decoration={decoration || (art.garland ? <div className="wf-hp-garland" /> : null)} />
       <div className="xm-main">
         <StatewideHolidayIntro title={title} titleId="wf-hp-title" id="wf-hp-hero" summary={summary} notice={notice}
