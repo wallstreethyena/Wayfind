@@ -7,6 +7,7 @@ import { Component, startTransition, useCallback, useEffect, useMemo, useRef, us
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
 import { defaultLocationStorage, fixTakenAt, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
+import { withOpenFacts } from "../lib/placeAbout.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
@@ -6907,6 +6908,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     if (detailRequest !== detailOpenRequestRef.current) return;
     setDetailExtra(extra);
+    // Street, town and the park around a ride come from facts we hold ourselves;
+    // they only fill what the record left blank.
+    if (extra && extra.facts) setDetail((cur) => (cur && cur.id === p.id ? withOpenFacts(cur, extra.facts) : cur));
     if (extra && extra.ok) {
       const { mergeHealedPlacePhotos } = await import("../lib/detailHero");
       if (detailRequest !== detailOpenRequestRef.current) return;
