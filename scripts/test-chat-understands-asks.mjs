@@ -114,7 +114,11 @@ const chose = parsePickVoice(JSON.stringify({ reply: "One of these is built for 
 eq([chose.ok, chose.picks.map((p) => p.id)], [true, ["c", "a"]], "its choice leads, an invented place is ignored, and the count asked for is kept");
 
 // ── 6. The real route, replaying the owner's two messages ───────────────────────────────────────────────────
-Object.assign(process.env, { OPENAI_API_KEY: "sk-stub", OPENAI_MONTHLY_REQUEST_CAP: "1000", SUPABASE_URL: "https://stub.supabase.test", SUPABASE_SERVICE_ROLE_KEY: "stub-service-key", WAYFIND_GATE: "open" });
+process.env.OPENAI_API_KEY = "sk-stub";
+process.env.OPENAI_MONTHLY_REQUEST_CAP = "1000";
+process.env.SUPABASE_URL = "https://stub.supabase.test";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
+process.env.WAYFIND_GATE = "open";
 let modelDown = false, answers = [], reads = [], sent = [];
 const dbRow = (r) => ({ place_id: r.id, name: r.name, lat: r.lat, lng: r.lng, category: "food", primary_type: r.primaryType, google_types: r.types, cuisines: r.cuisines, status: "OPERATIONAL", excluded: false, signals: { rating: r.rating, reviews: r.reviews, priceNum: r.priceNum }, editorial: null });
 globalThis.fetch = async (url, init) => {
