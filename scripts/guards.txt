@@ -3363,6 +3363,9 @@ node scripts/test-photo-score-reliability.mjs
 node scripts/test-worth-the-drive-60mi.mjs
 # Scoped guard for 12 zero-overlap helper/credit/attribution/tour-query QA fixes (2026-12-31).
 node scripts/test-qa-helpers-credits-tourquery.mjs
+# The chat answers what was asked or says it cannot: every stored cuisine is readable, unknown words are read by the model, nothing is passed off as a match (owner, 2027-01-01).
+node scripts/test-chat-follow-ups.mjs
+node scripts/test-chat-understands-asks.mjs
 # No public place card opens empty: description up top, free facts when the lookup allowance is spent, park rides name their park (owner, 2026-12-31).
 node scripts/test-place-card-has-info.mjs
 # Every saved place photo shows its own credit, at the bottom right, on list cards and every slide of an opened card (owner, 2026-12-10).

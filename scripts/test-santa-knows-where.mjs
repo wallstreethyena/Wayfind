@@ -112,11 +112,11 @@ ok(!down.proposedPlan && down.mode === "clarify", `with the model down a correct
   answer = { action: "chat", reply: "No tacos, noted. Pizza, seafood or a steak?" };
   ok((await post(route, refuse)).answerKind === "talk", "a refused dish is answered, not searched");
   const src = readFileSync(routeFile, "utf8");
-  const gate = "if (!budgetTurn && !correction && ask.kind === \"picks\"";
+  const gate = "const picksNow = !budgetTurn && !correction && ask.kind === \"picks\"";
   assert.equal(src.split(gate).length, 2);
-  const broken = await load([[routeFile, src.replace(gate, "if (!budgetTurn && ask.kind === \"picks\"")]]);
+  const broken = await load([[routeFile, src.replace(gate, "const picksNow = !budgetTurn && ask.kind === \"picks\"")]]);
   // "i dont want tacos" no longer reads as tacos at all (splitRefused), so the red proof uses a correction that still names one.
-  const old = await post(broken, { ...HERE, message: "that's wrong, i already had tacos" });
+  const old = await post(broken, { ...HERE, message: "that tacos place is too far" });
   ok(old.answerKind !== "talk", `red proof: the gate is what stops it (got ${old.mode})`);
 }
 

@@ -145,8 +145,8 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
 // 6. RED PROOF: remove the talk gate from the real route source and the owner's bug comes back.
 {
   const src = readFileSync(routeAbs, "utf8");
-  // 2026-12-07: the talk gate grew into the conversation step. 2026-12-23: corrections and judged turns joined it.
-  const gate = "const conversationTurn = talkTurn || correction || judged;";
+  // 2026-12-07: the talk gate grew into the conversation step. 2026-12-23: corrections and judged turns joined it. 2027-01-01: asks with unread words.
+  const gate = "const conversationTurn = talkTurn || correction || judged || needsReading || Boolean(followUp);";
   ok(src.split(gate).length === 2, "the route has exactly one talk gate");
   const mutant = src.replace(gate, "const conversationTurn = false;");
   ok(mutant !== src, "the mutation applied");
