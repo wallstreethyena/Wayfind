@@ -2264,3 +2264,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
 - Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
 - Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
+### 2027-01-02 · claude.exe · home page wears the Valentine's page background
+- What happened: the home page's Valentine's look was built on Dec 29 as a dimmer copy of the Valentine's page (own gradient, fainter wallpaper, no string of hearts) and its floating hearts never reached the Valentine's page, so the two looked different the day it went live.
+- Real cause: the sky was dimmed so the home page's grey words would read, and the test locked the dimmed copy instead of asking whether the two pages match.
+- Rule or check that prevents it: change the words, not the sky. Both pages read one source (`lib/holidayThemes.js` valentines, `lib/valentinesHearts.js`); `scripts/test-home-season-backdrop.mjs` section 7 fails if the home page gets its own Valentine's colors.
+- Status: PROMOTED → scripts/test-home-season-backdrop.mjs

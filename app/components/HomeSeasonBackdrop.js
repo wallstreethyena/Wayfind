@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import NewYearsFireworks from "./NewYearsFireworks.js";
-import { HOME_FIREWORKS_REPLAY_S, HOME_HEART_COUNT, homeSeasonCss } from "../../lib/homeSeasonArt.js";
+import ValentinesHearts from "./ValentinesHearts.js";
+import { HOME_FIREWORKS_REPLAY_S, homeSeasonCss } from "../../lib/homeSeasonArt.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
 // The home page's seasonal sky (owner 2026-12-29): New Year's fireworks through
@@ -36,11 +37,7 @@ export default function HomeSeasonBackdrop({ season }) {
         <div className="wf-hs-tile" />
         {season === "nye" ? <div className="wf-hs-sparkles" /> : null}
         {season === "nye" && motionOk ? <NewYearsFireworks className="wf-hs-fireworks" replayAfter={HOME_FIREWORKS_REPLAY_S} /> : null}
-        {season === "valentines" && motionOk ? (
-          <div className="wf-hs-hearts">
-            {Array.from({ length: HOME_HEART_COUNT }, (_, i) => <span key={i} className="wf-hs-heart" />)}
-          </div>
-        ) : null}
+        {season === "valentines" && motionOk ? <ValentinesHearts /> : null}
       </div>
     </>,
     document.body,
