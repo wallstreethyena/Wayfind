@@ -2264,3 +2264,39 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
 - Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
 - Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
+### 2027-01-01 · cursor (Wayfind lane) · Affiliate sales stayed pending after a cancellation
+- What happened: a cancelled Viator booking still showed as pending in the sales view, and most sales could not be joined to a Wayfind click.
+- Real cause: the sales view hid a live booking-feed row whenever a partner-report row existed, so a later cancellation lost to the older pending report. Fever links carried only a surface tag, and the sales view never joined Viator campaign click tokens.
+- Rule or check that prevents it: a feed cancellation wins over a stale pending report, reversals stay a separate reporting stage, and unknown money stays unknown. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 sales review blockers
+- What happened: the sales truth pull request counted unread sales as zero, counted an approved lead as a booking, treated Impact clearing as cash, and could mark a sale matched from a click token alone.
+- Real cause: the weekly report turned a missing ledger into an empty list, booking counts used commission state, and the sales view treated token presence as a click join.
+- Rule or check that prevents it: unread stays unknown, a booking needs an order and is not a lead, cash stays unknown until a bank remittance is read, and a match needs a stored click join. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 booking and booked-product review
+- What happened: an approved download or a blank tracker with only an action id still counted as a booking, and a click on one offer could match a booking of a different product.
+- Real cause: the order key fell back to the action id, and the match compared the click with the attributed offer instead of the booked product.
+- Rule or check that prevents it: a booking needs a partner order, or a Viator booking ref, plus sale evidence. A match needs the click offer to equal the booked product. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 weekly report still counted leads
+- What happened: the formatted weekly report counted a keyed lead as a booking, dropped a dated commission with no order, changed totals when duplicate rows swapped order, and counted a future sale in the current window.
+- Real cause: the headline used its own order rule, the weekly stage list kept only order-keyed rows, duplicate rows kept whichever arrived first, and the window check had no upper bound.
+- Rule or check that prevents it: the headline and the stages use the same booking rule, dated non-order commissions stay in the weekly commission, a newer row wins or a same-time conflict stays unknown, and a window needs both dates. Locked by scripts/test-affiliate-sales-truth.mjs.
+- Status: NEW
+
+### 2027-01-01 · cursor (Wayfind lane) · #3980 Viator report sources disagreed
+- What happened: the weekly report counted a Viator booking as confirmed from the raw feed after the sales view had already reversed that same booking.
+- Real cause: the headline dropped the reversed sales row, then counted the raw feed row without reconciling the two sources.
+- Rule or check that prevents it: the same booking is reconciled across the sales view and the raw feed before either count. A status conflict stays unresolved. A later posted time is not treated as the status update. Locked by scripts/test-affiliate-sales-truth.mjs.
+- Status: NEW
+
+### 2027-01-02 · cursor (Wayfind lane) · #3980 token matches and cancellation amounts
+- What happened: a CJ or Impact sale could be marked matched from a click token and time window alone, and a Viator cancellation could treat an estimate or a forced zero as the commission.
+- Real cause: the sales view confirmed a network sale when the token joined, without requiring the same named offer or a unique token, and the cancellation path filled a missing confirmed amount from an estimate or rewrote the stored amount to zero.
+- Rule or check that prevents it: a network match needs one stored click, the existing time window, the same named offer, and a token used once. Unresolved candidates stay separate. A cancellation reports confirmed commission only, including an explicit zero, and does not rewrite the stored amount. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
+- Status: NEW

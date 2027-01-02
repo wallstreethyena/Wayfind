@@ -21,6 +21,7 @@ const { tmImpactLink } = await import("../lib/affiliates.js");
 const { rawPathDeepLink, CJ_PID } = await import("../lib/deals.js");
 const { GET: commerceGET } = await import("../app/api/commerce/go/route.js");
 const { GET: tmGET } = await import("../app/api/ticketmaster/go/route.js");
+const { GET: feverGET } = await import("../app/api/fever/go/route.js");
 const { GET: cronGET } = await import("../app/api/cron/affiliate-sales/route.js");
 
 let checks = 0;
@@ -43,6 +44,10 @@ check(tmTagged.hostname === "ticketmaster.evyy.net" && tmTagged.searchParams.get
 check(tmTagged.searchParams.get("u") === "https://www.ticketmaster.com/event/Z7r9jZ1AAvk77", "Impact destination untouched");
 check(attr.withImpactSubId2("https://evil.example/c/1/2/3?u=x", tok) === null, "foreign Impact host refused");
 check(attr.withImpactSubId2(tmLink, "not-a-token") === null, "non-token subId2 refused");
+const { feverOutUrl } = await import("../lib/affiliates.js");
+const feverLink = feverOutUrl("https://feverup.com/m/766582", "event_detail");
+const feverTagged = new URL(attr.withImpactSubId2(feverLink, tok));
+check(feverTagged.hostname === "fever.pxf.io" && feverTagged.searchParams.get("subId1") === "event_detail" && feverTagged.searchParams.get("subId2") === tok, "Fever Impact keeps subId1 surface and adds subId2 token");
 
 // ── 2. /api/commerce/go tags a UT click only after the click row is stored ──
 function routeFetch({ writeStatus = 201, saved }) {
@@ -101,6 +106,34 @@ function routeFetch({ writeStatus = 201, saved }) {
   const res = await tmGET(new Request("https://wayfind.test/api/ticketmaster/go?url=" + encodeURIComponent("https://www.ticketmaster.com/event/Z7r9jZ1AAvk77") + "&surface=event_page", { headers: HUMAN }));
   const loc = new URL(res.headers.get("location"));
   check(loc.hostname === "ticketmaster.evyy.net" && !loc.searchParams.get("subId2"), "TM store failure keeps the classic Impact link, no token");
+}
+
+// ── 3b. /api/fever/go stores the click, then puts that token on Impact subId2 ──
+{
+  const saved = [];
+  globalThis.fetch = routeFetch({ saved });
+  const res = await feverGET(new Request("https://wayfind.test/api/fever/go?url=" + encodeURIComponent("https://feverup.com/m/766582") + "&surface=event_detail&offer=fever-766582", { headers: HUMAN }));
+  const loc = new URL(res.headers.get("location"));
+  check(saved.length === 1 && saved[0].network === "impact" && saved[0].provider === "fever", "Fever click row stored");
+  check(loc.hostname === "fever.pxf.io" && loc.searchParams.get("subId2") === saved[0].click_token && loc.searchParams.get("subId1") === "event_detail", "Fever Location carries the stored token as subId2 and the surface as subId1");
+  check(isClickTokenSafe(saved[0].click_token) && !String(saved[0].click_token).includes("@"), "Fever click token is opaque and not personal");
+}
+{
+  const saved = [];
+  globalThis.fetch = routeFetch({ saved, writeStatus: 503 });
+  const res = await feverGET(new Request("https://wayfind.test/api/fever/go?url=" + encodeURIComponent("https://feverup.com/m/766582") + "&surface=event_detail", { headers: HUMAN }));
+  const loc = new URL(res.headers.get("location"));
+  check(loc.hostname === "fever.pxf.io" && !loc.searchParams.get("subId2"), "Fever store failure keeps the classic Impact link, no token");
+}
+{
+  const saved = [];
+  globalThis.fetch = routeFetch({ saved });
+  const res = await feverGET(new Request("https://wayfind.test/api/fever/go?url=" + encodeURIComponent("https://evil.example/m/1") + "&surface=event_detail", { headers: HUMAN }));
+  check(saved.length === 0 && !String(res.headers.get("location") || "").includes("fever.pxf.io"), "a non-Fever destination never writes a click or reaches Fever");
+}
+
+function isClickTokenSafe(value) {
+  return attr.isClickToken(value);
 }
 
 // ── 4. Network record parsers ────────────────────────────────────────────

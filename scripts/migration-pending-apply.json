@@ -159,5 +159,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
+  },
+  {
+    "file": "supabase/migrations/20270101180000_wf_affiliate_sales_truth.sql",
+    "sha256": "5d0a5e59bce106a78eaeadc6bf724500ac18a4db350d3df4d7384e12f6cf34b2",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3980",
+    "reason": "NOT EXECUTED. Replaces wf_affiliate_sales so a Viator feed cancellation wins over a stale pending report, an unknown feed status keeps the known report row, and a sale matches only when a stored click joins and the named offers agree. A CJ or Impact token-and-time join with a missing, conflicting, reused, or ambiguous offer stays unresolved. A cancellation reports confirmed commission only, and the stale-row update changes state without rewriting the stored amount. No agent session applied this file. Owner applies via scripts/apply-migration.mjs after review."
   }
 ]

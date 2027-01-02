@@ -74,6 +74,11 @@ await testRoute("/api/ticketmaster/go", "../app/api/ticketmaster/go/route.js", (
   headers: { get: () => null },
 }));
 
+await testRoute("/api/fever/go", "../app/api/fever/go/route.js", () => ({
+  url: "http://localhost:3000/api/fever/go?url=https://feverup.com/m/766582",
+  headers: { get: () => null },
+}));
+
 // No UA on the request → capture must omit $raw_user_agent. Inventing a
 // browser UA would make every bot-looking event look human; omitting is the
 // correct empty. Existing fixtures above use `get: () => null`.
@@ -134,6 +139,12 @@ await testClickIdEcho(
   "http://localhost:3000/api/ticketmaster/go?url=https://www.ticketmaster.com/event/123&click_id=" + encodeURIComponent(CLIENT_CLICK_ID)
 );
 
+await testClickIdEcho(
+  "/api/fever/go",
+  "../app/api/fever/go/route.js",
+  "http://localhost:3000/api/fever/go?url=https://feverup.com/m/766582&click_id=" + encodeURIComponent(CLIENT_CLICK_ID)
+);
+
 // When no click_id is supplied, the server must still mint one — never null.
 const started = captured.filter((b) => b.event === "provider_redirect_started");
 const failedWithClickId = captured.filter((b) => b.event === "provider_redirect_failed" && b.properties?.click_id);
@@ -170,6 +181,8 @@ const UA_FIXTURES = [
   ["/api/commerce/go", "../app/api/commerce/go/route.js", "http://localhost:3000/api/commerce/go?provider=unknown&offer=xyz"],
   ["/api/viator/go", "../app/api/viator/go/route.js", "http://localhost:3000/api/viator/go"],
   ["/api/ticketmaster/go", "../app/api/ticketmaster/go/route.js", "http://localhost:3000/api/ticketmaster/go?url=https://www.ticketmaster.com/event/123"],
+  ["/api/fever/go", "../app/api/fever/go/route.js", "http://localhost:3000/api/fever/go?url=" + encodeURIComponent("https://feverup.com/m/766582")],
+  ["/api/fever/go", "../app/api/fever/go/route.js", "http://localhost:3000/api/fever/go?url=https://feverup.com/m/766582"],
 ];
 
 for (const [name, importPath, url] of UA_FIXTURES) {

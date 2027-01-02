@@ -180,11 +180,14 @@ const KNOWN_UNMONETIZED = new Set([
   "isFeverUrl",           // boolean predicate (host is feverup.com?), returns no URL
   "isFeverImpactLink",    // boolean predicate (already our Fever Impact link?), returns no URL
   "unwrapFeverImpactLink",// returns the canonical feverup.com page for schema/captions, never an outbound href
+  "feverGoDestination",   // reads the feverup.com page back out of /api/fever/go, never an outbound href
   "feverImpactLink",      // literal-default credential (IMPACT_SID, FEVER_IMPACT_AD, FEVER_IMPACT_PROGRAM)
   "feverOutUrl",          // delegates to feverImpactLink; same literal-default class
   "experienceGoUrl",      // returns our OWN /api/viator/go route — attribution happens server-side at the 302
   // uberEatsGoUrl deleted 2026-08-26 with /api/eats/go — see the BUILDERS note.
   "ticketmasterGoUrl",    // returns our OWN /api/ticketmaster/go route — same server-side-attribution class as experienceGoUrl
+  "feverGoUrl",           // returns our OWN /api/fever/go route
+  "feverOutboundHref",    // visitor href for Fever; delegates to feverGoUrl
   "hotelGoUrl",           // returns our OWN /api/hotels/go; test-earning-handoff executes the attributed server redirect
   "hotelUrl",             // Stay22: the href is rewritten at click time by LinkSwap, so a static assert would be wrong
   // hotelSearchUrl was DELETED from lib/affiliates.js 2026-07-30 (bare

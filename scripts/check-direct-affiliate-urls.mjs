@@ -17,6 +17,7 @@
 //   /api/commerce/go
 //   /api/viator/go
 //   /api/ticketmaster/go
+//   /api/fever/go
 //
 // BLOCKED raw hosts in hrefs (these earn nothing if rendered directly):
 //   www.viator.com/tours
@@ -41,6 +42,7 @@ const ALLOWED_REDIRECTS = [
   /\/api\/commerce\/go\?/,
   /\/api\/viator\/go\?/,
   /\/api\/ticketmaster\/go\?/,
+  /\/api\/fever\/go\?/,
 ];
 
 function walk(dir) {

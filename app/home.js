@@ -477,14 +477,14 @@ function ticketUrl(url, opts = {}) {
   const s = safeUrl(url);
   if (!s) return null;
   if (Aff.isTicketmasterFamily(s)) return Aff.ticketmasterGoUrl(s, { surface: opts.surface || "event_card", contentId: opts.contentId, offerId: opts.offerId });
-  // Fever leaves through its Impact tracking link (owner 2026-12-18, lib/affiliates.feverOutUrl).
-  if (Aff.isFeverUrl(s)) return Aff.feverOutUrl(s, opts.surface || "event_card");
+  // Fever leaves through /api/fever/go so the stored click token rides on Impact subId2.
+  if (Aff.isFeverUrl(s)) return Aff.feverOutboundHref(s, { surface: opts.surface || "event_card", contentId: opts.contentId, offerId: opts.offerId });
   return s;
 }
 // A rendered go href is a partner click. Organizer URLs are not. Kept here so
 // the homepage does not import a second ticket module.
 function railClickContext(href, surface, offerId) {
-  if (typeof href !== "string" || !/^\/api\/(?:commerce|ticketmaster|viator|hotels)\/go\?/.test(href)) return null;
+  if (typeof href !== "string" || !/^\/api\/(?:commerce|ticketmaster|viator|hotels|fever)\/go\?/.test(href)) return null;
   let provider = "commerce";
   try {
     const u = new URL(href, "https://gowayfind.com");

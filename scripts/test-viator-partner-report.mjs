@@ -71,7 +71,10 @@ check(mig.includes(sql), "migration backfill == importer output for the Dec 7 re
 check(/check \(network in \('cj', 'impact', 'viator'\)\)/.test(mig), "ledger accepts network 'viator'");
 const view = mig.slice(mig.indexOf("create or replace view public.wf_affiliate_sales"));
 check(/union all/.test(view) && /from public\.wf_viator_bookings b/.test(view), "sales view lists Viator feed bookings");
-check(/not exists \(\s*select 1 from public\.wf_affiliate_commissions c2\s*where c2\.network = 'viator' and c2\.action_id = b\.booking_ref/.test(view), "a booking already in the report is not listed twice");
+check(/not exists \(\s*select 1 from public\.wf_affiliate_commissions c2\s*where c2\.network = 'viator' and c2\.action_id = b\.booking_ref/.test(view), "the Dec 7 view listed a report booking once");
+const truth = readFileSync(new URL("../supabase/migrations/20270101180000_wf_affiliate_sales_truth.sql", import.meta.url), "utf8");
+check(/full outer join public\.wf_viator_bookings b/.test(truth), "the truth view joins each report row to its feed booking");
+check(/b\.status in \('cancelled', 'rejected'\) or c\.state = 'reversed'/.test(truth), "a feed cancellation wins over a stale pending report row");
 check(!/\*\s*0\.0?8|0\.08\s*\*/.test(view), "view never estimates commission from a rate");
 check(/security_invoker = true/.test(view) && /revoke all on table public\.wf_affiliate_sales from public, anon, authenticated/.test(mig), "view stays service-role only");
 
