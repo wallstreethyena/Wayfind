@@ -16,7 +16,7 @@ import { foldTimedEntrySlots, spreadAcrossDays } from "../lib/eventsList.js";
 import { noticeForParkItself, sellablePartnerPick } from "../lib/parkNotices.js";
 import { placePartnerPick } from "../lib/placePartnerPicks.js";
 import { parkNotice } from "../lib/placeAbout.js";
-import { buildGamePlanVerdict } from "../lib/gamePlan.js";
+import { buildGamePlan, buildGamePlanVerdict } from "../lib/gamePlan.js";
 import { resolveDetailCta } from "../lib/detailCta.js";
 import { attractionTicketOffer } from "../lib/attractionTickets.js";
 import { eventTicketmasterExactUrl } from "../lib/eventTicketmasterExact.js";
@@ -68,6 +68,7 @@ ok(fixed.some((e) => e.name === "Monster Jam"), "a different event at the same s
 const SHUT = "2027-01-02", OPEN = "2027-04-01";
 const bay = { id: "ChIJWdHR8wJ_54gRNNot6lDLYvk", name: "Universal Volcano Bay", lat: 28.4619885, lng: -81.4724528, types: ["water_park", "amusement_park", "tourist_attraction"], category: "attractions" };
 ok(/closed for maintenance/.test(parkNotice(bay, SHUT) || "") && /April 1, 2027/.test(parkNotice(bay, SHUT) || ""), "the park's own card says it is shut and when it is set to reopen");
+ok(/may change/.test(parkNotice(bay, SHUT) || ""), "the reopening date is given as Universal gives it, subject to change");
 ok(placePartnerPick(bay)?.provider === "klook", "control: the registry still holds the park's ticket");
 ok(sellablePartnerPick(bay, undefined, SHUT) === null, "no ticket is sold for a shut park");
 ok(sellablePartnerPick(bay, undefined, OPEN)?.provider === "klook" && parkNotice(bay, OPEN) === null, "on April 1 the line goes and the ticket comes back");
@@ -92,7 +93,10 @@ ok(noticeForParkItself({ name: "Volcano Bay Nights", _event: {} }, SHUT) === nul
     const shut = cta();
     ok(shut.type === "website" && shut.monetized === false && shut.href === "https://universalorlando.com/", "while shut the main button opens the park's own site, never a ticket");
     ok(attractionTicketOffer(bay) === null, "the home rail sells no ticket either");
+    const sells = () => JSON.stringify(buildGamePlan({ detail: bay, primaryCta: cta(), websiteHref: "https://universalorlando.com/" })?.rows || []);
+    ok(!/klook|tickets available/i.test(sells()), "the Cost & tickets row further down the card sells no ticket either");
     at("2027-04-02T17:00:00Z");
+    ok(/Verified tickets available via Klook/.test(sells()), "control: that row is the live one, and it returns once the park is open");
     ok(cta().type === "tickets" && cta().provider === "klook" && attractionTicketOffer(bay)?.provider === "klook", "after the reopening date the ticket button is back by itself");
   } finally { globalThis.Date = RealDate; }
 }
