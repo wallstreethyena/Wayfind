@@ -7,7 +7,7 @@ import { Component, startTransition, useCallback, useEffect, useMemo, useRef, us
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
 import { defaultLocationStorage, fixTakenAt, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
-import { withOpenFacts } from "../lib/placeAbout.js";
+import { withOpenFacts } from "../lib/openFactsUnder.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";

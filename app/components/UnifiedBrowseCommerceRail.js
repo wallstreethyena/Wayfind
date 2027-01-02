@@ -12,7 +12,8 @@ import { commerceHref, emitCommerce, mintClickId, rankBucket } from "../../lib/c
 import { openExternal } from "../../lib/links";
 import { resolveBrowseExperienceRows, shouldLiveSearchFallback } from "../../lib/browseExperienceLanes";
 import { browseBookableMatches } from "../../lib/browseBookableMatch";
-import { placePartnerPick } from "../../lib/placePartnerPicks";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices";
 import { crossSellKindFor, daypartCrossSellBonus } from "../../lib/daypartCrossSell";
 import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { interleaveReserved } from "../../lib/menuReserveSlots";

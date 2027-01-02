@@ -33,7 +33,8 @@ import { formatDistanceMiles } from "../../lib/deviceDistance.js";
 import IntentRailBody from "./IntentRail";
 import { applyCollapsedAttr, DEFAULT_COLLAPSED_RAILS, isCollapsed, markRailsReady, nextCollapsed, readCollapsed, writeCollapsed } from "../../lib/railCollapse";
 import { toDisplayScore } from "../../lib/score.js";
-import { placePartnerPick } from "../../lib/placePartnerPicks.js";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices.js";
 import { usePinQuarantine } from "../../lib/pinQuarantine.js";
 import { nowSubline } from "../../lib/intentPages.js";
 import { LOAD_FAILED, LOAD_PENDING, canClaim, isFailed, settleLoad } from "../../lib/loadState.js";

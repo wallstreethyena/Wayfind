@@ -74,7 +74,9 @@ import { emitCommerce, commerceHref, mintClickId } from "../../../lib/commerce";
 import { withClickId, isEarningGoHref } from "../../../lib/hubConversion";
 import { funnelProps } from "../../../lib/funnel";
 import { useCommerceImpression } from "../useCommerceImpression";
-import { nearbyTourListAllowed, placePartnerPick } from "../../../lib/placePartnerPicks";
+import { nearbyTourListAllowed } from "../../../lib/placePartnerPicks";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../../lib/parkNotices";
 import { usePinQuarantine } from "../../../lib/pinQuarantine";
 import { useReserveEntry } from "../../../lib/reserveClient.js";
 import ReserveSurfaceEntry from "../ReserveSurfaceEntry.js";
@@ -888,7 +890,7 @@ export default function DetailSheet({ ctx }) {
       }
     : hydratedDetail;
   const parkAround = detail && !detail._event ? insidePark(detail) : null;
-  const closedParkLine = parkAround ? parkNotice(detail, siteTodayStr()) : null;
+  const closedParkLine = detail && !detail._event ? parkNotice(detail, siteTodayStr()) : null;
   const aboutText = placeAboutText(detail, detailExtra);
   const primaryCta = resolveDetailCta({
     detail: ctaDetail,
@@ -1531,12 +1533,12 @@ export default function DetailSheet({ ctx }) {
               {aboutText ? (
                 <p data-detail-about style={{ margin: "0 0 12px", fontSize: 14.5, lineHeight: 1.5, color: C.text, overflowWrap: "anywhere" }}>{aboutText}</p>
               ) : null}
-              {parkAround ? (
+              {parkAround || closedParkLine ? (
                 <div data-detail-park style={{ marginBottom: 12, padding: "9px 12px", borderRadius: 12, background: C.card, border: `1px solid ${C.border}`, fontSize: 13, lineHeight: 1.45, color: C.light }}>
                   {closedParkLine || `You need ${parkAround.ticket} to get in.`}
                 </div>
               ) : null}
-              {!detail._event && !parkAround && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
+              {!detail._event && !parkAround && !closedParkLine && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, marginTop: -4, marginBottom: 12 }}>May require park admission.</div>
               )}
 
