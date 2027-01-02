@@ -24,6 +24,8 @@ import useVenueNearby from "../useVenueNearby.js";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, directionsUrl, offerLabel, scoreLabel, stars, PlaceScoreChip, PriceBadge, TRENDING_POPULARITY_THRESHOLD } from "../kit";
 import { priceLevelOf } from "../../../lib/price";
 import { WAYFIND_NOTES, CURATED_NOTES } from "./curatedDetailNotes.js";
+import PlaceContact from "../PlaceContact.js";
+import { insidePark, parkNotice, placeAboutText } from "../../../lib/placeAbout.js";
 
 const _wfNormNote = (s) => (s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
 function _defaultWayfindNotes(name) {
@@ -787,7 +789,8 @@ export default function DetailSheet({ ctx }) {
   const effectiveEditorialForTruth = effectiveEditorial
     ? (ownedTruthMeta ? { ...ownedTruthMeta, ...effectiveEditorial } : effectiveEditorial)
     : (ownedTruthMeta && (ownedTruthMeta.ownedHours || ownedTruthMeta.admissionTruth) ? ownedTruthMeta : null);
-  const websiteCandidate = detailExtra ? safeUrl(detailExtra.website) : null;
+  const openFacts = (detailExtra && detailExtra.facts) || null;
+  const websiteCandidate = detailExtra ? safeUrl(detailExtra.website || (openFacts && openFacts.website)) : null;
   const fallbackWebsiteCandidate = websiteCandidate || safeUrl(
     (detailExtra && detailExtra.websiteUri)
     || (detail && (detail.website || detail.websiteUri))
@@ -883,6 +886,9 @@ export default function DetailSheet({ ctx }) {
         ...(hydratedDetail.city || !ctaCity ? {} : { city: ctaCity }),
       }
     : hydratedDetail;
+  const parkAround = detail && !detail._event ? insidePark(detail) : null;
+  const closedParkLine = parkAround ? parkNotice(detail, siteTodayStr()) : null;
+  const aboutText = placeAboutText(detail, detailExtra);
   const primaryCta = resolveDetailCta({
     detail: ctaDetail,
     kind: placeKind(detail),
@@ -1478,7 +1484,9 @@ export default function DetailSheet({ ctx }) {
               {(() => {
                 // Events keep the venue address. A place shows a street from
                 // its own record, then the shared location line.
-                const where = detail._event ? (detail.address || "") : (recordStreet || detailLocationLine(detail));
+                const line = detail._event ? (detail.address || "") : (recordStreet || detailLocationLine(detail));
+                // A ride says which park it stands in before it names a town.
+                const where = parkAround ? [`Inside ${parkAround.name}`, line].filter(Boolean).join(" · ") : line;
                 return where ? (
                 <a href={detail.mapsUrl} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12.5, color: C.muted, textDecoration: "none", marginBottom: 14, lineHeight: 1.4 }}>{where}</a>
               ) : null; })()}
@@ -1504,18 +1512,29 @@ export default function DetailSheet({ ctx }) {
                     <span style={{ fontWeight: 800, color: diff != null && diff < 0 ? C.muted : C.accent }}>{label}</span>
                     {hourLines && (<span style={{ fontWeight: 600, fontSize: 11.5, color: C.muted }}>Venue hours</span>)}
                   </>);
-                })() : (<>
+                })() : openState == null ? null : (<>
                   <span style={{ color: C.border }}>·</span>
-                  {openState == null ? null : (
-                    <span style={{ fontWeight: 800, color: openState ? C.green : C.red }}>{openState ? "Open now" : "Closed"}</span>
-                  )}
+                  <span style={{ fontWeight: 800, color: openState ? C.green : C.red }}>{openState ? "Open now" : "Closed"}</span>
                 </>)}
                 {userDistance != null && (<><span style={{ color: C.border }}>·</span><a href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail, { src: "meta" }); } catch (e) {} }} style={{ color: C.light, fontWeight: 700, textDecoration: "none" }}>{userDistance.toFixed(1)} mi ▸</a></>)}
                 {(() => { const cz = Dining.cuisineLabel(detail) || primaryCategory(detail); return cz ? (<><span style={{ color: C.border }}>·</span><button onClick={() => { try { logEvent("cuisine_link", detail, { cz }); } catch (e) {} openCuisine(cz, detail); }} style={{ background: "transparent", border: "none", padding: 0, color: C.light, fontWeight: 700, fontSize: "inherit", cursor: "pointer" }}>{cz} ›</button></>) : null; })()}
                 {(() => { if (detail._event) return null; const isD = ["Food", "Nightlife"].includes(Ranking.coarseCat(detail) || ""); const cost = isD ? Dining.costForTwo(detail) : null; /* PriceBadge reads the NUMBER, not the glyph string: detail.price was pre-rendered "$$" with no word, and a glyph without its label is exactly the half-signal that let "$$$$" and "Moderate" disagree. costForTwo stays ahead of it — a real dollar range for two is more specific than a band. */ const lvl = priceLevelOf(detail.priceNum != null ? detail.priceNum : (detail.price_level != null ? detail.price_level : detail.priceLevel)); if (cost && cost.listed) return (<><span style={{ color: C.border }}>·</span><span style={{ color: C.green, fontWeight: 800 }}>{cost.text}</span></>); if (lvl) return (<><span style={{ color: C.border }}>·</span><PriceBadge level={lvl} /></>); return null; })()}
               </div>
               <AwardsRail place={detail} colors={C} />
-              {!detail._event && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
+              {/* What the place is, before anything to tap (2026-12-31, owner: "why do
+                  places like this not have any information"). This text used to print near
+                  the very bottom of the sheet, so a card that held a description opened
+                  blank. Never headed as a Wayfind opinion: it is a description or a plain
+                  fact sentence (lib/placeAbout.js). */}
+              {aboutText ? (
+                <p data-detail-about style={{ margin: "0 0 12px", fontSize: 14.5, lineHeight: 1.5, color: C.text, overflowWrap: "anywhere" }}>{aboutText}</p>
+              ) : null}
+              {parkAround ? (
+                <div data-detail-park style={{ marginBottom: 12, padding: "9px 12px", borderRadius: 12, background: C.card, border: `1px solid ${C.border}`, fontSize: 13, lineHeight: 1.45, color: C.light }}>
+                  {closedParkLine || `You need ${parkAround.ticket} to get in.`}
+                </div>
+              ) : null}
+              {!detail._event && !parkAround && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, marginTop: -4, marginBottom: 12 }}>May require park admission.</div>
               )}
 
@@ -1602,6 +1621,14 @@ export default function DetailSheet({ ctx }) {
               {/* 2026-09-23 (owner): ONE disclosure line per detail sheet. When the
                   line already rendered under the primary action, this one stays off. */}
               {!ftcNearPrimary && <BookingCTA variant="disclosure" detail={detail} kind={placeKind(detail)} viaTours={viaTours} />}
+
+              <PlaceContact
+                phone={(detailExtra && detailExtra.phone) || (openFacts && openFacts.phone) || null}
+                websiteHref={websiteHref}
+                hoursKnown={!!hourLines || !!detail._event}
+                settled={!!detailExtra}
+                onTap={(action) => { try { logEvent(action, detail, { src: "detail_contact" }); } catch (e) {} }}
+              />
 
               <YourGamePlan
                 plan={gamePlan}
@@ -1840,7 +1867,7 @@ export default function DetailSheet({ ctx }) {
                 // /api/viator/go) must still render. The editorial-note
                 // suppression may not remove the only tracked outbound on a
                 // tickety sheet, so it applies only to non-tickety places.
-                return <BookingCTA variant="list" detail={detail} kind={placeKind(detail)} viaTours={viaTours} logEvent={logEvent} addReservation={addReservation} openExternal={openExternal} locName={locName} suppressFallback={_hasNoteUrl && !Aff.isTicketyPlace(detail)} placeId={detail.id} city={ctaCity} />;
+                return <BookingCTA variant="list" detail={detail} kind={placeKind(detail)} viaTours={viaTours} logEvent={logEvent} addReservation={addReservation} openExternal={openExternal} locName={locName} suppressFallback={(_hasNoteUrl && !Aff.isTicketyPlace(detail)) || primaryCta.actionSource === "partner_park"} placeId={detail.id} city={ctaCity} />;
               })()}
               {/* Travelpayouts "Book it" complement (ships dark; renders nothing until an owner sets program ids + NEXT_PUBLIC_BOOK_IT=on). Never duplicates the Viator CTA above. Scoped to non-events, which have their own ticket flow. */}
               {!detail._event && <BookItLink detail={detail} city={locName ? locName.split(",")[0] : ""} logEvent={logEvent} addReservation={addReservation} />}
@@ -2121,9 +2148,9 @@ export default function DetailSheet({ ctx }) {
                 </div>
               )}
 
-              {detailExtra && detailExtra.editorial && (
-                <div style={{ fontSize: 13.5, color: C.light, lineHeight: 1.5, marginBottom: 14, paddingLeft: 10, borderLeft: `3px solid ${C.border}` }}>{detailExtra.editorial}</div>
-              )}
+              {openFacts && !detail._event && (openFacts.street || openFacts.phone || openFacts.park) ? (
+                <div data-open-facts-credit style={{ fontSize: 10.5, color: C.muted, opacity: 0.75, marginBottom: 14 }}>Place data: Overture Maps, © OpenStreetMap contributors.</div>
+              ) : null}
 
               {/* Log your visit: real Google places only (never an event card or a synthetic id). */}
               {detail && !detail._event && isLivePlaceId(detail.id) && (
@@ -2242,13 +2269,6 @@ export default function DetailSheet({ ctx }) {
                 )}
               </div>
               </div>
-
-              {detailExtra && (detailExtra.phone || websiteHref) && (
-                <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-                  {detailExtra.phone && <a href={"tel:" + detailExtra.phone} style={{ flex: 1, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 600, textDecoration: "none", textAlign: "center" }}>📞 Call</a>}
-                  {websiteHref && <a href={websiteHref} target="_blank" rel="noreferrer" style={{ flex: 1, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 600, textDecoration: "none", textAlign: "center" }}>🌐 Website ↗</a>}
-                </div>
-              )}
 
               {/* v6.34 — owner-curated coupon (lib/coupons): the card's Deal
                   pill promised a deal; the sheet now keeps that promise.
