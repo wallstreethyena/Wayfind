@@ -2247,6 +2247,24 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: one clock, `CHRISTMAS_BG_ENDS_AT` in `lib/christmasBackdrop.js` (`christmasBackdropActive()` for an instant, `christmasSeasonOver(day)` for a date). A new Christmas surface asks it. After the season the look and the promotion go; open events keep their listings and ticket buttons.
 - Status: PROMOTED → scripts/test-christmas-is-over.mjs
 
+### 2027-01-01 · claude.exe (Wayfind lane) · One page behind a "comment WRAPPED" Reel
+- What happened: the Florida 2026 Wrapped Reel promises five links to anyone who comments WRAPPED. They lived on five different pages with five different buttons, so the automatic reply was a wall of untracked links.
+- Real cause: the Reel was made before the page it sends people to.
+- Rule or check that prevents it: a post that promises a link ships with one Wayfind page for it, and the reply carries that single tagged URL. Each card on it falls back to our own page when its tour is withdrawn or its event ends. Locked in scripts/test-florida-wrapped-2026.mjs.
+- Status: NEW
+
+### 2027-01-01 · claude.exe · place cards that opened empty
+- What happened: about 20,400 of 22,057 Florida place cards opened with a name, a town and a score (the owner sent Frozen Ever After). Some held a description the whole time.
+- Real cause: two. The sheet printed the description near its very bottom, and everything else (hours, phone, website, words) came only from live lookups whose free monthly allowance is gone within hours of the 1st. Nothing counted cards that opened empty.
+- Rule or check that prevents it: a place card never depends on a metered lookup alone. Free facts we hold (`lib/openPlaceFacts.js`) travel with every details answer, and `lib/placeAbout.js` always has a sentence. Locked by `scripts/test-place-card-has-info.mjs` (real sheet, real route, 3 red proofs).
+- Status: PROMOTED → scripts/test-place-card-has-info.mjs
+
+### 2027-01-01 · claude.exe (Wayfind lane) · Photos that lost their photographer
+- What happened: about 5,600 opened place cards showed a photo with no credit, and 400 more lost it after the first photo, although the owner's rule is a credit on every photo. The credits were on file beside each picture the whole time.
+- Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
+- Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
+- Status: PROMOTED → scripts/test-saved-photo-credits.mjs
+
 ### 2027-01-01 · codex (Wayfind lane) · Departed cruise listings still showed tickets
 - What happened: both Tampa New Year’s Eve cruises linked to expired ticket pages from their own details and from related event cards.
 - Real cause: the overlays compared calendar dates, so a sailing with a 12:30 a.m. end was considered live throughout January 1. The older Premium overlay could also reappear after the newer one was filtered out. A conditional dynamic bailout inside the hourly event route failed in the production preview.

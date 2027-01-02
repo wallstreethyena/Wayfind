@@ -13,7 +13,7 @@ export default function OpeningCard({ entry, today, eager = false }) {
   const src = openingShelfPhoto(entry);
   const href = openingPath(entry.slug);
   const picture = src
-    ? <CardPhoto src={src} alt={entry.photo && entry.photo.alt || entry.name} loading={eager ? "eager" : "lazy"} decoding="async" style={{ objectFit: "cover" }} />
+    ? <CardPhoto src={src} inLink={!src.startsWith("/api/photo")} alt={entry.photo && entry.photo.alt || entry.name} loading={eager ? "eager" : "lazy"} decoding="async" style={{ objectFit: "cover" }} />
     : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" data-label={tile.label} aria-hidden="true" data-nosnippet="" /></>;
   return <article className="go-card" data-opening-card={entry.slug} data-opening-state={state || ""}>
     <div className="go-pic" style={{ background: tile.tint }}>

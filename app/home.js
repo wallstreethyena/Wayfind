@@ -7,10 +7,12 @@ import { Component, startTransition, useCallback, useEffect, useMemo, useRef, us
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
 import { defaultLocationStorage, fixTakenAt, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
+import { withOpenFacts } from "../lib/placeAbout.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
 import CardPhoto from "./components/CardPhoto";
+import SavedPhotoCredit from "./components/SavedPhotoCredit";
 import SafeImg from "./components/SafeImg";
 import PortraitAwareImg from "./components/PortraitAwareImg";
 import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
@@ -2045,7 +2047,7 @@ function confidenceOf(reviews) {
 // The house media column is `.wf-place-card-layout > .wf-place-card-media`.
 // This helper fills that column — pass `wf-place-card-photo`, never a 96×96
 // inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false }) {
+function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false, creditPlaceId }) {
   // An unrelated fallback update must not hide an already decoded primary.
   // Keep outcomes attached to the URL that actually emitted the event.
   const [outcomes, setOutcomes] = useState(() => new Map());
@@ -2167,7 +2169,8 @@ function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, 
       {portraitFit
         ? <PortraitAwareImg key={activeSrc} imgRef={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />
         : <img key={activeSrc} ref={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />}
-      {photoCredit && activeSrc === src && state === "image" && <PhotoCredit credit={photoCredit} onPhoto />}
+      {photoCredit && activeSrc === src ? state === "image" && <PhotoCredit credit={photoCredit} onPhoto />
+        : !hideCredit && !(typeof style?.width === "number" && style.width < 120) && <SavedPhotoCredit src={activeSrc} placeId={creditPlaceId} onMissing={() => markOutcome(activeSrc, "error")} />}
     </div>
   );
 }
@@ -6907,6 +6910,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     if (detailRequest !== detailOpenRequestRef.current) return;
     setDetailExtra(extra);
+    // Street, town and the park around a ride come from facts we hold ourselves;
+    // they only fill what the record left blank.
+    if (extra && extra.facts) setDetail((cur) => (cur && cur.id === p.id ? withOpenFacts(cur, extra.facts) : cur));
     if (extra && extra.ok) {
       const { mergeHealedPlacePhotos } = await import("../lib/detailHero");
       if (detailRequest !== detailOpenRequestRef.current) return;
@@ -12324,12 +12330,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 // the photo actually on screen.
                 // Google/permitted/licensed credit comes ONLY from the live JSON for the image on screen.
                 const liveCredit = liveCreditFor(detail, lightbox);
-                if (liveCredit) return <div style={{ marginBottom: 3 }}><PhotoCredit credit={liveCredit} style={{ color: "rgba(255,255,255,.85)" }} /></div>;
+                if (liveCredit) return <div style={{ marginBottom: 3 }}><PhotoCredit credit={liveCredit} style={{ color: "rgba(255,255,255,.85)", textAlign: "right", padding: "0 16px" }} /></div>;
                 const oi = detail && Array.isArray(detail.photos) ? detail.photos.indexOf(lightbox) : -1;
                 const by = oi >= 0 && Array.isArray(detail.photoAttrs) ? (detail.photoAttrs[oi] || "") : "";
                 const singleSourceAttr = detail && Array.isArray(detail.photoAttrs) && detail.photoAttrs.length === 0 ? (detail.photoAttr || "") : "";
                 const label = by === "Wayfind" ? "Photo: Wayfind" : singleSourceAttr ? "Photo: " + singleSourceAttr : "";
-                return label ? <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, marginBottom: 3 }}>{label}</div> : null;
+                return label ? <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, margin: "0 16px 3px", textAlign: "right" }}>{label}</div> : null;
               })()}
               {canPage && <div aria-live="polite" style={{ color: "rgba(255,255,255,.92)", fontSize: 12.5, fontWeight: 700, marginBottom: 3 }}>{lightboxIndex + 1} / {total}</div>}
               <div style={{ color: "rgba(255,255,255,.6)", fontSize: 12 }}>{canPage ? "Swipe to browse · tap to close" : "Tap anywhere to close"}</div>
@@ -12797,7 +12803,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
         <div className="wf-place-card-media">
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
             photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
-            placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
+            creditPlaceId={p.id} placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
           <AwardSticker award={cardAward} />
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>
