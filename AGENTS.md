@@ -393,7 +393,9 @@ photo credit, on phones and desktops.
   Use 9.5px type, weight 500 and a 12px line height for the whole credit,
   including its links. Never inherit a heading or disclosure size.
 - On a photo, use muted white at 60% with a soft dark shadow. Keep the
-  credit near the bottom left, clear of controls. No pill, panel or badge.
+  credit at the bottom right of the photo (owner rule, 2026-12-10), clear of
+  controls. Every photo shows one: a card that draws a saved file uses
+  `SavedPhotoCredit`, and a photo on file with no credit is not shown. No pill, panel or badge.
   Use a contrasting muted dark color on light surfaces.
 - In every place detail sheet, page and drawer use `<PhotoCredit inline>`
   directly below the full place name. Let both wrap. Keep the attribution

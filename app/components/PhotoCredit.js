@@ -3,7 +3,7 @@
 //
 // Match Holidays at UTC (9.5px / 12px medium, muted white with soft shadow, no
 // pill/badge/background). Cards, galleries and place detail headers draw the
-// compact credit ON the photo at bottom left (`onPhoto`); `inline` keeps the
+// compact credit ON the photo at bottom right (`onPhoto`, owner rule 2026-12-10); `inline` keeps the
 // bare compact text for inline callers. The lightbox and full photo viewer keep
 // the readable static line (no pill there either). Layout keys a caller passes
 // cannot pin or box that line.
@@ -70,7 +70,7 @@ export default function PhotoCredit({ credit, style, onPhoto = false, inline = f
   if (inline) return <span data-photo-credit style={compactCredit}>{body}</span>;
   if (onPhoto) {
     return (
-      <div data-photo-credit style={{ position: "absolute", left: 6, right: 8, bottom: 6, zIndex: 2, margin: 0, padding: 0, border: 0, background: "transparent", pointerEvents: "auto", maxWidth: "calc(100% - 14px)" }}>
+      <div data-photo-credit style={{ position: "absolute", left: 8, right: 6, bottom: 6, zIndex: 2, textAlign: "right", margin: 0, padding: 0, border: 0, background: "transparent", pointerEvents: "auto", maxWidth: "calc(100% - 14px)" }}>
         <span style={onPhotoLine}>{body}</span>
       </div>
     );

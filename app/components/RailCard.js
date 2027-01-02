@@ -703,6 +703,8 @@ export default function RailCard({
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
                 optimizePartner={optimizePartner}
+                hideCredit={!!photoAttr && !creditedLane}
+                creditPlaceId={place?.id}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 onError={handleImageError}
                 fallbackCategory={photoFallbackCategory}
@@ -716,8 +718,8 @@ export default function RailCard({
           <AwardSticker award={shownAward} />
           {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line
-              on the photo, bottom left. The full credit stays on title and
-              aria-label. Renders only when a caller passes photoAttr. */}
+              on the photo, bottom right. The full credit stays on title and
+              aria-label. With no photoAttr, CardPhoto finds a saved photo's own. */}
           {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto
             ? (slideList.length < 2
               ? (photoAttrHref

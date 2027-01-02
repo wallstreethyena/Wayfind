@@ -2258,3 +2258,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two. The sheet printed the description near its very bottom, and everything else (hours, phone, website, words) came only from live lookups whose free monthly allowance is gone within hours of the 1st. Nothing counted cards that opened empty.
 - Rule or check that prevents it: a place card never depends on a metered lookup alone. Free facts we hold (`lib/openPlaceFacts.js`) travel with every details answer, and `lib/placeAbout.js` always has a sentence. Locked by `scripts/test-place-card-has-info.mjs` (real sheet, real route, 3 red proofs).
 - Status: PROMOTED → scripts/test-place-card-has-info.mjs
+
+### 2027-01-01 · claude.exe (Wayfind lane) · Photos that lost their photographer
+- What happened: about 5,600 opened place cards showed a photo with no credit, and 400 more lost it after the first photo, although the owner's rule is a credit on every photo. The credits were on file beside each picture the whole time.
+- Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
+- Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
+- Status: PROMOTED → scripts/test-saved-photo-credits.mjs

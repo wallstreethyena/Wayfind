@@ -12,6 +12,7 @@ import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, dis
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
 import CardPhoto from "./components/CardPhoto";
+import SavedPhotoCredit from "./components/SavedPhotoCredit";
 import SafeImg from "./components/SafeImg";
 import PortraitAwareImg from "./components/PortraitAwareImg";
 import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
@@ -2046,7 +2047,7 @@ function confidenceOf(reviews) {
 // The house media column is `.wf-place-card-layout > .wf-place-card-media`.
 // This helper fills that column — pass `wf-place-card-photo`, never a 96×96
 // inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false }) {
+function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false, hideCredit = false, creditPlaceId }) {
   // An unrelated fallback update must not hide an already decoded primary.
   // Keep outcomes attached to the URL that actually emitted the event.
   const [outcomes, setOutcomes] = useState(() => new Map());
@@ -2168,7 +2169,8 @@ function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, 
       {portraitFit
         ? <PortraitAwareImg key={activeSrc} imgRef={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />
         : <img key={activeSrc} ref={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />}
-      {photoCredit && activeSrc === src && state === "image" && <PhotoCredit credit={photoCredit} onPhoto />}
+      {photoCredit && activeSrc === src ? state === "image" && <PhotoCredit credit={photoCredit} onPhoto />
+        : !hideCredit && !(typeof style?.width === "number" && style.width < 120) && <SavedPhotoCredit src={activeSrc} placeId={creditPlaceId} onMissing={() => markOutcome(activeSrc, "error")} />}
     </div>
   );
 }
@@ -12801,7 +12803,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
         <div className="wf-place-card-media">
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
             photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
-            placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
+            creditPlaceId={p.id} placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
           <AwardSticker award={cardAward} />
         </div>
         <div className="wf-place-card-content" style={{ position: "relative" }}>

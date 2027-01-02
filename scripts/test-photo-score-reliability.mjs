@@ -225,6 +225,7 @@ const eq = (a, b, msg) => {
       isLivePlaceId,
       detailGalleryPhotos,
       liveCreditFor,
+      useDetailPhotoCredits() {},
       hasRealPlacePhoto,
       detailHeroLayout,
       PLACE_DETAIL_PHOTO_STANDARD,
@@ -333,7 +334,7 @@ const eq = (a, b, msg) => {
     const t4Media = t4.nodes().find((n) => "data-detail-photo-media" in n.props);
     eq(t4Media?.props.style.aspectRatio, PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio, "P01 T4: healthy full 16:9 frame");
     const t4Credit = t4.nodes().find((n) => n.type === "fixture-credit");
-    ok(t4Credit?.props.onPhoto === true && t4Credit?.props.credit?.name === "T4 KartPlex Track", "P01 T4: compact bottom-left onPhoto credit preserved");
+    ok(t4Credit?.props.onPhoto === true && t4Credit?.props.credit?.name === "T4 KartPlex Track", "P01 T4: compact bottom-right onPhoto credit preserved");
     t4.unmount();
 
     // 4. Healthy Morikami control with existing gallery -> immediate decoded state.

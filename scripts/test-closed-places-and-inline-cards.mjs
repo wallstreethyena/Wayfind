@@ -460,6 +460,10 @@ function extractCardView(place) {
       PhotoCreditLink: compileCjs("app/components/PhotoCreditLink.js"),
       PhotoFallbackTile: compileCjs("app/components/PhotoFallbackTile.js"),
       CardPhoto: compileCjs("app/components/CardPhoto.js"),
+      SavedPhotoCredit: compileCjs("app/components/SavedPhotoCredit.js"),
+      savedPhotoCreditBook: compileCjs("lib/savedPhotoCreditBook.js"),
+      savedPhotoKey: compileCjs("lib/savedPhotoKey.js"),
+      photoDedupe: compileCjs("lib/photoDedupe.js"),
       cardPhotoRecovery: compileCjs("app/components/cardPhotoRecovery.js"),
     };
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

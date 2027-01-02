@@ -248,7 +248,7 @@ const MODULES = {
   PhotoCreditLink: "app/components/PhotoCreditLink.js", shortPhotoCredit: "lib/shortPhotoCredit.js", publicPhotoLicense: "lib/publicPhotoLicense.js", PhotoFallbackTile: "app/components/PhotoFallbackTile.js",
   // The shell draws a SOLD OUT stamp over sold out events (2026-11-20).
   SoldOutStamp: "app/components/SoldOutStamp.js",
-  EventHeroPhotoContext: "app/components/EventHeroPhotoContext.js", EventPlacePhoto: "app/components/EventPlacePhoto.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js",
+  EventHeroPhotoContext: "app/components/EventHeroPhotoContext.js", EventPlacePhoto: "app/components/EventPlacePhoto.js", SavedPhotoCredit: "app/components/SavedPhotoCredit.js", savedPhotoCreditBook: "lib/savedPhotoCreditBook.js", savedPhotoKey: "lib/savedPhotoKey.js", photoDedupe: "lib/photoDedupe.js", CardPhoto: "app/components/CardPhoto.js", cardPhotoRecovery: "app/components/cardPhotoRecovery.js",
 };
 // lib/track (analytics) is stubbed: this harness proves photo rendering, and the
 // real tracker would pull the whole analytics stack (and send nothing here anyway).
