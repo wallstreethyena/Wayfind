@@ -5,7 +5,8 @@ import { RailDots, RailNav } from "./RailCard";
 import IconicPlaceCard from "./IconicPlaceCard";
 import { WF_PLACE_CARD_CSS } from "./css.js";
 import { themeParkHeading, themeParkForPlace, orderThemeParks, filterFamilyThemeParks } from "../../lib/themeParks.js";
-import { placePartnerPick } from "../../lib/placePartnerPicks.js";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices.js";
 import { usePinQuarantine } from "../../lib/pinQuarantine.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 import useEditorialHooks from "./useEditorialHooks.js";

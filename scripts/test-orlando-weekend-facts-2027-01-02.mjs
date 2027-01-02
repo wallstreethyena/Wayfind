@@ -3,11 +3,20 @@
 // Sat Jan 2, 2027 (ethoscitrusbowl.com, its game day page and soonersports.com, read
 // Jan 1, 2027): it names both teams, says stadium parking is sold out and where
 // the free shuttle boards, and is ONE card in the feed, not two.
+// Also: Volcano Bay's own card says the park is shut and sells no ticket until it reopens
+// (universalorlando.com), and a walk sold in 15 minute arrival slots (Dazzling Nights,
+// dazzlingorlando.com/faq: "Every 15 minutes from 5:30 to 9:00 p.m.") is one card a night.
 // Hermetic: zero network, the real correction and the real feed pipeline are run.
 import { withVerifiedEventCorrections } from "../lib/verifiedEventCorrections2026.js";
 import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
 import { currentCuratedFeed } from "../lib/curatedEventsFeed.js";
 import { processEvents } from "../lib/eventsPipeline.js";
+import { foldTimedEntrySlots, spreadAcrossDays } from "../lib/eventsList.js";
+import { noticeForParkItself, sellablePartnerPick } from "../lib/parkNotices.js";
+import { placePartnerPick } from "../lib/placePartnerPicks.js";
+import { parkNotice } from "../lib/placeAbout.js";
+import { resolveDetailCta } from "../lib/detailCta.js";
+import { attractionTicketOffer } from "../lib/attractionTickets.js";
 import { eventTicketmasterExactUrl } from "../lib/eventTicketmasterExact.js";
 
 let pass = 0;
@@ -53,9 +62,55 @@ ok(feed(stored).filter((e) => /Citrus Bowl/.test(e.name)).length === 2, "control
 ok(fixed.filter((e) => /Citrus Bowl/.test(e.name)).length === 1 && fixed.some((e) => e.id === "wfc:citrus-bowl-orlando-2027"), "one Citrus Bowl card, the Wayfind page with parking");
 ok(fixed.some((e) => e.name === "Monster Jam"), "a different event at the same stadium that day keeps its card");
 
+// ── Volcano Bay: shut Oct 26, 2026, "planned reopening on or before April 1, 2027". ──
+const SHUT = "2027-01-02", OPEN = "2027-04-01";
+const bay = { id: "ChIJWdHR8wJ_54gRNNot6lDLYvk", name: "Universal Volcano Bay", lat: 28.4619885, lng: -81.4724528, types: ["water_park", "amusement_park", "tourist_attraction"], category: "attractions" };
+ok(/closed for maintenance/.test(parkNotice(bay, SHUT) || "") && /April 1, 2027/.test(parkNotice(bay, SHUT) || ""), "the park's own card says it is shut and when it is set to reopen");
+ok(placePartnerPick(bay)?.provider === "klook", "control: the registry still holds the park's ticket");
+ok(sellablePartnerPick(bay, undefined, SHUT) === null, "no ticket is sold for a shut park");
+ok(sellablePartnerPick(bay, undefined, OPEN)?.provider === "klook" && parkNotice(bay, OPEN) === null, "on April 1 the line goes and the ticket comes back");
+for (const name of ["Volcano Bay", "Universal's Volcano Bay", "Universal Orlando Volcano Bay"]) ok(noticeForParkItself({ name }, SHUT), `${name} is the same park`);
+for (const name of ["Universal Islands of Adventure", "Universal Epic Universe", "Universal Studios Florida"]) {
+  ok(noticeForParkItself({ name }, SHUT) === null && sellablePartnerPick({ name }, undefined, SHUT), `${name} is open and keeps its ticket`);
+}
+ok(noticeForParkItself({ name: "Volcano Bay Nights", _event: {} }, SHUT) === null && noticeForParkItself({ name: "Volcano Bay Grill" }, SHUT) === null, "an event or another place with the words in its name is not the park");
+{
+  // The sheet's button on a real clock inside the closure, then after it.
+  const RealDate = Date;
+  const at = (iso) => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } static now() { return RealDate.parse(iso); } }; };
+  const cta = () => resolveDetailCta({ detail: bay, kind: "attraction", viaTours: {}, locName: "Orlando, FL", offers: {}, openState: null, websiteHref: "https://universalorlando.com/" });
+  try {
+    at("2027-01-02T17:00:00Z");
+    const shut = cta();
+    ok(shut.type === "website" && shut.monetized === false && shut.href === "https://universalorlando.com/", "while shut the main button opens the park's own site, never a ticket");
+    ok(attractionTicketOffer(bay) === null, "the home rail sells no ticket either");
+    at("2027-04-02T17:00:00Z");
+    ok(cta().type === "tickets" && cta().provider === "klook" && attractionTicketOffer(bay)?.provider === "klook", "after the reopening date the ticket button is back by itself");
+  } finally { globalThis.Date = RealDate; }
+}
+
+// ── A timed entry is one card a night; separate performances all stay. ──
+const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
+const DAYS = ["2027-01-01", "2027-01-02", "2027-01-03"];
+const slots = DAYS.flatMap((date) => Array.from({ length: 15 }, (_, i) => ({ id: `tm_${date}_${i}`, name: "Dazzling Nights® Orlando", venue: "Harry P. Leu Gardens", date, time: clock(17 * 60 + 30 + i * 15) })));
+const cirque = [["2027-01-02", "17:30:00"], ["2027-01-02", "20:00:00"], ["2027-01-03", "13:30:00"], ["2027-01-03", "16:00:00"]].map(([date, time], i) => ({ id: "c" + i, name: "Cirque du Soleil: Drawn to Life", venue: "Walt Disney World", date, time }));
+const others = Array.from({ length: 30 }, (_, i) => ({ id: "o" + i, name: "Show " + i, venue: "Hall " + i, date: DAYS[i % 3], time: "19:00:00" }));
+const NOON = new Date("2027-01-01T17:00:00Z");
+const all = [...slots, ...cirque, ...others];
+const folded = foldTimedEntrySlots(all, NOON);
+const dazzling = (rows) => rows.filter((e) => /Dazzling/.test(e.name));
+ok(dazzling(folded).length === 3 && dazzling(folded).every((e) => e.time === "17:30:00"), "three nights of 15 slots are three cards, each from the first entry");
+ok(cirque.every((e) => folded.includes(e)), "two Cirque performances a day both stay");
+ok(others.every((e) => spreadAcrossDays(foldTimedEntrySlots(all, NOON), 60).includes(e)) && !others.every((e) => spreadAcrossDays(all, 60).includes(e)), "real events the repeats had pushed off the page are back (control: they were cut)");
+ok(dazzling(foldTimedEntrySlots(slots, new Date("2027-01-02T00:20:00Z")))[0].time === "19:30:00", "at 7:20 PM tonight's card is the 7:30 entry, never one that has started");
+const two = slots.slice(0, 2), sold = slots.slice(0, 4).map((e, i) => (i ? e : { ...e, windowAvailability: "sold_out" }));
+ok(foldTimedEntrySlots(two, NOON).length === 2, "two listings are never treated as a timed entry");
+ok(foldTimedEntrySlots(sold, NOON)[0].time === "17:45:00", "a sold out slot is not the one that stays");
+ok(foldTimedEntrySlots(slots.slice(0, 4).map((e, i) => ({ ...e, venue: "V" + i })), NOON).length === 4, "the same name at different venues is different events");
+
 if (fail.length) {
   console.error(`test-orlando-weekend-facts-2027-01-02: ${fail.length} failed, ${pass} passed`);
   for (const f of fail) console.error("  ✗ " + f);
   process.exit(1);
 }
-console.log(`✓ test-orlando-weekend-facts-2027-01-02: ${pass} checks (Citrus Bowl teams, parking, one card)`);
+console.log(`✓ test-orlando-weekend-facts-2027-01-02: ${pass} checks (Citrus Bowl teams, parking, one card; Volcano Bay shut; timed entry one card a night)`);

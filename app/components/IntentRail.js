@@ -46,7 +46,8 @@ import { wayfindScore } from "../../lib/google";
 import { coarseCat } from "../../lib/ranking";
 import { priceLabel } from "../../lib/price";
 import { businessStatus } from "../../lib/businessStatus";
-import { placePartnerPick } from "../../lib/placePartnerPicks";
+// A park that is shut today sells nothing (lib/parkNotices.js).
+import { sellablePartnerPick as placePartnerPick } from "../../lib/parkNotices";
 import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
 import { couponForPlace } from "../../lib/coupons";

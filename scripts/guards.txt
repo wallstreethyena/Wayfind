@@ -3367,5 +3367,5 @@ node scripts/test-qa-helpers-credits-tourquery.mjs
 node scripts/test-place-card-has-info.mjs
 # Every saved place photo shows its own credit, at the bottom right, on list cards and every slide of an opened card (owner, 2026-12-10).
 node scripts/test-saved-photo-credits.mjs
-# The Citrus Bowl listing names both teams, gives sold out parking and the free shuttle, and is one card, by CALL (2027-01-02).
+# Orlando weekend: the Citrus Bowl names both teams, sold out parking and the free shuttle on one card; shut Volcano Bay sells no ticket; a timed entry is one card a night, by CALL (2027-01-02).
 node scripts/test-orlando-weekend-facts-2027-01-02.mjs
