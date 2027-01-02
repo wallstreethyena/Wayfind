@@ -1445,7 +1445,7 @@ scripts/test-seo-loop-lcp-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	d7
 scripts/test-seo-loop-q1-2027.mjs	0	RENDER	blocks-ci-and-deploy	1	-	77	0	0	a051347a3cdfe445e6ee4330abc9ceedd1f41103692f4c1272bfde0bb1a1e459
 scripts/test-seo-loop-q1-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	154b3f6fca0dd6fdebbbd7eeb262de16d0bc63eaad559afc581bcd05b81e36c2
 scripts/test-seo-money-headlines.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	609ba56d7b53c24cbffd638dc5c85bb9dbb0b99fbd3cd8141a3171294464f033
-scripts/test-seo-rank-lift.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	543cda2c15415af60b45b3444dd62d00553721dd8f8bd09f275760002f8a66b0
+scripts/test-seo-rank-lift.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	197b189b1b5499070855595227bfa8236381f215c3a4145eafe27c0ffc61c168
 scripts/test-seo-title-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	1e76ac6ea2e2b74fd36a7fc53db8f00366a6205a3f1ec3c3ed1c051ece179f57
 scripts/test-seo-wave2-graph.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b0f583f8bbf311b84fd764b7aac7e464fe43821d3e245e1e88398d82462b90da
 scripts/test-session-map-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	1	1	a36511cafb73ba6a31abf5983ddac2df07a17ef57d391695c6b292814fabca4e

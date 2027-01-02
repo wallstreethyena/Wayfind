@@ -332,9 +332,20 @@ try {
     ok(byUrl.size === rows.length, `sitemap has zero duplicate URLs (${rows.length} unique rows)`);
     ok(rows.every((r) => !isSeoRedirectedPath(r.url)), "sitemap contains zero 301-redirected URLs");
     ok(!rows.some((r) => /\/(?:eat|movies)\//.test(r.url)), "sitemap contains zero noindex /eat/* or /movies/* URLs");
+    // The hub carries the date its content was last updated while the season runs, and
+    // no date once it ends (app/sitemap.js nyeLive), so both are read on a pinned clock.
+    const hubRowOn = async (iso) => {
+      const RealDate = Date;
+      globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } static now() { return RealDate.parse(iso); } };
+      try { return (await smMod.default()).find((r) => r.url === `${SITE_URL}${NYE_HUB_PATH}`); } finally { globalThis.Date = RealDate; }
+    };
+    const seasonRow = await hubRowOn(`${NYE_ENDS_ON}T17:00:00Z`);
+    ok(seasonRow && seasonRow.lastModified && new Date(seasonRow.lastModified).toISOString().startsWith(NYE_CONTENT_UPDATED),
+      `sitemap /new-years-in-florida carries factual lastModified ${NYE_CONTENT_UPDATED} through ${NYE_ENDS_ON}`);
+    const afterRow = await hubRowOn("2027-01-02T17:00:00Z");
+    ok(afterRow && afterRow.lastModified === undefined, "sitemap /new-years-in-florida stays listed after the season with no made-up lastModified");
     const nyeHubRow = byUrl.get(`${SITE_URL}${NYE_HUB_PATH}`);
-    ok(nyeHubRow && nyeHubRow.lastModified instanceof Date && nyeHubRow.lastModified.toISOString().startsWith(NYE_CONTENT_UPDATED),
-      `sitemap /new-years-in-florida carries factual lastModified ${NYE_CONTENT_UPDATED}`);
+    ok(nyeHubRow && (siteTodayStr() <= NYE_ENDS_ON) === Boolean(nyeHubRow.lastModified), "today's sitemap row for /new-years-in-florida follows the same rule");
     const liveNyeIds = nyeRegionPageIds(nyeModel([], NYE_CONTENT_UPDATED));
     ok(liveNyeIds.length >= 9, `offline NYE model yields >=9 live region pages (${liveNyeIds.length})`);
     // Area pages leave the sitemap as their last party ends (Jan 1 on), so check the ones still live today.
