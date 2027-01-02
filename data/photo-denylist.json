@@ -2147,6 +2147,450 @@
    "name": "Keke's Breakfast Cafe (Tampa)",
    "problem": "wrong_subject",
    "why": "The saved Google visitor photo shows a Tampa Bay Buccaneers bus stop, not the cafe. Seen on /restaurants/tampa on 2027-01-01."
+  },
+  "/api/photo/stored/ChIJl5lq9M7BwogRal6gT9o36IY": {
+   "place": "ChIJl5lq9M7BwogRal6gT9o36IY",
+   "name": "Nazca Express",
+   "problem": "wrong_place",
+   "why": "The saved Google visitor photo shows 10412 on the building, the N Dale Mabry Hwy address of the separate restaurant NAZCA. Nazca Express is at 5383 Ehrlich Rd. Viewed 2027-01-02."
+  },
+  "/api/photo/stored/ChIJYRpZMKZ_54gRZmT7gL3nRuw": {
+   "place": "ChIJYRpZMKZ_54gRZmT7gL3nRuw",
+   "name": "Eddie V's Prime Seafood",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Eddie V's Prime Seafood branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJpYAvZNEB2YgRD2QR1GGbN9k": {
+   "place": "ChIJpYAvZNEB2YgRD2QR1GGbN9k",
+   "name": "Eddie V's Prime Seafood",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Eddie V's Prime Seafood branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJxXqoGbIt5ogRNFHoAQhyMwI": {
+   "place": "ChIJxXqoGbIt5ogRNFHoAQhyMwI",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJaRR6AQAP3ogRJnDcIyfr5KY": {
+   "place": "ChIJaRR6AQAP3ogRJnDcIyfr5KY",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJIQJxRwD7wogRuSmPusC5fy0": {
+   "place": "ChIJIQJxRwD7wogRuSmPusC5fy0",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJEwyFPwAT3YgRsalFiA6evYc": {
+   "place": "ChIJEwyFPwAT3YgRsalFiA6evYc",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJWec-oZpVw4gRiNshA96cFjU": {
+   "place": "ChIJWec-oZpVw4gRiNshA96cFjU",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJkzuj2wAf6IgR_BD6jN5iKpU": {
+   "place": "ChIJkzuj2wAf6IgR_BD6jN5iKpU",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ84413GHd5ogRGW15DyS0FjM": {
+   "place": "ChIJ84413GHd5ogRGW15DyS0FjM",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJy8qfFFzZ5ogRykRtAoWlgPA": {
+   "place": "ChIJy8qfFFzZ5ogRykRtAoWlgPA",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJPRAPXmkF3ogRSnspkxWNLCg": {
+   "place": "ChIJPRAPXmkF3ogRSnspkxWNLCg",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJy9OcFAAv5IgRHI3MByafRt8": {
+   "place": "ChIJy9OcFAAv5IgRHI3MByafRt8",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJsb1osUCH54gRuIvgyUMJvyY": {
+   "place": "ChIJsb1osUCH54gRuIvgyUMJvyY",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJFeTkTADdwogRXm1RvRHFo_Q": {
+   "place": "ChIJFeTkTADdwogRXm1RvRHFo_Q",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ_zVBBQCP54gRfn6Q09UBk1A": {
+   "place": "ChIJ_zVBBQCP54gRfn6Q09UBk1A",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJYS-5NQCj54gR7Moq0hgFvuo": {
+   "place": "ChIJYS-5NQCj54gR7Moq0hgFvuo",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJlSb3OwBN54gRyPF4sbIFZcM": {
+   "place": "ChIJlSb3OwBN54gRyPF4sbIFZcM",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJSz9cfQCDk4gRTosCY26DD0g": {
+   "place": "ChIJSz9cfQCDk4gRTosCY26DD0g",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJD7bhFACB3YgRp9c0_XPI7Y0": {
+   "place": "ChIJD7bhFACB3YgRp9c0_XPI7Y0",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ__8L1eDH5YgR5fFGwilFxdY": {
+   "place": "ChIJ__8L1eDH5YgR5fFGwilFxdY",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJVz8AM5Wd54gR5PoP6TWrILA": {
+   "place": "ChIJVz8AM5Wd54gR5PoP6TWrILA",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJI2h9XwB73YgRMgKrY97bMAg": {
+   "place": "ChIJI2h9XwB73YgRMgKrY97bMAg",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ_474o1Np54gRMShASCqtwTs": {
+   "place": "ChIJ_474o1Np54gRMShASCqtwTs",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJgwkqQwBB24gR9Oh1xTs_pVg": {
+   "place": "ChIJgwkqQwBB24gR9Oh1xTs_pVg",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJgfU5vxC_kIgR6TBk8eszNuY": {
+   "place": "ChIJgfU5vxC_kIgR6TBk8eszNuY",
+   "name": "Dutch Bros Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 23 different Dutch Bros Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJt-7lf11Hw4gRSG7zOcxEOws": {
+   "place": "ChIJt-7lf11Hw4gRSG7zOcxEOws",
+   "name": "Lowe's Home Improvement",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Lowe's Home Improvement branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJZQuIlqsjw4gRcUVGY7m9M2o": {
+   "place": "ChIJZQuIlqsjw4gRcUVGY7m9M2o",
+   "name": "Lowe's Home Improvement",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Lowe's Home Improvement branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJafp5tjV_54gRbHTNLFfxPmU": {
+   "place": "ChIJafp5tjV_54gRbHTNLFfxPmU",
+   "name": "Wayback Burgers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Wayback Burgers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ5eaWdASDk4gRtCNKt8Uzfug": {
+   "place": "ChIJ5eaWdASDk4gRtCNKt8Uzfug",
+   "name": "Wayback Burgers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Wayback Burgers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJB4mvBlKMk4gRDMduqQF16sI": {
+   "place": "ChIJB4mvBlKMk4gRDMduqQF16sI",
+   "name": "Wayback Burgers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Wayback Burgers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJHTcMrKFJ5IgRAYm_Gxy3hlM": {
+   "place": "ChIJHTcMrKFJ5IgRAYm_Gxy3hlM",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 5 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJK6-idnsjw4gRq9OfzqqqLQY": {
+   "place": "ChIJK6-idnsjw4gRq9OfzqqqLQY",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 5 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJD1IkvSoWw4gR8LZ0G8-ejxQ": {
+   "place": "ChIJD1IkvSoWw4gR8LZ0G8-ejxQ",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 5 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJa8tmRQA35IgR7XT3gFbBsb0": {
+   "place": "ChIJa8tmRQA35IgR7XT3gFbBsb0",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 5 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJFdbmTEDF5YgR0bxQIp0g-_Q": {
+   "place": "ChIJFdbmTEDF5YgR0bxQIp0g-_Q",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 5 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ08XccDeq2YgR4falc9k1L5o": {
+   "place": "ChIJ08XccDeq2YgR4falc9k1L5o",
+   "name": "K1 Speed",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different K1 Speed branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJwW_t7sN954gRPUGp9G1OjUk": {
+   "place": "ChIJwW_t7sN954gRPUGp9G1OjUk",
+   "name": "K1 Speed",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different K1 Speed branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJA3KI0Vcjw4gRzf6MICmKMw0": {
+   "place": "ChIJA3KI0Vcjw4gRzf6MICmKMw0",
+   "name": "Sonic Drive-In",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Sonic Drive-In branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJLwWAe-8Vw4gRmAr44326y-k": {
+   "place": "ChIJLwWAe-8Vw4gRmAr44326y-k",
+   "name": "Sonic Drive-In",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Sonic Drive-In branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ86nnumzvwogRALwd-BFXmuw": {
+   "place": "ChIJ86nnumzvwogRALwd-BFXmuw",
+   "name": "Raising Cane's Chicken Fingers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Raising Cane's Chicken Fingers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJTe_lKJmB3YgRv7mevRNI-R8": {
+   "place": "ChIJTe_lKJmB3YgRv7mevRNI-R8",
+   "name": "Raising Cane's Chicken Fingers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Raising Cane's Chicken Fingers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJf4ZV54yr2YgRP7zbl4JP8FA": {
+   "place": "ChIJf4ZV54yr2YgRP7zbl4JP8FA",
+   "name": "Twin Peaks",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Twin Peaks branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJPblfRlN-54gRRVL5L1kknDY": {
+   "place": "ChIJPblfRlN-54gRRVL5L1kknDY",
+   "name": "Twin Peaks",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Twin Peaks branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ-4R99mN93YgRJFFDKSMHitw": {
+   "place": "ChIJ-4R99mN93YgRJFFDKSMHitw",
+   "name": "Ford's Garage",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Ford's Garage branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ1zf-ERfhwogRpJ3TOz8H1ko": {
+   "place": "ChIJ1zf-ERfhwogRpJ3TOz8H1ko",
+   "name": "Ford's Garage",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Ford's Garage branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ_7KuLDEXw4gRZQjfVJIXiNc": {
+   "place": "ChIJ_7KuLDEXw4gRZQjfVJIXiNc",
+   "name": "Hong BBQ & Hot Pot",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Hong BBQ & Hot Pot branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJjbGNPR3HwogRqDJrit1opxA": {
+   "place": "ChIJjbGNPR3HwogRqDJrit1opxA",
+   "name": "Hong BBQ & Hot Pot",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Hong BBQ & Hot Pot branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJOzmmAX215YgRjK2ZhKqhk1s": {
+   "place": "ChIJOzmmAX215YgRjK2ZhKqhk1s",
+   "name": "Ellianos Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Ellianos Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJw1mfd2lT3YgRCeER4HLBjXQ": {
+   "place": "ChIJw1mfd2lT3YgRCeER4HLBjXQ",
+   "name": "Ellianos Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Ellianos Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJa1p3XO4hkYgRRAsH4KHEujo": {
+   "place": "ChIJa1p3XO4hkYgRRAsH4KHEujo",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJY1rlgAbR54gRDPjfbWCALb0": {
+   "place": "ChIJY1rlgAbR54gRDPjfbWCALb0",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJq1wQnTY5w4gRnXAQfMJiIJk": {
+   "place": "ChIJq1wQnTY5w4gRnXAQfMJiIJk",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJB38GbsKDk4gRLjaPE-6fTJg": {
+   "place": "ChIJB38GbsKDk4gRLjaPE-6fTJg",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJxQhtk34Xw4gRWq5lJv-lf1A": {
+   "place": "ChIJxQhtk34Xw4gRWq5lJv-lf1A",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ9c5E1K2Dk4gR94nW5Mr9so0": {
+   "place": "ChIJ9c5E1K2Dk4gR94nW5Mr9so0",
+   "name": "7 Brew Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 6 different 7 Brew Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJYyfzl39Qw4gRRSr5_0Mz9qU": {
+   "place": "ChIJYyfzl39Qw4gRRSr5_0Mz9qU",
+   "name": "Cracker Barrel Old Country Store",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Cracker Barrel Old Country Store branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJs8X39n07w4gR0NEp6j5PNdc": {
+   "place": "ChIJs8X39n07w4gR0NEp6j5PNdc",
+   "name": "Cracker Barrel Old Country Store",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Cracker Barrel Old Country Store branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJi57LUu8Xw4gRYCkYOx3amrQ": {
+   "place": "ChIJi57LUu8Xw4gRYCkYOx3amrQ",
+   "name": "Checkers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Checkers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJgcX-Xxw_w4gRFhNN3Ebl6k4": {
+   "place": "ChIJgcX-Xxw_w4gRFhNN3Ebl6k4",
+   "name": "Checkers",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Checkers branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJq_I_TwA9w4gRiar-AsFwLkk": {
+   "place": "ChIJq_I_TwA9w4gRiar-AsFwLkk",
+   "name": "Scooter's Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Scooter's Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJQfGy7xY9w4gRNczJwyuwhuQ": {
+   "place": "ChIJQfGy7xY9w4gRNczJwyuwhuQ",
+   "name": "Scooter's Coffee",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Scooter's Coffee branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJzQYloRAWw4gRh7Fhdk-Tzqc": {
+   "place": "ChIJzQYloRAWw4gRh7Fhdk-Tzqc",
+   "name": "Burlington",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Burlington branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJCyle3XRbw4gRJuJUfsJeHi4": {
+   "place": "ChIJCyle3XRbw4gRJuJUfsJeHi4",
+   "name": "Burlington",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Burlington branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJwz9oSOBGw4gRMrFlQuYW30U": {
+   "place": "ChIJwz9oSOBGw4gRMrFlQuYW30U",
+   "name": "Burlington",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 3 different Burlington branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJYbFBtU3r3ogRtzAK_I9gcAY": {
+   "place": "ChIJYbFBtU3r3ogRtzAK_I9gcAY",
+   "name": "Clean Eatz",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Clean Eatz branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJM_HBUH9AkYgRBnYGVQR09Iw": {
+   "place": "ChIJM_HBUH9AkYgRBnYGVQR09Iw",
+   "name": "Clean Eatz",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 2 different Clean Eatz branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJyQ2Ck8s9w4gR_ZOH_flSsq4": {
+   "place": "ChIJyQ2Ck8s9w4gR_ZOH_flSsq4",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 4 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJ46CIXJQH2YgRRGg_2r4LLG8": {
+   "place": "ChIJ46CIXJQH2YgRRGg_2r4LLG8",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 4 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJL-nbmu-d3YgRO8wdUGteeN0": {
+   "place": "ChIJL-nbmu-d3YgRO8wdUGteeN0",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 4 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJBdC3TW5Aw4gRWhgHDaTVq5o": {
+   "place": "ChIJBdC3TW5Aw4gRWhgHDaTVq5o",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on 4 different Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
+  },
+  "/api/photo/stored/ChIJhdITejIjw4gRDjqbf3gPSWQ": {
+   "place": "ChIJhdITejIjw4gRDjqbf3gPSWQ",
+   "name": "Crunch Fitness",
+   "problem": "stand_in_or_stock",
+   "why": "The saved photo is a Crunch gym pass ad with words on it, used for two branches, not a picture of this gym. Viewed 2027-01-02."
+  },
+  "/api/photo/stored/ChIJUXEvxMXWwogRhpduXbaJNv0": {
+   "place": "ChIJUXEvxMXWwogRhpduXbaJNv0",
+   "name": "Crunch Fitness",
+   "problem": "stand_in_or_stock",
+   "why": "The saved photo is a Crunch gym pass ad with words on it, used for two branches, not a picture of this gym. Viewed 2027-01-02."
+  },
+  "/api/photo/stored/ChIJT3UQ0uDH5YgRjUCe94iWRNE": {
+   "place": "ChIJT3UQ0uDH5YgRjUCe94iWRNE",
+   "name": "Tropical Smoothie Cafe",
+   "problem": "reused_across_places",
+   "why": "The very same saved photo file is on other Tropical Smoothie Cafe branches, so it cannot be a photo of each one. Found 2027-01-02."
   }
  }
 }
