@@ -2288,3 +2288,15 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sales view confirmed a network sale when the token joined, without requiring the same named offer or a unique token, and the cancellation path filled a missing confirmed amount from an estimate or rewrote the stored amount to zero.
 - Rule or check that prevents it: a network match needs one stored click, the existing time window, the same named offer, and a token used once. Unresolved candidates stay separate. A cancellation reports confirmed commission only, including an explicit zero, and does not rewrite the stored amount. Locked by scripts/test-affiliate-sales-truth.mjs and scripts/test-affiliate-sales-view-pglite.mjs.
 - Status: NEW
+
+### 2027-01-01 · claude.exe · place cards that opened empty
+- What happened: about 20,400 of 22,057 Florida place cards opened with a name, a town and a score (the owner sent Frozen Ever After). Some held a description the whole time.
+- Real cause: two. The sheet printed the description near its very bottom, and everything else (hours, phone, website, words) came only from live lookups whose free monthly allowance is gone within hours of the 1st. Nothing counted cards that opened empty.
+- Rule or check that prevents it: a place card never depends on a metered lookup alone. Free facts we hold (`lib/openPlaceFacts.js`) travel with every details answer, and `lib/placeAbout.js` always has a sentence. Locked by `scripts/test-place-card-has-info.mjs` (real sheet, real route, 3 red proofs).
+- Status: PROMOTED → scripts/test-place-card-has-info.mjs
+
+### 2027-01-01 · claude.exe (Wayfind lane) · Photos that lost their photographer
+- What happened: about 5,600 opened place cards showed a photo with no credit, and 400 more lost it after the first photo, although the owner's rule is a credit on every photo. The credits were on file beside each picture the whole time.
+- Real cause: the sheet drew a credit only when the picture's address was exactly the one the live photo lookup had just returned. A saved file has two addresses (full and short), a second photo has no lookup, and list cards that draw the file itself never asked.
+- Rule or check that prevents it: match photos, not addresses (`savedPhotoKey`), and let the photo find its own credit: the place id is in every saved file's path. Any card that draws a saved file uses `SavedPhotoCredit`. A photo on file with no credit is not shown; a credit we could not read never hides one. Locked by `scripts/test-saved-photo-credits.mjs`.
+- Status: PROMOTED → scripts/test-saved-photo-credits.mjs

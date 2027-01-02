@@ -18,6 +18,7 @@
 // history-back-to-close via ctx.sheetDragStart et al, wired in home.js the
 // same way DetailSheet is).
 import { useMemo } from "react";
+import SavedPhotoCredit from "../SavedPhotoCredit";
 import SafeImg from "../SafeImg";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, Icon } from "../kit";
 import { PLATFORM, PLATFORM_RGB, creatorStats, allCreators, hasCreatorPage, creatorVideosFor, regionsWithFinds, spotsByCity, libraryStats } from "../../../lib/creatorVideos";
@@ -272,6 +273,7 @@ export default function SocialFindSheet({ ctx }) {
           <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "12px 16px 14px" }}>
             <div style={{ fontSize: 20, fontWeight: 850, color: "#fff", lineHeight: 1.2, textShadow: "0 1px 6px rgba(0,0,0,.7)" }}>{place.name}</div>
           </div>
+          <SavedPhotoCredit src={photo} />
         </div>
 
         <div style={{ padding: "16px 18px 26px" }}>
@@ -306,7 +308,7 @@ export default function SocialFindSheet({ ctx }) {
                       style={{ flexShrink: 0, width: 130, textAlign: "left", scrollSnapAlign: "start", background: "none", border: "none", padding: 0, cursor: "pointer" }}
                     >
                       <div style={{ position: "relative", width: 130, height: 90, borderRadius: 12, overflow: "hidden", background: C.card, marginBottom: 6 }}>
-                        {ophoto ? <SafeImg src={ophoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${op.color}3D 0%, #171C26 100%)` }} />}
+                        {ophoto ? <><SafeImg src={ophoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /><SavedPhotoCredit src={ophoto} linked={false} /></> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${op.color}3D 0%, #171C26 100%)` }} />}
                         <div aria-hidden="true" style={{ position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: "50%", background: op.color, boxShadow: `0 0 6px 1px ${op.color}` }} />
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: C.text, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.place.name}</div>

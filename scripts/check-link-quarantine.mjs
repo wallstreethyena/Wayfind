@@ -116,11 +116,15 @@ ok(RC_CTA.test(railCard) && RC_HREF.test(railCard) && RC_OPEN.test(railCard) && 
   ok(mutated !== railCard && !RC_CTA.test(mutated), "red-prove(RailCard): removing the safeUrl gate is detected");
 }
 const detail = strip(read("app/components/sheets/Detail.js"));
-const D_CAND = /const websiteCandidate = detailExtra \? safeUrl\(detailExtra\.website\) : null;/;
+// 2027-01-01: the candidate may also be our own open-data website, and the button is
+// drawn by PlaceContact. Both keep the same gate: safeUrl first, then the verdict.
+const D_CAND = /const websiteCandidate = detailExtra \? safeUrl\(detailExtra\.website \|\| \(openFacts && openFacts\.website\)\) : null;/;
 const D_OK = /const websiteHref = websiteOk === true \? websiteCandidate : null;/;
 const D_FETCH = /fetch\("\/api\/outbound\/verdict"/;
-const D_RENDER = /\{websiteHref && <a href=\{websiteHref\}/;
-ok(D_CAND.test(detail) && D_OK.test(detail) && D_FETCH.test(detail) && D_RENDER.test(detail) && !/href=\{detailExtra\.website\}/.test(detail),
+const D_RENDER = /<PlaceContact[^>]*?\swebsiteHref=\{websiteHref\}/;
+const contact = strip(read("app/components/PlaceContact.js"));
+const C_RENDER = /\{websiteHref \? <a href=\{websiteHref\}/;
+ok(D_CAND.test(detail) && D_OK.test(detail) && D_FETCH.test(detail) && D_RENDER.test(detail) && C_RENDER.test(contact) && (contact.match(/href=/g) || []).length === 2 && !/href=\{(?:detailExtra|openFacts)\.website\}/.test(detail),
   "Detail: the Website button renders only from websiteHref, which exists only after /api/outbound/verdict answered ok");
 { const mutated = detail.replace(D_OK, "const websiteHref = websiteCandidate;");
   ok(mutated !== detail && !D_OK.test(mutated), "red-prove(Detail): bypassing the verdict is detected"); }

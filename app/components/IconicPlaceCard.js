@@ -637,6 +637,8 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                     setCreditedRetry({ id: place.id, src: fb });
                   } else { setImgFailed(primaryPhoto); }
                 }}
+                hideCredit={!!photoAttr && !!primaryPhoto}
+                creditPlaceId={place.id}
                 style={{ objectFit: "cover" }}
               />
             )
